@@ -7,10 +7,9 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `hotfix/0.4.2` (from the tag `v0.4.1`): release 0.4.2 pins Obserwator
-3.3.0 by its tag `v3.3.0` (Nogat's release set candidate-16) and takes two contract tests'
-datasets and catalogs from Obserwator's registry, not merged until the author approves; every
-other branch named below is merged into `develop`.
+The working branch is `fix/obserwator-3.3.1` (from the tag `v0.4.2`): release 0.4.3 pins
+Obserwator 3.3.1 by its tag `v3.3.1` (Nogat's release set candidate-17, REL-6.4), not merged
+yet; release 0.4.2 (Obserwator `v3.3.0`, candidate-16) is tagged on `main`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
 A-ADR-059), a minor release with Nogat's standard 1.1 (1.2 is open on Nogat's `develop`, not
@@ -189,8 +188,11 @@ of Firefox's page errors on leaving a page.
 17. Release 0.4.2 (`hotfix/0.4.2` from `v0.4.1`, Nogat's candidate-16): Obserwator `v3.3.0`
     (candidate-16 pinned its commit `2637350`). PIG-PIB's and Gdańskie Wody's lines are not
     Archiwista's yet (PIG plan step A1; Gdańskie Wody is off by default): a version shown as it
-    is carries its sidecar's attribution, a PIG-PIB station's products only G and Z. Merge, tag
-    `v0.4.2` and the fix's way back into `develop` await the author's approval.
+    is carries its sidecar's attribution, a PIG-PIB station's products only G and Z. Tagged
+    `v0.4.2`.
+18. Release 0.4.3 (`fix/obserwator-3.3.1` from `v0.4.2`, Nogat's candidate-17, approved
+    2026-11-28): Obserwator `v3.3.1` only. Next: merge into `main`, tag `v0.4.3`, merge back
+    into `develop`.
 
 ## Open questions
 
