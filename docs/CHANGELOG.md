@@ -5,6 +5,17 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.4.3] - 2026-11-28
+
+Changes since 0.4.2, a patch from the tag `v0.4.2` (REL-2.4) for Nogat's release set
+candidate-17: Obserwator 3.3.1 by tag.
+
+### Changed
+
+- **Obserwator (extra `obserwator`) is re-pinned from the tag `v3.3.0` to `v3.3.1`** (REL-5.1,
+  REL-6.4); its range stays `>=3.2.0,<4`, which admits it (REL-5.6; A-ADR-024 erratum 5).
+  Kartograf stays `v0.9.0`. **Migration:** `uv sync --locked --all-extras` installs it.
+
 ## [0.4.2] - 2026-11-25
 
 Changes since 0.4.1, a patch from the tag `v0.4.1` (REL-2.4) for Nogat's release set

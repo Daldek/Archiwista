@@ -1382,6 +1382,10 @@ its `chore/release-3.3.0` (REL-5.3) until its tag `v3.3.0`; Obserwator's range s
 `>=3.2.0,<4`, which admits it, and Kartograf stays `v0.9.0`. Release 0.4.2 (2026-11-25) pins
 the tag `v3.3.0`.
 
+**Erratum 5 (2026-11-28, Nogat's candidate-17):** release 0.4.3, a patch from the tag `v0.4.2`
+(REL-2.4), pins Obserwator 3.3.1 by its tag `v3.3.1` (REL-6.4: every consumer pins the set's
+exact producer); the range stays `>=3.2.0,<4`, which admits it, and Kartograf stays `v0.9.0`.
+
 ---
 
 ## ADR-025: MVP scope and release order
