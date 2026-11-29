@@ -30,6 +30,17 @@ chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.1`.
   `commands-1.schema.json` with a command's route on its server and the form fields of its
   options. Archiwista's answers and errors do not change.
 
+### Fixed
+
+- **The chart's readout box stays inside a narrow chart** (`views/station-chart.js`; Nogat
+  ECO-099): it took its side by the half of the chart the cursor was in, so on a phone or in
+  a narrow card a box wider than the space on that side ran past the chart's left or right
+  edge. It now takes its side by its measured width, as the kit's chart does: right of the
+  cursor where it fits before the plot's right edge, else left of it, never past the chart's
+  left edge, so a box narrower than the chart stays inside it. The readout already reached
+  every series at every point (a chart's variables and a comparison's panels share one grid
+  of points), so it is otherwise unchanged.
+
 ## [0.4.3] - 2026-11-28
 
 Changes since 0.4.2, a patch from the tag `v0.4.2` (REL-2.4) for Nogat's release set

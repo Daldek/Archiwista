@@ -51,7 +51,18 @@ import { providerName, t } from "../labels/index.js";
 import { station as L } from "../labels/station.js";
 import { useProviderLines } from "../provider-lines.js";
 import { setParams } from "../router.js";
-import { html, Icon, ProblemView, Seg, Spinner, Tech, useId, useRef, useState } from "../ui.js";
+import {
+  html,
+  Icon,
+  ProblemView,
+  Seg,
+  Spinner,
+  Tech,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "../ui.js";
 
 const C = L.chart;
 /** Address parameters of the chart: its range, its series and its variables. */
@@ -748,10 +759,10 @@ export function ChartPlot(props) {
     ${shown
       ? annual
         ? html`<${AnnualTip} lines=${lines} index=${shown.index} span=${spans[shown.index]}
-            at=${x(spans[shown.index].center)} width=${width} />`
+            at=${x(spans[shown.index].center)} right=${right} />`
         : html`<${HoverTip} lines=${lines} index=${shown.index} span=${spans[shown.index]}
             interval=${interval} statistics=${banded} monthly=${timeUnit === "month"}
-            at=${x(spans[shown.index].center)} width=${width} />`
+            at=${x(spans[shown.index].center)} right=${right} />`
       : null}
   </div>`;
 }
@@ -824,12 +835,35 @@ function Marker({ marker, x, y, unit }) {
   return html`<circle class=${`sch-marker ${marker.kind}`} cx=${x} cy=${y} r="4"><title>${title}</title></circle>`;
 }
 
+/** Space between the cursor and the readout's box, px. */
+const TIP_GAP = 8;
+
+/**
+ * The readout's box beside the cursor at `at`: right of it where it fits before the
+ * plot's right edge, else left of it, never past the chart's left edge. Its side is
+ * taken by its measured width on each draw, so any box narrower than the chart stays
+ * inside it, however near an edge the cursor is (Nogat kit 1.4.0, ECO-099).
+ *
+ * @param {{at: number, right: number, children: *}} props - `right`: the plot's right
+ *   edge, px from the chart's left.
+ */
+function ChartTip({ at, right, children }) {
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    const node = box.current;
+    const wide = node.offsetWidth;
+    const left = at + TIP_GAP + wide <= right ? at + TIP_GAP : Math.max(0, at - TIP_GAP - wide);
+    node.style.left = `${left}px`;
+  });
+  return html`<div ref=${box} class="sch-tip" role="presentation">${children}</div>`;
+}
+
 /**
  * The tooltip of the point under the pointer: its days and each variable's
  * value, or its least, mean and greatest (`statistics`: a simplified chart, or
  * a month's published minimum, mean and maximum).
  */
-function HoverTip({ lines, index, span, interval, statistics, monthly, at, width }) {
+function HoverTip({ lines, index, span, interval, statistics, monthly, at, right }) {
   const first = isoOf(span.start);
   const last = isoOf(span.end - DAY);
   const one = monthly ? day(first).slice(0, 7) : day(first);
@@ -852,10 +886,7 @@ function HoverTip({ lines, index, span, interval, statistics, monthly, at, width
     } else text = t(C.tip_value, { key: variable.key, value: number.format(point.mean), unit });
     return html`<span key=${variable.key} class=${`sch-tip-row sch-v${color}`}>${text}</span>`;
   });
-  const style = at > width / 2 ? { right: `${width - at + 8}px` } : { left: `${at + 8}px` };
-  return html`<div class="sch-tip" role="presentation" style=${style}>
-    <b>${when}</b>${rows}
-  </div>`;
+  return html`<${ChartTip} at=${at} right=${right}><b>${when}</b>${rows}</${ChartTip}>`;
 }
 
 /** Whether a gap of a variable covers any of a point's time. */
@@ -897,7 +928,7 @@ function AnnualSeries({ variable, color, spans, x, y }) {
  * minimum with its days, half-year and occurrences, and „niepełny rok” when
  * a half has no value.
  */
-function AnnualTip({ lines, index, span, at, width }) {
+function AnnualTip({ lines, index, span, at, right }) {
   const year = lines[0]?.variable.points[index]?.year;
   const rows = lines.flatMap(({ variable, color }) => {
     const point = variable.points[index];
@@ -911,10 +942,9 @@ function AnnualTip({ lines, index, span, at, width }) {
         ${annualText(variable.key, kind, point[kind], unitText(variable.unit))}</span>`,
     );
   });
-  const style = at > width / 2 ? { right: `${width - at + 8}px` } : { left: `${at + 8}px` };
-  return html`<div class="sch-tip" role="presentation" style=${style}>
+  return html`<${ChartTip} at=${at} right=${right}>
     <b>${t(C.tip_year, { year })}</b>${rows}
-  </div>`;
+  </${ChartTip}>`;
 }
 
 /**
