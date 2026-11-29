@@ -7,9 +7,11 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `fix/obserwator-3.3.1` (from the tag `v0.4.2`): release 0.4.3 pins
-Obserwator 3.3.1 by its tag `v3.3.1` (Nogat's release set candidate-17, REL-6.4), not merged
-yet; release 0.4.2 (Obserwator `v3.3.0`, candidate-16) is tagged on `main`.
+The working branch is `fix/nogat-1.5-sync` (from the tag `v0.4.3`): release 0.4.4 copies
+Nogat's kit 1.4.0 of `1151b82`, `commands-1.schema.json`, `error_registry.json` (standard 1.4)
+and the CI templates' changes of Nogat `920603b` (ECO-097, ECO-099), and the chart's readout box takes its
+side by its measured width, not merged yet; Obserwator stays `v3.3.1` and Kartograf `v0.9.0`.
+Release 0.4.3 (Obserwator `v3.3.1`, candidate-17) is tagged on `main`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
 A-ADR-059), a minor release with Nogat's standard 1.1 (1.2 is open on Nogat's `develop`, not
@@ -191,8 +193,11 @@ of Firefox's page errors on leaving a page.
     is carries its sidecar's attribution, a PIG-PIB station's products only G and Z. Tagged
     `v0.4.2`.
 18. Release 0.4.3 (`fix/obserwator-3.3.1` from `v0.4.2`, Nogat's candidate-17, approved
-    2026-11-28): Obserwator `v3.3.1` only. Next: merge into `main`, tag `v0.4.3`, merge back
-    into `develop`.
+    2026-11-28): Obserwator `v3.3.1` only. Tagged `v0.4.3`.
+19. Release 0.4.4 (`fix/nogat-1.5-sync` from `v0.4.3`, Nogat's round of 2026-11-29, approved
+    by the author): Nogat's kit 1.4.0 of `1151b82` (A-ADR-054 erratum 8), its schemas and
+    registry of `920603b`, CI's setup-uv v10.4.0 and Latarnik in the audit's list; the producers' pins
+    unchanged. Next: the gate, merge into `main`, tag `v0.4.4`, merge back into `develop`.
 
 ## Open questions
 
