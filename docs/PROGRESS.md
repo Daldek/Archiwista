@@ -8,7 +8,7 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 ## Status
 
 The working branch is `fix/nogat-1.5-sync` (from the tag `v0.4.3`): release 0.4.4 copies
-Nogat's kit 1.4.0 of `1151b82`, `commands-1.schema.json`, `error_registry.json` (standard 1.4)
+Nogat's kit 1.4.0 of `3d68439`, `commands-1.schema.json`, `error_registry.json` (standard 1.4)
 and the CI templates' changes of Nogat `920603b` (ECO-097, ECO-099), and the chart's readout box takes its
 side by its measured width, not merged yet; Obserwator stays `v3.3.1` and Kartograf `v0.9.0`.
 Release 0.4.3 (Obserwator `v3.3.1`, candidate-17) is tagged on `main`.
@@ -195,7 +195,7 @@ of Firefox's page errors on leaving a page.
 18. Release 0.4.3 (`fix/obserwator-3.3.1` from `v0.4.2`, Nogat's candidate-17, approved
     2026-11-28): Obserwator `v3.3.1` only. Tagged `v0.4.3`.
 19. Release 0.4.4 (`fix/nogat-1.5-sync` from `v0.4.3`, Nogat's round of 2026-11-29, approved
-    by the author): Nogat's kit 1.4.0 of `1151b82` (A-ADR-054 erratum 8), its schemas and
+    by the author): Nogat's kit 1.4.0 of `3d68439` (A-ADR-054 erratum 8), its schemas and
     registry of `920603b`, CI's setup-uv v10.4.0 and Latarnik in the audit's list; the producers' pins
     unchanged. Next: the gate, merge into `main`, tag `v0.4.4`, merge back into `develop`.
 

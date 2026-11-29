@@ -14,7 +14,7 @@ chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.1`.
 ### Changed
 
 - **Nogat's kit 1.4.0** (Nogat ECO-099; A-ADR-054 erratum 8) is copied whole, byte for byte,
-  from Nogat `1151b82` into `src/archiwista/web/nogat/` (was 1.1.0).
+  from Nogat `3d68439` into `src/archiwista/web/nogat/` (was 1.1.0).
   - The strip of the providers' lines knows PIG-PIB's line W (Nogat ECO-092): a PIG-PIB
     version shown with its sidecar's attribution puts „Źródło: PIG-PIB, CC BY 4.0” in the
     strip, the full line staying in the dialog „Źródła i warunki”, where before the whole
