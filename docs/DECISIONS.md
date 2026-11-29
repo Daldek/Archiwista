@@ -1385,6 +1385,10 @@ the tag `v3.3.0`.
 **Erratum 5 (2026-11-28, Nogat's candidate-17):** release 0.4.3, a patch from the tag `v0.4.2`
 (REL-2.4), pins Obserwator 3.3.1 by its tag `v3.3.1` (REL-6.4: every consumer pins the set's
 exact producer); the range stays `>=3.2.0,<4`, which admits it, and Kartograf stays `v0.9.0`.
+**Erratum 6 (2026-11-29, Nogat's candidate-18):** release 0.4.4, a patch from the tag `v0.4.3`
+(REL-2.4), pins Obserwator 3.3.2 by its tag `v3.3.2` (REL-6.4: every consumer pins the set's
+exact producer); the range stays `>=3.2.0,<4`, which admits it, and Kartograf stays `v0.9.0`.
+
 
 ---
 

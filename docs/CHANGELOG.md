@@ -9,7 +9,7 @@ command-line interface may change.
 
 Changes since 0.4.3, a patch from the tag `v0.4.3` (REL-2.4) for Nogat's round of
 2026-11-29: Nogat's kit 1.4.0 and its schemas, and the chart's readout box on a narrow
-chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.1`.
+chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.2`.
 
 ### Changed
 
