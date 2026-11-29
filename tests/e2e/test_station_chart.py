@@ -372,6 +372,61 @@ def test_a_monthly_chart_draws_the_mean_inside_the_band_of_the_minimum_and_maxim
     engine_tab.assert_clean()
 
 
+def test_the_readout_box_stays_inside_a_narrow_chart_beside_the_cursor(
+    serve: Serve, engine_tab: Tab, statistics_store: Path, tmp_path: Path
+) -> None:
+    """Annual Q of Stacja Bez Miejsca at 480 px: right of the cursor where it fits.
+
+    The box takes its side by its measured width (Nogat kit 1.4.0, ECO-099): right of
+    the cursor where it ends before the plot's right edge, else left of it, never past
+    the chart's left edge, so a box narrower than the chart stays inside it, where a
+    side chosen by the cursor's half of the chart ran past either edge.
+    """
+    # Arrange
+    served = serve(station_settings(statistics_store, tmp_path))
+    page = open_session(engine_tab, served)
+    page.set_viewport_size({"width": 480, "height": 800})
+    page.goto(card_address(served, HALF_YEARS))
+    card = page.get_by_role("dialog", name="Stacja Bez Miejsca")
+    years = card.locator(".sch-year.max")
+    expect(years.first).to_be_visible()
+    plot = card.locator(".sch-plot")
+    plot.scroll_into_view_if_needed()
+    frame = frame_of(plot)
+    tip = card.locator(".sch-tip")
+    right = frame.svg_x + frame.left + frame.width
+
+    # Act
+    placed: list[tuple[float, float, float]] = []
+    for dot in years.all():
+        point = dot.bounding_box()
+        assert point is not None
+        at = point["x"] + point["width"] / 2
+        page.mouse.move(at, point["y"] + point["height"] / 2)
+        expect(tip).to_contain_text(
+            f"rok hydrologiczny {dot.get_attribute('data-year')}"
+        )
+        box = tip.bounding_box()
+        assert box is not None
+        placed.append((at, box["x"], box["width"]))
+
+    # Assert
+    assert right <= 480
+    sides = set()
+    for at, start, wide in placed:
+        assert start >= frame.svg_x - 0.5
+        if wide <= right - frame.svg_x:
+            assert start + wide <= right + 0.5
+        if at + 8 + wide <= right:
+            assert abs(start - (at + 8)) <= 1
+            sides.add("right")
+        else:
+            assert start + wide <= at - 8 + 1 or abs(start - frame.svg_x) <= 1
+            sides.add("left")
+    assert sides == {"right", "left"}
+    engine_tab.assert_clean()
+
+
 def test_a_station_with_half_year_characteristics_only_opens_on_the_annual_chart(
     serve: Serve, engine_tab: Tab, statistics_store: Path, tmp_path: Path
 ) -> None:

@@ -1957,7 +1957,7 @@ producers as HTTP services (cost).
 **Installation.** Kartograf is a required dependency (pinned by its tag, in release 0.4.0
 `v0.8.2`, and Obserwator's `v3.2.0`; while a producer's release is pending, by its commit,
 REL-5.3; release 0.4.1 pins Kartograf `v0.9.0` and Obserwator `v3.2.1`, release 0.4.2
-Obserwator `v3.3.0`, release 0.4.3 Obserwator `v3.3.1`;
+Obserwator `v3.3.0`, release 0.4.3 Obserwator `v3.3.1`, release 0.4.4 Obserwator `v3.3.2`;
 the adapters read Kartograf `>=0.9.0,<0.10` and Obserwator `>=3.2.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
 REL-5.6 (release 0.4.0 read
@@ -4382,8 +4382,9 @@ over TLS.
   an unknown or changed file is an error. Archiwista's own files
   (`vendor.json`, `archiwista-docs.js`) are excluded by name. Nogat's GUI kit
   (`src/archiwista/web/nogat/`: the menu "Aplikacje", the hand-off module, the strip of
-  the providers' lines `<nogat-sources>`, the administrators' views (`<nogat-admin-feedback>`), the regulamin files and the marks of the GUIs;
-  kit 1.1.0) is copied from Nogat whole, byte for byte and never edited; the same
+  the providers' lines `<nogat-sources>`, the administrators' views (`<nogat-admin-feedback>`), the regulamin files and the marks of the GUIs,
+  with the kit's base maps, chart module and command form, which no page loads;
+  kit 1.4.0) is copied from Nogat whole, byte for byte and never edited; the same
   test checks each kit file against the kit's own manifest `nogat-kit.json`
   (A-ADR-054). The Python
   environment is pinned by `uv.lock` (`uv sync --locked`, DEV-6.3); Kartograf and Obserwator

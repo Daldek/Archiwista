@@ -5,6 +5,45 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.4.4] - 2026-11-29
+
+Changes since 0.4.3, a patch from the tag `v0.4.3` (REL-2.4) for Nogat's round of
+2026-11-29: Nogat's kit 1.4.0 and its schemas, and the chart's readout box on a narrow
+chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.2`.
+
+### Changed
+
+- **Nogat's kit 1.4.0** (Nogat ECO-099; A-ADR-054 erratum 8) is copied whole, byte for byte,
+  from Nogat `3d68439` into `src/archiwista/web/nogat/` (was 1.1.0).
+  - The strip of the providers' lines knows PIG-PIB's line W (Nogat ECO-092): a PIG-PIB
+    version shown with its sidecar's attribution puts „Źródło: PIG-PIB, CC BY 4.0” in the
+    strip, the full line staying in the dialog „Źródła i warunki”, where before the whole
+    line was in the dialog only.
+  - The regulamin templates are version 1.1 with the blocks of CAMELS-PL, E-OBS and PIG-PIB;
+    Archiwista fills and links no regulamin, so nothing else changes.
+  - The kit's base maps, chart module (its readout over every series, no value of a line
+    between a point and a gap) and command form (with the fix K1 of 2026-11-28) are copied
+    with it; no page of Archiwista loads them.
+- The copies of Nogat's schemas are those of `920603b`: `error_registry.json` of the standard
+  numbered 1.4, whose codes name the reasons of a server's jobs and of a provider's
+  credentials (`_errors.py` generated again; the codes are unchanged), and
+  `commands-1.schema.json` with a command's route on its server and the form fields of its
+  options. Archiwista's answers and errors do not change.
+- CI: the workflows use setup-uv v10.4.0, and the dependency audit leaves out Latarnik's
+  distributions with the ecosystem's other ones (Nogat's templates; ECO-097's non-blocking
+  Windows jobs do not apply, Archiwista's CI runs Linux only).
+
+### Fixed
+
+- **The chart's readout box stays inside a narrow chart** (`views/station-chart.js`; Nogat
+  ECO-099): it took its side by the half of the chart the cursor was in, so on a phone or in
+  a narrow card a box wider than the space on that side ran past the chart's left or right
+  edge. It now takes its side by its measured width, as the kit's chart does: right of the
+  cursor where it fits before the plot's right edge, else left of it, never past the chart's
+  left edge, so a box narrower than the chart stays inside it. The readout already reached
+  every series at every point (a chart's variables and a comparison's panels share one grid
+  of points), so it is otherwise unchanged.
+
 ## [0.4.3] - 2026-11-28
 
 Changes since 0.4.2, a patch from the tag `v0.4.2` (REL-2.4) for Nogat's release set
