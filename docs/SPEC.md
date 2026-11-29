@@ -4382,8 +4382,9 @@ over TLS.
   an unknown or changed file is an error. Archiwista's own files
   (`vendor.json`, `archiwista-docs.js`) are excluded by name. Nogat's GUI kit
   (`src/archiwista/web/nogat/`: the menu "Aplikacje", the hand-off module, the strip of
-  the providers' lines `<nogat-sources>`, the administrators' views (`<nogat-admin-feedback>`), the regulamin files and the marks of the GUIs;
-  kit 1.1.0) is copied from Nogat whole, byte for byte and never edited; the same
+  the providers' lines `<nogat-sources>`, the administrators' views (`<nogat-admin-feedback>`), the regulamin files and the marks of the GUIs,
+  with the kit's base maps, chart module and command form, which no page loads;
+  kit 1.4.0) is copied from Nogat whole, byte for byte and never edited; the same
   test checks each kit file against the kit's own manifest `nogat-kit.json`
   (A-ADR-054). The Python
   environment is pinned by `uv.lock` (`uv sync --locked`, DEV-6.3); Kartograf and Obserwator

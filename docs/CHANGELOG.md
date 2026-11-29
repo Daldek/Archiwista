@@ -13,6 +13,17 @@ chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.1`.
 
 ### Changed
 
+- **Nogat's kit 1.4.0** (Nogat ECO-099; A-ADR-054 erratum 8) is copied whole, byte for byte,
+  from Nogat `1151b82` into `src/archiwista/web/nogat/` (was 1.1.0).
+  - The strip of the providers' lines knows PIG-PIB's line W (Nogat ECO-092): a PIG-PIB
+    version shown with its sidecar's attribution puts „Źródło: PIG-PIB, CC BY 4.0” in the
+    strip, the full line staying in the dialog „Źródła i warunki”, where before the whole
+    line was in the dialog only.
+  - The regulamin templates are version 1.1 with the blocks of CAMELS-PL, E-OBS and PIG-PIB;
+    Archiwista fills and links no regulamin, so nothing else changes.
+  - The kit's base maps, chart module (its readout over every series, no value of a line
+    between a point and a gap) and command form (with the fix K1 of 2026-11-28) are copied
+    with it; no page of Archiwista loads them.
 - The copies of Nogat's schemas are those of `920603b`: `error_registry.json` of the standard
   numbered 1.4, whose codes name the reasons of a server's jobs and of a provider's
   credentials (`_errors.py` generated again; the codes are unchanged), and
