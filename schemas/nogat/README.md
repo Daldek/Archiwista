@@ -4,15 +4,19 @@ Verbatim copies (ERR-3, AGI-4.1, DEV-15.6) of the files below from the
 [Nogat](https://github.com/Daldek/Nogat) repository; Nogat's
 `uv run scripts/ecosystem.py drift` reports each copy as current, behind or modified.
 
-- `error_registry.json` (Nogat `standards/error_registry.json` at commit `975136e`, the
-  standard numbered 1.1, whose registry changes only its `standard_version`; SHA-256
-  `0531b7307046b42ac7d222ac49e111ceca92e6d291265ef22ef6a40b4980ecb4`): error codes, exit
+- `error_registry.json` (Nogat `standards/error_registry.json` at commit `920603b` of
+  `develop`, last changed in `14466a1`, the standard numbered 1.4, whose registry names the
+  `details.reason` of a server's jobs and of a provider's credentials; SHA-256
+  `c13d782958f051d3e0bb8046bacefccee835697c67d19c65030e4dd38a4237dc`): error codes, exit
   codes and HTTP statuses. `src/archiwista/_errors.py` is generated from it with
   `uv run scripts/generate_errors.py`.
-- `result-1.schema.json`, `error-1.schema.json`, `commands-1.schema.json` (Nogat
-  `schemas/agent/` at commit `cc656e7`, unchanged at `7786271`): the schemas of the result
-  envelope, the error document and the command catalog. `tests/contract/` validates
-  Archiwista's error documents against `error-1`.
+- `result-1.schema.json`, `error-1.schema.json` (Nogat `schemas/agent/` at commit `cc656e7`,
+  unchanged at `920603b`) and `commands-1.schema.json` (Nogat `schemas/agent/` at commit
+  `920603b` of `develop`, last changed in `14466a1`, with a command's `rest` route, `long`,
+  `one_of` and the form fields of its options; SHA-256
+  `90f8caba19ea30ec119054546526d729ff50c25d11b0cd0b032537ea6e39c7b5`): the schemas of the
+  result envelope, the error document and the command catalog. `tests/contract/` validates
+  Archiwista's error documents against `error-1`; Archiwista writes no command catalog.
 - `handoff-1.schema.json` (Nogat `schemas/exchange/handoff-1.schema.json` at commit
   `263e83c` of `develop`, last changed in `c47c42e`, with `node_provenance` and the optional
   `attribution` and `terms_notice` of DEV §20, whose examples link the terms (ECO-065) and
