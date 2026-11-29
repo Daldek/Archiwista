@@ -5,6 +5,20 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.4.4] - 2026-11-29
+
+Changes since 0.4.3, a patch from the tag `v0.4.3` (REL-2.4) for Nogat's round of
+2026-11-29: Nogat's kit 1.4.0 and its schemas, and the chart's readout box on a narrow
+chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.1`.
+
+### Changed
+
+- The copies of Nogat's schemas are those of `920603b`: `error_registry.json` of the standard
+  numbered 1.4, whose codes name the reasons of a server's jobs and of a provider's
+  credentials (`_errors.py` generated again; the codes are unchanged), and
+  `commands-1.schema.json` with a command's route on its server and the form fields of its
+  options. Archiwista's answers and errors do not change.
+
 ## [0.4.3] - 2026-11-28
 
 Changes since 0.4.2, a patch from the tag `v0.4.2` (REL-2.4) for Nogat's release set
