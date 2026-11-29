@@ -29,6 +29,9 @@ chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.1`.
   credentials (`_errors.py` generated again; the codes are unchanged), and
   `commands-1.schema.json` with a command's route on its server and the form fields of its
   options. Archiwista's answers and errors do not change.
+- CI: the workflows use setup-uv v10.4.0, and the dependency audit leaves out Latarnik's
+  distributions with the ecosystem's other ones (Nogat's templates; ECO-097's non-blocking
+  Windows jobs do not apply, Archiwista's CI runs Linux only).
 
 ### Fixed
 
