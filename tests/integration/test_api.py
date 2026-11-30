@@ -412,6 +412,100 @@ def test_api_settings_change_checked_saved_and_in_csp(tmp_path: Path) -> None:
     assert_problem(no_csrf, 403, "forbidden", "csrf_rejected")
 
 
+def test_api_settings_basemaps_give_the_page_its_entries_and_the_csp(
+    tmp_path: Path,
+) -> None:
+    """Ids, copies and own base maps in; the map's entries and the CSP's origins out."""
+    with served_store(tmp_path) as served:
+        # Arrange
+        current = _get(served, "/settings")
+        own = {
+            "id": "orto-gminy",
+            "name": "Ortofotomapa gminy",
+            "kind": "wms",
+            "url": "https://wms.gmina.example/wms?LAYERS=Orto",
+            "attribution": "© Gmina",
+            "grayscale": False,
+        }
+        mirror = "https://kafle.firma.local/planet"
+        changed = {
+            **current,
+            "basemaps": ["gugik-ortho", "openfreemap"],
+            "basemap_mirrors": {"openfreemap": mirror},
+            "basemap_extra": [own],
+            "basemap_entries": [],
+        }
+
+        # Act
+        saved = served.owner.request("PUT", "/settings", json=changed)
+        read = served.owner.request("GET", "/settings")
+        narrowed = served.owner.request(
+            "PUT", "/settings", json={**read.json(), "basemaps": ["openfreemap"]}
+        )
+        after = served.owner.request("GET", "/settings")
+        offline = served.owner.request(
+            "PUT", "/settings", json={**after.json(), "offline": True}
+        )
+        stored = ConfigStore(served.api.paths.config_file).load()
+
+    # Assert
+    assert [entry["id"] for entry in current["basemap_entries"]] == current["basemaps"]
+    assert current["basemaps"] == ["openfreemap", "gugik-osm", "gugik-ortho"]
+    assert (current["basemap_mirrors"], current["basemap_extra"]) == ({}, [])
+    assert saved.status_code == 200, saved.text
+    body = read.json()
+    assert body == saved.json()
+    assert body["basemaps"] == ["openfreemap", "gugik-ortho"]
+    assert body["basemap_mirrors"] == {"openfreemap": mirror}
+    assert body["basemap_extra"] == [own]
+    copy, ortho, mine = body["basemap_entries"]
+    assert (copy["id"], copy["url"], copy["origin"]) == (
+        "openfreemap",
+        mirror,
+        "https://kafle.firma.local",
+    )
+    assert (copy["label"], copy["default"], copy["blocks"]) == (
+        "OpenFreeMap szary",
+        True,
+        ["osm"],
+    )
+    assert ortho["id"] == "gugik-ortho"
+    assert mine["url"].endswith("&BBOX={bbox-epsg-3857}")
+    assert (mine["id"], mine["kind"], mine["origin"], mine["credit"]) == (
+        "orto-gminy",
+        "raster",
+        "https://wms.gmina.example",
+        {"text": "© Gmina", "links": []},
+    )
+    policy = read.headers["content-security-policy"]
+    assert "connect-src 'self' https://kafle.firma.local" in policy
+    assert "https://mapy.geoportal.gov.pl https://wms.gmina.example;" in policy
+    assert "tiles.openfreemap.org" not in policy
+    assert narrowed.status_code == 200, narrowed.text
+    assert "mapy.geoportal.gov.pl" not in after.headers["content-security-policy"]
+    assert offline.status_code == 200, offline.text
+    assert offline.json()["basemap_entries"] == []
+    assert offline.json()["basemap_extra"] == [own]
+    assert stored.basemaps == ("openfreemap",)
+
+
+def test_api_settings_refuse_an_id_outside_the_catalogue(served: ServedStore) -> None:
+    """An unknown base map id is a problem of its field; nothing changes."""
+    # Arrange
+    current = _get(served, "/settings")
+
+    # Act
+    refused = served.owner.request(
+        "PUT", "/settings", json={**current, "basemaps": ["openfreemap", "osm"]}
+    )
+
+    # Assert
+    assert_problem(refused, 400, "validation_error")
+    problems = refused.json()["details"]["problems"]
+    assert [problem["field"] for problem in problems] == ["basemaps[1]"]
+    assert _get(served, "/settings") == current
+
+
 def test_api_settings_keep_the_team_table_and_round_trip_the_team_numbers(
     tmp_path: Path,
 ) -> None:

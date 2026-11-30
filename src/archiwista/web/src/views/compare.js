@@ -294,6 +294,7 @@ function useStage(params) {
   // mode the account's (map/style.js); there is no switcher here.
   const entries = settings?.basemap_entries ?? [];
   const team = Boolean(session?.team);
+  const opening = settings ? openingBasemap(entries, team, preferences?.basemap) : null;
   const [start] = useState(() => readPosition(params));
   const [panel, setPanel] = useState(() => !window.matchMedia(NARROW).matches);
   const [move, setMove] = useState(null);
@@ -311,7 +312,7 @@ function useStage(params) {
     settled:
       (settings !== undefined || settingsError !== undefined) &&
       (preferences !== undefined || preferencesError !== undefined),
-    basemap: settings ? entryOf(entries, openingBasemap(entries, team, preferences?.basemap)) : null,
+    basemap: entryOf(entries, opening),
     indexKey: (health?.stores ?? []).map((item) => `${item.store}:${item.state.indexed_at ?? ""}`).join(","),
     mode: MODES.includes(params[MODE_PARAM]) ? params[MODE_PARAM] : MODES[0],
     onMove: (next) => {

@@ -1,13 +1,14 @@
-"""A local tile server standing in for an online basemap.
+"""A local tile server standing in for an online base map.
 
 It runs on its own port, so its origin differs from Archiwista's. A raster
-basemap gets one grey PNG for every ``/{z}/{x}/{y}.png``; a vector basemap
+base map gets one grey PNG for every ``/{z}/{x}/{y}.png``; a vector base map
 its TileJSON at ``/planet`` and the same OpenMapTiles vector tile
-(``vector_tile``) for every ``/planet/{z}/{x}/{y}.pbf`` — all with
-``Access-Control-Allow-Origin``, as public tile servers send it. Each request
-is recorded with its ``Referer`` and ``Origin`` headers, so an interface test
-can check that the browser fetched basemap tiles within the page's CSP and
-without a ``Referer``.
+(``vector_tile``) for every ``/planet/{z}/{x}/{y}.pbf``; any other path is
+a 404 — all with ``Access-Control-Allow-Origin``, as public tile servers send
+it, so a missing TileJSON is a 404 to the page, not a refusal of CORS. Each
+request is recorded with its ``Referer`` and ``Origin`` headers, so an
+interface test can check that the browser fetched base-map tiles within the
+page's CSP and without a ``Referer``.
 """
 
 import json
@@ -273,6 +274,7 @@ def tile_server() -> Iterator[TileServer]:
                         origin=self.headers.get("Origin"),
                     )
                 )
+            status = 200
             if self.path == TILEJSON_PATH:
                 body, kind = _tilejson(served.origin), "application/json"
             elif _TILE_PATH.fullmatch(self.path):
@@ -280,9 +282,8 @@ def tile_server() -> Iterator[TileServer]:
                 body = pbf if vector else png
                 kind = "application/x-protobuf" if vector else "image/png"
             else:
-                self.send_error(404)
-                return
-            self.send_response(200)
+                status, body, kind = 404, b"", "text/plain"
+            self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Access-Control-Allow-Origin", "*")

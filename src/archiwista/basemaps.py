@@ -28,8 +28,8 @@ CATALOGUE_FILE = (
     Path(__file__).resolve().parent / "web" / "nogat" / "nogat-basemaps.json"
 )
 """The kit's catalogue of base maps (Nogat kit 1.4.1), package data."""
+# The switcher's value of „bez podkładu”: never the id of a base map.
 NO_BASEMAP = "none"
-"""The switcher's value of „bez podkładu”: never the id of a base map."""
 WMS_BOX = "{bbox-epsg-3857}"
 """The box of a tile in a WMS template, which the map fills."""
 # The two base maps an earlier Archiwista built in, by their kind and address:

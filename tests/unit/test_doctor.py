@@ -329,6 +329,40 @@ def test_doctor_names_a_retired_setting_as_a_warning_with_its_fix(
 
 
 @pytest.mark.usefixtures("polish")
+def test_doctor_names_old_basemaps_as_a_warning_until_a_save(
+    paths: AppPaths, store_root: Path
+) -> None:
+    """Tables of ``basemaps`` before 0.5 are read translated: a warning, no error."""
+    # Arrange
+    configure(paths, store_root)
+    config = ConfigStore(paths.config_file)
+    text = config.path.read_text(encoding="utf-8")
+    written = next(line for line in text.splitlines() if line.startswith("basemaps ="))
+    table = 'name = "Mapa gminy"\nurl = "https://kafle.example/{z}/{x}/{y}.png"\n'
+    config.path.write_text(
+        text.replace(f"{written}\n", "") + f"\n[[basemaps]]\n{table}",
+        encoding="utf-8",
+    )
+
+    # Act
+    before = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+    config.save(config.load())
+    after = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+
+    # Assert
+    # The test directory's name holds "basemaps": only the warnings are told apart.
+    assert before.errors == 0
+    (translated,) = [check for check in before.checks if check.level == "warning"]
+    assert translated.message == (
+        f"Konfiguracja {paths.config_file} zawiera basemaps jako tabele Archiwisty"
+        " sprzed 0.5: są czytane jako identyfikatory podkładów Nogata i własne"
+        " podkłady (basemap_extra)"
+    )
+    assert translated.fix is not None and "„Tryb pracy”" in translated.fix
+    assert [check for check in after.checks if check.level == "warning"] == []
+
+
+@pytest.mark.usefixtures("polish")
 def test_doctor_busy_port_is_a_warning(paths: AppPaths, store_root: Path) -> None:
     """A port in use (possibly by a running server) is reported, not fatal."""
     configure(paths, store_root, port=8123)

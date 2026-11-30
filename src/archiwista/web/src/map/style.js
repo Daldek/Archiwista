@@ -125,6 +125,13 @@ export function showBasemap(map, entry, { before = FIRST_DATA_LAYER, onFailure }
     removeMaplibreBasemap(map);
     return;
   }
-  // A failure has called onFailure; an overtaken call rejects with an AbortError.
-  maplibreBasemap(entry, { map, glyphs: GLYPHS, locale: LOCALE, before, onFailure }).catch(() => {});
+  const failed = (id) => {
+    // The kit keeps the base map drawn before when the entry's TileJSON
+    // fails: take it off, so the map shows what the note and the mark say.
+    removeMaplibreBasemap(map);
+    onFailure?.(id);
+  };
+  const options = { map, glyphs: GLYPHS, locale: LOCALE, before, onFailure: failed };
+  // A failure has called `failed`; an overtaken call rejects with an AbortError.
+  maplibreBasemap(entry, options).catch(() => {});
 }

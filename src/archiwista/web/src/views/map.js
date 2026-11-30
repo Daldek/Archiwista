@@ -206,6 +206,8 @@ export default function MapScreen({ route, embedded = false }) {
   );
   const basemapShown = basemapChosen ?? opening;
   const basemap = entryOf(basemaps, basemapShown);
+  // A base map whose TileJSON or first tiles failed: marked in the switcher.
+  const markFailed = (id) => setBasemapFailed((ids) => (ids.includes(id) ? ids : [...ids, id]));
 
   const products = useResource(
     (signal) => listProducts(filters.store ? { store: filters.store } : {}, { signal }),
@@ -521,7 +523,7 @@ export default function MapScreen({ route, embedded = false }) {
     <div class=${`center-body map-body${fanMode ? (split ? " split" : " fan-only") : ""}`}>
       <div class="map-pane">
         <${MapCanvas} basemap=${basemap} basemapAttempt=${basemapAttempt}
-          onBasemapFailed=${(id) => setBasemapFailed((ids) => (ids.includes(id) ? ids : [...ids, id]))}
+          onBasemapFailed=${markFailed}
           start=${start} area=${currentArea} footprints=${footprints}
           stations=${stationMode || allStations ? stationView.data : undefined}
           stationColor=${stationMode ? station.color : null}
@@ -547,7 +549,8 @@ export default function MapScreen({ route, embedded = false }) {
             setParams({ [LAYER_PARAM]: key })} />
           <${Legend} view=${footprints} versions=${filters.versions ?? "current"} grid=${grid}
             area=${Boolean(currentArea)} offline=${Boolean(settings?.offline)} basemaps=${basemaps}
-            basemap=${basemapShown} failed=${basemapFailed} team=${team} layer=${layer?.title ?? null}
+            basemap=${basemapShown} failed=${basemapFailed} team=${team}
+            layer=${layer?.title ?? null}
             stations=${stationMode
               ? {
                   variable: station.color,

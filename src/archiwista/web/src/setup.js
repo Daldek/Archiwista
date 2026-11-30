@@ -153,7 +153,10 @@ function Wizard({ initial }) {
     : html`<form class="wizard-form" onSubmit=${submit} novalidate>
         ${step === "stores" ? html`<${StoresStep} draft=${draft} change=${change} errors=${errors} problem=${problem} />` : null}
         ${step === "projects" ? html`<${ProjectsStep} draft=${draft} change=${change} errors=${errors} problem=${problem} />` : null}
-        ${step === "mode" ? html`<${ModeStep} draft=${draft} change=${change} errors=${errors} own=${initial.basemap_extra ?? []} />` : null}
+        ${step === "mode"
+          ? html`<${ModeStep} draft=${draft} change=${change} errors=${errors}
+              own=${initial.basemap_extra ?? []} />`
+          : null}
         ${step === "save" ? html`<${SaveStep} draft=${draft} problem=${problem} saving=${saving} />` : null}
         <div class="wizard-actions">
           ${step !== STEPS[0]
@@ -356,8 +359,11 @@ function ProjectsStep({ draft, change, errors, problem }) {
 function ModeStep({ draft, change, errors, own }) {
   const id = useId();
   const catalogue = useCatalogue();
-  const allow = (entry, on) =>
-    change({ basemaps: on ? [...draft.basemaps, entry] : draft.basemaps.filter((other) => other !== entry) });
+  const allow = (entry, on) => {
+    const others = draft.basemaps.filter((other) => other !== entry);
+    change({ basemaps: on ? [...others, entry] : others });
+  };
+  const owned = own.map((basemap) => `${basemap.name} (${basemap.attribution})`).join(", ");
   return html`<section class="wizard-step-body">
     <fieldset class="step current">
       <legend class="step-title">${L.mode.legend}</legend>
@@ -367,20 +373,20 @@ function ModeStep({ draft, change, errors, own }) {
         <label for=${id}>${L.mode.offline}</label>
       </div>
       <p class="hint" id=${`${id}-hint`}>${L.mode.offline_hint}</p>
-      <div role="group" aria-labelledby=${`${id}-basemaps`}>
+      <div class="basemap-choices" role="group" aria-labelledby=${`${id}-basemaps`}>
         <p class="hint" id=${`${id}-basemaps`}>${L.mode.basemaps}</p>
         ${catalogue === null
           ? html`<${Spinner} />`
           : catalogue.map((entry) => html`<div class="check-field" key=${entry.id}>
-              <input type="checkbox" id=${`${id}-${entry.id}`} checked=${draft.basemaps.includes(entry.id)}
+              <input type="checkbox" id=${`${id}-${entry.id}`}
+                checked=${draft.basemaps.includes(entry.id)}
                 aria-describedby=${`${id}-${entry.id}-credit`}
                 onChange=${(event) => allow(entry.id, event.currentTarget.checked)} />
               <label for=${`${id}-${entry.id}`}>${entry.label}</label>
               <span class="hint" id=${`${id}-${entry.id}-credit`}>${entry.credit?.text ?? ""}</span>
             </div>`)}
       </div>
-      <p class="hint">${L.mode.basemaps_own}${" "}
-        ${own.length ? own.map((basemap) => `${basemap.name} (${basemap.attribution})`).join(", ") : L.mode.basemaps_none}</p>
+      <p class="hint">${L.mode.basemaps_own} ${owned || L.mode.basemaps_none}</p>
     </fieldset>
     <fieldset class="step current">
       <legend class="step-title">${L.previews.legend}</legend>

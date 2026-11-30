@@ -20,7 +20,9 @@ export const map = {
     zoom_out: "Oddal",
     reset_bearing: "Obróć mapę na północ",
     failed: "Mapa nie działa w tej przeglądarce: {message}",
-    basemap_failed: "Podkład nie odpowiada — sprawdź połączenie albo wybierz w legendzie inny podkład.",
+    basemap_failed:
+      "Podkład nie odpowiada — sprawdź połączenie " +
+      "albo wybierz inny podkład w legendzie mapy.",
     preview_failed: "Część kafli podglądu się nie wczytała — przesuń albo przybliż mapę, aby spróbować ponownie.",
   },
   draw: {

@@ -618,7 +618,7 @@ A-ADR-053); next to it are the preview cache (`previews/`, in `<cache_dir>/archi
 A-ADR-057). The configuration (stores, project directories,
 limits, assistant provider) is in a readable TOML file in the user's
 configuration directory and in the "Ustawienia" (Settings) view; a person's view
-preferences (the kind of years, 6.7, the basemap, path aliases) are in the state
+preferences (the kind of years, 6.7, the base map in team mode, path aliases) are in the state
 database below from v0.4. The index can be deleted
 at any time — "Pełny skan" (Full scan) of the "Magazyn" (Store) view or `archiwista reindex` recreates it from the stores and the project files;
 only the job history and the assistant conversations are lost.
@@ -1589,7 +1589,7 @@ Split of the modules (`src/archiwista/assistant/` is planned, section 7):
 | Module | Responsibility |
 |---|---|
 | `src/archiwista/app.py` | FastAPI application, route registration, static files of the interface |
-| `src/archiwista/config.py` | configuration (TOML): stores (producer directories), path aliases, project directories, limits, basemaps, assistant provider |
+| `src/archiwista/config.py` | configuration (TOML): stores (producer directories), path aliases, project directories, limits, base maps (the ids of Nogat's catalogue, which `basemaps.py` reads, with the deployment's copies and own base maps; A-ADR-061), assistant provider |
 | `src/archiwista/security.py` | `Host` check, startup token, CSRF, CSP headers, `current_principal` (request identity); from v0.4 team mode: TLS and proxy rules, sign-in sessions (10.2) |
 | `src/archiwista/state/` | state database (4.3): accounts, groups, memberships, roles, project visibility, the permission change log (from v0.4 the action log), from v0.4 passwords and preferences; migrations, export |
 | `src/archiwista/auth/` | `Principal` (`id`, `kind`, `roles`, `groups`), `can(principal, action, resource)`, `visible_projects(principal)` — a single place for permission decisions for the API, CLI and index queries (A-ADR-029) |
@@ -1652,34 +1652,53 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
 - Display in EPSG:3857; footprints in WGS84 from the index; data in their
   own coordinate systems is converted for display only (Kartograf's pinned
   transformation, KA-6).
-- Basemaps (A-ADR-016, erratum 2): the default is "OpenFreeMap szary" (OpenFreeMap gray) — OpenFreeMap
-  vector tiles (OpenMapTiles schema from OpenStreetMap data, no
-  key and no `Referer` header; attribution "OpenFreeMap © OpenMapTiles
-  Data from OpenStreetMap") in Archiwista's own light gray style: background,
-  water, buildings, boundaries, roads and names of places and waters in the order
-  `name:pl`, `name:latin`, `name` — Polish names in Poland and Polish
-  exonyms abroad (Praga, Drezno, Lwów), no German names of Polish
-  cities. Labels use only glyphs bundled in the package (Noto Sans: Latin
-  with extensions, Cyrillic, punctuation), with no external sprites
-  or fonts; the style does not show names of parks, peaks and streets that would require other scripts,
-  and MapLibre draws a character outside the glyphs locally (this is not a
-  map failure). The second built-in basemap: "OSM GUGiK szary (tylko Polska)" (OSM GUGiK gray, Poland only) — raster
-  OSM BaseMap from the GUGiK server in shades of gray, with Polish names, but
-  **only within Poland** (attribution "© OpenStreetMap contributors,
-  GUGiK"). More can be added in the settings: GUGiK orthophoto and
-  topographic map (WMS), CUZK orthophoto (WMS); the legend always contains
-  "bez podkładu" (no basemap). Basemap kinds (`kind`): `xyz` (template `{z}/{x}/{y}`),
-  `wms` (GetMap in EPSG:3857), `vector` (TileJSON address of tiles in the
-  OpenMapTiles schema; tiles must share the TileJSON origin, because the CSP knows only the address
-  from the settings). Archiwista checks the addresses of all tiles in the TileJSON before
-  using the basemap: if even one has an origin different from the configured
-  TileJSON address, it does not load the tiles and shows a message about the unavailable
-  basemap. OpenStreetMap (tile.openstreetmap.org) only as a basemap
-  configured by the user: it requires the `Referer` header, which
-  Archiwista does not send (`Referrer-Policy: no-referrer`), and its tile usage
-  policy does not suit team work. "Tryb offline" (Offline mode)
-  in the settings disables all external browser requests
-  (section 15, P6).
+- Base maps (A-ADR-061; Nogat DEV-15.15, ECO-089; earlier A-ADR-016 and its errata): the map
+  offers the entries of Nogat's shared catalogue that the setting `basemaps` allows (5.5), in
+  the catalogue's order, then the deployment's own base maps (`basemap_extra`), and "bez
+  podkładu" (no base map) last; offline mode offers none. The catalogue is the kit's
+  `nogat-basemaps.json` (kit 1.4.1, copied byte for byte, A-ADR-054): "OpenFreeMap szary"
+  (OpenFreeMap gray, `openfreemap`, the default) — OpenFreeMap's vector tiles (TileJSON
+  `https://tiles.openfreemap.org/planet`, OpenMapTiles schema from OpenStreetMap data, no key
+  and no `Referer` header) in the kit's light gray style: land use, water, boundaries, roads
+  and the names of places and waters in the order `name:pl`, `name:latin`, `name` — Polish
+  names in Poland and Polish exonyms abroad (Praga, Drezno, Lwów), no German names of Polish
+  cities — in the glyphs bundled in the package (Noto Sans: Latin with extensions, Cyrillic,
+  punctuation), with no external sprites or fonts; MapLibre draws a character outside the
+  glyphs locally (this is not a map failure); "OSM GUGiK szary (tylko Polska)" (OSM GUGiK
+  gray, Poland only, `gugik-osm`) — GUGiK's raster OSM BaseMap in shades of gray, with Polish
+  names, **only within Poland** (the box 13.8–24.4° E, 48.8–55.0° N); "Ortofotomapa GUGiK"
+  (GUGiK orthophoto, `gugik-ortho`) — GUGiK's WMTS orthophoto in the same box. GUGiK's
+  services are often unstable, so neither of its two is ever the default. A deployment's own
+  base map (5.5) is `xyz` (a template with `{z}`, `{x}` and `{y}`), `wms` (GetMap tiles of
+  256 px in EPSG:3857) or `vector` (a TileJSON of the OpenMapTiles schema, drawn in the kit's
+  grey style). The browser asks each base map's server directly,
+  never through Archiwista. OpenStreetMap's own tiles (tile.openstreetmap.org) are no use as
+  an own base map: without the `Referer` header, which Archiwista does not send
+  (`Referrer-Policy: no-referrer`), they answer an "Access blocked" image, and their tile
+  usage policy does not suit team work. "Tryb offline" (Offline mode) in the settings
+  disables all external browser requests (section 15, P6).
+- The switcher and the drawing (A-ADR-061): the legend card holds the kit's
+  `<nogat-basemaps>` under "Podkłady kartograficzne" (Base maps), a radio group "Podkład
+  kartograficzny" (Base map); none without an entry, and in offline mode the note "Tryb
+  offline: bez podkładu i bez zapytań poza Archiwistę." instead. The map opens on the choice
+  while it is offered, else on the first allowed entry the catalogue marks as a default
+  ("OpenFreeMap szary"), else on "bez podkładu"; an own base map is never a default. Outside
+  team mode the browser keeps the choice (`localStorage` `nogat-basemap`, no server, no
+  cookie); in team mode the account's preference `basemap` does (9.2), which a choice saves
+  ("Nie udało się zapamiętać wyboru podkładu." when that fails). The kit's `maplibreBasemap`
+  draws the entry under the first data layer, in place of the one before, and keeps the
+  view; a vector entry asks its TileJSON first and is refused before any tile is asked when a
+  tile address leaves the entry's origin, the only one the CSP names for it (10.1). Each base
+  map carries its credit in MapLibre's attribution control at the bottom right, at 12 px, never
+  in the strip of the providers' lines (Nogat DEV-20.9): "OpenFreeMap © OpenMapTiles, dane ©
+  autorzy OpenStreetMap", "© autorzy OpenStreetMap, GUGiK" and "Ortofotomapa © GUGiK", linked,
+  or an own base map's `attribution`; up to 860 px it shows when the map opens and folds
+  behind "i" ("Pokaż lub ukryj źródło podkładu") at the first drag. A base map whose TileJSON
+  or first tiles fail leaves the map, which shows its data on the background: the switcher
+  marks it "Podkład nie odpowiada", the map says "Podkład nie odpowiada — sprawdź połączenie
+  albo wybierz inny podkład w legendzie mapy.", and nothing switches by itself; choosing it
+  again asks for it again. The two maps of a version comparison draw, under their sides, the
+  base map the map view opens on, with the same credit and note, and no switcher.
 - Data layers: footprints (color by state and coverage), raster previews
   (tiles `/api/v1/…/tiles/{z}/{x}/{y}.png`), vector objects (GeoJSON).
 - IMGW station layer: points from the index (`station_points`), shape by
@@ -1761,6 +1780,42 @@ Saving the settings does not decide on the availability of
 a source: a new or moved `obserwator` or `obserwator_data` directory requires the source
 `obserwator` in the state `available`, and an entry saved earlier stays even when the
 Obserwator package has disappeared (5.8).
+
+The base maps (5.4, A-ADR-061) are three settings of the same file. Nogat's DEV-18.1 names
+them among its shared keys; Archiwista reads them from its own `config.toml` only, not from
+`nogat.toml` or the environment (A-ADR-053). `basemaps` lists the ids of the catalogue's
+entries the map offers, kept in the catalogue's order with duplicates dropped; every entry
+when the key is missing, `[]` none; an unknown id is a settings problem, so the server does
+not start. `basemap_mirrors` names a deployment's copy of an entry (its id → the http(s)
+address of the copy: a TileJSON for a vector entry, a tile template with `{z}`, `{x}` and
+`{y}` or a WMS with `{bbox-epsg-3857}` for a raster one), drawn as the entry, with its label,
+style and credit, its origin in the CSP in the provider's place; a copy of an entry not
+allowed is accepted and unused. `basemap_extra` holds the deployment's own base maps, offered
+after the catalogue's: `id` (the form of a store's id, unique, never a catalogue id or
+`none`), `name`, `kind` (`xyz`, `wms`, `vector`), `url` (http or https with a host),
+`attribution` (the credit, required) and `grayscale`:
+
+```toml
+basemaps = ["openfreemap", "gugik-osm", "gugik-ortho"]   # the default: every entry; [] none
+basemap_mirrors = { openfreemap = "https://kafle.example.org/planet" }   # a copy in its provider's place
+
+[[basemap_extra]]                       # a base map of the deployment's own
+id = "gmina"
+name = "Mapa gminy"
+kind = "xyz"                            # xyz, wms, or vector: a TileJSON of the OpenMapTiles schema
+url = "https://kafle.example.org/gmina/{z}/{x}/{y}.png"
+attribution = "© Gmina Przykładowa"
+grayscale = false
+```
+
+A file Archiwista saved names every setting, so it pins the ids it allows: an entry a later
+catalogue adds is offered once an administrator ticks it ("Ustawienia", step "Tryb pracy").
+A `basemaps` of tables, the form before 0.5.0, is translated when the file is read: exactly
+the two earlier built-in base maps become every entry; otherwise a table with a catalogue
+entry's kind and address becomes its id, and every other table an own base map, its `id`
+made from its name and its `attribution` its name when it had none (A-ADR-061 decision 13).
+`archiwista doctor` warns (`setting_translated`) until the next save writes the new form; a
+list that mixes tables and ids is not translated and is a settings problem.
 
 Team mode (from v0.4, 10.2, A-ADR-046) is the table `[team]` of the same file. The server
 reads it when it starts; the API neither shows nor changes it, so it is edited in the file
@@ -3782,7 +3837,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 | `POST /assistant/conversations/{id}/messages` | from v1.2: message → SSE stream (text, tool calls, proposals, effects in the interface) |
 | `GET /assistant/proposals/{id}` | from v1.2: proposal |
 | `POST /assistant/proposals/{id}/execute`, `…/reject` | from v1.2: execution or rejection — only from the interface, with a CSRF token |
-| `GET /settings`, `PUT /settings` | settings (in team mode: administrator); each store with `kartograf`, `obserwator` (Obserwator's raw root) and `obserwator_data` (its data root, `null` without one; A-ADR-056), each probed by its kind when new or moved (a root of the other kind: a problem with the reason `wrong_root`); from v0.4 also `network_jobs_per_person` (2) and `action_log_retention_days` (365); the table `[team]` of `config.toml` is neither shown nor changed here (10.2); the kind of years is each person's preference since v0.4 (`GET /preferences`), and a `year_types` an earlier build wrote into `config.toml` is ignored and named by `archiwista doctor` (A-ADR-047 erratum 1) |
+| `GET /settings`, `PUT /settings` | settings (`GET` any session; `PUT` in team mode an administrator); each store with `kartograf`, `obserwator` (Obserwator's raw root) and `obserwator_data` (its data root, `null` without one; A-ADR-056), each probed by its kind when new or moved (a root of the other kind: a problem with the reason `wrong_root`); from v0.4 also `network_jobs_per_person` (2) and `action_log_retention_days` (365); the table `[team]` of `config.toml` is neither shown nor changed here (10.2); the kind of years is each person's preference since v0.4 (`GET /preferences`), and a `year_types` an earlier build wrote into `config.toml` is ignored and named by `archiwista doctor` (A-ADR-047 erratum 1); the base maps (5.4, 5.5, A-ADR-061): `basemaps` (the ids of Nogat's catalogue the map offers, in its order; every entry when omitted, `[]` none; an unknown id is a problem of `basemaps[i]`), `basemap_mirrors` (a catalogue id → the http(s) address of the deployment's copy) and `basemap_extra` (own base maps: `id`, `name`, `kind`, `url`, `attribution`, `grayscale`), and the read-only `basemap_entries`, which `PUT` ignores and the action log leaves out: what the map offers in the catalogue's shape (`id`, `label`, `kind` `vector` or `raster`, `url`, `origin`, `minzoom`, `maxzoom`, `bounds`, `grey`, `default`, `credit` `{text, links}`, `blocks`), the allowed entries in the catalogue's order with their copies, then the own base maps (a WMS as a tile template, `default` false, `blocks` `null`), none in offline mode |
 | `GET /users`, `POST /users`, `PATCH /users/{id}`, `DELETE /users/{id}` | accounts and their roles (`admin`, `store_writer`) — administrator only; from v0.4 each with the state of its password (`password`: `none`, `set`, `temporary`, `expired`; `password_expires_at`), never a hash; the last administrator who can sign in cannot be removed, disabled or lose the role (`409 last_admin`) |
 | `POST /users/{id}/password` | administrator, from v0.4: a temporary password generated by the server, answered once (`password`, `expires_at`: 72 h), to be changed at the first sign-in; ends the account's sessions |
 | `DELETE /users/{id}/sessions` | administrator, from v0.4: ends every session and agent token of the account (its revocation time) |
@@ -3790,7 +3845,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 | `GET /directory` | any session, from v0.4: the enabled accounts (`id`, `name`) and the groups (`id`, `name`) to share a project with |
 | `GET /projects/{id}/access`, `PUT /projects/{id}/access` | owner and visibility of a project (`public`, `users`, `group`, `private`) with a list of people and groups — owner or administrator; every change goes to the action log |
 | `GET /log`, `GET /log/export` | administrator, from v0.4: the action log newest first (filters `actor`, `action`, `outcome`, `target`, `since`, `until`; a cursor); the export streams the same entries as `format=jsonl` or `csv` (cells that could start a formula are escaped), an attachment `archiwista_log_<UTC date>_<time>Z.<format>` (Nogat DEV-19.21), and is itself an entry (10.2) |
-| `GET /preferences`, `PUT /preferences` | any session, its own preferences (the owner's in local mode; an agent's are its account's; the defaults before the first change): `year_types` (`hydro`, `meteo`: `hydrological` or `calendar`, by default hydrological and calendar; the numbering of the station routes without `year_type`, 6.7), `basemap` (a configured basemap's name, `""` for none, `null` for the first configured one; another name is `400 unknown_basemap`) and `path_aliases` (at most 20 pairs `server` (an absolute prefix on the server) and `personal` (the same place on the person's computer), each at most 400 characters) applied only to paths shown and copied (`CopyPath.personal`: through the first alias whose server prefix holds the path, `null` without one), never to the server's access to files (10.2); `PUT` replaces them all (an omitted field takes its default) and is not logged (A-ADR-047) |
+| `GET /preferences`, `PUT /preferences` | any session, its own preferences (the owner's in local mode; an agent's are its account's; the defaults before the first change): `year_types` (`hydro`, `meteo`: `hydrological` or `calendar`, by default hydrological and calendar; the numbering of the station routes without `year_type`, 6.7), `basemap` (the base map the map opens on in team mode, A-ADR-061: the id of one the map offers, an allowed entry of Nogat's catalogue or an own base map, offline or not (`basemap_entries` of `GET /settings`), `""` for "bez podkładu", `null` for the default; another value is `400 validation_error`, reason `unknown_basemap`, with `details.basemaps` the ids, unless it is the value already kept; the names an earlier Archiwista kept, "OpenFreeMap szary" and "OSM GUGiK szary (tylko Polska)", read as `openfreemap` and `gugik-osm`; outside team mode the browser keeps the map's choice) and `path_aliases` (at most 20 pairs `server` (an absolute prefix on the server) and `personal` (the same place on the person's computer), each at most 400 characters) applied only to paths shown and copied (`CopyPath.personal`: through the first alias whose server prefix holds the path, `null` without one), never to the server's access to files (10.2); `PUT` replaces them all (an omitted field takes its default) and is not logged (A-ADR-047) |
 | `POST /feedback` | any session: a report of "Zgłoś uwagę" (Hydrograf's mechanism and limits): `message` (1 to 5,000 characters, blank refused), `contact` (at most 200), `page_url` (at most 500), `diagnostics` (any JSON object of at most 100,000 characters as compact JSON: the interface's last 50 events, the view and its parameters, the environment; never a request body, a token or a file's content) → `201 {id, status: "ok"}`; kept with the account that sent it (none for the local owner) and the `User-Agent` (cut to 500); over a limit `400 validation_error`; not logged |
 | `GET /admin/feedback`, `PATCH /admin/feedback/{id}`, `DELETE /admin/feedback/{id}` | administrator (`feedback.manage`), the core feedback API of Nogat DEV-15.13 behind Archiwista's own role check, every answer `Cache-Control: no-store` (as every answer under `/admin/`): the reports newest first (`limit` 1–200, default 50; `offset`) as `{items, total, unread_count}`, each report `{id, created_at, message, context, is_read}` with `context` `{user_id, contact, page_url, user_agent, diagnostics}`; marking one read or unread (`{is_read}`, a strict boolean; answers the report); deleting one (`{"status": "deleted"}`); an unknown report `404 not_found`, reason `feedback_not_found`; the view "Zgłoszenia" (6.5), the kit's `<nogat-admin-feedback>` |
 | `GET /health` | versions of Archiwista, Kartograf and Obserwator, state of stores (producers' directories, a running job), index, the preview cache and the last scan of own data |
@@ -4326,14 +4381,18 @@ over TLS.
 - **CSP:** `default-src 'self'; script-src 'self'; style-src 'self';
   worker-src 'self'; img-src 'self' data: blob: <basemaps>; connect-src
   'self' <basemaps>; font-src 'self'; object-src 'none'; base-uri 'none';
-  form-action 'self'; frame-ancestors 'none'` — `<basemaps>` are the sources of the
-  configured basemaps, only in online mode (MapLibre fetches tiles
-  and TileJSON through `fetch`, so `connect-src` needs them too; the tiles of a
-  vector basemap live in the origin of its TileJSON); the MapLibre worker
-  comes from the package as a module from the same origin, without `blob:`. Changing offline
-  mode or basemaps reloads the page. Additionally `Referrer-Policy: no-referrer`
-  and `X-Content-Type-Options: nosniff`. The UI libraries are in the package
-  (no CDN — it also works without the internet).
+  form-action 'self'; frame-ancestors 'none'` — `<basemaps>` are the origins of the
+  base maps the map offers (5.4, A-ADR-061; Nogat DEV-15.15): of the entries of Nogat's
+  catalogue that `basemaps` allows, a copy of `basemap_mirrors` in its entry's place, and of
+  the own base maps of `basemap_extra`, each once, as a browser writes an origin, never a
+  scheme source, and none in offline mode; with every entry `https://tiles.openfreemap.org`
+  and `https://mapy.geoportal.gov.pl` (MapLibre fetches tiles and TileJSON through `fetch`,
+  so `connect-src` needs them too; the tiles of a vector base map stay on the origin of its
+  TileJSON, which the kit checks before asking any); the MapLibre worker comes from the
+  package as a module from the same origin, without `blob:`. Changing offline mode,
+  `basemaps`, `basemap_mirrors` or `basemap_extra` reloads the page. Additionally
+  `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`. The UI libraries are
+  in the package (no CDN — it also works without the internet).
 - **File reading in v0.2:** isolated GDAL processes with an explicit format
   driver (`formats.py`), `GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR`,
   `GDAL_PAM_ENABLED=NO`, `PROJ_NETWORK=OFF`, `GDAL_SKIP` as a second
@@ -4383,7 +4442,10 @@ over TLS.
   (`vendor.json`, `archiwista-docs.js`) are excluded by name. Nogat's GUI kit
   (`src/archiwista/web/nogat/`: the menu "Aplikacje", the hand-off module, the strip of
   the providers' lines `<nogat-sources>`, the administrators' views (`<nogat-admin-feedback>`), the regulamin files and the marks of the GUIs,
-  with the kit's base maps, chart module and command form, which no page loads;
+  the base maps (`nogat-basemaps.json`, `.js` and `.css`: the catalogue, which the server and
+  the settings view read, and the switcher and adapter, which the map view and the version
+  comparison load; A-ADR-061), the chart module (`nogat-chart.js` and `.css`, which draws every
+  chart over axes; A-ADR-060) and the command form, which no page loads;
   kit 1.4.1) is copied from Nogat whole, byte for byte and never edited; the same
   test checks each kit file against the kit's own manifest `nogat-kit.json`
   (A-ADR-054). The Python
@@ -4545,8 +4607,9 @@ over TLS.
   CSRF header: these `GET` routes accept the session cookie without it when `Sec-Fetch-Site`
   is `same-origin` or `none` (10.1).
 - **Preferences per person (v0.4, A-ADR-047):** `GET`/`PUT /preferences` (the owner's in local
-  mode): the kind of years for hydro and meteo data (6.7) and the basemap, which leave the
-  settings and the browser, and the path aliases of the person's computer (a prefix on the
+  mode): the kind of years for hydro and meteo data (6.7), which left the settings, the base
+  map the map opens on in team mode (an id; outside team mode the browser keeps the choice,
+  A-ADR-061), and the path aliases of the person's computer (a prefix on the
   server and the same share on that computer, e.g. `/mnt/nas/` → `Y:\`), applied only to paths
   shown and copied ("Kopiuj ścieżkę", `CopyPath.personal`), never to the server's access to
   files; the store's path aliases of the settings stay for matching project files' store roots (4.6), and the

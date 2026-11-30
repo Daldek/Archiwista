@@ -876,28 +876,62 @@ def test_security_interface_files_stay_in_web_dir(api: Api, tmp_path: Path) -> N
     assert "classified" not in linked.text + climbed.text
 
 
-def test_security_csp_lists_basemaps_only_online() -> None:
-    """Basemap origins are allowed for images and fetches, and only online."""
-    basemaps = (
-        BasemapConfig(name="OpenFreeMap", kind="vector", url=f"{OPENFREEMAP}/planet"),
-        BasemapConfig(name="Kafle", url=f"{OPENFREEMAP}/a/{{z}}/{{x}}/{{y}}.png"),
-        BasemapConfig(
-            name="Orto", kind="wms", url="https://mapy.geoportal.gov.pl:443/wms"
+GEOPORTAL = "https://mapy.geoportal.gov.pl"
+OWN_WMS = BasemapConfig(
+    id="orto-gminy",
+    name="Ortofotomapa gminy",
+    kind="wms",
+    url="https://WMS.Gmina.example:443/wms?LAYERS=Orto",
+    attribution="© Gmina",
+)
+OSM_COPY = "https://kafle.firma.local:8443/osm/{z}/{x}/{y}.png"
+
+
+@pytest.mark.parametrize(
+    ("settings", "sources"),
+    [
+        (AppSettings(), [OPENFREEMAP, GEOPORTAL]),
+        (
+            AppSettings(
+                basemaps=("openfreemap", "gugik-osm"),
+                basemap_mirrors={"gugik-osm": OSM_COPY},
+            ),
+            [OPENFREEMAP, "https://kafle.firma.local:8443"],
         ),
-    )
-    online = AppSettings(basemaps=basemaps)
+        (
+            AppSettings(basemap_mirrors={"gugik-osm": OSM_COPY}),
+            [OPENFREEMAP, "https://kafle.firma.local:8443", GEOPORTAL],
+        ),
+        (
+            AppSettings(basemaps=("gugik-ortho",), basemap_extra=(OWN_WMS,)),
+            [GEOPORTAL, "https://wms.gmina.example"],
+        ),
+        (AppSettings(basemaps=()), []),
+        (
+            AppSettings(
+                offline=True,
+                basemap_mirrors={"gugik-osm": OSM_COPY},
+                basemap_extra=(OWN_WMS,),
+            ),
+            [],
+        ),
+    ],
+    ids=["defaults", "copy_alone", "copy_beside", "own", "none", "offline"],
+)
+def test_security_csp_names_the_origins_of_the_offered_basemaps(
+    settings: AppSettings, sources: list[str]
+) -> None:
+    """Images and fetches may reach each offered base map's origin once, no other."""
+    # Act
+    policy = csp_header(settings)
 
-    directives = dict(item.split(" ", 1) for item in csp_header(online).split("; "))
-    offline = csp_header(online.model_copy(update={"offline": True}))
-
-    sources = f"{OPENFREEMAP} https://mapy.geoportal.gov.pl:443"
-    assert directives["img-src"] == f"'self' data: blob: {sources}"
-    assert directives["connect-src"] == f"'self' {sources}"
+    # Assert
+    directives = dict(item.split(" ", 1) for item in policy.split("; "))
+    assert directives["img-src"] == " ".join(["'self'", "data:", "blob:", *sources])
+    assert directives["connect-src"] == " ".join(["'self'", *sources])
     for name in ("default-src", "script-src", "style-src", "worker-src", "font-src"):
         assert directives[name] == "'self'"
     assert directives["frame-ancestors"] == "'none'"
-    assert "http" not in offline
-    assert "img-src 'self' data: blob:;" in offline
 
 
 def test_security_csp_follows_settings_changes(api: Api) -> None:
