@@ -218,6 +218,10 @@ def _load_settings(paths: AppPaths, checks: list[DoctorCheck]) -> AppSettings:
     for key in config.retired():
         text = message("doctor.setting_retired", path=paths.config_file, key=key)
         checks.append(DoctorCheck("warning", text, message("fix.setting_retired")))
+    for key in config.translated():
+        text = message("doctor.setting_translated", path=paths.config_file, key=key)
+        fix = message("fix.setting_translated")
+        checks.append(DoctorCheck("warning", text, fix))
     return settings
 
 

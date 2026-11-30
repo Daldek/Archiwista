@@ -44,7 +44,7 @@ import {
   ZoomHint,
 } from "../map/previews.js";
 import { OwnCardLink, useOwnFile } from "../map/own.js";
-import { availableBasemaps, pickBasemap } from "../map/style.js";
+import { entryOf, openingBasemap } from "../map/style.js";
 import { ViewLayout } from "../panels.js";
 import { BuildSection, PreviewLegend, PreviewReason, styleName, useBuild } from "../previews.js";
 import { LINE_COLUMNS, lineColumns, SourcesStrip, useProviderLines } from "../provider-lines.js";
@@ -67,6 +67,7 @@ import { crsName, FileLink, JobStatus, useJob } from "./cards.js";
 
 // Notes, legend sections and swatches of the map view, then the comparison's own.
 await loadStylesheet(new URL("../map/map.css", import.meta.url));
+await loadStylesheet(new URL("../../nogat/nogat-basemaps.css", import.meta.url));
 await loadStylesheet(new URL("./compare.css", import.meta.url));
 
 /** Address parameters of the sides as `ref`s copied from answers. */
@@ -288,7 +289,11 @@ function CompareEmpty({ params }) {
  * mode, the panel, the basemap and the index's state.
  */
 function useStage(params) {
-  const { settings, settingsError, preferences, preferencesError, health } = useApp();
+  const { session, settings, settingsError, preferences, preferencesError, health } = useApp();
+  // The base map the map view would open on: the browser's choice, or in team
+  // mode the account's (map/style.js); there is no switcher here.
+  const entries = settings?.basemap_entries ?? [];
+  const team = Boolean(session?.team);
   const [start] = useState(() => readPosition(params));
   const [panel, setPanel] = useState(() => !window.matchMedia(NARROW).matches);
   const [move, setMove] = useState(null);
@@ -306,7 +311,7 @@ function useStage(params) {
     settled:
       (settings !== undefined || settingsError !== undefined) &&
       (preferences !== undefined || preferencesError !== undefined),
-    basemap: settings ? pickBasemap(availableBasemaps(settings), preferences?.basemap ?? null) : null,
+    basemap: settings ? entryOf(entries, openingBasemap(entries, team, preferences?.basemap)) : null,
     indexKey: (health?.stores ?? []).map((item) => `${item.store}:${item.state.indexed_at ?? ""}`).join(","),
     mode: MODES.includes(params[MODE_PARAM]) ? params[MODE_PARAM] : MODES[0],
     onMove: (next) => {

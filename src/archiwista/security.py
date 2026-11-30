@@ -1496,16 +1496,16 @@ def csp_header(settings: AppSettings) -> str:
     Returns
     -------
     str
-        Policy allowing only the server itself, plus the origins of the
-        configured basemaps in ``img-src`` and ``connect-src`` (MapLibre
-        fetches tiles) when offline mode is off.
+        Policy allowing only the server itself, plus in ``img-src`` and
+        ``connect-src`` (MapLibre fetches tiles and a TileJSON) the origins
+        of the base maps the map offers (``AppSettings.basemap_origins``: the
+        allowed entries of Nogat's catalogue, a copy's in its entry's place,
+        and the own base maps', each once, A-ADR-061): none in offline mode,
+        and never a scheme source.
     """
-    basemaps: list[str] = []
-    if not settings.offline:
-        for basemap in settings.basemaps:
-            origin = basemap.origin
-            if _CSP_SOURCE.fullmatch(origin) and origin not in basemaps:
-                basemaps.append(origin)
+    basemaps = [
+        origin for origin in settings.basemap_origins() if _CSP_SOURCE.fullmatch(origin)
+    ]
     images = " ".join(["'self'", "data:", "blob:", *basemaps])
     connections = " ".join(["'self'", *basemaps])
     return "; ".join(

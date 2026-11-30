@@ -11,7 +11,7 @@ import tomllib
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
-from typing import Annotated, Literal, Protocol, Self
+from typing import Annotated, Any, Literal, Protocol, Self
 from urllib.parse import urlsplit
 
 import platformdirs
@@ -26,6 +26,17 @@ from pydantic import (
     model_validator,
 )
 
+from archiwista.basemaps import (
+    NO_BASEMAP,
+    WMS_BOX,
+    catalogue,
+    catalogue_entry,
+    catalogue_ids,
+    is_legacy,
+    translate_legacy,
+    wms_template,
+)
+from archiwista.basemaps import origin as basemap_origin
 from archiwista.errors import ArchiwistaError
 from archiwista.messages import join, message, with_detail
 from archiwista.shared_settings import SharedSettings
@@ -554,45 +565,63 @@ def _strip_prefix(path: str, prefix: str) -> tuple[str, ...] | None:
 
 
 class BasemapConfig(BaseModel):
-    """Online basemap shown under the data when offline mode is off.
+    """A base map of the deployment's own, beside Nogat's catalogue (A-ADR-061).
+
+    The table ``[[basemap_extra]]`` of the configuration file (Nogat's B11):
+    the map offers it after the catalogue's entries and draws it with the
+    kit's adapter, the browser asking its provider directly, never through
+    the server; its origin is in the page's CSP.
 
     Parameters
     ----------
+    id : str
+        Identifier the switcher, the browser and the preferences keep:
+        lower-case letters, digits, ``-`` and ``_``, at most 32 characters,
+        never an id of the catalogue or ``none`` („bez podkładu”).
     name : str
-        Name shown in the interface.
+        Name shown in the switcher.
     kind : {"xyz", "wms", "vector"}
-        Raster tile template with ``{z}/{x}/{y}``, a WMS endpoint, or the
-        TileJSON of vector tiles in the OpenMapTiles schema, drawn with
-        Archiwista's own grey style.
+        Raster tile template with ``{z}/{x}/{y}``, a WMS endpoint (drawn as
+        GetMap tiles of 256 px in EPSG:3857), or the TileJSON of vector tiles
+        in the OpenMapTiles schema, drawn in the kit's grey style.
     url : str
         Tile template, WMS address or TileJSON address (http or https). The
         tiles of a TileJSON must come from its origin: the page's CSP allows
-        only the origin of this address, and the browser rejects mismatched
-        tiles with a basemap warning.
+        only the origin of this address, and the page refuses a TileJSON whose
+        tiles lie elsewhere.
     attribution : str
-        Attribution text required by the provider.
+        The credit the map shows for it, as the provider requires; required.
     grayscale : bool
-        Render raster tiles in grey so data outlines stay readable (the
-        vector style is grey already).
+        Draw raster tiles in grey so data outlines stay readable (the vector
+        style is grey already).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    id: str
     name: str
     kind: BasemapKind = "xyz"
     url: str
-    attribution: str = ""
+    attribution: str
     grayscale: bool = False
 
-    @field_validator("name")
+    @field_validator("id")
     @classmethod
-    def _check_name(cls, value: str) -> str:
+    def _check_id(cls, value: str) -> str:
+        if _STORE_ID.fullmatch(value) is None:
+            raise ValueError(message("settings.store_id_pattern"))
+        if value == NO_BASEMAP or value in catalogue_ids():
+            raise ValueError(message("settings.basemap_id_taken", value=value))
+        return value
+
+    @field_validator("name", "attribution")
+    @classmethod
+    def _check_text(cls, value: str) -> str:
         return _require_text(value)
 
     @model_validator(mode="after")
     def _check_url(self) -> Self:
-        parts = urlsplit(self.url)
-        if parts.scheme not in ("http", "https") or not parts.netloc:
+        if basemap_origin(self.url) is None:
             raise ValueError(message("settings.basemap_url"))
         tokens = [token in self.url for token in ("{z}", "{x}", "{y}")]
         if self.kind == "xyz" and not all(tokens):
@@ -601,33 +630,60 @@ class BasemapConfig(BaseModel):
             raise ValueError(message("settings.basemap_vector"))
         return self
 
-    @property
-    def origin(self) -> str:
-        """Scheme, host, and port of the provider, e.g. for a CSP source list."""
-        parts = urlsplit(self.url)
-        return f"{parts.scheme}://{parts.netloc}"
+    def entry(self) -> dict[str, Any]:
+        """Return the base map as the page gets it, in the catalogue's shape.
+
+        Returns
+        -------
+        dict
+            ``label`` its name, ``kind`` ``vector`` or ``raster`` (a WMS made a
+            tile template), ``url``, ``origin``, no zooms or bounds of its own,
+            ``grey`` its ``grayscale``, ``default`` false, ``credit`` its
+            attribution as given and no ``blocks`` (no regulamin block names
+            it).
+        """
+        return {
+            "id": self.id,
+            "label": self.name,
+            "kind": "vector" if self.kind == "vector" else "raster",
+            "url": wms_template(self.url) if self.kind == "wms" else self.url,
+            "origin": basemap_origin(self.url),
+            "minzoom": None,
+            "maxzoom": None,
+            "bounds": None,
+            "grey": self.grayscale,
+            "default": False,
+            "credit": {"text": self.attribution, "links": []},
+            "blocks": None,
+        }
 
 
-# Both serve tiles to requests without a Referer (the app sends
-# Referrer-Policy: no-referrer) and print Polish names, unlike BKG
-# TopPlusOpen ("Gdańsk / Danzig"). OpenFreeMap's vector tiles carry
-# `name:pl` for the whole planet and need no key; GUGiK's OSM raster covers
-# Poland only and is coloured, so the client desaturates it.
-DEFAULT_BASEMAPS: tuple[BasemapConfig, ...] = (
-    BasemapConfig(
-        name="OpenFreeMap szary",
-        kind="vector",
-        url="https://tiles.openfreemap.org/planet",
-        attribution="OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
-    ),
-    BasemapConfig(
-        name="OSM GUGiK szary (tylko Polska)",
-        kind="xyz",
-        url="https://mapy.geoportal.gov.pl/wss/ext/OSM/BaseMap/wmts/osm_3857/GLOBAL_WEBMERCATOR/{z}/{x}/{y}.png",
-        attribution="© OpenStreetMap contributors, GUGiK",
-        grayscale=True,
-    ),
-)
+def _check_mirror(entry_id: str, address: str) -> None:
+    """Refuse a copy of a catalogue entry that the page could not draw as it."""
+    entry = catalogue_entry(entry_id)
+    if entry is None:
+        known = ", ".join(catalogue_ids())
+        raise ValueError(
+            message("settings.unknown_basemap", value=entry_id, known=known)
+        )
+    tokens = [token in address for token in ("{z}", "{x}", "{y}")]
+    if basemap_origin(address) is None:
+        detail = message("settings.basemap_url")
+    elif entry["kind"] == "vector" and any(tokens):
+        detail = message("settings.basemap_vector")
+    elif entry["kind"] == "raster" and not (all(tokens) or WMS_BOX in address):
+        detail = message("settings.basemap_xyz")
+    else:
+        return
+    raise ValueError(message("settings.basemap_mirror", value=entry_id, detail=detail))
+
+
+def _check_catalogue_id(value: str) -> str:
+    """Return an id of Nogat's catalogue of base maps, or refuse it."""
+    if value not in catalogue_ids():
+        known = ", ".join(catalogue_ids())
+        raise ValueError(message("settings.unknown_basemap", value=value, known=known))
+    return value
 
 
 def _normalize_origin(value: str) -> str:
@@ -797,9 +853,19 @@ class AppSettings(BaseModel):
         Directories searched for producer project manifests.
     stores : tuple[StoreConfig, ...]
         Configured stores with unique ids.
-    basemaps : tuple[BasemapConfig, ...]
-        Online basemaps: grey OpenFreeMap vector tiles and GUGiK's OSM
-        raster (Poland only) by default.
+    basemaps : tuple[str, ...]
+        The ids of the entries of Nogat's catalogue of base maps the map
+        offers (``openfreemap``, ``gugik-osm``, ``gugik-ortho``), kept in the
+        catalogue's order whatever the order given; every entry by default,
+        ``()`` none (A-ADR-061).
+    basemap_mirrors : dict[str, str]
+        A deployment's copy of a catalogue entry: its id to the http(s)
+        address of the copy (a TileJSON of a vector entry, a tile template of
+        a raster one), which takes the entry's ``url`` and ``origin`` and keeps
+        its label, style and credit; a copy of an entry not allowed is unused.
+    basemap_extra : tuple[BasemapConfig, ...]
+        The deployment's own base maps, offered after the catalogue's, with
+        unique ids.
     store_write_for_all : bool
         Give everyone the store write permission, not only people with the
         ``store_writer`` role (A-ADR-029; checked from v0.3).
@@ -844,7 +910,11 @@ class AppSettings(BaseModel):
     )
     project_dirs: tuple[AbsolutePath, ...] = ()
     stores: tuple[StoreConfig, ...] = ()
-    basemaps: tuple[BasemapConfig, ...] = DEFAULT_BASEMAPS
+    basemaps: tuple[Annotated[str, AfterValidator(_check_catalogue_id)], ...] = Field(
+        default_factory=catalogue_ids
+    )
+    basemap_mirrors: dict[str, str] = Field(default_factory=dict)
+    basemap_extra: tuple[BasemapConfig, ...] = ()
     store_write_for_all: bool = False
     default_project_visibility: DefaultProjectVisibility = "public"
     preview_cache_limit_gb: int = Field(
@@ -877,12 +947,22 @@ class AppSettings(BaseModel):
 
     @field_validator("basemaps")
     @classmethod
-    def _check_basemap_names(
+    def _in_catalogue_order(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(entry for entry in catalogue_ids() if entry in value)
+
+    @field_validator("basemap_mirrors")
+    @classmethod
+    def _check_mirrors(cls, value: dict[str, str]) -> dict[str, str]:
+        for entry, address in value.items():
+            _check_mirror(entry, address)
+        return value
+
+    @field_validator("basemap_extra")
+    @classmethod
+    def _check_basemap_ids(
         cls, value: tuple[BasemapConfig, ...]
     ) -> tuple[BasemapConfig, ...]:
-        _require_unique(
-            [basemap.name for basemap in value], "settings.duplicate_basemap"
-        )
+        _require_unique([basemap.id for basemap in value], "settings.duplicate_basemap")
         return value
 
     @field_validator("own_data_dirs")
@@ -928,6 +1008,56 @@ class AppSettings(BaseModel):
         if folder is not None:
             return Path(folder), "setting"
         return Path(project) / OWN_DATA_DIR_NAME, "default"
+
+    def allowed_basemaps(self) -> tuple[dict[str, Any], ...]:
+        """Return the catalogue's entries ``basemaps`` allows, in its order.
+
+        Returns
+        -------
+        tuple of dict
+            Each in the catalogue's shape, a copy of ``basemap_mirrors`` in
+            its provider's place (``url`` and ``origin``); whether the
+            server is offline or not.
+        """
+        found: list[dict[str, Any]] = []
+        for entry in catalogue():
+            if entry["id"] not in self.basemaps:
+                continue
+            mirror = self.basemap_mirrors.get(entry["id"])
+            if mirror is None:
+                found.append(entry)
+            else:
+                found.append({**entry, "url": mirror, "origin": basemap_origin(mirror)})
+        return tuple(found)
+
+    def basemap_ids(self) -> tuple[str, ...]:
+        """Return the ids a person may choose: the allowed entries', then the own.
+
+        A preference ``basemap`` names one of them (``PUT /preferences``),
+        whether the server is offline or not.
+        """
+        return (*self.basemaps, *(basemap.id for basemap in self.basemap_extra))
+
+    def basemap_entries(self) -> tuple[dict[str, Any], ...]:
+        """Return the base maps the map offers, in the catalogue's shape.
+
+        Returns
+        -------
+        tuple of dict
+            The allowed entries (``allowed_basemaps``), then the own base
+            maps (``BasemapConfig.entry``); none in offline mode, which asks
+            nothing outside Archiwista.
+        """
+        if self.offline:
+            return ()
+        own = (basemap.entry() for basemap in self.basemap_extra)
+        return (*self.allowed_basemaps(), *own)
+
+    def basemap_origins(self) -> tuple[str, ...]:
+        """Return the origins the page asks for its base maps, each once (the CSP's)."""
+        return tuple(
+            dict.fromkeys(str(entry["origin"]) for entry in self.basemap_entries())
+        )
 
 
 def _require_unique(values: Sequence[str], key: str) -> None:
@@ -1074,6 +1204,10 @@ _PYDANTIC_KEYS = {
 def parse_settings(data: Mapping[str, object]) -> AppSettings:
     """Validate raw settings data, describing the problems in catalog messages.
 
+    A ``basemaps`` an earlier Archiwista wrote, a list of tables, is
+    translated first (``basemaps.translate_legacy``): into the ids of Nogat's
+    catalogue and own base maps in ``basemap_extra`` (A-ADR-061).
+
     Parameters
     ----------
     data : Mapping[str, object]
@@ -1090,7 +1224,7 @@ def parse_settings(data: Mapping[str, object]) -> AppSettings:
         If any value is missing, unknown, or out of range.
     """
     try:
-        return AppSettings.model_validate(data)
+        return AppSettings.model_validate(translate_legacy(data))
     except ValidationError as error:
         raise SettingsValidationError(
             [_problem_from_pydantic(item) for item in error.errors()]
@@ -1459,8 +1593,10 @@ class ConfigStore:
     def load(self) -> AppSettings:
         """Read the settings file, or defaults when it does not exist.
 
-        A retired setting (``RETIRED_SETTINGS``) is ignored; the next save
-        leaves it out and ``archiwista doctor`` names it until then.
+        A retired setting (``RETIRED_SETTINGS``) is ignored and a ``basemaps``
+        of an earlier Archiwista translated (``parse_settings``); the next save
+        leaves the one out and writes the other in its new form, and
+        ``archiwista doctor`` names them until then.
 
         Raises
         ------
@@ -1484,6 +1620,21 @@ class ConfigStore:
         """
         data = self._read()
         return () if data is None else tuple(sorted(RETIRED_SETTINGS & data.keys()))
+
+    def translated(self) -> tuple[str, ...]:
+        """Return the settings the file holds in an earlier form, read translated.
+
+        ``basemaps`` as tables of an earlier Archiwista (A-ADR-061); the next
+        save writes the new form.
+
+        Raises
+        ------
+        SettingsValidationError
+            If the file is not valid TOML.
+        """
+        data = self._read()
+        legacy = data is not None and is_legacy(data.get("basemaps"))
+        return ("basemaps",) if legacy else ()
 
     def save(self, settings: AppSettings) -> None:
         """Write settings atomically: a reader sees the old or the new file."""
@@ -1557,7 +1708,7 @@ def dump_settings(settings: AppSettings) -> str:
     -------
     str
         TOML text with scalar settings first, then the table ``[team]`` unless
-        it holds the defaults, and one table per store and basemap.
+        it holds the defaults, and one table per store and own base map.
     """
     data = settings.model_dump(mode="json")
     team: dict[str, object] = data.pop("team")
