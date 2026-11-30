@@ -5,6 +5,18 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+Changes since 0.4.4 for the next minor, 0.5.0, Archiwista's part of Nogat's release round of
+2026-11-30 (release set candidate-19).
+
+### Changed
+
+- **Nogat's kit 1.4.1** (A-ADR-054 erratum 9) is copied whole, byte for byte, from Nogat
+  `1fc158e` into `src/archiwista/web/nogat/` (was 1.4.0): the kit's base maps keep one whose
+  first tile fails while its others load, where 1.4.0 dropped it. `error_registry.json` is
+  that of the standard numbered 1.5 (`_errors.py` generated again; the codes are unchanged).
+
 ## [0.4.4] - 2026-11-29
 
 Changes since 0.4.3, a patch from the tag `v0.4.3` (REL-2.4) for Nogat's round of
