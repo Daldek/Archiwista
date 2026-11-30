@@ -986,26 +986,34 @@ hourly chart).
 second unit gets the right axis). It opens on the whole period the variable's label
 counts (its known days): one longer than the plot has pixels is simplified to the
 least, mean and greatest value of each interval (a band under the mean line; the
-note says "wykres uproszczony: min./śr./maks. z N dni"). Drag over the plot to
-select days, turn the wheel over it, or focus it and
-press `+` and `-` to zoom and the arrows to move: a range of no more days than the
-plot has pixels shows each day's value, and the range goes into the address (`from`,
-`to`); `Home` or "Cały okres" shows the whole period again. A gap breaks the line and
+note says "wykres uproszczony: min./śr./maks. z N dni"). The chart is Nogat's chart of
+every GUI of the ecosystem (A-ADR-060): drag over the plot to select days, hold Ctrl and
+turn the wheel (or pinch a trackpad) to zoom around the cursor, hold Shift and drag (or
+drag with the middle button) to move; the wheel alone scrolls the page. Focused, `+` and
+`−` zoom, the arrows read the values and move the range a quarter on past its edge, `Home`
+and `End` go to the first and last value. On a phone one finger scrolls the page and reads
+the values, two fingers zoom and move. Under a zoomed chart "−", "+", "Cały zakres" and
+the range shown; before a zoom a lone "+". A range of no more days than the plot has
+pixels shows each day's value, and the range goes into the address (`from`, `to`); `0`, a
+double click or "Cały zakres" shows the whole period again. A gap breaks the line and
 is a grey band: the bands are the gaps the label counts in the card's year type, so
 "luki 92%" shows its 92%; a day without a value outside them (not known, or outside
 the label's years) has no band.
-Dots are the extremes the provider published and a diamond an accumulated sum, each
-with its date in its tooltip; the pointer gives the values of its day. The lines of the
-series' provider join the card's strip of sources.
+Dots are the extremes the provider published and a diamond an accumulated sum; the
+readout under the pointer gives the days and each value, and the line under the chart
+what it cannot: a gap, the provider's extremes of those days with their dates, an annual
+extreme's days and half-year. The lines of the series' provider join the card's strip of
+sources.
 
 ![The chart of a station](reports/v0.5-screenshots/05-wykres-stacji.webp)
 
 "Porównaj z…" in the chart's toolbar opens the comparison of stations with this station
 and the chart's variable and range. In the Catalog's list of stations the button at the
 end of a row, or `P` on a row, chooses up to five stations; "Porównaj" compares them.
-Each station is a panel, one above another over one time axis, all with the same range
-and interval: a selection, the wheel or the keys in any panel zoom them all, and `Home`
-or "Cały okres" shows the whole period again. A station without the series or the
+Each station is a panel, one above another, the dates under the last one, all with the
+same range and interval: a range chosen in any panel (a selection, Ctrl with the wheel,
+the keys) shows in all, and `0` or "Cały zakres" shows the whole period again. A panel
+zooms only into days that hold four of its own values. A station without the series or the
 variable keeps its panel with "brak danych". "Zmienna" switches the variable, "Dodaj
 stację" finds another station with a series of the dataset by name, river or code (five
 at most), and the table below gives each station's facts as on its card, followed by

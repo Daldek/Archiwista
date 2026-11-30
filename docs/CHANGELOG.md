@@ -12,6 +12,27 @@ Changes since 0.4.4 for the next minor, 0.5.0, Archiwista's part of Nogat's rele
 
 ### Changed
 
+- **The charts are Nogat's kit chart module** (`nogat-chart.js`, Nogat DEV-15.16, ECO-090;
+  A-ADR-060): the station card's „Wykres” and the comparison of stations draw with it
+  instead of Archiwista's own SVG (`ChartPlot` and `TimeAxis` go), with the same gestures as
+  every GUI of the ecosystem.
+  - **The wheel alone no longer zooms**: it scrolls the page. Ctrl with the wheel (or a
+    trackpad's pinch) zooms around the cursor, Shift with a drag or the middle button pans,
+    a drag still selects a range; on a phone one finger scrolls the page and reads the
+    values (the plot's `touch-action: none` goes), two fingers pinch and pan.
+  - **`0`** (was `Home`), a double click or **„Cały zakres”** (was „Cały okres”) shows the
+    whole; `+` and `−` zoom, the arrows read the values and move the range a quarter on past
+    its edge, `Home` and `End` go to the first and last value. Under a zoomed chart a bar
+    gives „−”, „+”, „Cały zakres” and the range shown; before a zoom a lone „+”.
+  - The range stays in the address (`from`, `to`) and is asked at the plot's width; the
+    comparison's panels share it, the time axis's labels under the last panel. A zoom in
+    stops at four values of the chart (was three days).
+  - The readout (pointer and keys) gives a point's days and each line's and band's value
+    („Q śr.: 2,5 m³/s”, „Q min.–maks.: 1,5–3,5 m³/s”); a line under the chart gives what it
+    cannot: a gap or an unknown value, the provider's extremes with their dates, an annual
+    extreme's days, half-year and incompleteness. A legend names each variable's colour.
+  - Dates stay `RRRR.MM.DD`; the chart takes the kit's light colours until Archiwista adopts
+    Nogat's `tokens.css`.
 - **Nogat's kit 1.4.1** (A-ADR-054 erratum 9) is copied whole, byte for byte, from Nogat
   `1fc158e` into `src/archiwista/web/nogat/` (was 1.4.0): the kit's base maps keep one whose
   first tile fails while its others load, where 1.4.0 dropped it. `error_registry.json` is

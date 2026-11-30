@@ -86,6 +86,7 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-057](decisions/0057-nogat-server-logs.md) | Nogat's server logs in `<state_dir>/archiwista/logs` | 2026-11-14 | accepted (Nogat ECO-066, DEV-12.4 to DEV-12.9); amends ADR-053 (`state_dir`) |
 | [ADR-058](decisions/0058-project-files-take-the-folders-permissions.md) | A project's files take the permissions of their folder | 2026-11-16 | accepted (the author's rule of the scenario test of 2026-11-15, finding E2-01); amends ADR-012 erratum 2 and ADR-049 (erratum 8) |
 | [ADR-059](decisions/0059-obserwator-3.2.0.md) | Obserwator 3.2.0: tiers, hourly and weekly series, groundwater, in index schema 1 | 2026-11-23 | accepted (step A1 of Nogat's plans `2026-11-16-operational-series.md` and `2026-11-20-hydromet-providers.md`; Nogat ECO-084, ECO-085; the coordinator's rulings of 2026-11-23); amends ADR-002 (additions within the index's version 1 made in place), ADR-021 (the units week and hour), ADR-032 decision 12 (an unknown unit skipped) and ADR-045 decision 9 (no chart of weeks or hours) |
+| [ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md) | The charts are Nogat's kit chart module | 2026-11-30 | accepted (Nogat plan `2026-11-24-unified-charts.md`, step 4, approved 2026-11-24; DEV-15.16, ECO-090); amends ADR-045 decisions 11 and 13 (the chart's drawing and gestures, the comparison's panels) and ADR-051 (how the monthly and annual charts are drawn); keeps ADR-016 (dates `RRRR.MM.DD`) |
 
 ---
 
