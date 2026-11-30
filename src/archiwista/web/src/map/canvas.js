@@ -1,12 +1,12 @@
 /**
- * The map of the map view (docs/SPEC.md 5.4, 6.3): MapLibre with the
- * basemap, the store's outlines in the view — or, above the limit, their
- * grid — the sheet grid, the area, the drawing tools and the previews
- * (plan v0.2 step 12b): one raster source of the chosen year layer's tiles,
- * a version's tiles or its features, and its outline. In a project's
- * context (step 15) the extents of the project's own files lie over the
- * outlines in a colour of their own; a click opens a file's card. The
- * stations of a station product (plan I8.1) are points, clusters or grid
+ * The map of the map view (docs/SPEC.md 5.4, 6.3): MapLibre with the base
+ * map of Nogat's kit (map/style.js), the store's outlines in the view — or,
+ * above the limit, their grid — the sheet grid, the area, the drawing tools
+ * and the previews (plan v0.2 step 12b): one raster source of the chosen
+ * year layer's tiles, a version's tiles or its features, and its outline. In
+ * a project's context (step 15) the extents of the project's own files lie
+ * over the outlines in a colour of their own; a click opens a file's card.
+ * The stations of a station product (plan I8.1) are points, clusters or grid
  * cells of their own layers (map/stations.js) over the area.
  *
  * The view owns the data and passes it in; the map reports moves, drawn
@@ -17,6 +17,7 @@
  * header (`transformRequest`); no other address gets it.
  */
 
+import { BASEMAP_TEXTS } from "../../nogat/nogat-basemaps.js";
 import { apiHeaders } from "../api.js";
 import { count, int } from "../format.js";
 import { T, t } from "../labels/index.js";
@@ -36,7 +37,7 @@ import {
   stationFeatures,
   StationTip,
 } from "./stations.js";
-import { loadBasemapSource, mapStyle, setBasemap } from "./style.js";
+import { BASEMAP_SOURCE, CREDIT_FOLDS, mapStyle, showBasemap } from "./style.js";
 
 const EMPTY = { type: "FeatureCollection", features: [] };
 const NO_OWN = [];
@@ -271,7 +272,12 @@ function addDataLayers(map) {
  * The MapLibre map with the data of the view.
  *
  * @param {object} props
- * @param {import("../types.js").BasemapSettings|null} props.basemap
+ * @param {import("../types.js").BasemapEntry|null} props.basemap - The base map
+ *   to draw under the data (none: the background alone).
+ * @param {number} [props.basemapAttempt] - Grows with each choice of a base
+ *   map, so one that failed is asked for again when chosen again.
+ * @param {(id: string) => void} [props.onBasemapFailed] - The base map's
+ *   TileJSON or first tiles failed: the map shows the background and its data.
  * @param {{center: [number, number], zoom: number}|null} props.start - Position of
  *   the address; else the home view until the view frames something.
  * @param {import("../types.js").Area|null} props.area
@@ -310,6 +316,8 @@ function addDataLayers(map) {
  */
 export function MapCanvas({
   basemap,
+  basemapAttempt = 0,
+  onBasemapFailed = null,
   start,
   area,
   footprints,
@@ -358,33 +366,28 @@ export function MapCanvas({
     tool,
     stationColor,
     onStation,
+    onBasemapFailed,
     gridOn: sheets.length > 0,
   };
   const basemapKey = basemap ? JSON.stringify(basemap) : "";
-  const shownBasemap = useRef(basemapKey);
   const layerKey = layerTiles ? JSON.stringify(layerTiles) : "";
   const versionKey = versionTiles ? JSON.stringify(versionTiles) : "";
 
   useEffect(() => {
     let live = true;
     let created = null;
-    Promise.all([
-      loadMapLibre(),
-      loadBasemapSource(basemap).catch(() => {
-        if (live) setBasemapFailed(true);
-        return null;
-      }),
-    ])
-      .then(([maplibre, source]) => {
+    loadMapLibre()
+      .then((maplibre) => {
         if (!live) return;
-        const narrow = box.current.clientWidth < 600;
         created = new maplibre.Map({
           container: box.current,
-          style: mapStyle(basemap, source),
+          style: mapStyle(),
           ...(start
             ? { center: start.center, zoom: start.zoom }
             : { bounds: HOME_BOUNDS, fitBoundsOptions: { padding: 16 } }),
-          attributionControl: false,
+          // The base map's credit, folded behind „i” at the first drag on a
+          // narrow screen (nogat-basemaps.css).
+          attributionControl: { compact: matchMedia(CREDIT_FOLDS).matches },
           dragRotate: false,
           pitchWithRotate: false,
           touchPitch: false,
@@ -400,19 +403,20 @@ export function MapCanvas({
             "NavigationControl.ZoomIn": L.canvas.zoom_in,
             "NavigationControl.ZoomOut": L.canvas.zoom_out,
             "NavigationControl.ResetBearing": L.canvas.reset_bearing,
-            "AttributionControl.ToggleAttribution": L.canvas.attribution,
+            "AttributionControl.ToggleAttribution": BASEMAP_TEXTS.credit,
           },
         });
         created.touchZoomRotate.disableRotation();
         created.keyboard.disableRotation();
-        created.addControl(new maplibre.AttributionControl({ compact: narrow }), "bottom-right");
         created.addControl(new maplibre.NavigationControl({ showCompass: false }), "bottom-right");
         created.addControl(new maplibre.ScaleControl({ unit: "metric" }), "bottom-right");
         created.on("error", (event) => {
-          // Without a listener MapLibre logs to the console; a basemap or a
-          // preview tile that does not answer is said in a note instead.
-          if (event.sourceId === "basemap") setBasemapFailed(true);
-          else if (PREVIEW_TILES.has(event.sourceId)) setPreviewFailed(true);
+          // Without a listener MapLibre logs to the console. The kit watches
+          // the base map's first tiles (onFailure, below); a tile that fails
+          // once it is drawn is no fault of the page. A preview tile that does
+          // not answer is said in a note instead.
+          if (event.sourceId === BASEMAP_SOURCE) return;
+          if (PREVIEW_TILES.has(event.sourceId)) setPreviewFailed(true);
           else setFailure(event.error ?? event);
         });
         created.once("load", () => {
@@ -452,23 +456,20 @@ export function MapCanvas({
   }, []);
 
   useEffect(() => {
-    if (!map || shownBasemap.current === basemapKey) return;
-    shownBasemap.current = basemapKey;
+    if (!map) return undefined;
     let live = true;
-    loadBasemapSource(basemap).then(
-      (source) => {
-        if (!live) return;
-        setBasemapFailed(false);
-        setBasemap(map, basemap, source);
-      },
-      () => {
+    setBasemapFailed(false);
+    showBasemap(map, basemap, {
+      onFailure: (id) => {
         if (!live) return;
         setBasemapFailed(true);
-        setBasemap(map, null, null);
+        props.current.onBasemapFailed?.(id);
       },
-    );
-    return () => { live = false; };
-  }, [map, basemapKey]);
+    });
+    return () => {
+      live = false;
+    };
+  }, [map, basemapKey, basemapAttempt]);
 
   useEffect(() => {
     if (!map) return;

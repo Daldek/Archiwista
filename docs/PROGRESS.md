@@ -8,12 +8,20 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 ## Status
 
 The working branch is `integration/0.5.0` (from `develop` `5726859`, release 0.4.4), Archiwista's
-part of Nogat's release round of 2026-11-30 (release set candidate-19), not merged, no version bump
-yet: Nogat's kit 1.4.1 and the registry of standard 1.5 of Nogat `1fc158e` (A-ADR-054 erratum 9,
-done); the unified charts' step 4 (A-ADR-060, done: the station chart and the comparison drawn by
-the kit's `nogat-chart.js`, its gestures, the range in the address); the shared base maps' step 3
-(A-ADR-061) in progress, its code uncommitted on the branch `wip/kit-basemaps-0.5.0` (Next 20).
-Obserwator stays pinned at `v3.3.2` and Kartograf at `v0.9.0` until the set's `set bump`.
+part of Nogat's release round of 2026-11-30 (release set candidate-19): release 0.5.0 is being
+built there, not released, not merged and with no version bump yet. It holds the copies (Nogat's
+kit 1.4.1 and the registry of standard 1.5 of Nogat `1fc158e`, A-ADR-054 erratum 9); the unified
+charts' step 4 (A-ADR-060: the station chart and the comparison drawn by the kit's
+`nogat-chart.js`, its gestures, the range in the address); and the shared base maps' step 3
+(A-ADR-061, from `feature/kit-basemaps-0.5.0`: Nogat's catalogue of base maps with the kit's
+switcher, adapter and credit, the orthophoto gained; `basemaps` as ids, `basemap_mirrors`,
+`basemap_extra`, the read-only `basemap_entries`; the CSP from the allowed origins; the
+preference `basemap` an id in team mode, the browser's `nogat-basemap` outside it; an old
+`[[basemaps]]` translated on read). Nogat's visual identity, step 5 (`tokens.css`, the dark
+theme, the favicon), is left to the author: it needs an Archiwista plan he approves (Next 11).
+Left before the release (Next 20): the pins by the set's `set bump` (Obserwator `v3.5.0`;
+Obserwator stays pinned at `v3.3.2` and Kartograf at `v0.9.0` until then), the version bump to
+0.5.0, the member's gate and the author's items of A-ADR-061.
 Release 0.4.4 (`fix/nogat-1.5-sync`, candidate-18) is tagged on `main` and merged into `develop`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
@@ -201,17 +209,24 @@ of Firefox's page errors on leaving a page.
     by the author): Nogat's kit 1.4.0 of `3d68439` (A-ADR-054 erratum 8), its schemas and
     registry of `920603b`, CI's setup-uv v10.4.0 and Latarnik in the audit's list; the producers' pins
     unchanged. Tagged `v0.4.4` and merged back into `develop`.
-20. Release 0.5.0 (`integration/0.5.0`, Nogat's candidate-19): the shared base maps' step 3
-    (Nogat plan `2026-11-24-shared-base-maps.md`) is coded on `wip/kit-basemaps-0.5.0` (the kit's
-    catalogue, switcher and MapLibre adapter; `basemaps` as ids, `basemap_mirrors`,
-    `basemap_extra`; the CSP from the catalogue; the old `[[basemaps]]` translated on read) and
-    still needs its tests (unit, integration, e2e of the map, preferences, compare and settings in
-    Chromium and Firefox), A-ADR-061, the manual and its smoke before it joins this branch. Then the
-    pins by `set bump`, the version 0.5.0, the gate, the merge. Nogat's visual identity, step 5
-    (`tokens.css`, the dark theme, the favicon), waits for an Archiwista plan the author approves
-    (Next 11). PIG-PIB's logger table (Nogat plan `2026-11-30-pig-logger-table.md`, A1): no code is
-    needed, the adapter names no dataset (ECO-085); its contract test on `groundwater_pl` waits for
-    the pin of Obserwator 3.5.0.
+20. Release 0.5.0 (`integration/0.5.0`, Nogat's candidate-19): the copies (kit 1.4.1, registry
+    1.5), the unified charts' step 4 (A-ADR-060) and the shared base maps' step 3 (A-ADR-061,
+    Nogat plan `2026-11-24-shared-base-maps.md`) are built. Left: the pins by the set's `set
+    bump` (Obserwator `v3.5.0`), the version 0.5.0, the rows of `views/station-chart.js` and
+    `views/station-compare.js` in ARCHITECTURE section 9 (they still describe the charts drawn
+    without a library, before A-ADR-060), the member's gate, the merge and the tag.
+    The author's items of A-ADR-061: a file saved by 0.5.0 pins the base maps it allows, so an
+    entry a later kit adds is offered only once ticked in „Ustawienia”, step „Tryb pracy”; the
+    literal translation leaves a file that held own base maps beside the two built-in ones
+    without „Ortofotomapa GUGiK” until it is ticked; a local owner's choice kept before 0.5
+    only as a preference is no longer read (the browser keeps the choice now), so the map
+    opens on „OpenFreeMap szary” until a new choice; the manual's picture of the map
+    (`docs/reports/v0.1-screenshots/02-map.webp`, USAGE "Map") still shows the select
+    „Podkład” of v0.1. Nogat's visual identity, step 5 (`tokens.css`, the dark theme, the
+    favicon), waits for an Archiwista plan the author approves (Next 11). PIG-PIB's logger
+    table (Nogat plan `2026-11-30-pig-logger-table.md`, A1): no code is needed, the adapter
+    names no dataset (ECO-085); its contract test on `groundwater_pl` waits for the pin of
+    Obserwator 3.5.0.
 
 ## Open questions
 
@@ -233,7 +248,6 @@ Decisions awaiting the author:
   author's statement.
 - PyPI name `nogat-archiwista` and publishing (adoption phases 5 and 6); the tag `v0.3.0`
   and the pins by tags are decided (Status: releases 0.3.0 to 0.4.0).
-- Basemap: one default provider (OpenFreeMap) is an availability risk outside offline mode.
 - PRD "Open decisions" (merge results as Kartograf products before v0.6, the ČHMÚ
   adapter) and the mockup questions M6 to M8 and M10 (SPEC 16; the assistant proposal
   card for IMGW data is deferred after the MVP).

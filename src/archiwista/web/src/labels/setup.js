@@ -82,7 +82,10 @@ export const setup = {
     offline: "Tryb offline",
     offline_hint:
       "Przeglądarka nie wysyła żadnych zapytań poza Archiwistę: bez podkładów mapy online. Zmiana przeładowuje stronę.",
-    basemaps: "Podkłady mapy (tylko poza trybem offline):",
+    basemaps:
+      "Podkłady kartograficzne z katalogu Nogata, które mapa oferuje " +
+      "(tylko poza trybem offline; zmiana przeładowuje stronę):",
+    basemaps_own: "Własne podkłady (basemap_extra w config.toml):",
     basemaps_none: "brak",
   },
   previews: {

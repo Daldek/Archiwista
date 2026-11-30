@@ -699,19 +699,24 @@ def project_set_open(tmp_path: Path) -> Performed:
 
 
 def settings_update(tmp_path: Path) -> Performed:
-    """Raise ``network_jobs_per_person`` from 2 to 3 as the owner."""
+    """Raise ``network_jobs_per_person`` to 3 and narrow the base maps as the owner.
+
+    ``basemap_entries``, read only, changes with ``basemaps`` and is not logged.
+    """
     with world(tmp_path) as made:
         body = made.owner.request("GET", "/settings").json()
         since = last_entry(made.api.state)
-        saved = made.owner.request(
-            "PUT", "/settings", json={**body, "network_jobs_per_person": 3}
-        )
+        changed = {"network_jobs_per_person": 3, "basemaps": ["openfreemap"]}
+        saved = made.owner.request("PUT", "/settings", json={**body, **changed})
         assert saved.status_code == 200, saved.text
         expected = as_owner(
             made,
             "settings",
-            before={"network_jobs_per_person": 2},
-            after={"network_jobs_per_person": 3},
+            before={
+                "basemaps": ["openfreemap", "gugik-osm", "gugik-ortho"],
+                "network_jobs_per_person": 2,
+            },
+            after=changed,
         )
         return Performed(made.api.state, since, expected)
 

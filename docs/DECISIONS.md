@@ -38,11 +38,11 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-009](#adr-009-data-merging-processing-in-kartograf-packaging-in-archiwista) | Combining data: processing in Kartograf, packaging in Archiwista | 2026-10-17 | proposed (SPEC 15: P2, P3) |
 | [ADR-010](#adr-010-year-coverage-labels-and-the-store-badge) | Year coverage labels and store badge | 2026-10-17 | proposed (mockup: M2) |
 | [ADR-011](#adr-011-server-side-assistant-with-human-confirmation) | Server-side assistant with human confirmation | 2026-10-17 | accepted |
-| [ADR-012](#adr-012-protecting-local-mode) | Local mode protection | 2026-10-17 | accepted (erratum 1: token in the fragment, separate CSRF token, `Origin` rule, CSP with basemaps; erratum 2: CSRF token in every request instead of a cookie, agent sessions limited; erratum 3: team mode by ADR-046, file links by ADR-047; erratum 4: a project's files take the permissions of their folder, ADR-058) |
+| [ADR-012](#adr-012-protecting-local-mode) | Local mode protection | 2026-10-17 | accepted (erratum 1: token in the fragment, separate CSRF token, `Origin` rule, CSP with basemaps; erratum 2: CSRF token in every request instead of a cookie, agent sessions limited; erratum 3: team mode by ADR-046, file links by ADR-047; erratum 4: a project's files take the permissions of their folder, ADR-058; erratum 5: the CSP names the origins of the base maps the map offers, Nogat's catalogue and the deployment's own, ADR-061) |
 | [ADR-013](#adr-013-team-mode-as-a-single-server-on-the-local-network) | Team mode as a single server on a local network | 2026-10-17 | accepted, amended by ADR-029 (roles and permissions model from v0.1; user decision 2026-10-18; SPEC 15: P1), ADR-046 and ADR-047 (erratum 3: v0.4) |
 | [ADR-014](#adr-014-knowledge-of-the-store-format-only-in-kartograf) | Knowledge of the store format only in Kartograf | 2026-10-17 | accepted, amended by ADR-019 (erratum 2: KA in Kartograf 0.8.0, `skip_versions`, `list_segments`, KA-5 on request) and ADR-031 (erratum 3: the marker is judged by file name; erratum 4: Kartograf's `store_state` judges it) |
 | [ADR-015](#adr-015-packaging-and-running) | Packaging and running | 2026-10-17 | accepted (erratum 2: confirmed 2026-10-18, no Node.js) |
-| [ADR-016](#adr-016-date-format-in-the-interface-and-the-map-basemap) | Date format in the interface and map basemap | 2026-10-17 | accepted (SPEC 15: P6; mockup: M9; erratum 2: OpenFreeMap vector basemap instead of BKG TopPlusOpen) |
+| [ADR-016](#adr-016-date-format-in-the-interface-and-the-map-basemap) | Date format in the interface and map basemap | 2026-10-17 | accepted (SPEC 15: P6; mockup: M9; erratum 2: OpenFreeMap vector basemap instead of BKG TopPlusOpen; erratum 3: the base maps of Nogat's shared catalogue, ADR-061) |
 | [ADR-017](#adr-017-grouped-variants-without-file-format) | Grouped variants without file format | 2026-10-17 | accepted (amends ADR-010) |
 | [ADR-018](#adr-018-interface-patterns-after-the-mockup-chat-stack-previews) | Interface patterns after the mockup: chat, Stack, previews | 2026-10-17 | accepted (erratum 1: "the Fan" replaces "Stack", M4/P12 resolved) |
 | [ADR-019](#adr-019-two-store-producers-kartograf-and-imgwtools) | Two store producers: Kartograf and IMGWTools | 2026-10-17 | accepted (changes ADR-003, amends ADR-014; item 7 changed by ADR-023; adapters as plugins: ADR-024; the IMGW source: ADR-032; erratum 4: Obserwator's raw root and data root, only `store sync` runs, ADR-050 and ADR-056) |
@@ -73,7 +73,7 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-044](decisions/0044-one-job-per-row.md) | One job per row: a `check` and a `download` take the calls of all the lines, and the worker starts lighter | 2026-10-26 | accepted (A and C chosen by delegated approval; erratum 1: merged into `develop` on 2026-11-03; amends ADR-035, ADR-036 and ADR-037) |
 | [ADR-045](decisions/0045-station-views.md) | The station views: the routes they read and how the interface draws them | 2026-10-26 | proposed (plan Part 4, its approval open; erratum 5: the branch is merged into `develop`, 2026-11-03); erratum 1: a chart's bands are its label's gaps; erratum 2: the year types are each person's preferences (ADR-047 erratum 1, v0.4); decisions 9 and 11 amended by ADR-051 (charts of monthly series and of annual extremes); erratum 3: the card's licence becomes the providers' lines, ADR-055; erratum 4: one strip of the kit at the card's foot, ADR-055 erratum 1; erratum 6: no chart of weeks or hours (`no_chart`), ADR-059 |
 | [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) | Team mode: sign-in, sessions and transport security | 2026-10-26 | accepted (delegated approval 2026-10-26; plan `docs/plans/2026-10-26-plan-v0.4.md`, steps T1 and T2 built; amends ADR-012 and ADR-013; LDAP/AD groups deferred); erratum 1: the source, commit, rule and licence of the list of common passwords; erratum 2: the last administrator who can sign in stays |
-| [ADR-047](decisions/0047-team-shared-work.md) | The team's shared work: the action log, the shared queue, limits per person, file download, preferences | 2026-10-26 | accepted (delegated approval 2026-10-26; plan `docs/plans/2026-10-26-plan-v0.4.md`, steps T6 to T11 built; amends ADR-012, ADR-037 and ADR-038); erratum 1: `GET`/`PUT /preferences`, an old `year_types` in `config.toml` ignored with a doctor note, `basemap` `""` for none; erratum 2: bounded audit of request-rule and token/proxy refusals (D7); erratum 3: the state export `archiwista-state/1` again, `/2` still imports (Nogat REL-1.4) |
+| [ADR-047](decisions/0047-team-shared-work.md) | The team's shared work: the action log, the shared queue, limits per person, file download, preferences | 2026-10-26 | accepted (delegated approval 2026-10-26; plan `docs/plans/2026-10-26-plan-v0.4.md`, steps T6 to T11 built; amends ADR-012, ADR-037 and ADR-038); erratum 1: `GET`/`PUT /preferences`, an old `year_types` in `config.toml` ignored with a doctor note, `basemap` `""` for none; erratum 2: bounded audit of request-rule and token/proxy refusals (D7); erratum 3: the state export `archiwista-state/1` again, `/2` still imports (Nogat REL-1.4); erratum 4: the preference `basemap` is a base map's id, used in team mode only, ADR-061 |
 | [ADR-048](decisions/0048-the-user-guide.md) | The user guide: a page of its own at `/instrukcja`, readable without a session | 2026-10-31 | accepted (erratum 1: merged into `develop` on 2026-11-03) |
 | [ADR-049](decisions/0049-projects-in-archiwista.md) | Projects are Archiwista's own: the file `archiwista-project/1`, groups of pins, and the jobs over them | 2026-10-31 | accepted (the author's decision of 2026-10-31, ECO-054, D1 to D7 of the Nogat plan; built in the phases of `docs/plans/2026-10-31-archiwista-projects.md`); supersedes ADR-039, ADR-040, ADR-032 decision 14 and the IMGWTools manifest of ADR-023; partly supersedes ADR-042; erratum 7: README „Źródła danych i warunki korzystania” and `ATTRIBUTION.txt` in an export, ADR-055; erratum 8: a project's files take the permissions of their folder, ADR-058; erratum 9: a closed set keeps the project's area (E7-01); decision 7 amended by ADR-056 (Obserwator's store named by its raw root, else its data root; either matches) |
 | [ADR-050](decisions/0050-obserwator-commands.md) | Obserwator's commands in Archiwista: the store-writing catalog, national archives, the whole-store rescan | 2026-11-05 | accepted (plan `docs/plans/2026-11-05-obserwator-actions.md`, approved 2026-11-05, A1 to A5); amends ADR-024 and ADR-049 D5; decisions 1, 2 and 5 amended by ADR-056 (only `store sync`, into the raw root; `series build` and `store catalog` leave; pins of series and catalogs `not_checkable`) |
@@ -87,6 +87,7 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-058](decisions/0058-project-files-take-the-folders-permissions.md) | A project's files take the permissions of their folder | 2026-11-16 | accepted (the author's rule of the scenario test of 2026-11-15, finding E2-01); amends ADR-012 erratum 2 and ADR-049 (erratum 8) |
 | [ADR-059](decisions/0059-obserwator-3.2.0.md) | Obserwator 3.2.0: tiers, hourly and weekly series, groundwater, in index schema 1 | 2026-11-23 | accepted (step A1 of Nogat's plans `2026-11-16-operational-series.md` and `2026-11-20-hydromet-providers.md`; Nogat ECO-084, ECO-085; the coordinator's rulings of 2026-11-23); amends ADR-002 (additions within the index's version 1 made in place), ADR-021 (the units week and hour), ADR-032 decision 12 (an unknown unit skipped) and ADR-045 decision 9 (no chart of weeks or hours) |
 | [ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md) | The charts are Nogat's kit chart module | 2026-11-30 | accepted (Nogat plan `2026-11-24-unified-charts.md`, step 4, approved 2026-11-24; DEV-15.16, ECO-090); amends ADR-045 decisions 11 and 13 (the chart's drawing and gestures, the comparison's panels) and ADR-051 (how the monthly and annual charts are drawn); keeps ADR-016 (dates `RRRR.MM.DD`) |
+| [ADR-061](decisions/0061-nogat-shared-base-maps.md) | The map's base maps are Nogat's shared catalogue | 2026-11-30 | accepted (Nogat plan `2026-11-24-shared-base-maps.md`, step 3, approved 2026-11-24 with its amendments; DEV-15.15, ECO-089); amends ADR-016 erratum 2 (the default base map and its drawing), ADR-012 erratum 1 (the CSP's base maps) and ADR-047 decision 6 (the preference `basemap` is an id, in team mode) |
 
 ---
 
@@ -623,6 +624,14 @@ private, not what Archiwista writes in a project's directory: the project file, 
 its exports and the directories Archiwista makes there get the permissions of the folder they are
 written in, so another account of the folder's group reads a project.
 
+**Erratum 5 (2026-11-30, A-ADR-061; Nogat DEV-15.15, ECO-089):** the base maps whose origins
+erratum 1 puts in `img-src` and `connect-src` are those the map offers
+(`AppSettings.basemap_origins()`): the entries of Nogat's shared catalogue that the setting
+`basemaps` allows, a deployment's copy of `basemap_mirrors` in its entry's place, and the
+deployment's own base maps of `basemap_extra`, each origin once as a browser writes it, none in
+offline mode and never a scheme source; with every entry `https://tiles.openfreemap.org` and
+`https://mapy.geoportal.gov.pl`.
+
 ---
 
 ## ADR-013: Team mode as a single server on the local network
@@ -810,6 +819,17 @@ Wikimedia (only for Wikimedia projects), GUGiK TOPO and G2 maps (no EPSG:3857).
 A configuration saved earlier (the wizard also saves the list of basemaps) keeps its
 basemaps; the new built-in ones are obtained by removing the `[[basemaps]]` tables from `config.toml`. `-m live`
 test: `tests/integration/test_basemap_live.py`.
+
+**Erratum 3 (2026-11-30, A-ADR-061; Nogat ECO-089, plan `2026-11-24-shared-base-maps.md` step 3):**
+the base maps are Nogat's shared catalogue, the kit's `nogat-basemaps.json`. „OpenFreeMap szary”
+stays the default, drawn in the kit's grey style instead of Archiwista's own (names still
+`name:pl`, else Latin, else local, in the packaged glyphs), beside „OSM GUGiK szary (tylko
+Polska)” and „Ortofotomapa GUGiK”, which are never the default; their credits are the
+catalogue's, in Polish. `DEFAULT_BASEMAPS` goes: the setting `basemaps` holds the ids a
+deployment allows, every entry by default, and its own base maps are `basemap_extra`. A
+configuration saved earlier is read translated: exactly the two built-in tables become every
+entry, other tables catalogue ids or own base maps (ADR-061 decision 13). Offline mode still
+offers no base map.
 
 ---
 

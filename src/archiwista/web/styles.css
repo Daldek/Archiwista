@@ -366,6 +366,11 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
 .cache-usage { display: grid; gap: 6px; }
 .cache-usage .hint { margin: 0; }
 .cache-usage progress { width: 100%; max-width: 420px; }
+/* The catalogue's base maps of the step „Tryb pracy”: each label, its credit a muted line
+   under it, in line with the label's text (past the 16 px box and its 8 px gap). */
+.basemap-choices { display: grid; gap: 6px; }
+.basemap-choices .check-field { flex-wrap: wrap; row-gap: 2px; }
+.basemap-choices .check-field .hint { flex-basis: 100%; margin: 0 0 0 24px; font-weight: 400; }
 
 /* ---------- centre of a view: bar, map, overlays ---------- */
 .center-bar { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 50px; flex-wrap: wrap; }

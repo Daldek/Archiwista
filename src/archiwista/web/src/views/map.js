@@ -100,7 +100,7 @@ import {
   stationAddress,
   stationChoice,
 } from "../map/stations.js";
-import { availableBasemaps, pickBasemap } from "../map/style.js";
+import { entryOf, openingBasemap, preferenceOf } from "../map/style.js";
 import { ViewLayout } from "../panels.js";
 import { SourcesStrip, useProviderLines } from "../provider-lines.js";
 import { Link, setParams } from "../router.js";
@@ -119,7 +119,10 @@ import { DetailsToggle, SetDetails } from "./set-details.js";
 import { useProjectAreas } from "./project-areas.js";
 import { FAN_MODE, MODE_PARAM, SPLIT_MIN, ViewSwitch } from "./switch.js";
 
-await loadStylesheet(new URL("../map/map.css", import.meta.url));
+await Promise.all([
+  loadStylesheet(new URL("../map/map.css", import.meta.url)),
+  loadStylesheet(new URL("../../nogat/nogat-basemaps.css", import.meta.url)),
+]);
 
 /** Address parameters that filter the map: the `/slots` names (`project`: its pinned versions). */
 export const FILTERS = ["store", "product", "country", "years", "unit", "versions", "status", "q", "project"];
@@ -148,7 +151,7 @@ const areas = new Map();
  *   switch), beside the catalog on a wide screen.
  */
 export default function MapScreen({ route, embedded = false }) {
-  const { settings, health, preferences, preferencesError, savePreferences } = useApp();
+  const { session, settings, health, preferences, preferencesError, savePreferences } = useApp();
   const narrow = useMedia(NARROW);
   const params = route.params;
   const filtersKey = FILTERS.map((name) => params[name] ?? "").join("\n");
@@ -166,8 +169,12 @@ export default function MapScreen({ route, embedded = false }) {
   const [areaProblem, setAreaProblem] = useState(null);
   const [areaNote, setAreaNote] = useState(null);
   const [fileLayers, setFileLayers] = useState(null);
-  // The basemap chosen in this view until the preferences say it too.
-  const [basemapName, setBasemapName] = useState(undefined);
+  // The base map chosen in this view (the switcher's id, "none" for none), each
+  // choice counted, so one that failed is asked for again, and the ids whose
+  // provider does not answer.
+  const [basemapChosen, setBasemapChosen] = useState(undefined);
+  const [basemapAttempt, setBasemapAttempt] = useState(0);
+  const [basemapFailed, setBasemapFailed] = useState([]);
   const [basemapUnsaved, setBasemapUnsaved] = useState(false);
   const areaStep = useRef(null);
   const userMoved = useRef(false);
@@ -185,10 +192,22 @@ export default function MapScreen({ route, embedded = false }) {
 
   const stores = settings?.stores ?? [];
   const indexKey = (health?.stores ?? []).map((item) => `${item.store}:${item.state.indexed_at ?? ""}`).join(",");
-  const basemaps = availableBasemaps(settings);
-  // No basemap is asked for before the person's choice is known (the preferences).
-  const choiceKnown = basemapName !== undefined || preferences !== undefined || preferencesError !== undefined;
-  const basemap = settings && choiceKnown ? pickBasemap(basemaps, basemapName ?? preferences?.basemap ?? null) : null;
+  const team = Boolean(session?.team);
+  const basemaps = settings?.basemap_entries ?? [];
+  const basemapIds = basemaps.map((entry) => entry.id).join(",");
+  // In team mode no base map is asked for before the account's choice is
+  // known (its preferences); outside it the browser keeps the choice.
+  const choiceKnown =
+    settings !== undefined &&
+    (!team || preferences !== undefined || preferencesError !== undefined);
+  const opening = useMemo(
+    () => (choiceKnown ? openingBasemap(basemaps, team, preferences?.basemap) : null),
+    [choiceKnown, basemapIds, team, preferences?.basemap],
+  );
+  const basemapShown = basemapChosen ?? opening;
+  const basemap = entryOf(basemaps, basemapShown);
+  // A base map whose TileJSON or first tiles failed: marked in the switcher.
+  const markFailed = (id) => setBasemapFailed((ids) => (ids.includes(id) ? ids : [...ids, id]));
 
   const products = useResource(
     (signal) => listProducts(filters.store ? { store: filters.store } : {}, { signal }),
@@ -503,7 +522,9 @@ export default function MapScreen({ route, embedded = false }) {
     </div>
     <div class=${`center-body map-body${fanMode ? (split ? " split" : " fan-only") : ""}`}>
       <div class="map-pane">
-        <${MapCanvas} basemap=${basemap} start=${start} area=${currentArea} footprints=${footprints}
+        <${MapCanvas} basemap=${basemap} basemapAttempt=${basemapAttempt}
+          onBasemapFailed=${markFailed}
+          start=${start} area=${currentArea} footprints=${footprints}
           stations=${stationMode || allStations ? stationView.data : undefined}
           stationColor=${stationMode ? station.color : null}
           onStation=${(item) => setParams({ [STATION_PARAM]: stationAddress(item) })}
@@ -528,7 +549,8 @@ export default function MapScreen({ route, embedded = false }) {
             setParams({ [LAYER_PARAM]: key })} />
           <${Legend} view=${footprints} versions=${filters.versions ?? "current"} grid=${grid}
             area=${Boolean(currentArea)} offline=${Boolean(settings?.offline)} basemaps=${basemaps}
-            basemap=${basemap} layer=${layer?.title ?? null}
+            basemap=${basemapShown} failed=${basemapFailed} team=${team}
+            layer=${layer?.title ?? null}
             stations=${stationMode
               ? {
                   variable: station.color,
@@ -538,10 +560,13 @@ export default function MapScreen({ route, embedded = false }) {
               : allStations && stationView.data
                 ? { variable: null, shape: "triangle", aggregated: Boolean(stationView.data.aggregated), all: true }
                 : null}
-            onBasemap=${(name) => {
-              setBasemapName(name);
+            onBasemap=${(id) => {
+              setBasemapChosen(id);
+              setBasemapAttempt((n) => n + 1);
+              setBasemapFailed((ids) => ids.filter((other) => other !== id));
+              if (!team) return;
               setBasemapUnsaved(false);
-              savePreferences({ basemap: name }).catch(() => setBasemapUnsaved(true));
+              savePreferences({ basemap: preferenceOf(id) }).catch(() => setBasemapUnsaved(true));
             }}>${sections}</${Legend}>
         </${MapCanvas}>
       </div>

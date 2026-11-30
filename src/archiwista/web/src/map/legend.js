@@ -1,7 +1,8 @@
 /**
  * Legend of the map view: what the colours mean — never colour alone, each
- * swatch has its text (docs/SPEC.md 6.1, WCAG) — and the basemap choice.
- * Offline mode says that there is no basemap and why. The previews on the
+ * swatch has its text (docs/SPEC.md 6.1, WCAG) — and the base map: Nogat's
+ * switcher <nogat-basemaps> under „Podkłady kartograficzne” (A-ADR-061).
+ * Offline mode says that there is no base map and why. The previews on the
  * map (map/previews.js: a version, the chosen year layer) put their own
  * sections, with their legends, at its top. A station product has the
  * stations' legend in place of the outlines' (SPEC 6.7, 4.8.4): the three
@@ -9,13 +10,13 @@
  * variable's coverage, each with its text, and the neutral cluster.
  */
 
+import { BASEMAP_TEXTS } from "../../nogat/nogat-basemaps.js";
 import { t } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
 import { NARROW } from "../hooks.js";
-import { html, Icon, useId, useState } from "../ui.js";
+import { html, Icon, useEffect, useId, useRef, useState } from "../ui.js";
 import { scaleLabel } from "./sheets.js";
 import { ClusterSymbol, STATION_SHAPES, STATION_STATES, StationSymbol } from "./stations.js";
-import { NO_BASEMAP } from "./style.js";
 
 /**
  * The legend card.
@@ -26,9 +27,13 @@ import { NO_BASEMAP } from "./style.js";
  * @param {{on: boolean, system: string, scale: string}} props.grid
  * @param {boolean} props.area - An area is chosen.
  * @param {boolean} props.offline
- * @param {import("../types.js").BasemapSettings[]} props.basemaps
- * @param {import("../types.js").BasemapSettings|null} props.basemap - Shown one.
- * @param {(name: string) => void} props.onBasemap - A basemap name or `NO_BASEMAP`.
+ * @param {import("../types.js").BasemapEntry[]} props.basemaps - What the map
+ *   offers (none: no switcher).
+ * @param {string|null} props.basemap - The id shown, "none" for none; `null`
+ *   until the choice is known.
+ * @param {string[]} props.failed - Ids whose provider does not answer.
+ * @param {boolean} props.team - Team mode: the account keeps the choice, not the browser.
+ * @param {(id: string) => void} props.onBasemap - A person's choice: an id or "none".
  * @param {string|null} [props.layer] - Title of the chosen year layer: the
  *   outlines are its versions'.
  * @param {{variable: string|null, shape: string, aggregated: boolean}|null} [props.stations] -
@@ -45,6 +50,8 @@ export function Legend({
   offline,
   basemaps,
   basemap,
+  failed,
+  team,
   onBasemap,
   layer = null,
   stations = null,
@@ -76,13 +83,13 @@ export function Legend({
         : null}
       ${offline
         ? html`<p class="legend-note">${L.legend.offline}</p>`
-        : html`<label class="legend-basemap">
-            <span>${L.legend.basemap}</span>
-            <select value=${basemap?.name ?? NO_BASEMAP} onChange=${(event) => onBasemap(event.currentTarget.value)}>
-              ${basemaps.map((item) => html`<option value=${item.name}>${item.name}</option>`)}
-              <option value=${NO_BASEMAP}>${L.legend.no_basemap}</option>
-            </select>
-          </label>`}
+        : basemaps.length && basemap !== null
+          ? html`<div class="legend-basemaps">
+              <p class="legend-basemaps-title">${BASEMAP_TEXTS.group}</p>
+              <${BasemapSwitcher} entries=${basemaps} value=${basemap} failed=${failed}
+                team=${team} onChoose=${onBasemap} />
+            </div>`
+          : null}
     </div>
   </section>`;
 }
@@ -107,4 +114,34 @@ function StationLegend({ variable, shape, aggregated, all = false }) {
           ${all ? S.all_products : S.no_variable}</div>`}
     <div class="legend-row"><${ClusterSymbol} label="12" />${S.cluster}</div>
     ${aggregated ? html`<div class="legend-row"><${ClusterSymbol} label="40" />${S.cells}</div>` : null}`;
+}
+
+/**
+ * The kit's switcher <nogat-basemaps> (Nogat DEV-15.15): the entries, the one
+ * shown and those that do not answer; a person's choice goes to `onChoose`.
+ * The element draws its own radios; in team mode (`remember="none"`) it keeps
+ * nothing in the browser. It draws them again only for new entries, so a
+ * radio chosen by its keys keeps the focus.
+ */
+function BasemapSwitcher({ entries, value, failed, team, onChoose }) {
+  const ref = useRef(null);
+  const chosen = useRef(onChoose);
+  chosen.current = onChoose;
+  useEffect(() => {
+    const element = ref.current;
+    const changed = (event) => chosen.current(event.detail.id);
+    element.addEventListener("change", changed);
+    return () => element.removeEventListener("change", changed);
+  }, []);
+  const ids = entries.map((entry) => entry.id).join(",");
+  useEffect(() => {
+    ref.current.entries = entries;
+  }, [ids]);
+  useEffect(() => {
+    ref.current.value = value;
+  }, [ids, value]);
+  useEffect(() => {
+    for (const id of failed) ref.current.fail(id);
+  }, [ids, failed]);
+  return html`<nogat-basemaps ref=${ref} remember=${team ? "none" : undefined}></nogat-basemaps>`;
 }

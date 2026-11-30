@@ -2,7 +2,7 @@
 
 Any session reads and replaces its principal's own preferences, and no one
 else's (``archiwista.services.preferences``): the year types of the station
-views, the basemap and the path aliases of the person's computer.
+views, the base map (team mode) and the path aliases of the person's computer.
 """
 
 from typing import Annotated
@@ -47,10 +47,11 @@ def put_preferences(
 
     A field the body omits takes its default. Without `year_type` the
     station routes number the years as `year_types` says for the data's
-    family, a list of both families as for hydro; `basemap` must be a
-    configured basemap's name, `""` or `null` (else `400`, reason
-    `unknown_basemap`). `path_aliases` (at most 20; a prefix on the server
-    must be absolute) give `personal` of every copy path (`CopyPath`): only
-    shown and copied, never used to reach a file.
+    family, a list of both families as for hydro; `basemap` must be the id of
+    a base map the settings give the map (an allowed catalogue entry or an own
+    base map), `""`, `null` or the value already kept (else `400`, reason
+    `unknown_basemap`, `details.basemaps` the ids). `path_aliases` (at most
+    20; a prefix on the server must be absolute) give `personal` of every
+    copy path (`CopyPath`): only shown and copied, never used to reach a file.
     """
     return save_preferences(decisions.state, settings.get(), principal, body)

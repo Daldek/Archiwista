@@ -3,7 +3,7 @@
 The area tools (rectangle, polygon, the map view, a sheet typed or clicked in
 the sheet grid, a geometry file), the local state of an area after the
 store changed, more than 5000 outlines shown as their grid, the counter of
-files without outline leading to the catalog, an online basemap from a tile
+files without outline leading to the catalog, an own base map from a tile
 server on another origin within the CSP, offline mode without a single
 external request, keyboard and ARIA, the layout at 1440 and 390 px, and in
 Chromium and Firefox the panel scrolled by the wheel to its last step.
@@ -22,6 +22,14 @@ import pytest
 from playwright.sync_api import FloatRect, Locator, Page, ViewportSize, expect
 
 from archiwista.config import AppSettings, BasemapConfig, StoreConfig
+from tests.fixtures.basemap_pages import (
+    NAME,
+    NO_BASEMAP,
+    credit,
+    labels,
+    radio,
+    remembered,
+)
 from tests.fixtures.browser import Served, Tab
 from tests.fixtures.make_store import (
     BUILDINGS,
@@ -475,10 +483,15 @@ def test_no_outline_counter_opens_catalog(
 def test_online_basemap_from_local_tile_server_without_csp_violations(
     serve: Serve, tab: Tab, tmp_path: Path
 ) -> None:
-    """An online basemap on another origin loads within the CSP, without Referer."""
+    """An own base map on another origin, chosen, loads within the CSP, no Referer.
+
+    Only an own base map is offered (``basemaps = []``): never a default, so
+    the map opens on „bez podkładu” and asks for no tile until it is chosen.
+    """
     store = make_store(tmp_path / "store", slots=24, seed=7)
     with tile_server() as tiles:
         basemap = BasemapConfig(
+            id="kafle-testowe",
             name="Kafle testowe",
             url=tiles.template,
             attribution="© Kafle testowe",
@@ -487,7 +500,8 @@ def test_online_basemap_from_local_tile_server_without_csp_violations(
         served = serve(
             AppSettings(
                 offline=False,
-                basemaps=(basemap,),
+                basemaps=(),
+                basemap_extra=(basemap,),
                 stores=(zespol(store.root),),
                 project_dirs=(store.projects_dir,),
             )
@@ -496,14 +510,20 @@ def test_online_basemap_from_local_tile_server_without_csp_violations(
         page.goto(served.token_url())
         expect(page.get_by_role("navigation", name="Widoki")).to_be_visible()
         document = page.goto(f"{served.base}/?view=map&center=19.0,52.0&zoom=6")
-        expect(page.get_by_text("© Kafle testowe")).to_be_attached()
+        expect(labels(page)).to_have_text(["Kafle testowe", NO_BASEMAP])
+        expect(radio(page, NO_BASEMAP)).to_be_checked()
+        wait_still(page)
+        unasked = list(tiles.requests)
+        radio(page, "Kafle testowe").check()
+        expect(credit(page)).to_have_text("© Kafle testowe")
         deadline = time.monotonic() + 30
         while not tiles.tiles():
-            assert time.monotonic() < deadline, "no basemap tile was requested"
+            assert time.monotonic() < deadline, "no base map tile was requested"
             page.wait_for_timeout(100)
         wait_still(page)
         requested = tiles.tiles()
 
+    assert unasked == []
     assert document is not None
     policy = document.headers["content-security-policy"]
     assert f"img-src 'self' data: blob: {tiles.origin};" in policy
@@ -513,7 +533,7 @@ def test_online_basemap_from_local_tile_server_without_csp_violations(
     foreign = tab.foreign_requests(served.base)
     assert foreign
     assert all(url.startswith(f"{tiles.origin}/") for url in foreign)
-    expect(page.get_by_label("Podkład")).to_have_value("Kafle testowe")
+    assert remembered(page) == "kafle-testowe"
     tab.assert_clean()
 
 
@@ -522,8 +542,8 @@ def test_offline_makes_no_external_requests(
 ) -> None:
     """Offline, the whole flow asks nothing outside Archiwista.
 
-    The built-in basemaps stay configured: neither the vector one's TileJSON
-    nor any tile is asked for, and the CSP names no other origin.
+    Every entry of the catalogue stays allowed: no TileJSON and no tile is
+    asked for, the CSP names no other origin and the legend has no switcher.
     """
     store = make_store(tmp_path / "store", slots=24, seed=7)
     sheet = nmt_sheets(store)[0].unit
@@ -545,7 +565,8 @@ def test_offline_makes_no_external_requests(
     assert "connect-src 'self';" in policy
     assert tab.foreign_requests(served.base) == []
     expect(page.get_by_text("Tryb offline: bez podkładu")).to_be_visible()
-    expect(page.get_by_label("Podkład")).to_have_count(0)
+    expect(page.locator("nogat-basemaps")).to_have_count(0)
+    expect(page.get_by_role("radiogroup", name=NAME)).to_have_count(0)
     tab.assert_clean()
 
 

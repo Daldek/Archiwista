@@ -29,6 +29,18 @@ MESSAGES = {
             " wybierz go ponownie przełącznikiem „Lata” (PUT /api/v1/preferences)."
         ),
     ),
+    "setting_translated": Text(
+        (
+            "nothing to do: the next change of the settings writes the new form."
+            " The base maps the map offers are allowed in „Ustawienia”, step"
+            " „Tryb pracy”."
+        ),
+        (
+            "nic nie trzeba robić: następna zmiana ustawień zapisze nową postać."
+            " Podkłady, które mapa oferuje, zaznacza się w „Ustawienia”, krok"
+            " „Tryb pracy”."
+        ),
+    ),
     "wizard": Text(
         'add a store in the wizard after starting "archiwista serve".',
         "dodaj magazyn w kreatorze po uruchomieniu „archiwista serve”.",

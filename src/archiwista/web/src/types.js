@@ -1775,17 +1775,51 @@
  */
 
 /**
- * An online basemap, used only when offline mode is off.
+ * A base map of the deployment's own (`[[basemap_extra]]` of `config.toml`), offered
+ * after the catalogue's entries (A-ADR-061).
  *
  * @typedef {object} BasemapSettings
- * @property {string} name
- * @property {"xyz"|"wms"|"vector"} [kind] - `xyz` raster tiles, `wms`, or `vector`: the
- *   TileJSON of OpenMapTiles vector tiles, drawn in Archiwista's grey style with
- *   Polish names.
+ * @property {string} id - Kept by the switcher and the preferences: lower-case letters,
+ *   digits, `-` and `_`, at most 32 characters, never a catalogue id or `none`.
+ * @property {string} name - Shown in the switcher.
+ * @property {"xyz"|"wms"|"vector"} [kind] - `xyz` raster tiles (the default), `wms`, or
+ *   `vector`: the TileJSON of OpenMapTiles vector tiles, drawn in the kit's grey style.
  * @property {string} url - Tile template with {z}/{x}/{y}, a WMS address, or a TileJSON
  *   address (its tiles on the same origin).
- * @property {string} [attribution]
+ * @property {string} attribution - The credit the map shows for it.
  * @property {boolean} [grayscale] - Raster tiles in grey.
+ */
+
+/**
+ * The credit of a base map: its words and the addresses some of them link to.
+ *
+ * @typedef {object} BasemapCredit
+ * @property {string} text
+ * @property {Array<[string, string]>} links - A word of `text` and its address.
+ */
+
+/**
+ * A base map the map offers, in the shape of Nogat's catalogue (`nogat-basemaps.json`):
+ * an allowed entry, a copy of `basemap_mirrors` in its provider's place, or an own base
+ * map (`basemap_entries` of `GET /settings`); the kit's switcher and adapter take it as
+ * it is.
+ *
+ * @typedef {object} BasemapEntry
+ * @property {string} id
+ * @property {string} label - The switcher's label.
+ * @property {"vector"|"raster"} kind - `vector`: `url` is a TileJSON of the OpenMapTiles
+ *   schema; `raster`: a tile template with {z}, {x} and {y}, or a WMS with
+ *   {bbox-epsg-3857}.
+ * @property {string} url
+ * @property {string} origin - The origin of `url`, the only one the CSP names for it.
+ * @property {number|null} [minzoom]
+ * @property {number|null} [maxzoom]
+ * @property {number[]|null} [bounds] - `[west, south, east, north]`.
+ * @property {boolean} [grey] - A raster drawn grey.
+ * @property {boolean} [default] - Whether the map may open on it; never an own base map.
+ * @property {BasemapCredit} credit
+ * @property {string[]|null} [blocks] - The regulamin's blocks of a catalogue entry;
+ *   `null` for an own base map.
  */
 
 /**
@@ -1793,8 +1827,7 @@
  *
  * @typedef {object} Settings
  * @property {number} [port] - Port on 127.0.0.1.
- * @property {boolean} [offline] - No external request from the browser (no online
- *   basemaps).
+ * @property {boolean} [offline] - No external request from the browser (no base maps).
  * @property {number} [scan_threads] - Threads reading a store on a share.
  * @property {number} [scan_interval_local_min]
  * @property {number} [scan_interval_share_min]
@@ -1803,8 +1836,15 @@
  *   directories.
  * @property {string[]} [project_dirs] - Absolute directories searched for projects.
  * @property {StoreSettings[]} [stores]
- * @property {BasemapSettings[]} [basemaps] - Grey OpenFreeMap (vector) and OSM GUGiK
- *   (raster, Poland only) when omitted.
+ * @property {string[]} [basemaps] - Ids of the entries of Nogat's catalogue the map
+ *   offers (`openfreemap`, `gugik-osm`, `gugik-ortho`), in its order; every entry when
+ *   omitted, `[]` none.
+ * @property {Object<string, string>} [basemap_mirrors] - A catalogue id → the http(s)
+ *   address of the deployment's copy (a TileJSON of a vector entry, a tile template of a
+ *   raster one), drawn as the entry, its origin in the CSP in the provider's place.
+ * @property {BasemapSettings[]} [basemap_extra] - The deployment's own base maps.
+ * @property {BasemapEntry[]} [basemap_entries] - Read only, `PUT` ignores it: what the
+ *   map offers, the allowed entries with their copies, then the own; none offline.
  * @property {boolean} [store_write_for_all] - Everyone may write to stores, not only
  *   `store_writer` (v0.3).
  * @property {"public"|"private"} [default_project_visibility] - Visibility of a project
@@ -1839,8 +1879,9 @@
  * @typedef {object} Preferences
  * @property {YearTypes} year_types - The numbering of the station views without
  *   `year_type`.
- * @property {string|null} basemap - A configured basemap's name, `""` for none, `null`
- *   for the first configured one.
+ * @property {string|null} basemap - In team mode, the id of a base map the map offers
+ *   (`basemap_entries` of `GET /settings`), `""` for none, `null` for the default; outside
+ *   it the browser keeps the choice.
  * @property {PathAlias[]} path_aliases - At most 20; they give `CopyPath.personal`.
  */
 
