@@ -5,10 +5,11 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-01
 
-Changes since 0.4.4 for the next minor, 0.5.0, Archiwista's part of Nogat's release round of
-2026-11-30 (release set candidate-19).
+Changes since 0.4.4: release 0.5.0, Archiwista's part of Nogat's release set v0.7.0
+(candidate-19, approved by the author on 2026-12-01): Nogat's kit 1.4.1 with its shared base
+maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obserwator `v3.5.0`.
 
 ### Added
 

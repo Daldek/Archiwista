@@ -7,21 +7,20 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `integration/0.5.0` (from `develop` `5726859`, release 0.4.4), Archiwista's
-part of Nogat's release round of 2026-11-30 (release set candidate-19): release 0.5.0 is being
-built there, not released, not merged and with no version bump yet. It holds the copies (Nogat's
-kit 1.4.1 and the registry of standard 1.5 of Nogat `1fc158e`, A-ADR-054 erratum 9); the unified
-charts' step 4 (A-ADR-060: the station chart and the comparison drawn by the kit's
-`nogat-chart.js`, its gestures, the range in the address); and the shared base maps' step 3
-(A-ADR-061, from `feature/kit-basemaps-0.5.0`: Nogat's catalogue of base maps with the kit's
-switcher, adapter and credit, the orthophoto gained; `basemaps` as ids, `basemap_mirrors`,
-`basemap_extra`, the read-only `basemap_entries`; the CSP from the allowed origins; the
-preference `basemap` an id in team mode, the browser's `nogat-basemap` outside it; an old
-`[[basemaps]]` translated on read). Nogat's visual identity, step 5 (`tokens.css`, the dark
-theme, the favicon), is left to the author: it needs an Archiwista plan he approves (Next 11).
-The pins are the set's tags, Kartograf `v0.10.0` (`>=0.10.0,<0.11`) and Obserwator `v3.5.0`
-(A-ADR-024 erratum 7). Left before the release (Next 20): the version bump to 0.5.0, the
-member's gate and the author's items of A-ADR-061.
+The working branch is `chore/release-0.5.0` (from `develop` `63bf73d`, the merge of
+`integration/0.5.0`): release 0.5.0, Archiwista's part of Nogat's release set v0.7.0
+(candidate-19, approved by the author on 2026-12-01), not merged into `main` yet. It holds the
+copies (Nogat's kit 1.4.1 and the registry of standard 1.5 of Nogat `1fc158e`, A-ADR-054
+erratum 9); the unified charts' step 4 (A-ADR-060: the station chart and the comparison drawn
+by the kit's `nogat-chart.js`, its gestures, the range in the address); the shared base maps'
+step 3 (A-ADR-061, from `feature/kit-basemaps-0.5.0`: Nogat's catalogue of base maps with the
+kit's switcher, adapter and credit, the orthophoto gained; `basemaps` as ids,
+`basemap_mirrors`, `basemap_extra`, the read-only `basemap_entries`; the CSP from the allowed
+origins; the preference `basemap` an id in team mode, the browser's `nogat-basemap` outside it;
+an old `[[basemaps]]` translated on read); and the set's tags, Kartograf `v0.10.0`
+(`>=0.10.0,<0.11`) and Obserwator `v3.5.0` (A-ADR-024 erratum 7). Nogat's visual identity,
+step 5 (`tokens.css`, the dark theme, the favicon), is left to the author: it needs an
+Archiwista plan he approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
 Release 0.4.4 (`fix/nogat-1.5-sync`, candidate-18) is tagged on `main` and merged into `develop`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
@@ -209,10 +208,12 @@ of Firefox's page errors on leaving a page.
     by the author): Nogat's kit 1.4.0 of `3d68439` (A-ADR-054 erratum 8), its schemas and
     registry of `920603b`, CI's setup-uv v10.4.0 and Latarnik in the audit's list; the producers' pins
     unchanged. Tagged `v0.4.4` and merged back into `develop`.
-20. Release 0.5.0 (`integration/0.5.0`, Nogat's candidate-19): the copies (kit 1.4.1, registry
-    1.5), the unified charts' step 4 (A-ADR-060) and the shared base maps' step 3 (A-ADR-061,
-    Nogat plan `2026-11-24-shared-base-maps.md`) are built, and the pins are Kartograf `v0.10.0`
-    and Obserwator `v3.5.0` (A-ADR-024 erratum 7). Left: the version 0.5.0, the member's gate, the merge and the tag.
+20. Release 0.5.0 (`chore/release-0.5.0` from `develop` `63bf73d`, Nogat's release set v0.7.0,
+    candidate-19, approved by the author on 2026-12-01): the copies (kit 1.4.1, registry 1.5),
+    the unified charts' step 4 (A-ADR-060), the shared base maps' step 3 (A-ADR-061, Nogat plan
+    `2026-11-24-shared-base-maps.md`) and the pins Kartograf `v0.10.0` and Obserwator `v3.5.0`
+    (A-ADR-024 erratum 7). Next: the gate, merge into `main`, tag `v0.5.0`, merge back into
+    `develop`.
     The author's items of A-ADR-061: a file saved by 0.5.0 pins the base maps it allows, so an
     entry a later kit adds is offered only once ticked in „Ustawienia”, step „Tryb pracy”; the
     literal translation leaves a file that held own base maps beside the two built-in ones
