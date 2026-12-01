@@ -5,10 +5,11 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-01
 
-Changes since 0.4.4 for the next minor, 0.5.0, Archiwista's part of Nogat's release round of
-2026-11-30 (release set candidate-19).
+Changes since 0.4.4: release 0.5.0, Archiwista's part of Nogat's release set v0.7.0
+(candidate-19, approved by the author on 2026-12-01): Nogat's kit 1.4.1 with its shared base
+maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obserwator `v3.5.0`.
 
 ### Added
 
@@ -43,6 +44,15 @@ Changes since 0.4.4 for the next minor, 0.5.0, Archiwista's part of Nogat's rele
 
 ### Changed
 
+- **Kartograf is re-pinned from the tag `v0.9.0` to `v0.10.0`, and Archiwista reads only
+  Kartograf 0.10: the adapter's `SUPPORTED_VERSIONS` is `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`),
+  so a Kartograf 0.9 installed beside Archiwista is reported incompatible by `archiwista
+  doctor` and `GET /sources` (`source_incompatible`).** Obserwator (extra `obserwator`) is
+  re-pinned from the tag `v3.3.2` to `v3.5.0`; its range stays `>=3.2.0,<4` (REL-5.6, REL-6.4;
+  A-ADR-024 erratum 7). A version Kartograf 0.10.0 stores carries in its sidecar the provider
+  line G, SG or Z (GUGiK, ISRIC SoilGrids, ČÚZK) or CAMELS-PL's full citation, which
+  Archiwista shows as the version's attribution; versions stored before keep their text.
+  **Migration:** `uv sync --locked --all-extras` installs them.
 - **The charts are Nogat's kit chart module** (`nogat-chart.js`, Nogat DEV-15.16, ECO-090;
   A-ADR-060): the station card's „Wykres” and the comparison of stations draw with it
   instead of Archiwista's own SVG (`ChartPlot` and `TimeAxis` go), with the same gestures as

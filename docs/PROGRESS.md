@@ -7,21 +7,20 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `integration/0.5.0` (from `develop` `5726859`, release 0.4.4), Archiwista's
-part of Nogat's release round of 2026-11-30 (release set candidate-19): release 0.5.0 is being
-built there, not released, not merged and with no version bump yet. It holds the copies (Nogat's
-kit 1.4.1 and the registry of standard 1.5 of Nogat `1fc158e`, A-ADR-054 erratum 9); the unified
-charts' step 4 (A-ADR-060: the station chart and the comparison drawn by the kit's
-`nogat-chart.js`, its gestures, the range in the address); and the shared base maps' step 3
-(A-ADR-061, from `feature/kit-basemaps-0.5.0`: Nogat's catalogue of base maps with the kit's
-switcher, adapter and credit, the orthophoto gained; `basemaps` as ids, `basemap_mirrors`,
-`basemap_extra`, the read-only `basemap_entries`; the CSP from the allowed origins; the
-preference `basemap` an id in team mode, the browser's `nogat-basemap` outside it; an old
-`[[basemaps]]` translated on read). Nogat's visual identity, step 5 (`tokens.css`, the dark
-theme, the favicon), is left to the author: it needs an Archiwista plan he approves (Next 11).
-Left before the release (Next 20): the pins by the set's `set bump` (Obserwator `v3.5.0`;
-Obserwator stays pinned at `v3.3.2` and Kartograf at `v0.9.0` until then), the version bump to
-0.5.0, the member's gate and the author's items of A-ADR-061.
+The working branch is `chore/release-0.5.0` (from `develop` `63bf73d`, the merge of
+`integration/0.5.0`): release 0.5.0, Archiwista's part of Nogat's release set v0.7.0
+(candidate-19, approved by the author on 2026-12-01), not merged into `main` yet. It holds the
+copies (Nogat's kit 1.4.1 and the registry of standard 1.5 of Nogat `1fc158e`, A-ADR-054
+erratum 9); the unified charts' step 4 (A-ADR-060: the station chart and the comparison drawn
+by the kit's `nogat-chart.js`, its gestures, the range in the address); the shared base maps'
+step 3 (A-ADR-061, from `feature/kit-basemaps-0.5.0`: Nogat's catalogue of base maps with the
+kit's switcher, adapter and credit, the orthophoto gained; `basemaps` as ids,
+`basemap_mirrors`, `basemap_extra`, the read-only `basemap_entries`; the CSP from the allowed
+origins; the preference `basemap` an id in team mode, the browser's `nogat-basemap` outside it;
+an old `[[basemaps]]` translated on read); and the set's tags, Kartograf `v0.10.0`
+(`>=0.10.0,<0.11`) and Obserwator `v3.5.0` (A-ADR-024 erratum 7). Nogat's visual identity,
+step 5 (`tokens.css`, the dark theme, the favicon), is left to the author: it needs an
+Archiwista plan he approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
 Release 0.4.4 (`fix/nogat-1.5-sync`, candidate-18) is tagged on `main` and merged into `develop`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
@@ -62,7 +61,7 @@ of Firefox's page errors on leaving a page.
 | User guide `/instrukcja` (A-ADR-048) | done | 13 Polish slides served without a session, „Instrukcja” in the top bar; no link on the sign-in page; its pictures need taking again when the views they show change |
 | Nogat standard 1.1 | done | 1.0: structure and tooling (uv, `src/` layout, `scripts/gate.sh`, CI, Dependabot), English documentation, error registry (A-ADR-030); 1.1, in 0.3.3: the providers' identifiers by their national acronyms (DEV-2.5), the files Archiwista names (DEV-19.21), the strip folded on a phone (DEV-20.5), kit 1.1.0 and the error registry of 1.1; 0.4.0 follows 1.1 (1.2 is open on Nogat's `develop`, not released); the items that need the author: Open questions |
 | Test server :8090 | done | https://archiwista-test.debever.pl, user unit `archiwista-public.service`, its checkout `<data-dir>/archiwista-public/app` is at `v0.3.1` (`0b66beb`; it ran `7a11c76` of `develop` from 2026-11-15). One store, `agent-tmp` („Magazyn agent-tmp”, kind share), the author's single place for downloaded data (2026-11-15): `kartograf` = `<share>/agent-tmp/hydroni/kartograf` and `obserwator` = `<share>/agent-tmp/obserwator` on the NAS (CIFS), `obserwator_data` = `<data-dir>/obserwator-target/data` on the local disk (processed, served fast). Projects `h07` (4 sets, 2909 pins) and `kaczawa` (Hydrograf :8080's Kaczawa, set `2026-1`, 205 pins) use `agent-tmp`, 0 missing; one known problem (`missing_sidecar` of an `.aux.xml`). State schema 1 and index schema 1 since `1c18fb3`. Backups in `<data-dir>/archiwista-public/backup-2026-11-14-v1/`, rollback steps in `<data-dir>/archiwista-public/backup-2026-11-13/ROLLBACK.txt` |
-| Producers' pins | done, in 0.4.2 | release 0.4.2 (`hotfix/0.4.2`, 2026-11-25; REL-5.6, A-ADR-024 erratum 4): Kartograf `v0.9.0` (`>=0.9.0,<0.10`) and Obserwator `v3.3.0` (extra `obserwator`, `>=3.2.0,<4`) in `pyproject.toml` and `uv.lock`; candidate-16 pinned Obserwator's commit `2637350`. Release 0.4.1 pinned the tags `v0.9.0` and `v3.2.1`, release 0.4.0 `v0.8.2` (`>=0.8.0,<0.9`) and `v3.2.0` |
+| Producers' pins | done, in 0.5.0 | release 0.5.0 (`chore/release-0.5.0`, 2026-12-01; REL-5.6, REL-6.4, A-ADR-024 erratum 7): Kartograf `v0.10.0` (`>=0.10.0,<0.11`) and Obserwator `v3.5.0` (extra `obserwator`, `>=3.2.0,<4`) in `pyproject.toml` and `uv.lock`. Releases 0.4.1 to 0.4.4 pinned Kartograf `v0.9.0` (`>=0.9.0,<0.10`) and Obserwator `v3.2.1`, `v3.3.0`, `v3.3.1`, `v3.3.2`; release 0.4.0 `v0.8.2` (`>=0.8.0,<0.9`) and `v3.2.0` |
 | Obserwator 3.1.0 for Nogat's release round of 2026-11-21 | done, in 0.3.3 | `chore/obserwator-3.1.0`, merged (`58f4c5c`); Obserwator 3.1.0, Kartograf `v0.8.2`; a series version of chosen stations and years (Obserwator ADR-026) is read as any version (`tests/integration/test_obserwator_subset.py`, SPEC 4.8.4), ČHMÚ's snow files and variables (SPEC 4.8.6); Nogat's `handoff-1.schema.json` of `263e83c` (Nogat plan `2026-11-19-hydrolog-0.9.0-consumers.md`, step 6). Full gate passed on `4d42cf7` (3,049 passed, 93.32 %, 3,249 s) |
 | Obserwator 3.2.0, Archiwista's A1 (Nogat ECO-084, ECO-085; A-ADR-059) | done, in 0.4.0 | `feature/obserwator-3.2.0`, merged (`24a43d6`): tier and publication of a version (`Version.tier`, `Version.publication`, the CLI's version lines, the badges of the „Katalog” and the file card; downloads unchanged, signed-in people download private versions); ČHMÚ's groundwater stations (`groundwater_kind`, the diamond, the kind filter, the location sources and the variables `H_asl`, `spring_yield`); weekly and hourly series indexed with their coverage (`index/series.py`: the week of its Monday, UTC hours; `join_months` of the monthly slots, `months` in the station and dataset answers, „Miesiące szeregu”); no hourly or weekly chart (`400 no_chart`); `skipped_series` and `series_skipped` for an unknown unit; the index completed in place at schema 1 (`initialize` gives `completed`). Tests: `tests/e2e/test_version_tiers.py`, `tests/e2e/test_groundwater_stations.py`, the fixture store `tests/fixtures/obserwator_tiers.py` (`tiers_store`) |
 | Providers' national names and the files Archiwista names (Nogat ECO-082, ECO-083, DEV-2.5, DEV-19.21; A-ADR-032 errata 3 and 4, A-ADR-055 erratum 5) | done, in 0.3.3 | merged into `develop` (`bfd42c8`): the providers `IMGW` and `CHMU`, the keys `cz.chmu.*`, each provider's slugs and store directories `imgw_*` and `chmu_*` (`stations/versions/imgw_stations` beside `chmu_stations`; PMAXTP's product `imgw_pmaxtp`), a station's `location_source` the key of its dataset; old names are neither read nor translated, the index is rebuilt from a data root Obserwator 3.1.0 built; the files Archiwista names for a person are `archiwista_<content>_<qualifiers>.<extension>` (`file_names.py`) |
@@ -209,12 +208,12 @@ of Firefox's page errors on leaving a page.
     by the author): Nogat's kit 1.4.0 of `3d68439` (A-ADR-054 erratum 8), its schemas and
     registry of `920603b`, CI's setup-uv v10.4.0 and Latarnik in the audit's list; the producers' pins
     unchanged. Tagged `v0.4.4` and merged back into `develop`.
-20. Release 0.5.0 (`integration/0.5.0`, Nogat's candidate-19): the copies (kit 1.4.1, registry
-    1.5), the unified charts' step 4 (A-ADR-060) and the shared base maps' step 3 (A-ADR-061,
-    Nogat plan `2026-11-24-shared-base-maps.md`) are built. Left: the pins by the set's `set
-    bump` (Obserwator `v3.5.0`), the version 0.5.0, the rows of `views/station-chart.js` and
-    `views/station-compare.js` in ARCHITECTURE section 9 (they still describe the charts drawn
-    without a library, before A-ADR-060), the member's gate, the merge and the tag.
+20. Release 0.5.0 (`chore/release-0.5.0` from `develop` `63bf73d`, Nogat's release set v0.7.0,
+    candidate-19, approved by the author on 2026-12-01): the copies (kit 1.4.1, registry 1.5),
+    the unified charts' step 4 (A-ADR-060), the shared base maps' step 3 (A-ADR-061, Nogat plan
+    `2026-11-24-shared-base-maps.md`) and the pins Kartograf `v0.10.0` and Obserwator `v3.5.0`
+    (A-ADR-024 erratum 7). Next: the gate, merge into `main`, tag `v0.5.0`, merge back into
+    `develop`.
     The author's items of A-ADR-061: a file saved by 0.5.0 pins the base maps it allows, so an
     entry a later kit adds is offered only once ticked in „Ustawienia”, step „Tryb pracy”; the
     literal translation leaves a file that held own base maps beside the two built-in ones
@@ -225,8 +224,9 @@ of Firefox's page errors on leaving a page.
     „Podkład” of v0.1. Nogat's visual identity, step 5 (`tokens.css`, the dark theme, the
     favicon), waits for an Archiwista plan the author approves (Next 11). PIG-PIB's logger
     table (Nogat plan `2026-11-30-pig-logger-table.md`, A1): no code is needed, the adapter
-    names no dataset (ECO-085); its contract test on `groundwater_pl` waits for the pin of
-    Obserwator 3.5.0.
+    names no dataset (ECO-085); its contract test on Obserwator 3.5.0's `groundwater_pl`
+    (`tests/contract/test_obserwator.py`) reads the capture and the hourly series as PIG-PIB's
+    operational versions.
 
 ## Open questions
 
