@@ -85,8 +85,10 @@
 .sw-cells { background: linear-gradient(90deg, rgba(29, 78, 216, 0.12), rgba(29, 78, 216, 0.6)); border: 1px solid #fff; }
 .sw-area { background: rgba(55, 48, 163, 0.08); border: 2px solid #3730a3; }
 .sw-sheet { border: 1px dashed #475467; }
-.legend-basemap { display: grid; gap: 4px; margin-top: 4px; color: var(--text-2); }
-.legend-basemap select { height: 26px; border: 1px solid var(--line-2); border-radius: 7px; background: #fff; padding: 0 6px; font-size: 12px; min-width: 0; }
+/* The kit's switcher of base maps (nogat-basemaps.css draws its radios). */
+.legend-basemaps { display: grid; gap: 4px; margin-top: 6px; }
+.legend-basemaps-title { margin: 0; color: var(--text-2); font-size: 12px; font-weight: 600; }
+.legend-basemaps nogat-basemaps { font-size: 12px; }
 .legend-note { margin: 4px 0 0; color: var(--text-2); line-height: 1.4; }
 .legend-note.warn { color: var(--warn-ink); }
 .map-legend { max-height: calc(50% - 46px); overflow-y: auto; }

@@ -78,8 +78,6 @@ export const station = {
     second_none: "brak",
     second_title: "Zmienna innej jednostki ma prawą oś",
     range: "zakres: {from}–{to}",
-    whole: "Cały okres",
-    whole_title: "Cały szereg (Home)",
     simplified: "wykres uproszczony: min./śr./maks. z {interval}",
     simplified_whole: "cały okres",
     simplified_more: {
@@ -130,8 +128,9 @@ export const station = {
       what_annual: "maksima roczne pełnych lat hydrologicznych",
       left_out: "pominięte lata bez jednego z półroczy: {years}",
     },
-    tip_value: "{key}: {value} {unit}",
-    tip_simplified: "{key}: śr. {mean} (min. {min} – maks. {max}) {unit}",
+    readout_mean: "{key} śr.",
+    readout_band: "{key} min.–maks.",
+    legend_gap: "luka etykiety",
     tip_gap: "{key}: luka (brak danych)",
     tip_unknown: "{key}: brak wartości, nie luka etykiety",
     tip_year: "rok hydrologiczny {year}",
@@ -150,8 +149,11 @@ export const station = {
     accumulated: "suma zbiorcza {value} {unit} · {day}: suma dni przed nią, nie wartość dnia",
     plot_label: "Wykres {variables}, {from}–{to}",
     keys:
-      "Przeciągnij, by przybliżyć zakres; kółko myszy, + i − przybliżają i oddalają, " +
-      "strzałki przesuwają, Home pokazuje cały okres.",
+      "Przeciągnij po wykresie, aby pokazać część zakresu; Ctrl z kółkiem myszy " +
+      "przybliża w miejscu kursora, Shift z przeciąganiem przesuwa, na ekranie " +
+      "dotykowym dwa palce przybliżają i przesuwają; klawisze + i − przybliżają i " +
+      "oddalają, strzałki odczytują wartości, a za brzegiem zakresu go przesuwają; 0, " +
+      "podwójne kliknięcie albo „Cały zakres” pokazuje cały zakres.",
     empty: "Żadna jednostka szeregu nie leży w zakresie.",
     none: "Stacja nie ma szeregu, który można narysować na wykresie.",
     api: "Adres API wykresu",
@@ -220,8 +222,9 @@ export const station = {
     unlocated: "bez położenia: {reason}",
     none: "brak danych",
     keys:
-      "Zaznaczenie, kółko myszy, + i − oraz strzałki w jednym panelu zmieniają zakres " +
-      "wszystkich; Home pokazuje cały okres.",
+      "Zakres pokazany w jednym panelu (przeciągnięcie, Ctrl z kółkiem myszy, Shift z " +
+      "przeciąganiem, + i −, strzałki za brzegiem zakresu) pokazują wszystkie; 0, podwójne " +
+      "kliknięcie albo „Cały zakres” pokazuje cały zakres.",
     api: "Adres API porównania",
   },
 };

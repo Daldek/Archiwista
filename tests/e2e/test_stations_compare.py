@@ -1,10 +1,11 @@
 """The comparison of stations (plan I8.6, ADR-045 decision 13).
 
 ``views/station-compare.js`` draws ``GET /stations/compare``: a panel per
-station, stacked over one time axis, every panel with the same range and
-interval, so a selection in one panel moves all of them and writes ``from``
-and ``to``; below the panels the facts of each station as its card gives
-them. Up to five rows of the Catalog's list (their button or ``P``) and
+station, stacked one above another, each a chart of Nogat's kit (A-ADR-060)
+with the same range and interval, the time axis's labels under the last, so a
+range settled in one panel (a selection, the keys) is written to ``from`` and
+``to`` and shown by all; below the panels the facts of each station as its card
+gives them. Up to five rows of the Catalog's list (their button or ``P``) and
 "Porównaj z…" of the card open it; "Dodaj stację" adds a station with a
 series of the dataset, found by its name. In ``complete_pl_cz`` the IMGW-PIB
 gauges Raba Górna and Stacja Bez Q share H of the hydrological year 2024;
@@ -49,7 +50,7 @@ PANELS = """
 (panels) => [...panels.querySelectorAll(".sch-plot")].map((plot) => ({
   from: plot.dataset.from,
   to: plot.dataset.to,
-  ticks: [...plot.querySelectorAll(":scope > svg > line.sch-grid")].map(
+  ticks: [...plot.querySelectorAll("svg.nogat-chart-svg g.grid.v line")].map(
     (line) => line.getAttribute("x1")),
 }))
 """
@@ -167,7 +168,11 @@ def test_two_rows_of_the_list_give_two_panels_on_one_time_axis(
 def test_a_selection_in_one_panel_zooms_every_panel_and_writes_the_range(
     serve: Serve, engine_tab: Tab, obserwator_store: Stores, tmp_path: Path
 ) -> None:
-    """Two ČHMÚ gauges two decades apart: a drag in one panel, ``Home`` in the other."""
+    """Two ČHMÚ gauges two decades apart: a drag in one panel, ``0`` in the other.
+
+    The drag is over Špindlerův Mlýn's values: a panel zooms only into a range that
+    holds four of its own values (the kit's limit), and every panel shows the range.
+    """
     # Arrange
     served = serve(station_settings(obserwator_store("complete_pl_cz"), tmp_path))
     page = open_session(engine_tab, served)
@@ -176,7 +181,7 @@ def test_a_selection_in_one_panel_zooms_every_panel_and_writes_the_range(
     note = page.locator(".scmp-figure .sch-note")
     expect(plots).to_have_count(2)
     expect(note).to_contain_text("wykres uproszczony")
-    whole = frame_of(plots.nth(1))
+    whole = frame_of(plots.nth(0))
 
     # Act
     drag(page, whole, date(2024, 4, 1), date(2024, 7, 31))
@@ -184,8 +189,8 @@ def test_a_selection_in_one_panel_zooms_every_panel_and_writes_the_range(
     expect(note).to_have_text("wartości dobowe")
     zoomed = query_of(page)
     narrowed = panels(page)
-    plots.nth(0).focus()
-    page.keyboard.press("Home")
+    plots.nth(1).locator("svg.nogat-chart-svg").focus()
+    page.keyboard.press("0")
     expect(page).not_to_have_url(re.compile(r"[?&]from="))
     expect(note).to_contain_text("wykres uproszczony")
     reset = query_of(page)

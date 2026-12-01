@@ -1,22 +1,23 @@
-"""The built-in basemaps really serve Archiwista's browsers (plan step 10b).
+"""The catalogue's base maps really serve Archiwista's browsers (A-ADR-061).
 
 The application sends ``Referrer-Policy: no-referrer``, so tile requests carry no
 ``Referer``. Some providers (tile.openstreetmap.org) then answer ``200`` with a
-small "Access blocked" picture instead of the map; the built-in basemaps must
-not. MapLibre reads tiles and a TileJSON with ``fetch`` from the page's origin,
-so they must allow it (CORS), and the vector tiles must lie on the TileJSON's
-origin: the page's CSP allows no other.
+small "Access blocked" picture instead of the map; the entries of Nogat's
+catalogue (``archiwista.basemaps.catalogue``) must not. MapLibre reads tiles and
+a TileJSON with ``fetch`` from the page's origin, so they must allow it (CORS),
+and every request must go to the entry's ``origin``: the page's CSP allows no
+other, and the kit refuses a TileJSON whose tiles lie elsewhere.
 """
 
 import gzip
 import json
 import urllib.request
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from typing import Any
 
 import pytest
 
-from archiwista.config import DEFAULT_BASEMAPS, BasemapConfig, BasemapKind
+from archiwista.basemaps import catalogue, origin
 
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0"
 APP_ORIGIN = "http://127.0.0.1:8090"
@@ -24,7 +25,7 @@ APP_REFERER = f"{APP_ORIGIN}/"
 # A tile near Kraków.
 TILE = {"z": 10, "x": 568, "y": 346}
 MIN_TILE_BYTES = 10_000
-# Source layers drawn by Archiwista's vector style (web/src/map/style.js).
+# Source layers drawn by the kit's vector style (web/nogat/nogat-basemaps.js).
 STYLE_LAYERS = {
     "boundary",
     "landuse",
@@ -87,30 +88,36 @@ def _fetch(url: str, referer: str | None) -> Answer:
         )
 
 
-def _built_in(kind: BasemapKind) -> BasemapConfig:
-    """Return the built-in basemap of a kind."""
-    return next(basemap for basemap in DEFAULT_BASEMAPS if basemap.kind == kind)
+def _entries(kind: str) -> list[dict[str, Any]]:
+    """Return the catalogue's entries of a kind (``vector`` or ``raster``)."""
+    return [entry for entry in catalogue() if entry["kind"] == kind]
+
+
+def _tile(template: str) -> str:
+    """Return the address of ``TILE`` in a tile template, as the map fills it."""
+    for token, value in TILE.items():
+        template = template.replace(f"{{{token}}}", str(value))
+    return template
 
 
 @pytest.mark.live
-def test_vector_basemap_serves_tilejson_and_tiles_without_referer() -> None:
-    """The TileJSON and its tiles answer without a Referer, on the TileJSON's origin."""
-    # Arrange
-    basemap = _built_in("vector")
-
+@pytest.mark.parametrize("entry", _entries("vector"), ids=lambda entry: entry["id"])
+def test_vector_basemap_serves_tilejson_and_tiles_without_referer(
+    entry: dict[str, Any],
+) -> None:
+    """The TileJSON and its tiles answer without a Referer, on the entry's origin."""
     # Act
-    tilejson = _fetch(basemap.url, referer=None)
+    tilejson = _fetch(entry["url"], referer=None)
     document = json.loads(tilejson.body)
     template = document["tiles"][0]
-    anonymous = _fetch(template.format(**TILE), referer=None)
-    referred = _fetch(template.format(**TILE), referer=APP_REFERER)
+    anonymous = _fetch(_tile(template), referer=None)
+    referred = _fetch(_tile(template), referer=APP_REFERER)
 
     # Assert
     assert tilejson.status == 200
     assert tilejson.allow_origin in ("*", APP_ORIGIN)
     assert {layer["id"] for layer in document["vector_layers"]} >= STYLE_LAYERS
-    parts = urlsplit(template)
-    assert f"{parts.scheme}://{parts.netloc}" == basemap.origin
+    assert origin(entry["url"]) == origin(template) == entry["origin"]
     assert anonymous.status == 200
     assert referred.status == 200
     assert anonymous.allow_origin in ("*", APP_ORIGIN)
@@ -120,16 +127,18 @@ def test_vector_basemap_serves_tilejson_and_tiles_without_referer() -> None:
 
 
 @pytest.mark.live
-def test_raster_basemap_serves_tiles_without_referer() -> None:
-    """Without a Referer the built-in raster gives the same real tile as with one."""
+@pytest.mark.parametrize("entry", _entries("raster"), ids=lambda entry: entry["id"])
+def test_raster_basemap_serves_tiles_without_referer(entry: dict[str, Any]) -> None:
+    """Without a Referer each raster entry gives the same real tile as with one."""
     # Arrange
-    url = _built_in("xyz").url.format(**TILE)
+    url = _tile(entry["url"])
 
     # Act
     anonymous = _fetch(url, referer=None)
     referred = _fetch(url, referer=APP_REFERER)
 
     # Assert
+    assert origin(url) == entry["origin"]
     assert anonymous.status == 200
     assert referred.status == 200
     assert anonymous.content_type.startswith("image/")

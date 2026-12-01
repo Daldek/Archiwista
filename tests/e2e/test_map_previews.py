@@ -1,15 +1,16 @@
 """Previews on the map in Chromium on a real server (plan v0.2, step 12b).
 
-One generated store is served for the module, online with a basemap from a
-local tile server on another origin, so every request MapLibre makes can be
-told apart: preview tiles of the API carry the session's CSRF header
-(``transformRequest``), basemap tiles never do. With an area and a product
-the store's year layers are buttons on the map; the chosen one shows the
-outlines of its versions and one raster source of the layer's tiles from its
-``minzoom`` (below it the outlines and „Przybliż, aby zobaczyć podgląd”), and
-the choice lives in the address (``layer``). A version's preview goes on the
-map from its file card: its tiles within its bounds, or a vector's features
-of the view asked with the map's zoom.
+One generated store is served for the module, online with a copy of
+OpenFreeMap's entry of Nogat's catalogue (the default base map) on a local
+tile server on another origin, so every request MapLibre makes can be told
+apart: preview tiles of the API carry the session's CSRF header
+(``transformRequest``), the base map's TileJSON and tiles never do. With an
+area and a product the store's year layers are buttons on the map; the
+chosen one shows the outlines of its versions and one raster source of the
+layer's tiles from its ``minzoom`` (below it the outlines and „Przybliż, aby
+zobaczyć podgląd”), and the choice lives in the address (``layer``). A
+version's preview goes on the map from its file card: its tiles within its
+bounds, or a vector's features of the view asked with the map's zoom.
 """
 
 import json
@@ -25,7 +26,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 import pytest
 from playwright.sync_api import Locator, Page, Request, expect
 
-from archiwista.config import AppSettings, BasemapConfig, ConfigStore, StoreConfig
+from archiwista.config import AppSettings, ConfigStore, StoreConfig
 from archiwista.security import CSRF_HEADER
 from archiwista.sources.registry import load_registry
 from tests.fixtures.browser import Served, Tab, session_headers
@@ -63,7 +64,7 @@ API = """async ([method, path, body]) => {
 
 @dataclass(frozen=True)
 class MapStore:
-    """The module's store, its server and the basemap's tile server."""
+    """The module's store, its server and the base map's tile server."""
 
     store: StoreManifest
     served: Served
@@ -80,18 +81,16 @@ class Seen:
 
 @pytest.fixture(scope="module")
 def map_store(tmp_path_factory: pytest.TempPathFactory) -> Iterator[MapStore]:
-    """Serve one generated store, online with a basemap on another origin."""
+    """Serve one generated store, online with OpenFreeMap's copy on another origin."""
     root = tmp_path_factory.mktemp("map-previews")
     store = make_store(root / "store", slots=24, seed=7)
     with tile_server() as tiles:
         paths = local_paths(root)
-        basemap = BasemapConfig(
-            name="Kafle testowe", url=tiles.template, attribution="© Kafle testowe"
-        )
         ConfigStore(paths.config_file).save(
             AppSettings(
                 offline=False,
-                basemaps=(basemap,),
+                basemaps=("openfreemap",),
+                basemap_mirrors={"openfreemap": tiles.tilejson},
                 stores=(
                     StoreConfig(
                         id=STORE, name="Zespół", kartograf=store.root, kind="local"
@@ -666,7 +665,7 @@ def test_no_csp_violations_map_previews(map_store: MapStore, tab: Tab) -> None:
     lon, lat = (float(value) for value in query_of(page)["center"].split(","))
     assert west < lon < east and south < lat < north
 
-    # The session's header goes to the API only, never to the basemap.
+    # The session's header goes to the API only, never to the base map.
     api_requests = [r for r in seen if r.url.startswith(f"{served.base}/api/")]
     assert {r.csrf for r in api_requests} == {token}
     basemap = [r for r in seen if r.url.startswith(f"{tiles.origin}/")]

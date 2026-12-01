@@ -77,6 +77,7 @@ minutes (Chromium; Firefox too).
 src/archiwista/
 ├── app.py cli.py server.py config.py shared_settings.py doctor.py   # application, CLI entry, server, settings, nogat.toml
 ├── logs.py nogat_logging.py   # logs of the CLI and the server (Nogat's module, byte for byte, A-ADR-057)
+├── basemaps.py     # Nogat's catalogue of base maps, origins, the old [[basemaps]] translated (A-ADR-061)
 ├── api/            # HTTP routes /api/v1, models, problems (errors.py), OpenAPI (docs.py)
 ├── adapter/kartograf/ adapter/obserwator/  # the source plugins: the only importers of kartograf and obserwator
 ├── sources/        # plugin protocol, registry, shared types (archiwista.sources entry points)
@@ -174,7 +175,9 @@ its commands, A-ADR-050).
   data files except own-data snapshots and a project's exports. Of DEV-18.1 it reads
   `data_dir`, `cache_dir`, `state_dir`, `lang` and the table `gui` of `nogat.toml` (`[archiwista]`
   before `[nogat]`), not the `NOGAT_<KEY>` variables, and has no `config show`;
-  `archiwista doctor` reports the file and each value's source (A-ADR-053, A-ADR-054).
+  `archiwista doctor` reports the file and each value's source (A-ADR-053, A-ADR-054). The
+  shared keys `basemaps`, `basemap_mirrors` and `basemap_extra` are read from its
+  `config.toml` only, never from `nogat.toml` or `NOGAT_BASEMAPS` (A-ADR-061).
 - ERR-4: a job that does not succeed, `reindex` and `archiwista doctor` end with the
   outcome statuses 10, 11 and 130 and print no error document; every other refusal ends
   standard error with the `archiwista-error/1` document.

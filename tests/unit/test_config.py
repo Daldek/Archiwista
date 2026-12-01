@@ -1,5 +1,6 @@
 """Consumer-facing checks for TOML settings, validation, and the settings service."""
 
+import json
 import os
 import stat
 import tomllib
@@ -9,6 +10,7 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
+from archiwista.basemaps import catalogue_entry
 from archiwista.config import (
     AppSettings,
     BasemapConfig,
@@ -91,12 +93,15 @@ def test_config_store_round_trip_restores_all_settings(
             ),
             make_store("dom", roots[1], kind="local"),
         ),
-        basemaps=(
+        basemaps=("openfreemap", "gugik-ortho"),
+        basemap_mirrors={"openfreemap": "https://kafle.firma.local/planet"},
+        basemap_extra=(
             BasemapConfig(
-                name="Ortofotomapa",
+                id="orto-gminy",
+                name='Ortofotomapa "gminy"',
                 kind="wms",
-                url="https://mapy.geoportal.gov.pl/wss/service/WMS",
-                attribution="GUGiK",
+                url="https://mapy.geoportal.gov.pl/wss/service/WMS?LAYERS=Raster",
+                attribution="© GUGiK",
             ),
         ),
         store_write_for_all=True,
@@ -133,7 +138,7 @@ def test_config_store_reads_hand_written_spec_toml(tmp_path: Path) -> None:
 
 
 def test_config_store_missing_file_gives_specified_defaults(tmp_path: Path) -> None:
-    """Without a file Archiwista starts with the grey basemaps and v0.1 limits."""
+    """Without a file Archiwista offers every catalogue base map and v0.1 limits."""
     settings = ConfigStore(tmp_path / "absent.toml").load()
 
     assert settings.stores == ()
@@ -142,10 +147,9 @@ def test_config_store_missing_file_gives_specified_defaults(tmp_path: Path) -> N
     assert settings.scan_interval_s("local") == 5 * 60
     assert settings.scan_interval_s("share") == 15 * 60
     assert settings.full_scan_interval_h == 24
-    assert [(item.kind, item.origin, item.grayscale) for item in settings.basemaps] == [
-        ("vector", "https://tiles.openfreemap.org", False),
-        ("xyz", "https://mapy.geoportal.gov.pl", True),
-    ]
+    assert settings.basemaps == ("openfreemap", "gugik-osm", "gugik-ortho")
+    assert settings.basemap_mirrors == {}
+    assert settings.basemap_extra == ()
     assert settings.store_write_for_all is False
     assert settings.default_project_visibility == "public"
     assert settings.network_jobs_per_person == 2
@@ -208,20 +212,201 @@ def test_config_full_scan_interval_rejects_out_of_range(hours: int) -> None:
     ]
 
 
+OWN_BASEMAP: dict[str, object] = {
+    "id": "gmina",
+    "name": "Mapa gminy",
+    "url": "https://kafle.gmina.example/{z}/{x}/{y}.png",
+    "attribution": "© Gmina",
+}
+MIRROR = "https://kafle.firma.local:8443/osm/{z}/{x}/{y}.png"
+
+
+def problems_of(data: dict[str, object]) -> dict[str, str]:
+    """Return the message of each field ``parse_settings`` refuses in ``data``."""
+    with pytest.raises(SettingsValidationError) as error:
+        parse_settings(data)
+    return {problem.field: problem.message for problem in error.value.problems}
+
+
+@pytest.mark.usefixtures("polish")
+def test_config_basemaps_refuses_an_id_outside_the_catalogue() -> None:
+    """An id the catalogue lacks is refused at its place, naming the known ones."""
+    problems = problems_of({"basemaps": ["openfreemap", "osm"]})
+
+    assert list(problems) == ["basemaps[1]"]
+    assert "„osm”" in problems["basemaps[1]"]
+    assert "openfreemap, gugik-osm, gugik-ortho" in problems["basemaps[1]"]
+
+
+def test_config_basemaps_kept_in_the_catalogue_order_once_each() -> None:
+    """Whatever order a file gives, the switcher's is the catalogue's."""
+    settings = parse_settings(
+        {"basemaps": ["gugik-ortho", "openfreemap", "gugik-ortho"]}
+    )
+
+    assert settings.basemaps == ("openfreemap", "gugik-ortho")
+
+
+@pytest.mark.parametrize(
+    ("mirrors", "reason"),
+    [
+        ({"osm": MIRROR}, "katalog Nogata nie ma podkładu „osm”"),
+        ({"gugik-osm": "kafle.firma.local/{z}/{x}/{y}.png"}, "http:// albo https://"),
+        ({"openfreemap": "https://kafle.firma.local/{z}/{x}/{y}.pbf"}, "TileJSON"),
+        ({"gugik-osm": "https://kafle.firma.local/osm/tile.png"}, "{z}, {x} i {y}"),
+    ],
+    ids=["unknown_entry", "no_origin", "vector_tiles", "raster_without_tokens"],
+)
+@pytest.mark.usefixtures("polish")
+def test_config_basemap_mirrors_refuse_a_copy_the_page_could_not_draw(
+    mirrors: dict[str, str], reason: str
+) -> None:
+    """A copy is of a catalogue entry, at an http(s) address of the entry's kind."""
+    problems = problems_of({"basemap_mirrors": mirrors})
+
+    assert list(problems) == ["basemap_mirrors"]
+    assert reason in problems["basemap_mirrors"]
+
+
+def test_config_basemap_mirrors_accept_a_wms_copy_of_an_entry_not_allowed() -> None:
+    """A raster copy may be a WMS template; a copy of an entry not offered is unused."""
+    wms = "https://wms.firma.local/osm?LAYERS=osm&BBOX={bbox-epsg-3857}"
+
+    settings = parse_settings(
+        {"basemaps": ["openfreemap"], "basemap_mirrors": {"gugik-osm": wms}}
+    )
+
+    assert settings.basemap_mirrors == {"gugik-osm": wms}
+    assert [entry["id"] for entry in settings.basemap_entries()] == ["openfreemap"]
+    assert settings.basemap_origins() == ("https://tiles.openfreemap.org",)
+
+
+@pytest.mark.parametrize(
+    ("given", "field", "reason"),
+    [
+        ({"id": "Gmina"}, "id", "małe litery, cyfry"),
+        ({"id": "gugik-osm"}, "id", "„gugik-osm” to podkład z katalogu Nogata"),
+        ({"id": "none"}, "id", "„none” to podkład z katalogu Nogata"),
+        ({"attribution": None}, "attribution", "brak wymaganej wartości"),
+        ({"attribution": "  "}, "attribution", "nie może być pusta"),
+    ],
+    ids=["pattern", "catalogue_id", "none", "no_attribution", "blank_attribution"],
+)
+@pytest.mark.usefixtures("polish")
+def test_config_basemap_extra_needs_an_own_id_and_a_credit(
+    given: dict[str, object], field: str, reason: str
+) -> None:
+    """An own base map's id is no catalogue id or ``none``; its credit is required."""
+    table = {
+        key: value
+        for key, value in {**OWN_BASEMAP, **given}.items()
+        if value is not None
+    }
+
+    problems = problems_of({"basemap_extra": [table]})
+
+    assert list(problems) == [f"basemap_extra[0].{field}"]
+    assert reason in problems[f"basemap_extra[0].{field}"]
+
+
 @pytest.mark.parametrize(
     ("kind", "url", "reason"),
     [
         ("xyz", "https://tiles.example/tile.png", "{z}, {x} i {y}"),
         ("vector", "https://tiles.example/{z}/{x}/{y}.pbf", "adres TileJSON"),
+        ("wms", "file:///srv/wms", "http:// albo https://"),
     ],
 )
 @pytest.mark.usefixtures("polish")
 def test_config_basemap_url_fits_its_kind(kind: str, url: str, reason: str) -> None:
-    """XYZ needs a tile template; a vector basemap its TileJSON, not a template."""
-    with pytest.raises(SettingsValidationError) as error:
-        parse_settings({"basemaps": [{"name": "X", "kind": kind, "url": url}]})
+    """XYZ needs a tile template, a vector basemap its TileJSON; each an origin."""
+    problems = problems_of(
+        {"basemap_extra": [{**OWN_BASEMAP, "kind": kind, "url": url}]}
+    )
 
-    assert reason in error.value.problems[0].message
+    assert reason in problems["basemap_extra[0]"]
+
+
+@pytest.mark.usefixtures("polish")
+def test_config_basemap_extra_ids_are_unique() -> None:
+    """Two own base maps with one id would be one choice in the switcher."""
+    problems = problems_of(
+        {"basemap_extra": [OWN_BASEMAP, {**OWN_BASEMAP, "name": "Druga mapa"}]}
+    )
+
+    assert "„gmina” powtarza się" in problems["basemap_extra"]
+
+
+def test_config_basemap_entries_give_a_copy_its_provider_s_place_then_the_own() -> None:
+    """Allowed entries in the catalogue's order, a copy's address in place, own last."""
+    # Arrange
+    settings = AppSettings(
+        basemaps=("gugik-ortho", "openfreemap"),
+        basemap_mirrors={"openfreemap": "https://kafle.firma.local/planet"},
+        basemap_extra=(
+            BasemapConfig(
+                id="orto-gminy",
+                name="Ortofotomapa gminy",
+                kind="wms",
+                url="https://WMS.Gmina.example:443/wms?LAYERS=Orto&VERSION=1.3.0",
+                attribution="© Gmina",
+                grayscale=True,
+            ),
+        ),
+    )
+
+    # Act
+    entries = settings.basemap_entries()
+    offline = settings.model_copy(update={"offline": True})
+
+    # Assert
+    copy, ortho, own = entries
+    assert [entry["id"] for entry in entries] == [
+        "openfreemap",
+        "gugik-ortho",
+        "orto-gminy",
+    ]
+    assert (copy["url"], copy["origin"]) == (
+        "https://kafle.firma.local/planet",
+        "https://kafle.firma.local",
+    )
+    assert (copy["label"], copy["kind"], copy["credit"]["text"]) == (
+        "OpenFreeMap szary",
+        "vector",
+        "OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap",
+    )
+    entry = catalogue_entry("openfreemap")
+    assert entry is not None and entry["url"] == "https://tiles.openfreemap.org/planet"
+    assert ortho["origin"] == "https://mapy.geoportal.gov.pl"
+    assert own["url"].endswith(
+        "&CRS=EPSG%3A3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}"
+    )
+    assert {key: value for key, value in own.items() if key != "url"} == {
+        "id": "orto-gminy",
+        "label": "Ortofotomapa gminy",
+        "kind": "raster",
+        "origin": "https://wms.gmina.example",
+        "minzoom": None,
+        "maxzoom": None,
+        "bounds": None,
+        "grey": True,
+        "default": False,
+        "credit": {"text": "© Gmina", "links": []},
+        "blocks": None,
+    }
+    assert offline.basemap_entries() == ()
+    assert offline.basemap_origins() == ()
+
+
+def test_config_basemap_origins_each_once_a_copy_s_in_its_entry_s_place() -> None:
+    """A copy replaces only its entry's origin; a provider another entry uses stays."""
+    settings = AppSettings(basemap_mirrors={"gugik-osm": MIRROR})
+
+    assert settings.basemap_origins() == (
+        "https://tiles.openfreemap.org",
+        "https://kafle.firma.local:8443",
+        "https://mapy.geoportal.gov.pl",
+    )
 
 
 TEAM = {
@@ -628,6 +813,108 @@ def test_config_store_ignores_a_retired_setting_until_the_next_save(
     assert "year_types" not in saved and saved["port"] == 8123
     assert config.retired() == ()
     assert config.load() == loaded
+
+
+# The two base maps an earlier Archiwista built in, as its files wrote them.
+OLD_OPENFREEMAP: dict[str, object] = {
+    "name": "OpenFreeMap szary",
+    "kind": "vector",
+    "url": "https://tiles.openfreemap.org/planet",
+    "attribution": "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+    "grayscale": False,
+}
+OLD_GUGIK_OSM: dict[str, object] = {
+    "name": "OSM GUGiK szary (tylko Polska)",
+    "kind": "xyz",
+    "url": (
+        "https://mapy.geoportal.gov.pl/wss/ext/OSM/BaseMap/wmts/osm_3857"
+        "/GLOBAL_WEBMERCATOR/{z}/{x}/{y}.png"
+    ),
+    "attribution": "© autorzy OpenStreetMap, GUGiK",
+    "grayscale": True,
+}
+
+
+def old_basemaps_toml(*tables: dict[str, object]) -> str:
+    """Return ``basemaps`` as the tables an earlier Archiwista wrote."""
+    lines: list[str] = []
+    for table in tables:
+        lines.extend(("", "[[basemaps]]"))
+        lines.extend(
+            f"{key} = {json.dumps(value, ensure_ascii=False)}"
+            for key, value in table.items()
+        )
+    return "\n".join(lines) + "\n"
+
+
+def test_config_store_translates_the_old_built_in_basemaps_until_the_next_save(
+    tmp_path: Path,
+) -> None:
+    """The two old defaults are every catalogue entry now; a save writes the ids."""
+    # Arrange
+    config = ConfigStore(tmp_path / "config.toml")
+    config.path.write_text(
+        "port = 8123\n" + old_basemaps_toml(OLD_GUGIK_OSM, OLD_OPENFREEMAP),
+        encoding="utf-8",
+    )
+
+    # Act
+    loaded = config.load()
+    named = config.translated()
+    config.save(loaded)
+    saved = tomllib.loads(config.path.read_text(encoding="utf-8"))
+
+    # Assert
+    assert loaded == AppSettings(port=8123)
+    assert loaded.basemaps == ("openfreemap", "gugik-osm", "gugik-ortho")
+    assert named == ("basemaps",)
+    assert saved["basemaps"] == ["openfreemap", "gugik-osm", "gugik-ortho"]
+    assert config.translated() == ()
+    assert config.load() == loaded
+
+
+def test_config_parse_translates_old_own_basemaps_into_basemap_extra() -> None:
+    """Catalogue addresses become ids, the rest own base maps with ids and credits."""
+    # Arrange
+    long_name = "Ortofotomapa województwa świętokrzyskiego"
+    wms = "https://wms.example.pl/orto?LAYERS=Orto"
+    tables = [
+        OLD_OPENFREEMAP,
+        {"name": "Mapa gminy Łódź", "url": "https://kafle.lodz.pl/{z}/{x}/{y}.png"},
+        {
+            "name": "openfreemap",
+            "kind": "vector",
+            "url": "https://kafle.firma.local/planet",
+            "attribution": "© Firma",
+        },
+        {**OLD_GUGIK_OSM, "name": "OSM", "attribution": ""},
+        {"name": long_name, "kind": "wms", "url": wms},
+        {"name": long_name, "kind": "wms", "url": f"{wms}2024"},
+    ]
+
+    # Act
+    settings = parse_settings({"basemaps": tables})
+
+    # Assert
+    assert settings.basemaps == ("openfreemap", "gugik-osm")
+    assert [
+        (item.id, item.name, item.attribution) for item in settings.basemap_extra
+    ] == [
+        ("mapa-gminy-lodz", "Mapa gminy Łódź", "Mapa gminy Łódź"),
+        ("openfreemap-2", "openfreemap", "© Firma"),
+        ("ortofotomapa-wojewodztwa-swietok", long_name, long_name),
+        ("ortofotomapa-wojewodztwa-swiet-2", long_name, long_name),
+    ]
+    assert settings.basemap_extra[2].kind == "wms"
+    assert parse_settings(tomllib.loads(dump_settings(settings))) == settings
+
+
+@pytest.mark.usefixtures("polish")
+def test_config_parse_leaves_a_mixed_basemaps_list_to_validation() -> None:
+    """Ids and an old table side by side are no earlier form: refused, not guessed."""
+    problems = problems_of({"basemaps": ["openfreemap", OLD_GUGIK_OSM]})
+
+    assert list(problems) == ["basemaps[1]"]
 
 
 @pytest.mark.parametrize(

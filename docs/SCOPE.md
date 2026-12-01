@@ -243,7 +243,7 @@ not change the terms):
 | CORINE, SoilGrids | Copernicus, ISRIC (through Kartograf) | open, with attribution |
 | Hydro and meteo archives, station catalog | IMGW-PIB (through Obserwator) | IMGW-PIB terms: source formulas (section 5 items 3 and 4), purpose of use (section 3 item 2) |
 | Hydro and meteo archives, station metadata (from v0.6) | ČHMÚ (through Obserwator) | CC BY 4.0, ČHMÚ attribution |
-| Map basemap | OpenFreeMap (OpenMapTiles vector tiles from OSM data, Archiwista's grey style); GUGiK OSM BaseMap (raster, Poland only) | ODbL; attributions on the map: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", "© OpenStreetMap contributors, GUGiK" |
+| Map base maps | Nogat's shared catalogue (A-ADR-061): OpenFreeMap (OpenMapTiles vector tiles from OSM data, the kit's grey style); GUGiK's OSM BaseMap (raster, Poland only) and orthophoto (Poland only); a deployment's own base maps | ODbL and GUGiK's conditions of reuse; the credits on the map: „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap”, „© autorzy OpenStreetMap, GUGiK”, „Ortofotomapa © GUGiK”; an own base map's as its deployment gives it |
 
 **Test environment:** the sample live test store of Kartograf and a test Obserwator
 directory in `<data-dir>`; the synthetic store of 50,000 slots from the

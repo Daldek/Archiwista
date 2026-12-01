@@ -156,7 +156,7 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 | `services/log.py` | the action log for administrators (`log.read`): a page and the count of its filters; an export logged first (`log.export`) and streamed in batches as JSON Lines or CSV (BOM, CRLF, a formula's first character escaped with `'`); `entry_document` is the JSON of an entry, also `ActionEntryModel` | `read`, `export`, `entry_document`, `LogPage`, `LogExport`, `FIELDS` |
 | `services/activity.py` | a project's activity (A-ADR-049 decision 14): the project the principal sees, its page of `StateStore.project_activity` and the names of the page's accounts | `project_activity`, `ActivityPage` |
 | `services/owndata.py` | the data folder (its owner or an administrator; for an owner inside the project's directory), the limits of a person's scans of a data folder and project file problems | `set_data_dir`, `scan_limits`, `SCAN_INTERVAL_S`, `folder_problems`, `file_problems` |
-| `services/preferences.py` | each principal's own preferences (ADR-047 decision 6): read by `principal.id` (`local` for the local owner and the command line), the defaults before the first change or when a stored document no longer validates; a basemap that is not configured `400 unknown_basemap`; not logged | `read_preferences`, `save_preferences` |
+| `services/preferences.py` | each principal's own preferences (ADR-047 decision 6): read by `principal.id` (`local` for the local owner and the command line), the defaults before the first change or when a stored document no longer validates; the names of the two base maps an earlier Archiwista built in read as their catalogue ids (`basemaps.LEGACY_PREFERENCE_NAMES`); a `basemap` that is no id of `AppSettings.basemap_ids()` (offline or not) and not the one kept `400 unknown_basemap` with `details.basemaps` (A-ADR-061); not logged | `read_preferences`, `save_preferences` |
 | `services/files.py` | the file of a download as `ObjectResolver.resolve` finds it (known to the index, visible, inside its root, a working file unchanged since its scan; a file gone `404 missing_file`, an unreadable one or an invalid snapshot `409 file_unreadable`), an own file and a snapshot only from a data folder the resolver's `owndata.scan.folder_check` finds `ok` now and that the last scan read (else `409 own_folder_invalid`, `404 missing_file`, `409 file_unreadable`, `409 own_file_changed`), one file of a set by `member`, its media type (`FileFormat.media_type`, else Python's own `mimetypes` table, else `application/octet-stream`); the downloads each person streams (`FileStreams`: 2 at once, a third `429 too_many_downloads`) | `version_file`, `own_file`, `snapshot_file`, `media_type`, `FileDownload`, `FileStreams`, `FILE_DOWNLOADS_PER_PERSON` |
 | `services/layers.py` | local layers of a product and layers of an own file | `read_local_layers`, `read_own_file_layers`, `LayerMemo` |
 | `services/compare.py` | comparison of metadata and schema, not of object data | `compare` |
@@ -245,8 +245,9 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 
 | Module | Role | Key symbols |
 |---|---|---|
-| `config.py` | local paths, TOML settings, validation, atomic write, change notification; a store's directories (`StoreConfig.directories()` in the order of `STORE_DIRECTORIES`: `kartograf`, `obserwator`, `obserwator_data`, each a `StoreDirectory` with its field, producer and kind; `directory_paths()` by field, `producers()`, `producer_directories(p)`, `producer_root(p)` (the store root, else the data root: what a project file names), `root_of(p, path)` (the root a path lies in) and `roots()` (the producers' store roots, which their commands write); A-ADR-056) | `AppPaths`, `AppSettings`, `StoreConfig`, `StoreDirectory`, `STORE_DIRECTORIES`, `BasemapConfig`, `ConfigStore`, `SettingsService`, `parse_settings`, `validate_settings`, `detect_store_kind`, `write_text_atomic`, `DEFAULT_BASEMAPS` |
-| `config.py` (`AppSettings`) | v0.2, v0.3 and v0.5 options | `preview_cache_limit_gb`, `preview_warm_after_scan` (off by default), `own_data_dirs`, `DEFAULT_BASEMAPS` (OpenFreeMap vector, GUGiK OSM raster), `RETIRED_SETTINGS` (`year_types`: ignored when read, left out of the next save, named by the doctor; ADR-047 erratum 1), `aliased_path` (shared by a store's aliases and `Preferences.personal_path`) |
+| `config.py` | local paths, TOML settings, validation, atomic write, change notification; a store's directories (`StoreConfig.directories()` in the order of `STORE_DIRECTORIES`: `kartograf`, `obserwator`, `obserwator_data`, each a `StoreDirectory` with its field, producer and kind; `directory_paths()` by field, `producers()`, `producer_directories(p)`, `producer_root(p)` (the store root, else the data root: what a project file names), `root_of(p, path)` (the root a path lies in) and `roots()` (the producers' store roots, which their commands write); A-ADR-056) | `AppPaths`, `AppSettings`, `StoreConfig`, `StoreDirectory`, `STORE_DIRECTORIES`, `BasemapConfig`, `ConfigStore`, `SettingsService`, `parse_settings`, `validate_settings`, `detect_store_kind`, `write_text_atomic` |
+| `config.py` (`AppSettings`) | v0.2, v0.3 and v0.5 options | `preview_cache_limit_gb`, `preview_warm_after_scan` (off by default), `own_data_dirs`, the base maps (A-ADR-061: `basemaps`, the ids of Nogat's catalogue, every entry by default; `basemap_mirrors`; `basemap_extra`, `BasemapConfig` with an `id` and a required `attribution`, `entry()` its shape for the page) with `allowed_basemaps`, `basemap_ids` (what a preference may name), `basemap_entries` (what the page gets, none offline) and `basemap_origins` (the CSP's), `RETIRED_SETTINGS` (`year_types`: ignored when read, left out of the next save, named by the doctor; ADR-047 erratum 1), `ConfigStore.translated` (a `basemaps` of tables, read translated by `parse_settings` and named by the doctor until the next save), `aliased_path` (shared by a store's aliases and `Preferences.personal_path`) |
+| `basemaps.py` | the map's base maps (A-ADR-061): Nogat's catalogue, the kit's `web/nogat/nogat-basemaps.json`, read once; the origin of an address as a browser writes it (lower-case host, IDNA, IPv6 in brackets, the scheme's own port dropped), which the CSP and the kit's check compare; a WMS address as a GetMap template of 256 px EPSG:3857 tiles; the translation of a `basemaps` of tables an earlier Archiwista wrote (the two built-ins → unset, a catalogue entry's table → its id, any other → `basemap_extra` with an `id` made from its name) | `catalogue`, `catalogue_ids`, `catalogue_entry`, `origin`, `wms_template`, `is_legacy`, `translate_legacy`, `LEGACY_PREFERENCE_NAMES`, `NO_BASEMAP` |
 | `shared_settings.py` | `nogat.toml` (A-ADR-053, A-ADR-054, A-ADR-057): `data_dir`, `cache_dir`, `state_dir`, `lang` and the table `gui`, each from `[archiwista]` before `[nogat]`, the file from `NOGAT_CONFIG` or the user configuration directory of `nogat`; no `NOGAT_<KEY>` variable; a file that cannot be used gives no value | `SharedSettings`, `SharedValue`, `SharedGui`, `SHARED_KEYS`, `GUI_KEY`, `CONFIG_ENV` |
 | `paths.py` | private directories and index paths within the root | `private_directory`, `indexed_path`, `resolve_indexed_path`, `PRIVATE_DIRECTORY_MODE` |
 | `wal.py` | the switch of the index, the state database, the preview cache and the Kartograf adapter's unit cache to WAL, tried again while another process switches a new file | `use_wal` |
@@ -473,7 +474,7 @@ remains unchanged.
 
 | Path (`AppPaths`) | Contents | Rebuildable | Who writes |
 |---|---|---|---|
-| `config_file` = `config.toml` | `AppSettings`: port, offline mode, store and project directories, `own_data_dirs` (an exception to `<project directory>/dane/`), `preview_cache_limit_gb` (20), `basemaps` (OpenFreeMap vector and OSM GUGiK by default) and permissions; a retired `year_types` is ignored | no (wizard or Settings) | `SettingsService.update` → `ConfigStore.save` |
+| `config_file` = `config.toml` | `AppSettings`: port, offline mode, store and project directories, `own_data_dirs` (an exception to `<project directory>/dane/`), `preview_cache_limit_gb` (20), the base maps (`basemaps`: ids of Nogat's catalogue, every entry by default; `basemap_mirrors`; `[[basemap_extra]]`) and permissions; a retired `year_types` is ignored and a `basemaps` of tables read translated | no (wizard or Settings) | `SettingsService.update` → `ConfigStore.save` |
 | `index_file` = `index.sqlite` (+ `-wal`, `-shm`) | index of stores, projects, own files, snapshots and areas, job history, token hashes | yes, schema 1 rebuilt with a full scan | `IndexWriter`, `JobSupervisor`, `security.py` |
 | `state_file` = `state.sqlite` | accounts, groups, roles, project access, passwords, each person's preferences, the action log, the feedback reports | **no** — backup with `archiwista state export` (the feedback reports only in a copy of the file) | `StateStore` |
 | `cache_dir` = `cache/<producer>/` (beside `previews/`, in `cache_home` when set) | plugin cache (`SourceContext.cache_dir`); Kartograf: `unit_bboxes.sqlite` (`UnitBBoxCache`) | yes, from the network | adapter |
@@ -1220,8 +1221,10 @@ with errata. State of the code in brief:
   object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   ```
 
-  where `<P>` is the origins of the configured basemaps, only with
-  `offline = false`; plus `Referrer-Policy: no-referrer`
+  where `<P>` is `AppSettings.basemap_origins()`: the origins of the base maps the map offers
+  (the allowed entries of Nogat's catalogue, a copy of `basemap_mirrors` in its entry's place,
+  the own base maps of `basemap_extra`; A-ADR-061), each once, none with `offline = true` and
+  never a scheme source; plus `Referrer-Policy: no-referrer`
   and `X-Content-Type-Options: nosniff`.
 - **Paths.** Files are designated by an identifier from the index, never by a path
   from the client: `resolve_indexed_path` resolves a relative path in the root
@@ -1447,7 +1450,8 @@ session, but behind a `Host` and `Origin` check. Each of them carries `Cache-Con
 no-cache` with its `ETag`: the browser asks again before every reuse (`304` when
 unchanged), so after an upgrade it never keeps the modules of the previous version.
 
-**Files.** `index.html` (no inline scripts: `<link>`s to `/static/styles.css`,
+**Files.** `index.html` (`<html lang="pl" data-theme="light">`: Archiwista's one light theme,
+so the kit's stylesheets keep their light colours, A-ADR-061; no inline scripts: `<link>`s to `/static/styles.css`,
 `/static/nogat/nogat-app-menu.css` and `/static/nogat/nogat-sources.css`, `<script type="module" src="/static/src/boot.js">`
 and the template `#boot-failed`, the message when the interface did not load),
 `styles.css` (tokens, shell, shared components), `favicon.svg`, `guide/` (the user
@@ -1459,8 +1463,8 @@ Sans Regular from openmaptiles/fonts 2.0 (OFL-1.1; ranges U+0000–U+02FF,
 U+0400–U+04FF and U+2000–U+20FF). `vendor/vendor.json` lists every file
 with its SHA-256 sum, source and license; `tests/unit/test_vendor_integrity.py`
 rejects a file that is changed, missing or not listed (the same for
-`api/swagger/`). `nogat/` is Nogat's GUI kit 1.4.0 of Nogat `3d68439` (A-ADR-054
-errata 1 to 8, Nogat DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15 to DEV-15.17, DEV-19.21, DEV-20.5, ECO-064, ECO-065, ECO-067, ECO-068, ECO-071, ECO-079 to ECO-083, ECO-087, ECO-092, ECO-099), copied whole, byte for byte
+`api/swagger/`). `nogat/` is Nogat's GUI kit 1.4.1 of Nogat `1fc158e` (A-ADR-054
+errata 1 to 9, Nogat DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15 to DEV-15.17, DEV-19.21, DEV-20.5, ECO-064, ECO-065, ECO-067, ECO-068, ECO-071, ECO-079 to ECO-083, ECO-087, ECO-089, ECO-092, ECO-099), copied whole, byte for byte
 and never edited: `nogat-app-menu.js` and `.css` (the element `<nogat-app-menu>`, the
 menu „Aplikacje”), `nogat-handoff.js` (the hand-off's labels, file name and text, the
 clipboard with its field, the download, the envelope check), `nogat-sources.js` and
@@ -1472,10 +1476,13 @@ links its stylesheet),
 menu has `terms`), `nogat-terms-operator.md` (the kit's draft regulamin of an operator's
 instance, not linked), `nogat-admin.js` and `.css` (the admin views; Archiwista uses
 `<nogat-admin-feedback>` alone as its view „Zgłoszenia”, `views/feedback.js`, with
-`auth="session"` and `adminFetch` of `api.js`), `nogat-basemaps.js`, `.css` and `.json`,
-`nogat-chart.js` and `.css` and `nogat-command-form.js` and `.css` (the kit's base maps,
-chart module and command form, which no page loads: the map has its own base maps and the
-charts their own `ChartPlot`), `nogat-kit.json` (the kit's version
+`auth="session"` and `adminFetch` of `api.js`), `nogat-basemaps.json`, `.js` and `.css` (the
+kit's base maps, A-ADR-061: the catalogue, which `basemaps.py` and the settings view read, and
+the switcher `<nogat-basemaps>` with the MapLibre adapter, which `map/style.js`, `legend.js`,
+`canvas.js` and `compare.js` import and the map view and the version comparison style with
+`nogat-basemaps.css`), `nogat-chart.js` and `.css` (the kit's chart module, A-ADR-060: every
+chart over axes, through `chart.js` `KitChart`), `nogat-command-form.js` and `.css` (the kit's
+command form, which no page loads), `nogat-kit.json` (the kit's version
 and the SHA-256 of each file, which the same test checks) and `marks/` (the marks of
 Archiwista, Hydrograf, Hydrolog and Obserwator, which the menu shows).
 The only change in the files from npm: in `vendor/preact/hooks.mjs` the import
@@ -1496,14 +1503,14 @@ The only change in the files from npm: in `vendor/preact/hooks.mjs` the import
 | `queue.js` | `useRunningJobs`: the number of the queue's running jobs next to "Zadania" (`GET /jobs?state=running` every 5 s while the page is visible; everyone's jobs, hidden ones too, ADR-047) |
 | `context.js` | `AppContext`, `useApp`, `useAppState`: session, settings, the session's own preferences (`GET /preferences` read once; `savePreferences` sends one `PUT /preferences` after the other, each onto the last answer), `/health` every 2 s during a scan or with a waiting store, otherwise every 15 s |
 | `banner.js` | `IndexBanner`: state of the index and the stores (a download of the session is left to the top bar) |
-| `setup.js` | first-run wizard and the "Ustawienia" (Settings) view (`PUT /settings`) |
+| `setup.js` | first-run wizard and the "Ustawienia" (Settings) view (`PUT /settings`); its step „Tryb pracy” ticks the base maps of `basemaps` among the entries of the kit's catalogue (`nogat/nogat-basemaps.json`, with their credits), lists `basemap_extra` read only, sends the settings it read with its changes, and reloads the page after a change of a setting the CSP follows (`CSP_SETTINGS`: `offline`, `basemaps`, `basemap_mirrors`, `basemap_extra`) |
 | `ui.js` | Preact and htm in one import (`html`), `Icon`, `Seg`, `CopyButton`, `Tech`, `ProblemView`, `Spinner`, `Modal` (a `<dialog>` opened with `showModal`), `loadStylesheet`, `outsideLink` (an address from the store's data as a link only when `http(s)` to another computer) |
 | `provider-lines.js`, `provider-lines.css`, `labels/provider-lines.js` | the lines the data providers' terms require (Nogat DEV §20, DEV-20.5, A-ADR-055 erratum 1), one strip a view or an overlay: `SourcesScope` (the shell's `ViewHost` and `OverlayHost` wrap every view and every overlay in one), `useProviderLines(answer)` (a part reports its answer's `attribution` and `terms_notice` to the scope while its data are shown, none otherwise), `SourcesStrip` (the one `<nogat-sources class="view-sources">` of the kit, with the scope's lines merged by `mergeLines`: 12 px, muted, the lines S, P, PS, PP and the short ČHMÚ line CK on screen, each once, then „Źródła i warunki”, which opens the dialog „Źródła danych i warunki korzystania” with every line and the terms; „Kopiuj atrybucję” at the dialog's end copies every line, attribution then terms, one a line; Esc in the dialog closes only the dialog; nothing without lines); the strip stands under the map (none in the Fan alone; a map beside the Katalog adds its lines to the Katalog's strip), under the Katalog's list of files and of stations, above the footer with the keys (the lines of every page read and of the map beside it; in the Timeline layout too when that map has lines), under the comparison of versions' maps, under the comparison of stations' facts, under the list of „Projekty” (the lines of the listed projects and of the chosen one's card), and at the foot of the station card (with its chart's lines) and of the file card; `mergeLines` (the lines of every page read, each once, in order), `lineColumns` and `LINE_COLUMNS` (the comparison's CSV: `attribution` and `terms_notice` last, a line a cell from the first row down, DEV-20.5), `NO_LINES`; the lines are the API's, never written in the interface |
 | `panels.js`, `hooks.js`, `format.js` | panel layout (`ViewLayout`, `Resizer`, `usePanelWidths`), `useResource`, `useAction` (a control's call: busy, its answer or its problem), `useMedia`, Polish formats (`day`, `stamp`, `int`, `size`, `plural`, `count`) |
 | `search.js` | `SearchButton`, shortcuts `Ctrl+K` and `/`, `SLOT_PARAMS` (the `/slots` parameters in the address) |
 | `maplibre.js` | `loadMapLibre`, `GLYPHS`, `GLYPH_FONT` |
 | `views/` | `map.js` (start), `catalog.js` with `catalog-grid.js` (draws only rows near the viewport; a kind of row, `GridRows`, gives each row's height, cells and header, so the files, `FILE_ROWS`, and the stations share it) and `catalog-filters.js` (the fields of `GET /slots`, or of `GET /stations` for a station product, with the year-type switch), `file.js` (file card — overlay), `projects.js` (a project's groups shown as "Zestawy") with `project-exports.js` ("Eksport" of a project's card: "Eksportuj…" with "Utwórz też plik ZIP", and the list of exports with "Pobierz ZIP") `project-activity.js` ("Aktywność" of a project's card: the 20 newest entries, "Więcej"), `project-jobs.js` (the card's jobs over `POST /projects/{project}/jobs` in one `useJob`, the reasons that disable them listed once, each pin marked with what the last job found) and `project-plan.js` (the plan window of a set's "Przepnij" and "Przywróć brakujące", ADR-042 erratum 2: the set's check started through the card's job, its plan for the set, and the job confirmed with `plan_job`), `jobs.js` ("Zadania": everyone's jobs read every 2 s while one waits or runs, else every 15 s; filters in the address, cancel, retry (`retryRefusal`: disabled with the reason the server would refuse it for), the events and the log of a job, hidden jobs bare), `log.js` ("Dziennik", administrators: the action log of `GET /log` 50 entries a page through its cursors, the filters in the address, a row's state before and after, the export of `GET /log/export` through `fetch` saved as a file), `store.js`, `plan.js` (the plan window, opened by `openPlan`), shared `cards.js` (`IssueList`, `useJob` and `JobStatus` for SSE, `downloadSummary` with `TakenList`, `FileLink`, `CopyAction`, `pathToCopy` and `ServerPath`: the person's own path of a `CopyPath` first, the server's beside it, `DownloadLink`: "Pobierz plik", disabled with its reason), `login.js` (team mode: `SignIn`, `TemporaryPassword`, `PasswordChange`; the wait of a `429` counted down), `accounts.js` ("Konta" of administrators: the list of `GET /users` and an account's card), `groups.js` ("Grupy" of administrators: the list of `GET /groups`, a new group, the members editor and the removal), `sharing.js` ("Udostępnianie" of a project, opened from its card: the owner, the visibility with people and groups of `GET /directory`, the data folder) |
-| `map/` | `canvas.js` (`MapCanvas`), `draw.js`, `panel.js` (`SelectionPanel`), `coverage.js` (`LocalState`), `legend.js`, `style.js` (basemap: raster or vector in its own gray style; `pickBasemap` takes the person's choice, `Preferences.basemap`, which the map view saves and waits for), `sheets.js` (sheet grids), `geo.js`, `products.js` |
+| `map/` | `canvas.js` (`MapCanvas`: the base map's credit in MapLibre's attribution control, compact up to 860 px (`CREDIT_FOLDS`), its toggle named by the kit's `BASEMAP_TEXTS.credit`; the note of a base map that does not answer), `draw.js`, `panel.js` (`SelectionPanel`), `coverage.js` (`LocalState`), `legend.js` (the legend card with `BasemapSwitcher`: the kit's `<nogat-basemaps>` under „Podkłady kartograficzne”, `remember="none"` in team mode; in offline mode its note instead), `style.js` (the start style, the background with the packaged glyphs; the base map through the kit's `maplibreBasemap` under the first data layer, `showBasemap`, which also takes off the base map drawn before when an entry fails; `openingBasemap` asks a `<nogat-basemaps>` not on the page which entry a map opens on: the browser's choice, or in team mode the account's `Preferences.basemap` (`chosenOf`, `preferenceOf`), else the catalogue's default; `entryOf`; A-ADR-061), `compare.js` (the two maps of the version comparison, the same base map under both sides), `sheets.js` (sheet grids), `geo.js`, `products.js` |
 | `views/project-areas.js`, `map/source.js` | a project's area as a choice (A-ADR-049 erratum 5): `useProjectAreas` (the projects of `GET /projects` whose area file is in order), `projectsOfArea` (the projects whose area an area is) and `ProjectAreaSelect` ("Obszar projektu"), used by the map's step 1 (`map/panel.js`; the area's card names the project), the Katalog's area filter (`catalog-filters.js`) and "Obszar polecenia" of the pasted command (`map/source.js` `PasteCommand`: the area of step 1 or a project's, sent with the line to `POST /commands/area`, `applyCommandArea`, before the check); the plan window (`plan.js`) shows the area, its `way` and the replaced options and starts "Dodaj do projektu" at the area's project; a project's card (`projects.js`) links to the area's files in the Katalog and counts them |
 | `labels/` | text dictionary (below) |
 | `feedback.js`, `diagnostics.js` | „Zgłoś uwagę” (SPEC 6.5 and 9.2): `FeedbackButton` of the top bar opens the window of a report (`POST /feedback`, any session) with „Pokaż co zostanie wysłane”; `diagnostics.js` keeps in the tab's memory the last 50 events (the API calls `api.js` records with `recordCall`, the page's errors), the view and the environment, which a report attaches unless the person unchecks them (`snapshot`) |
@@ -1553,15 +1560,16 @@ live separately in the catalog `messages/` (`message`, keys `<area>.<name>`, Eng
 - `worker-src 'self'` without `blob:`: MapLibre 6 runs
   `maplibre-gl-worker.mjs` as a module worker from the same origin;
 - `font-src 'self'`: map labels from glyphs in the package (`GLYPHS`);
-- basemaps in `img-src` and `connect-src` (MapLibre fetches tiles and TileJSON
-  through `fetch`) only outside offline mode; tiles of a vector basemap must
-  lie in the origin of its TileJSON; CSP belongs to the document, so changing
-  offline mode or the list of basemaps reloads the page (`setup.js`).
+- the base maps' origins in `img-src` and `connect-src` (MapLibre fetches a TileJSON and its
+  tiles through `fetch`), exactly those of `basemap_entries`, only outside offline mode; the
+  kit refuses a TileJSON whose tiles leave its entry's origin before any tile is asked; CSP
+  belongs to the document, so a saved change of `offline`, `basemaps`, `basemap_mirrors` or
+  `basemap_extra` reloads the page (`setup.js`).
 
 Browser tests (`tests/e2e/`, Playwright on a real
 `archiwista serve`) record CSP violations (`securitypolicyviolation`,
 `Tab.csp_violations` in `tests/fixtures/browser.py`) and require that there be none
-— also with a basemap from another origin.
+— also with a base map from another origin.
 
 ---
 

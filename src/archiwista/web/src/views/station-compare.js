@@ -9,17 +9,19 @@
  * the `dataset` and `variable` compared, the `year_type` and the range
  * (`from`, `to`). It reads `GET /stations/compare` with `max_points` the
  * plots' width: one panel per station, stacked one above another (not lines
- * overlaid), each with the station's name and its line, gaps and markers as
- * the chart draws them (station-chart.js `ChartPlot`), over one time axis at
- * the bottom (`TimeAxis`). Every panel has the same range and interval, so a
- * selection, the wheel or the keys in one panel write `from` and `to` and
- * move all. A station without the series or the variable keeps its panel
- * with „brak danych”. Below the panels the facts of each station as on its
- * card (years with a value, the label with its gap share, the longest gap,
- * full years, the location's source) and the view's one strip of the lines
- * the providers' terms require with the comparison's data (provider-lines.js).
- * „Dodaj stację” finds a station with a series of the dataset by name, river
- * or code (`GET /stations` with `q` and `dataset`); it is disabled at five.
+ * overlaid), each with the station's name above it and its line, gaps and
+ * markers as the chart draws them (station-chart.js `PlotFigure`, Nogat's kit
+ * chart module), the time axis's labels under the last one only (`labelled`).
+ * Every panel has the same range and interval, so a range a person settles in
+ * one panel (a selection, Ctrl with the wheel, the keys, the bar under it) is
+ * written to `from` and `to` and shown by all. A station without the series or
+ * the variable keeps its panel with „brak danych”. Below the panels the facts
+ * of each station as on its card (years with a value, the label with its gap
+ * share, the longest gap, full years, the location's source) and the view's one
+ * strip of the lines the providers' terms require with the comparison's data
+ * (provider-lines.js). „Dodaj stację” finds a station with a series of the
+ * dataset by name, river or code (`GET /stations` with `q` and `dataset`); it
+ * is disabled at five.
  */
 
 import { compareStations, getStation, listStations, listStationDatasets } from "../api.js";
@@ -46,13 +48,13 @@ import {
 } from "../ui.js";
 import { StaleNote } from "./cards.js";
 import {
-  ChartPlot,
   chartNote,
-  MARGIN,
+  dayOf,
   MAX_POINTS,
-  msOf,
-  TimeAxis,
-  timeTicks,
+  plotOf,
+  PlotFigure,
+  rangeOf,
+  samePlot,
   unitText,
 } from "./station-chart.js";
 import { parseStation } from "./station.js";
@@ -60,7 +62,6 @@ import { parseStation } from "./station.js";
 await loadStylesheet(new URL("./station-compare.css", import.meta.url));
 
 const C = L.compare;
-const DAY = 86_400_000;
 /** Characters of a search before „Dodaj stację” asks for stations. */
 const SEARCH_MIN = 2;
 /** Stations „Dodaj stację” lists. */
@@ -210,12 +211,12 @@ function AddStation({ dataset, stations, onAdd }) {
   </div>`;
 }
 
-/** The comparison of the address: the panels, the time axis, the facts, the lines. */
+/** The comparison of the address: the panels, the facts, the lines. */
 function Comparison({ params, stations, dataset, datasetName, variable, onRemove }) {
   const [box, setBox] = useState(null);
   const { width } = useSize(box);
-  const plot = Math.floor(width - MARGIN.left - MARGIN.right);
-  const maxPoints = Math.min(MAX_POINTS, plot);
+  const [measured, setMeasured] = useState(null);
+  const maxPoints = Math.min(MAX_POINTS, plotOf(measured, width, false));
   const from = params.from ?? null;
   const to = params.to ?? null;
   const yearType = params.year_type ?? null;
@@ -245,12 +246,10 @@ function Comparison({ params, stations, dataset, datasetName, variable, onRemove
     data.stations.map(stationAddress).join(",") === stations.join(",") &&
     (!yearType || data.year_type === yearType);
   if (current && data.from && !from && !to) {
-    whole.current = { key, start: msOf(data.from), end: msOf(data.to) + DAY };
+    whole.current = { key, start: dayOf(data.from), end: dayOf(data.to) };
   }
   const extent = extentOf(data, whole.current?.key === key ? whole.current : null);
-  const zoomed = Boolean(from || to);
-  const write = (range, { replace = false } = {}) =>
-    setParams(range ? { from: range.from, to: range.to } : { from: null, to: null }, { replace });
+  const onPlot = (next) => setMeasured((now) => (samePlot(now, next) ? now : next));
   const api = `/api/v1/stations/compare?${searchOf(query)}`;
   const names = new Map((data?.stations ?? []).map((item) => [stationAddress(item), item.name ?? item.code]));
   return html`
@@ -258,16 +257,13 @@ function Comparison({ params, stations, dataset, datasetName, variable, onRemove
     ${data ? html`<${StaleNote} stores=${data.stale_stores} />` : null}
     <div class="scmp-range">
       ${data?.from ? html`<span class="faint">${t(L.chart.range, { from: day(data.from), to: day(data.to) })}</span>` : null}
-      ${zoomed
-        ? html`<button type="button" class="btn ghost sm" title=${L.chart.whole_title} onClick=${() => write(null)}>
-            <${Icon} name="rotate" size=${13} />${L.chart.whole}</button>`
-        : null}
     </div>
     <div class="scmp-frame" ref=${setBox}>
       ${answer.error && !answer.loading ? html`<${ProblemView} problem=${answer.error.problem} />` : null}
       ${data && width > 0
         ? html`<${Panels} answer=${data} datasetName=${datasetName} width=${width} extent=${extent}
-            onRange=${write} loading=${answer.loading} whole=${!zoomed} />`
+            range=${rangeOf(from, to, extent)} loading=${answer.loading} whole=${!(from || to)}
+            onPlot=${onPlot} />`
         : answer.error
           ? null
           : html`<div class="sch-wait"><${Spinner} /></div>`}
@@ -282,47 +278,52 @@ function Comparison({ params, stations, dataset, datasetName, variable, onRemove
  * The days a zoom can reach: the comparison as the API gave it without a
  * range, widened to the first and last value of every station.
  *
- * @returns {{start: number, end: number}|null} Times, the end excluded.
+ * @returns {{start: number, end: number}|null} Day numbers, both included.
  */
 function extentOf(answer, whole) {
   let start = whole?.start ?? Infinity;
   let end = whole?.end ?? -Infinity;
   for (const item of answer?.stations ?? []) {
     const { first, last } = item.coverage ?? {};
-    if (first) start = Math.min(start, msOf(first));
-    if (last) end = Math.max(end, msOf(last) + DAY);
+    if (first) start = Math.min(start, dayOf(first));
+    if (last) end = Math.max(end, dayOf(last));
   }
   return start < end ? { start, end } : null;
 }
 
 /**
- * The panels of the stations, one above another, and their one time axis.
+ * The panels of the stations, one above another over one range, the time axis's labels
+ * under the last one drawn.
  *
  * @param {{answer: import("../types.js").StationComparison, datasetName: string,
  *   width: number, extent: {start: number, end: number}|null,
- *   onRange: Function, loading: boolean, whole: boolean}} props
+ *   range: {min: number, max: number}|null, loading: boolean, whole: boolean,
+ *   onPlot: Function}} props
  */
-function Panels({ answer, datasetName, width, extent, onRange, loading, whole }) {
-  const summary = useId();
+function Panels({ answer, datasetName, width, extent, range, loading, whole, onPlot }) {
   if (!answer.from) return html`<p class="faint">${C.empty}</p>`;
-  const domain = { start: msOf(answer.from), end: msOf(answer.to) + DAY };
-  const ticks = timeTicks(domain.start, domain.end, width - MARGIN.left - MARGIN.right);
   const charts = answer.stations.map((item) => item.chart).filter(Boolean);
   const markers = charts.flatMap((chart) => chart.markers);
+  const last = answer.stations.findLastIndex((item) => item.chart);
   return html`<figure class=${`scmp-figure${loading ? " busy" : ""}`}>
     <div class="scmp-panels">
-      ${answer.stations.map((item) => {
+      ${answer.stations.map((item, index) => {
         const name = item.name ?? item.code;
         const title = `${name} · ${item.code}`;
         const missing = item.series === null ? C.no_series : C.no_variable;
         return html`<div class=${`scmp-panel${item.chart ? "" : " missing"}`} key=${stationAddress(item)}
           data-station=${stationAddress(item)}>
           ${item.chart
-            ? html`<${ChartPlot} lines=${[{ variable: item.chart, color: 0 }]} timeUnit=${answer.time_unit}
-                interval=${answer.interval} domain=${domain} width=${width} ticks=${ticks}
-                extent=${extent} onRange=${onRange} title=${title} describedBy=${summary}
-                label=${t(C.panel_label, { name, variable: `${answer.variable} (${unitText(item.chart.unit)})`,
-                  from: day(answer.from), to: day(answer.to) })} />`
+            ? html`<p class="sch-title">${title}</p>
+                <${PlotFigure} chart=${answer} lines=${[{ variable: item.chart, color: 0 }]}
+                  width=${width} extent=${extent} range=${range} labelled=${index === last}
+                  legend=${false}
+                  onPlot=${onPlot} title=${t(C.panel_label, {
+                    name,
+                    variable: `${answer.variable} (${unitText(item.chart.unit)})`,
+                    from: day(answer.from),
+                    to: day(answer.to),
+                  })} />`
             : html`<p class="scmp-missing"><b>${title}</b> <span class="faint">${t(missing, {
                 variable: answer.variable,
                 dataset: datasetName,
@@ -330,7 +331,6 @@ function Panels({ answer, datasetName, width, extent, onRange, loading, whole })
         </div>`;
       })}
     </div>
-    <${TimeAxis} ticks=${ticks} domain=${domain} width=${width} right=${MARGIN.right} />
     <figcaption class="sch-caption">
       <p class="sch-note">${chartNote(answer, whole)}</p>
       <p class="sch-legend faint">
@@ -339,7 +339,7 @@ function Panels({ answer, datasetName, width, extent, onRange, loading, whole })
         ${markers.some((marker) => marker.kind !== "accumulated") ? html`<span>${L.chart.extremes_note}</span>` : null}
         ${markers.some((marker) => marker.kind === "accumulated") ? html`<span>${L.chart.accumulated_note}</span>` : null}
       </p>
-      <p class="sch-summary" id=${summary}>${t(L.chart.summary_range, {
+      <p class="sch-summary">${t(L.chart.summary_range, {
         from: day(answer.from),
         to: day(answer.to),
         units: count(answer.units, L.units[answer.time_unit] ?? L.units.day),

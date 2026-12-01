@@ -45,6 +45,18 @@ MESSAGES = {
             " jest pomijane"
         ),
     ),
+    "setting_translated": Text(
+        (
+            "Configuration {path} holds {key} as the tables of Archiwista before"
+            " 0.5: they are read as ids of Nogat's base maps and own base maps"
+            " (basemap_extra)"
+        ),
+        (
+            "Konfiguracja {path} zawiera {key} jako tabele Archiwisty sprzed 0.5:"
+            " są czytane jako identyfikatory podkładów Nogata i własne podkłady"
+            " (basemap_extra)"
+        ),
+    ),
     "no_stores": Text(
         "No store is configured",
         "Nie skonfigurowano żadnego magazynu",

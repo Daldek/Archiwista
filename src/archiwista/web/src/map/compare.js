@@ -13,11 +13,13 @@
  *   phone).
  *
  * Each map shows its side's preview tiles (a raster source of
- * map/previews.js or `sideTiles`), a vector's features and the outline.
+ * map/previews.js or `sideTiles`), a vector's features and the outline, over
+ * the base map the map view would open on (map/style.js, A-ADR-061).
  * MapLibre sends the session's CSRF header to this server's API only
  * (`transformRequest` through `apiHeaders`, as map/canvas.js does).
  */
 
+import { BASEMAP_TEXTS } from "../../nogat/nogat-basemaps.js";
 import { apiHeaders, apiTemplate } from "../api.js";
 import { compare as L } from "../labels/compare.js";
 import { t } from "../labels/index.js";
@@ -27,7 +29,7 @@ import { html, useEffect, useRef, useState } from "../ui.js";
 import { COLORS } from "./canvas.js";
 import { HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
 import { versionTiles } from "./previews.js";
-import { loadBasemapSource, mapStyle } from "./style.js";
+import { BASEMAP_SOURCE, CREDIT_FOLDS, mapStyle, showBasemap } from "./style.js";
 
 /** How the two sides are shown (`mode` of the address); the first is the default. */
 export const MODES = ["curtain", "fade", "side"];
@@ -118,7 +120,8 @@ export function sideTiles(info, style, rescale = null) {
  * The two maps of a comparison at one position, in one of the `MODES`.
  *
  * @param {object} props
- * @param {import("../types.js").BasemapSettings|null} props.basemap
+ * @param {import("../types.js").BasemapEntry|null} props.basemap - The base map
+ *   both maps draw under their sides (none: the background).
  * @param {{center: [number, number], zoom: number}|null} props.start - Position of
  *   the address; else the home view until the view frames the sides.
  * @param {"curtain"|"fade"|"side"} props.mode
@@ -144,21 +147,17 @@ export function CompareMaps({ basemap, start, mode, sides, onReady, onMove, chil
     let live = true;
     let created = [];
     let unsync = null;
-    Promise.all([
-      loadMapLibre(),
-      loadBasemapSource(basemap).catch(() => {
-        if (live) setNotes((current) => ({ ...current, basemap: true }));
-        return null;
-      }),
-    ])
-      .then(([maplibre, source]) => {
+    loadMapLibre()
+      .then((maplibre) => {
         if (!live) return;
         created = SIDES.map((side, index) =>
-          makeMap(maplibre, boxes[index].current, { side, basemap, source, start, setNotes, setFailure }),
+          makeMap(maplibre, boxes[index].current, { side, start, setNotes, setFailure }),
         );
         Promise.all(created.map((map) => new Promise((resolve) => map.once("load", resolve)))).then(() => {
           if (!live) return;
           for (const map of created) addSideLayers(map);
+          const onFailure = () => live && setNotes((current) => ({ ...current, basemap: true }));
+          for (const map of created) showBasemap(map, basemap, { before: TILES, onFailure });
           unsync = syncMaps(created, (map, byUser) => props.current.onMove?.(moveOf(map, byUser)));
           setMaps(created);
           props.current.onReady?.({
@@ -289,15 +288,17 @@ function CurtainHandle({ value, onChange }) {
   </div>`;
 }
 
-/** A map of one side: the basemap, controls, and the API's header for tiles. */
-function makeMap(maplibre, container, { side, basemap, source, start, setNotes, setFailure }) {
+/** A map of one side: the controls, and the API's header for tiles. */
+function makeMap(maplibre, container, { side, start, setNotes, setFailure }) {
   const map = new maplibre.Map({
     container,
-    style: mapStyle(basemap, source),
+    style: mapStyle(),
     ...(start
       ? { center: start.center, zoom: start.zoom }
       : { bounds: HOME_BOUNDS, fitBoundsOptions: { padding: 16 } }),
-    attributionControl: false,
+    // The base map's credit, folded behind „i” at the first drag on a narrow
+    // screen (nogat-basemaps.css).
+    attributionControl: { compact: matchMedia(CREDIT_FOLDS).matches },
     dragRotate: false,
     pitchWithRotate: false,
     touchPitch: false,
@@ -313,21 +314,21 @@ function makeMap(maplibre, container, { side, basemap, source, start, setNotes, 
       "NavigationControl.ZoomIn": M.canvas.zoom_in,
       "NavigationControl.ZoomOut": M.canvas.zoom_out,
       "NavigationControl.ResetBearing": M.canvas.reset_bearing,
-      "AttributionControl.ToggleAttribution": M.canvas.attribution,
+      "AttributionControl.ToggleAttribution": BASEMAP_TEXTS.credit,
     },
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   // The same controls in the same place on both maps: the one on top takes
   // the clicks, and either moves both.
-  map.addControl(new maplibre.AttributionControl({ compact: true }), "bottom-right");
   map.addControl(new maplibre.NavigationControl({ showCompass: false }), "bottom-right");
   map.addControl(new maplibre.ScaleControl({ unit: "metric" }), "bottom-right");
   map.on("error", (event) => {
-    // Without a listener MapLibre logs to the console; a basemap or a preview
-    // tile that does not answer is said in a note instead.
-    if (event.sourceId === "basemap") setNotes((current) => ({ ...current, basemap: true }));
-    else if (event.sourceId === TILES) setNotes((current) => ({ ...current, tiles: true }));
+    // Without a listener MapLibre logs to the console. A base map's tile that
+    // fails once it is drawn is no fault of the page (its first tiles: the
+    // kit's onFailure); a preview tile that does not answer is said in a note.
+    if (event.sourceId === BASEMAP_SOURCE) return;
+    if (event.sourceId === TILES) setNotes((current) => ({ ...current, tiles: true }));
     else setFailure(event.error ?? event);
   });
   return map;

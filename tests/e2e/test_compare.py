@@ -1,15 +1,16 @@
 """The comparison in Chromium on a real server (plan v0.2, step 14).
 
-One generated store is served for the module, online with a basemap from a
-local tile server on another origin. „Porównaj z…” in the file card opens
-the comparison of two versions of a slot: the rows of ``GET /compare`` in a
-table with the differences marked, „tylko różnice” and the CSV of the rows
-shown, whose last two columns carry the lines of the providers' terms (Nogat
-DEV-20.5) that the dialog of the view's one strip under the maps lists; both
-versions' tiles on two maps at one position — the curtain (moved with a
-mouse, a finger and the arrows), the fade (a slider) and two maps side by
-side. Two year layers of an area
-compare the same way, with their summaries side by side.
+One generated store is served for the module, online with base maps from a
+local tile server on another origin: a copy of OpenFreeMap's entry of Nogat's
+catalogue (the default) and an own raster base map. „Porównaj z…” in the
+file card opens the comparison of two versions of a slot: the rows of ``GET
+/compare`` in a table with the differences marked, „tylko różnice” and the
+CSV of the rows shown, whose last two columns carry the lines of the
+providers' terms (Nogat DEV-20.5) that the dialog of the view's one strip
+under the maps lists; both versions' tiles on two maps at one position — the
+curtain (moved with a mouse, a finger and the arrows), the fade (a slider)
+and two maps side by side — over the base map chosen on the map. Two year
+layers of an area compare the same way, with their summaries side by side.
 """
 
 import csv
@@ -17,6 +18,7 @@ import io
 import json
 import re
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +32,7 @@ from archiwista.config import AppSettings, BasemapConfig, ConfigStore, StoreConf
 from archiwista.file_names import name_slug
 from archiwista.security import CSRF_HEADER
 from archiwista.sources.registry import load_registry
+from tests.fixtures.basemap_pages import credit, radio
 from tests.fixtures.browser import Served, Tab, session_headers
 from tests.fixtures.local_server import local_paths, serving
 from tests.fixtures.make_store import NMT, StoreManifest, make_store
@@ -41,7 +44,7 @@ from tests.fixtures.provider_lines import (
     IMGW_TERMS_PUBLIC_DATA,
 )
 from tests.fixtures.station_browser import SOURCES, dialog_lines
-from tests.fixtures.tile_server import TileServer, tile_server
+from tests.fixtures.tile_server import TILEJSON_PATH, TileServer, tile_server
 
 STORE = "zespol"
 INDEX_TIMEOUT_S = 60.0
@@ -49,6 +52,9 @@ INDEX_TIMEOUT_S = 60.0
 BUILD_TIMEOUT_S = 180.0
 WAIT_S = 30.0
 TILE = re.compile(r"/tiles/(\d+)/(\d+)/(\d+)\.png")
+# The own base map's tiles on the tile server.
+OWN_TILE = re.compile(r"/\d+/\d+/\d+\.png")
+OWN, OWN_CREDIT = "Kafle testowe", "© Kafle testowe"
 WORLD = "-180,-85,180,85"
 CURTAIN = "Kurtyna między A i B"
 INDEXED = """
@@ -98,7 +104,7 @@ PANE_BOXES = """() => ["a", "b"].map((side) => {
 
 @dataclass(frozen=True)
 class CompareStore:
-    """The module's store, its server and the basemap's tile server."""
+    """The module's store, its server and the base maps' tile server."""
 
     store: StoreManifest
     served: Served
@@ -115,18 +121,20 @@ class Seen:
 
 @pytest.fixture(scope="module")
 def compare_store(tmp_path_factory: pytest.TempPathFactory) -> Iterator[CompareStore]:
-    """Serve one generated store, online with a basemap on another origin."""
+    """Serve one generated store, online with base maps on another origin."""
     root = tmp_path_factory.mktemp("compare")
     store = make_store(root / "store", slots=24, seed=7)
     with tile_server() as tiles:
         paths = local_paths(root)
         basemap = BasemapConfig(
-            name="Kafle testowe", url=tiles.template, attribution="© Kafle testowe"
+            id="kafle-testowe", name=OWN, url=tiles.template, attribution=OWN_CREDIT
         )
         ConfigStore(paths.config_file).save(
             AppSettings(
                 offline=False,
-                basemaps=(basemap,),
+                basemaps=("openfreemap",),
+                basemap_mirrors={"openfreemap": tiles.tilejson},
+                basemap_extra=(basemap,),
                 stores=(
                     StoreConfig(
                         id=STORE, name="Zespół", kartograf=store.root, kind="local"
@@ -878,7 +886,7 @@ def test_no_csp_violations_compare(compare_store: CompareStore, tab: Tab) -> Non
     expect(page.get_by_role("dialog")).to_have_count(0)
     expect(page.get_by_role("slider", name=CURTAIN)).to_be_visible()
 
-    # The session's header goes to the API only, never to the basemap.
+    # The session's header goes to the API only, never to the base map.
     api_requests = [r for r in seen if r.url.startswith(f"{served.base}/api/")]
     assert {r.csrf for r in api_requests} == {token}
     basemap = [r for r in seen if r.url.startswith(f"{tiles.origin}/")]
@@ -887,4 +895,47 @@ def test_no_csp_violations_compare(compare_store: CompareStore, tab: Tab) -> Non
     assert all(
         url.startswith(f"{tiles.origin}/") for url in tab.foreign_requests(served.base)
     )
+    tab.assert_clean()
+
+
+def test_compare_draws_the_chosen_base_map_on_both_maps(
+    compare_store: CompareStore, tab: Tab
+) -> None:
+    """The base map chosen on the map lies under both maps; the default is not asked.
+
+    Both maps open on the home view and are framed on the versions together,
+    so each tile of the framed view, the deepest asked, is asked for twice:
+    once by each map. Each map carries the base map's credit.
+    """
+    served = compare_store.served
+    tiles = compare_store.tiles
+    page = open_session(tab, served)
+    _, versions = version_pair(page, compare_store.store)
+    page.goto(address(served, view="map"))
+    radio(page, OWN).check()
+    expect(credit(page)).to_have_text(OWN_CREDIT)
+    tab.settle()
+    asked = len(tiles.requests)
+
+    def own_tiles() -> Counter[str]:
+        paths = [request.path for request in tiles.requests[asked:]]
+        return Counter(path for path in paths if OWN_TILE.fullmatch(path))
+
+    page.goto(compare_address(served, versions))
+    for side in ("a", "b"):
+        expect(credit(page.locator(f".cmp-pane.{side}"))).to_have_text(OWN_CREDIT)
+    wait_for(
+        page,
+        lambda: [path for path, count in own_tiles().items() if count >= 2],
+        "the own base map's tiles asked by both maps",
+    )
+    tab.settle()
+    counted = own_tiles()
+    deepest = f"/{max(int(path.split('/')[1]) for path in counted)}/"
+    framed = [count for path, count in counted.items() if path.startswith(deepest)]
+    since = [request.path for request in tiles.requests[asked:]]
+
+    assert min(framed) >= 2
+    assert TILEJSON_PATH not in since
+    assert not any(path.endswith(".pbf") for path in since)
     tab.assert_clean()

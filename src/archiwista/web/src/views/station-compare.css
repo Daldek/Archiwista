@@ -1,5 +1,5 @@
-/* The comparison of stations (views/station-compare.js): panels stacked over one time
-   axis; the plots themselves are the chart's (station.css, `sch-*`). */
+/* The comparison of stations (views/station-compare.js): panels stacked one above another,
+   the time axis's labels under the last; the plots are the chart's (station.css, `sch-*`). */
 .scmp { max-width: 1200px; display: grid; gap: 10px; align-content: start; }
 .scmp-head { display: grid; gap: 2px; }
 .scmp-head .view-title { margin: 0; font-size: 17px; }
@@ -28,8 +28,8 @@
 }
 .scmp-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; }
 .scmp-frame { position: relative; min-height: 220px; min-width: 0; }
-.scmp-figure { margin: 0; position: relative; display: grid; gap: 6px; }
-.scmp-figure.busy .sch-svg { opacity: 0.55; }
+.scmp-figure { margin: 0; position: relative; display: grid; gap: 6px; min-width: 0; }
+.scmp-figure.busy .nogat-chart-svg { opacity: 0.55; }
 .scmp-panels { display: grid; gap: 2px; }
 .scmp-panel.missing { display: flex; align-items: center; min-height: 48px; padding: 0 0 0 56px; border-bottom: 1px dashed var(--line-2); }
 .scmp-missing { margin: 0; font-size: 12.5px; }

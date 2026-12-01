@@ -182,7 +182,11 @@ def hover_until(page: Page, point: tuple[float, float], shown: Locator) -> None:
 
 @dataclass(frozen=True)
 class Frame:
-    """A plot's range of days and where it lies: its svg on the screen, px."""
+    """A plot's range of days and where it lies: its svg on the screen, px.
+
+    The kit's chart puts a day's point at its day number on a ``date`` axis from the
+    range's first day (the plot's left edge) to its last (the right edge).
+    """
 
     first: date
     last: date
@@ -197,15 +201,14 @@ class Frame:
         return (self.last - self.first).days + 1
 
     def day_at(self, x: float) -> date:
-        """Return the day under an x of the svg (its own coordinates)."""
-        return self.first + timedelta(
-            days=int((x - self.left) / self.width * self.days)
-        )
+        """Return the day nearest an x of the svg (its own coordinates)."""
+        span = max(1, (self.last - self.first).days)
+        return self.first + timedelta(days=round((x - self.left) / self.width * span))
 
     def screen_x(self, day: date) -> float:
-        """Return the screen x of the middle of a day."""
-        offset = (day - self.first).days + 0.5
-        return self.svg_x + self.left + offset / self.days * self.width
+        """Return the screen x of a day's point."""
+        span = max(1, (self.last - self.first).days)
+        return self.svg_x + self.left + (day - self.first).days / span * self.width
 
 
 def frame_of(plot: Locator) -> Frame:
@@ -215,7 +218,7 @@ def frame_of(plot: Locator) -> Frame:
     opens (``.drawer``, 0.22 s), often still while its chart is drawn, and a
     drag over a plot read mid-slide lands days off its target.
     """
-    svg = plot.locator("svg").element_handle()
+    svg = plot.locator("svg.nogat-chart-svg").element_handle()
     svg.wait_for_element_state("stable")
     box = svg.bounding_box()
     svg.dispose()

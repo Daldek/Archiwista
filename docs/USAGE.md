@@ -51,7 +51,8 @@ Running and the command line: [`README.md`](../README.md); scripts and agents:
    - **Projects** ("Projekty"): directories in which Archiwista finds its project
      files (`archiwista-project.json`); they can be added later.
    - **Mode** ("Tryb pracy"): offline mode means the browser sends no request
-     outside Archiwista, so the map has no basemap.
+     outside Archiwista, so the map has no base map; the base maps of Nogat's catalogue
+     that the map offers are ticked there ("The base maps of the map" below).
    - **Save** ("Zapis"): a summary and "Zapisz i zindeksuj" (save and index).
 3. The first full scan runs in the background, and the status bar above the
    views shows its progress. After that the scheduler scans: incrementally
@@ -140,6 +141,82 @@ administrator, once):
    <data_dir>/obserwator-old`, then DATA is `<data_dir>/obserwator`); otherwise choose
    the store again under „Zmień…” → „Magazyn: obserwator” of each project's card. Remove
    OLD only after the scan shows the stations and series again.
+
+### The base maps of the map
+
+The map's base maps are those of Nogat's shared catalogue, the same in every GUI of the
+ecosystem with a map (the kit's `nogat-basemaps.json`, A-ADR-061), and those a deployment
+adds itself. An administrator chooses them in "Ustawienia", step „Tryb pracy”: under
+„Podkłady kartograficzne z katalogu Nogata, które mapa oferuje (tylko poza trybem offline;
+zmiana przeładowuje stronę):” a checkbox per entry, with its credit, and under „Własne
+podkłady (basemap_extra w config.toml):” the own ones by name with their credits (read only);
+or with `PUT /api/v1/settings`, or in `config.toml` while the server is stopped:
+
+| Setting | Value |
+|---|---|
+| `basemaps` | the ids of the catalogue's entries the map offers: `openfreemap` („OpenFreeMap szary”, the default), `gugik-osm` („OSM GUGiK szary (tylko Polska)”) and `gugik-ortho` („Ortofotomapa GUGiK”), shown in this order whatever the order given; every entry when the key is missing, `[]` none. An id the catalogue does not have stops the server at its start |
+| `basemap_mirrors` | the deployment's own copy of an entry: the entry's id and the copy's `http(s)` address, a TileJSON for `openfreemap`, a tile template with `{z}`, `{x}` and `{y}` (or a WMS address with `{bbox-epsg-3857}`) for GUGiK's. The map shows the entry, with its label, drawing and credit, from the copy alone; a copy of an entry not in `basemaps` is kept and unused |
+| `basemap_extra` | the deployment's own base maps, offered after the catalogue's, a table each: `id` (lower-case letters, digits, `-` and `_`, at most 32 characters, not a catalogue id and not `none`), `name` (its label), `kind` (`xyz`: a tile template with `{z}`, `{x}` and `{y}`; `wms`: the service's address, asked for tiles of 256 px in EPSG:3857; `vector`: a TileJSON of the OpenMapTiles schema, drawn in the kit's grey style, its tiles on the TileJSON's own server), `url`, `attribution` (the credit the map shows; required) and `grayscale` (raster tiles in grey) |
+
+```toml
+basemaps = ["openfreemap", "gugik-osm"]    # no orthophoto
+basemap_mirrors = { openfreemap = "https://kafle.example.org/planet" }
+
+[[basemap_extra]]
+id = "gmina"
+name = "Mapa gminy"
+kind = "xyz"
+url = "https://kafle.example.org/gmina/{z}/{x}/{y}.png"
+attribution = "© Gmina Przykładowa"
+grayscale = false
+```
+
+`basemaps` and `basemap_mirrors` stand at the top of the file, before its first table
+(`[team]`, `[[stores]]`). The browser asks each base map's server, or its copy, itself, never
+through Archiwista, and the page allows exactly those servers (its CSP: with every entry
+`https://tiles.openfreemap.org` and `https://mapy.geoportal.gov.pl`); offline mode offers no
+base map and allows none. A saved change of these settings or of offline mode reloads the
+page. A file Archiwista saved names the base maps it offers, so one that a later version of
+the catalogue adds appears once it is ticked in „Tryb pracy”.
+
+### Updating to 0.5.0 (Nogat's shared base maps)
+
+Archiwista 0.5.0 takes its base maps from Nogat's catalogue (above), adds „Ortofotomapa
+GUGiK” and keeps a deployment's own base maps as `basemap_extra` (A-ADR-061). Nothing has to
+be done by hand: a `config.toml` of an earlier version, whose `basemaps` is a list of tables
+(`[[basemaps]]`), is read translated, and the next save of the settings writes the new form.
+As administrator:
+
+1. Install it with `uv sync --locked --all-extras` and start it as before.
+2. `archiwista doctor` warns while the file holds the old form („Konfiguracja … zawiera
+   basemaps jako tabele Archiwisty sprzed 0.5: …”); its fix says that the next change of the
+   settings writes the new form.
+3. Check in "Ustawienia", step „Tryb pracy”, what the translation gave. It is literal:
+   - exactly the two base maps Archiwista built in, „OpenFreeMap szary” and „OSM GUGiK szary
+     (tylko Polska)” (the list the wizard saved in every file), become every entry of the
+     catalogue, „Ortofotomapa GUGiK” included;
+   - otherwise a table with the kind and address of a catalogue entry (OpenFreeMap's TileJSON
+     `https://tiles.openfreemap.org/planet`, GUGiK's OSM tiles) becomes that entry's id in
+     `basemaps`, and every other table an own base map in `basemap_extra`: its `id` made from
+     its name (lower-case ASCII words joined by `-`, at most 32 characters, `-2`, `-3`… where
+     taken, never a catalogue id or `none`: „Mapa gminy Łódź” becomes `mapa-gminy-lodz`, a
+     table named „openfreemap” `openfreemap-2`), its `attribution` its name when it had none.
+     So the two built-ins with own tables give `basemaps = ["openfreemap", "gugik-osm"]` and
+     the own ones, without the orthophoto, and own tables alone give `basemaps = []`;
+   - a list that mixes tables and ids is not translated: the server does not start, naming
+     the setting, until the file is corrected.
+4. Tick the base maps to offer and save: the file then holds `basemaps = [...]`,
+   `basemap_mirrors = {}` and a `[[basemap_extra]]` table per own base map, and the doctor's
+   warning goes. Give an own base map whose `attribution` became its name the credit its
+   provider asks for (`config.toml` while the server is stopped, or `PUT /api/v1/settings`).
+5. The choice of a base map: on a team server a person's preference that named „OpenFreeMap
+   szary” or „OSM GUGiK szary (tylko Polska)” is read as that entry, and one that named
+   another base map (an own one, by its name) opens the map on the default until the person
+   chooses again. On a computer of your own the browser keeps the choice now, so the map opens
+   on „OpenFreeMap szary” until you choose again.
+
+A script reads and writes `basemaps` as ids, `basemap_mirrors` and `basemap_extra`, and the
+preference `basemap` as an id ([`AGENT_API.md`](AGENT_API.md)); see the CHANGELOG of 0.5.0.
 
 ### Updating to 0.4.0 (Obserwator 3.2.0)
 
@@ -353,15 +430,26 @@ File footprints are visible at once; with more than 5,000 footprints in view
 the map shows a density grid, and clicking a cell zooms in. Clicking a
 footprint opens the file card (when several files lie in one place, their list
 comes first). Files without a footprint do not reach the map: the counter
-"… bez obrysu" (without footprint) leads to them in the Catalog. The legend
-changes the basemap: by default the grey "OpenFreeMap szary" (vector tiles
-from OpenStreetMap data, names in Polish also abroad: Praga, Drezno, Lwów), as
-options "OSM GUGiK szary (tylko Polska)" (Poland only; outside Poland it is
-empty) or "bez podkładu" (no basemap); the choice is the person's own and comes back
-on every computer they sign in from (v0.4, their preferences). Settings saved before
-v0.2 keep their list of basemaps; removing the `[[basemaps]]` tables from
-`config.toml` gives the new built-in ones. Without a mouse the arrow keys pan the map,
-plus and minus zoom.
+"… bez obrysu" (without footprint) leads to them in the Catalog. The legend's group
+„Podkłady kartograficzne” chooses the base map under the data, among those the administrator
+offers ("The base maps of the map" above): „OpenFreeMap szary” (the default: vector tiles from
+OpenStreetMap data, names in Polish also abroad: Praga, Drezno, Lwów), „OSM GUGiK szary
+(tylko Polska)” and „Ortofotomapa GUGiK” (Poland only, empty outside it; GUGiK's services
+are often unstable, so neither is the default), the deployment's own base maps, and „bez
+podkładu” (no base map) last. Each base map's credit stands in the map's lower right corner;
+on a screen up to 860 px wide it shows when the map opens and folds behind „i” at the first
+drag, and „i” („Pokaż lub ukryj źródło podkładu”) shows it again. On a computer of your own
+the browser remembers the choice; on a team server your account does, on every computer you
+sign in from (your preferences, "Team server"). A base map no longer offered gives way to
+„OpenFreeMap szary”, or to „bez podkładu” where that is not offered either. A base map whose
+server does not answer leaves the map, whose data stay on a plain background: the legend
+says „Podkład nie odpowiada” beside it and the map „Podkład nie odpowiada — sprawdź
+połączenie albo wybierz inny podkład w legendzie mapy.”; nothing switches by itself, and
+choosing it again asks for it again. On a team server „Nie udało się zapamiętać wyboru
+podkładu.” means that the base map is shown but your account did not keep the choice. In
+offline mode the legend says „Tryb offline: bez podkładu i bez zapytań poza Archiwistę.” and
+offers none. The comparison of versions shows, under both sides, the base map the map opens
+on. Without a mouse the arrow keys pan the map, plus and minus zoom.
 
 ![File card with the reason a preview is missing](reports/v0.2-screenshots/02-karta-pliku-powod.webp)
 
@@ -986,26 +1074,34 @@ hourly chart).
 second unit gets the right axis). It opens on the whole period the variable's label
 counts (its known days): one longer than the plot has pixels is simplified to the
 least, mean and greatest value of each interval (a band under the mean line; the
-note says "wykres uproszczony: min./śr./maks. z N dni"). Drag over the plot to
-select days, turn the wheel over it, or focus it and
-press `+` and `-` to zoom and the arrows to move: a range of no more days than the
-plot has pixels shows each day's value, and the range goes into the address (`from`,
-`to`); `Home` or "Cały okres" shows the whole period again. A gap breaks the line and
+note says "wykres uproszczony: min./śr./maks. z N dni"). The chart is Nogat's chart of
+every GUI of the ecosystem (A-ADR-060): drag over the plot to select days, hold Ctrl and
+turn the wheel (or pinch a trackpad) to zoom around the cursor, hold Shift and drag (or
+drag with the middle button) to move; the wheel alone scrolls the page. Focused, `+` and
+`−` zoom, the arrows read the values and move the range a quarter on past its edge, `Home`
+and `End` go to the first and last value. On a phone one finger scrolls the page and reads
+the values, two fingers zoom and move. Under a zoomed chart "−", "+", "Cały zakres" and
+the range shown; before a zoom a lone "+". A range of no more days than the plot has
+pixels shows each day's value, and the range goes into the address (`from`, `to`); `0`, a
+double click or "Cały zakres" shows the whole period again. A gap breaks the line and
 is a grey band: the bands are the gaps the label counts in the card's year type, so
 "luki 92%" shows its 92%; a day without a value outside them (not known, or outside
 the label's years) has no band.
-Dots are the extremes the provider published and a diamond an accumulated sum, each
-with its date in its tooltip; the pointer gives the values of its day. The lines of the
-series' provider join the card's strip of sources.
+Dots are the extremes the provider published and a diamond an accumulated sum; the
+readout under the pointer gives the days and each value, and the line under the chart
+what it cannot: a gap, the provider's extremes of those days with their dates, an annual
+extreme's days and half-year. The lines of the series' provider join the card's strip of
+sources.
 
 ![The chart of a station](reports/v0.5-screenshots/05-wykres-stacji.webp)
 
 "Porównaj z…" in the chart's toolbar opens the comparison of stations with this station
 and the chart's variable and range. In the Catalog's list of stations the button at the
 end of a row, or `P` on a row, chooses up to five stations; "Porównaj" compares them.
-Each station is a panel, one above another over one time axis, all with the same range
-and interval: a selection, the wheel or the keys in any panel zoom them all, and `Home`
-or "Cały okres" shows the whole period again. A station without the series or the
+Each station is a panel, one above another, the dates under the last one, all with the
+same range and interval: a range chosen in any panel (a selection, Ctrl with the wheel,
+the keys) shows in all, and `0` or "Cały zakres" shows the whole period again. A panel
+zooms only into days that hold four of its own values. A station without the series or the
 variable keeps its panel with "brak danych". "Zmienna" switches the variable, "Dodaj
 stację" finds another station with a series of the dataset by name, river or code (five
 at most), and the table below gives each station's facts as on its card, followed by
@@ -1287,10 +1383,10 @@ and copied: the file card, the station card, an own file with its snapshot plan 
 a project's data folder show the path through the first alias that holds it, the copy
 button gives it, and the server's path follows under "Na serwerze". The server reads
 files by its own paths, and no field takes a path through an alias. The aliases, the
-basemap and the remembered year types are each person's preferences (`GET` and `PUT
-/api/v1/preferences`), the same in every browser the person signs in from; in local
-mode they are the computer owner's. A card already open shows the new paths when it
-is opened again.
+base map chosen in the map's legend and the remembered year types are each person's
+preferences (`GET` and `PUT /api/v1/preferences`), the same in every browser the person
+signs in from; in local mode they are the computer owner's, but there the browser keeps the
+base map (A-ADR-061). A card already open shows the new paths when it is opened again.
 
 ![Own paths](reports/v0.4-screenshots/09-moje-sciezki.webp)
 
