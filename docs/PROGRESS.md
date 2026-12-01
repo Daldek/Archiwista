@@ -225,8 +225,9 @@ of Firefox's page errors on leaving a page.
     „Podkład” of v0.1. Nogat's visual identity, step 5 (`tokens.css`, the dark theme, the
     favicon), waits for an Archiwista plan the author approves (Next 11). PIG-PIB's logger
     table (Nogat plan `2026-11-30-pig-logger-table.md`, A1): no code is needed, the adapter
-    names no dataset (ECO-085); its contract test on `groundwater_pl` waits for the pin of
-    Obserwator 3.5.0.
+    names no dataset (ECO-085); its contract test on Obserwator 3.5.0's `groundwater_pl`
+    (`tests/contract/test_obserwator.py`) reads the capture and the hourly series as PIG-PIB's
+    operational versions.
 
 ## Open questions
 
