@@ -212,9 +212,7 @@ of Firefox's page errors on leaving a page.
 20. Release 0.5.0 (`integration/0.5.0`, Nogat's candidate-19): the copies (kit 1.4.1, registry
     1.5), the unified charts' step 4 (A-ADR-060) and the shared base maps' step 3 (A-ADR-061,
     Nogat plan `2026-11-24-shared-base-maps.md`) are built, and the pins are Kartograf `v0.10.0`
-    and Obserwator `v3.5.0` (A-ADR-024 erratum 7). Left: the version 0.5.0, the rows of `views/station-chart.js` and
-    `views/station-compare.js` in ARCHITECTURE section 9 (they still describe the charts drawn
-    without a library, before A-ADR-060), the member's gate, the merge and the tag.
+    and Obserwator `v3.5.0` (A-ADR-024 erratum 7). Left: the version 0.5.0, the member's gate, the merge and the tag.
     The author's items of A-ADR-061: a file saved by 0.5.0 pins the base maps it allows, so an
     entry a later kit adds is offered only once ticked in „Ustawienia”, step „Tryb pracy”; the
     literal translation leaves a file that held own base maps beside the two built-in ones
