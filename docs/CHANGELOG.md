@@ -5,6 +5,126 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.5.0] - 2026-12-01
+
+Changes since 0.4.4: release 0.5.0, Archiwista's part of Nogat's release set v0.7.0
+(candidate-19, approved by the author on 2026-12-01): Nogat's kit 1.4.1 with its shared base
+maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obserwator `v3.5.0`.
+
+### Added
+
+- **The base maps of Nogat's shared catalogue** (kit 1.4.1's `nogat-basemaps.json`, Nogat
+  DEV-15.15, ECO-089; A-ADR-061): „OpenFreeMap szary” (the default), „OSM GUGiK szary (tylko
+  Polska)” and, new, „Ortofotomapa GUGiK”, GUGiK's two in Poland's box, never the default.
+  - **The switcher** of the map's legend card, Nogat's `<nogat-basemaps>` under „Podkłady
+    kartograficzne”, replaces the select „Podkład”: radios („Podkład kartograficzny”) for
+    the catalogue's entries in its order, then the deployment's own base maps, „bez
+    podkładu” last, the arrow keys moving between them. Outside team mode the browser
+    remembers the choice (`localStorage` `nogat-basemap`); in team mode the account's
+    preference `basemap` does, as before. A choice no longer offered opens the map on
+    „OpenFreeMap szary”, or on „bez podkładu” when that is not offered either.
+  - **Each base map's credit** stands in the map's corner, the catalogue's in Polish
+    („OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap”, „© autorzy OpenStreetMap,
+    GUGiK”, „Ortofotomapa © GUGiK”, linked) or an own base map's `attribution`; up to 860 px
+    wide it shows when the map opens and folds behind „i” at the first drag („Pokaż lub
+    ukryj źródło podkładu”, was „Pokaż albo ukryj atrybucję”).
+  - The comparison of versions draws, under both sides, the base map the map view opens on,
+    through the kit, and folds its credit as the map does, up to 860 px only (before at any
+    width).
+- **Settings `basemap_mirrors` and `basemap_extra`** (A-ADR-061). `basemap_mirrors` serves a
+  catalogue entry from the deployment's own copy, drawn as the entry, its origin in the CSP
+  in the provider's place: a TileJSON for `openfreemap`, a tile template or a WMS with
+  `{bbox-epsg-3857}` for GUGiK's. `basemap_extra` holds the deployment's own base maps
+  (tables with `id`, `name`, `kind` `xyz`, `wms` or `vector`, `url`, the required
+  `attribution` and `grayscale`), offered after the catalogue's. `GET /settings` gives any
+  session the read-only `basemap_entries`, what the map offers in the catalogue's shape
+  (none in offline mode), which `PUT /settings` ignores and the action log leaves out. The
+  step „Tryb pracy” of the settings ticks the catalogue's entries to offer, each with its
+  credit, and lists the own base maps as „name (attribution)”.
+
+### Changed
+
+- **Kartograf is re-pinned from the tag `v0.9.0` to `v0.10.0`, and Archiwista reads only
+  Kartograf 0.10: the adapter's `SUPPORTED_VERSIONS` is `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`),
+  so a Kartograf 0.9 installed beside Archiwista is reported incompatible by `archiwista
+  doctor` and `GET /sources` (`source_incompatible`).** Obserwator (extra `obserwator`) is
+  re-pinned from the tag `v3.3.2` to `v3.5.0`; its range stays `>=3.2.0,<4` (REL-5.6, REL-6.4;
+  A-ADR-024 erratum 7). A version Kartograf 0.10.0 stores carries in its sidecar the provider
+  line G, SG or Z (GUGiK, ISRIC SoilGrids, ČÚZK) or CAMELS-PL's full citation, which
+  Archiwista shows as the version's attribution; versions stored before keep their text.
+  **Migration:** `uv sync --locked --all-extras` installs them.
+- **The charts are Nogat's kit chart module** (`nogat-chart.js`, Nogat DEV-15.16, ECO-090;
+  A-ADR-060): the station card's „Wykres” and the comparison of stations draw with it
+  instead of Archiwista's own SVG (`ChartPlot` and `TimeAxis` go), with the same gestures as
+  every GUI of the ecosystem.
+  - **The wheel alone no longer zooms**: it scrolls the page. Ctrl with the wheel (or a
+    trackpad's pinch) zooms around the cursor, Shift with a drag or the middle button pans,
+    a drag still selects a range; on a phone one finger scrolls the page and reads the
+    values (the plot's `touch-action: none` goes), two fingers pinch and pan.
+  - **`0`** (was `Home`), a double click or **„Cały zakres”** (was „Cały okres”) shows the
+    whole; `+` and `−` zoom, the arrows read the values and move the range a quarter on past
+    its edge, `Home` and `End` go to the first and last value. Under a zoomed chart a bar
+    gives „−”, „+”, „Cały zakres” and the range shown; before a zoom a lone „+”.
+  - The range stays in the address (`from`, `to`) and is asked at the plot's width; the
+    comparison's panels share it, the time axis's labels under the last panel. A zoom in
+    stops at four values of the chart (was three days).
+  - The readout (pointer and keys) gives a point's days and each line's and band's value
+    („Q śr.: 2,5 m³/s”, „Q min.–maks.: 1,5–3,5 m³/s”); a line under the chart gives what it
+    cannot: a gap or an unknown value, the provider's extremes with their dates, an annual
+    extreme's days, half-year and incompleteness. A legend names each variable's colour.
+  - Dates stay `RRRR.MM.DD`; the chart takes the kit's light colours until Archiwista adopts
+    Nogat's `tokens.css`.
+- **Nogat's kit 1.4.1** (A-ADR-054 erratum 9) is copied whole, byte for byte, from Nogat
+  `1fc158e` into `src/archiwista/web/nogat/` (was 1.4.0): the kit's base maps keep one whose
+  first tile fails while its others load, where 1.4.0 dropped it. `error_registry.json` is
+  that of the standard numbered 1.5 (`_errors.py` generated again; the codes are unchanged).
+- **`basemaps` holds the ids of Nogat's catalogue** (`openfreemap`, `gugik-osm`,
+  `gugik-ortho`; A-ADR-061), in the catalogue's order, every entry when unset, `[]` none; an
+  unknown id stops `archiwista serve`, and `PUT /settings` answers it with `400`
+  (`invalid_settings`). In `GET`/`PUT /settings` `basemaps` is a list of ids, and the own
+  base maps are `basemap_extra`, each with an `id` and an `attribution`.
+- **The CSP names exactly the origins of the base maps the map offers**: the allowed entries
+  (a copy's in its entry's place) and the own base maps, each once, never a scheme source,
+  none in offline mode; with every entry `https://tiles.openfreemap.org` and
+  `https://mapy.geoportal.gov.pl`. A saved change of `offline`, `basemaps`,
+  `basemap_mirrors` or `basemap_extra` reloads the page.
+- **The preference `basemap` is an id** of a base map the map offers (an allowed catalogue
+  entry or an own base map, offline or not), `""` for „bez podkładu”, `null` for the
+  default; `PUT /preferences` answers any other value with `400 validation_error`, reason
+  `unknown_basemap`, `details.basemaps` the ids, unless it is the value already kept. Only
+  the map of team mode reads it.
+- **A base map that does not answer** (its TileJSON or its first tiles) leaves the map,
+  whose data stay on the plain background: the legend marks it „Podkład nie odpowiada”, the
+  map says „Podkład nie odpowiada — sprawdź połączenie albo wybierz inny podkład w legendzie
+  mapy.” (was „… albo adres podkładu w ustawieniach.”), and nothing switches by itself;
+  choosing it again asks for it again.
+- **A `basemaps` of tables, as an earlier Archiwista wrote it, is read translated**
+  (A-ADR-061). **Migration:** nothing to do by hand. A list of exactly the two base maps
+  Archiwista built in (every file the wizard saved holds it) becomes unset: every catalogue
+  entry, the orthophoto included. Otherwise a table whose kind and address are a catalogue
+  entry's becomes its id, and every other table an own base map in `basemap_extra`, its `id`
+  made from its name (lower-case ASCII words joined by `-`, at most 32 characters, unique,
+  never a catalogue id or `none`: „Mapa gminy Łódź” → `mapa-gminy-lodz`, a table named
+  `openfreemap` → `openfreemap-2`) and its `attribution` its name when it had none; so the
+  two built-ins beside own tables give `basemaps = ["openfreemap", "gugik-osm"]`, without
+  the orthophoto, and own tables alone `basemaps = []`. A list that mixes tables and ids is
+  not translated: it is an invalid setting. `archiwista doctor` warns while the file holds
+  the old form, and the next save of the settings („Ustawienia” or `PUT /api/v1/settings`)
+  writes the new one. A preference `basemap` naming „OpenFreeMap szary” or „OSM GUGiK szary
+  (tylko Polska)” reads as `openfreemap` or `gugik-osm`; another old name opens the map on
+  its default. Outside team mode the browser keeps the choice now, so a choice the
+  computer's owner made before is not used: the map opens on „OpenFreeMap szary” until a new
+  choice. A script sends `basemaps` as ids and its own base maps as `basemap_extra` (tables
+  in `basemaps` of `PUT /settings` are refused, `400`, `invalid_request`), and the
+  preference `basemap` as an id (USAGE, "Updating to 0.5.0").
+
+### Removed
+
+- Archiwista's own grey vector style with the page's TileJSON check and WMS template
+  (`map/style.js`), and `DEFAULT_BASEMAPS` (`config.py`): the kit draws every base map, in
+  its grey style with Polish names in the packaged glyphs, and its catalogue names the
+  default (A-ADR-061). The select „Podkład” goes with them.
+
 ## [0.4.4] - 2026-11-29
 
 Changes since 0.4.3, a patch from the tag `v0.4.3` (REL-2.4) for Nogat's round of

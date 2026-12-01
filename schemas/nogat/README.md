@@ -4,10 +4,10 @@ Verbatim copies (ERR-3, AGI-4.1, DEV-15.6) of the files below from the
 [Nogat](https://github.com/Daldek/Nogat) repository; Nogat's
 `uv run scripts/ecosystem.py drift` reports each copy as current, behind or modified.
 
-- `error_registry.json` (Nogat `standards/error_registry.json` at commit `920603b` of
-  `develop`, last changed in `14466a1`, the standard numbered 1.4, whose registry names the
-  `details.reason` of a server's jobs and of a provider's credentials; SHA-256
-  `c13d782958f051d3e0bb8046bacefccee835697c67d19c65030e4dd38a4237dc`): error codes, exit
+- `error_registry.json` (Nogat `standards/error_registry.json` at commit `1fc158e` of
+  `develop`, last changed in `a72847e`, the standard numbered 1.5, whose registry changes
+  only its `standard_version` since 1.4; SHA-256
+  `8c781128414bce174ae1455492b8fdfc243e8ac21f2d4abfe1c97a1f6e6030c5`): error codes, exit
   codes and HTTP statuses. `src/archiwista/_errors.py` is generated from it with
   `uv run scripts/generate_errors.py`.
 - `result-1.schema.json`, `error-1.schema.json` (Nogat `schemas/agent/` at commit `cc656e7`,

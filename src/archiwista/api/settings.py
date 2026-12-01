@@ -1,17 +1,19 @@
 """Settings over HTTP: ``GET /settings``, ``PUT /settings`` (SPEC 9.2, 5.5).
 
-``GET`` answers any session (the interface needs the basemaps and offline
-mode). ``PUT`` replaces all settings: it needs ``settings.write`` (an
-administrator; the local owner is one, A-ADR-029), and validates like the
-configuration file (problems per field) and then
-the directories: they exist and can be read, producer directories are not
-nested, the producer accepts each new or moved one. A rejected change keeps
-the file and the settings in effect. A saved change reaches subscribers
-(the scan scheduler) and the CSP of the following responses, and the action
-log gets the settings it changed, before and after (``settings.update``). The
-table ``[team]`` is neither shown nor changed: a change writes back the one
-the server read when it started (ADR-046). The year types of the station
-views are each person's own (``GET``/``PUT /preferences``), not a setting.
+``GET`` answers any session (the interface needs the base maps and offline
+mode: ``basemap_entries``, what the map offers, A-ADR-061). ``PUT`` replaces
+all settings: it needs ``settings.write`` (an administrator; the local owner
+is one, A-ADR-029), and validates like the configuration file (problems per
+field) and then the directories: they exist and can be read, producer
+directories are not nested, the producer accepts each new or moved one. A
+rejected change keeps the file and the settings in effect. A saved change
+reaches subscribers (the scan scheduler) and the CSP of the following
+responses, and the action log gets the settings it changed, before and after
+(``settings.update``). The table ``[team]`` is neither shown nor changed: a
+change writes back the one the server read when it started (ADR-046), and the
+read-only ``basemap_entries`` a body carries is ignored. The year types of the
+station views are each person's own (``GET``/``PUT /preferences``), not a
+setting.
 """
 
 from typing import Annotated
@@ -31,6 +33,8 @@ router = APIRouter(prefix="/settings", tags=["settings"])
 
 _Principal = Annotated[Principal, Depends(current_principal)]
 _Settings = Annotated[SettingsService, Depends(settings_service)]
+# Fields the server builds for the page, which a body never sets.
+_READ_ONLY = {"basemap_entries"}
 
 
 def settings_writer(
@@ -45,14 +49,16 @@ def save_settings(service: SettingsService, body: Settings) -> Settings:
     """Validate and save complete new settings; return those in effect.
 
     Fields the body omits take their defaults, a store without ``kind`` has
-    it detected; the table ``[team]`` stays as the server read it.
+    it detected; the table ``[team]`` stays as the server read it, and the
+    read-only ``basemap_entries`` is ignored.
 
     Raises
     ------
     SettingsValidationError
         A value or a directory is unusable; nothing changes.
     """
-    changed = parse_settings(body.model_dump(mode="json", exclude_unset=True))
+    given = body.model_dump(mode="json", exclude_unset=True, exclude=_READ_ONLY)
+    changed = parse_settings(given)
     kept = changed.model_copy(update={"team": service.get().team})
     return Settings.of(service.update(kept))
 
@@ -64,8 +70,8 @@ def log_change(
 
     A change that changed nothing writes nothing.
     """
-    old = before.model_dump(mode="json")
-    new = after.model_dump(mode="json")
+    old = before.model_dump(mode="json", exclude=_READ_ONLY)
+    new = after.model_dump(mode="json", exclude=_READ_ONLY)
     changed = sorted(key for key in new if old.get(key) != new[key])
     if changed:
         state.record(
@@ -95,9 +101,9 @@ def put_settings(
     Invalid values or unusable directories answer `400 validation_error`
     with `problems` (`code`, `field`, `message`, and `reason` and `hint` of a
     directory the producer refuses, e.g. a store without its marker) and
-    change nothing. Changing offline mode or basemaps changes the CSP of later
-    responses. The action log gets the settings that changed, before and
-    after (`settings.update`).
+    change nothing. Changing offline mode or the base maps changes the CSP of
+    later responses; `basemap_entries` is read only and ignored. The action log
+    gets the settings that changed, before and after (`settings.update`).
     """
     before = Settings.of(service.get())
     after = save_settings(service, body)

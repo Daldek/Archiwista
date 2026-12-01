@@ -35,6 +35,7 @@ from pydantic import (
 from archiwista.areas import area_crs
 from archiwista.attribution import Attribution
 from archiwista.auth import PrincipalKind, WritableProjects
+from archiwista.basemaps import catalogue, catalogue_ids
 from archiwista.config import (
     AppSettings,
     BasemapConfig,
@@ -312,12 +313,12 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.9.0",
-    "supported_versions": ">=0.9.0,<0.10",
+    "package_version": "0.10.0",
+    "supported_versions": ">=0.10.0,<0.11",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.9.0 (wspierane >=0.9.0,<0.10;"
+        "Wtyczka kartograf: wersja 0.10.0 (wspierane >=0.10.0,<0.11;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
@@ -524,12 +525,18 @@ _STORE_SETTINGS_EXAMPLE = {
     "path_aliases": {"/mnt/nas/": "Z:\\"},
 }
 _BASEMAP_EXAMPLE = {
-    "name": "OpenFreeMap szary",
-    "kind": "vector",
-    "url": "https://tiles.openfreemap.org/planet",
-    "attribution": "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+    "id": "gmina",
+    "name": "Mapa gminy",
+    "kind": "xyz",
+    "url": "https://kafle.example.org/gmina/{z}/{x}/{y}.png",
+    "attribution": "© Gmina Przykładowa",
     "grayscale": False,
 }
+# The page's entries: the catalogue's first (OpenFreeMap), then the own base map.
+_BASEMAP_ENTRY_EXAMPLES = [
+    catalogue()[0],
+    BasemapConfig.model_validate(_BASEMAP_EXAMPLE).entry(),
+]
 
 
 def _examples(*examples: dict[str, Any], closed: bool = False) -> ConfigDict:
@@ -3531,16 +3538,24 @@ class StoreSettings(BaseModel):
 
 
 class BasemapSettings(BaseModel):
-    """An online basemap, used only when offline mode is off."""
+    """A base map of the deployment's own, after Nogat's catalogue (A-ADR-061)."""
 
     model_config = _examples(_BASEMAP_EXAMPLE)
 
-    name: str
+    id: str = Field(
+        description=(
+            "Identifier the switcher and the preferences keep: lower-case letters,"
+            " digits, `-` and `_`, at most 32 characters, never a catalogue id or"
+            " `none`."
+        )
+    )
+    name: str = Field(description="Name shown in the switcher.")
     kind: BasemapKind = Field(
         default="xyz",
         description=(
-            "`xyz` raster tiles, `wms`, or `vector`: the TileJSON of OpenMapTiles"
-            " vector tiles, drawn in Archiwista's grey style with Polish names."
+            "`xyz` raster tiles, `wms` (GetMap tiles of 256 px in EPSG:3857), or"
+            " `vector`: the TileJSON of OpenMapTiles vector tiles, drawn in the"
+            " kit's grey style with Polish names."
         ),
     )
     url: str = Field(
@@ -3549,13 +3564,14 @@ class BasemapSettings(BaseModel):
             " (its tiles on the same origin)."
         )
     )
-    attribution: str = ""
+    attribution: str = Field(description="The credit the map shows for it.")
     grayscale: bool = Field(default=False, description="Raster tiles in grey.")
 
     @classmethod
     def of(cls, basemap: BasemapConfig) -> Self:
-        """Return the model of a basemap."""
+        """Return the model of an own base map."""
         return cls(
+            id=basemap.id,
             name=basemap.name,
             kind=basemap.kind,
             url=basemap.url,
@@ -3564,11 +3580,71 @@ class BasemapSettings(BaseModel):
         )
 
 
+class BasemapCredit(BaseModel):
+    """The credit of a base map: the words its attribution shows and their links."""
+
+    model_config = _examples(_BASEMAP_ENTRY_EXAMPLES[0]["credit"])
+
+    text: str
+    links: list[tuple[str, str]] = Field(
+        default_factory=list,
+        description="Pairs of a word of `text` and the address it links to.",
+    )
+
+
+# An entry of the page passes the fields a later kit adds through.
+_BASEMAP_ENTRY_CONFIG = _examples(*_BASEMAP_ENTRY_EXAMPLES)
+_BASEMAP_ENTRY_CONFIG["extra"] = "allow"
+
+
+class BasemapEntry(BaseModel):
+    """A base map the map offers, in the shape of Nogat's catalogue.
+
+    The kit's `nogat-basemaps.json` (Nogat's design/README.md, "Basemaps"),
+    which the page hands its switcher and adapter as it is; a later kit may add
+    fields, which pass through.
+    """
+
+    model_config = _BASEMAP_ENTRY_CONFIG
+
+    id: str
+    label: str = Field(description="The switcher's label.")
+    kind: Literal["vector", "raster"] = Field(
+        description=(
+            "`vector`: `url` is a TileJSON of the OpenMapTiles schema; `raster`: a"
+            " tile template with {z}, {x} and {y}, or a WMS with {bbox-epsg-3857}."
+        )
+    )
+    url: str
+    origin: str = Field(
+        description="The origin of `url`, the only one the CSP names for it."
+    )
+    minzoom: int | float | None = None
+    maxzoom: int | float | None = None
+    bounds: list[float] | None = Field(
+        default=None, description="`[west, south, east, north]` no request leaves."
+    )
+    grey: bool = Field(default=False, description="A raster drawn grey.")
+    default: bool = Field(
+        default=False,
+        description="Whether the map may open on it: never for an own base map.",
+    )
+    credit: BasemapCredit
+    blocks: list[str] | None = Field(
+        default=None,
+        description=(
+            "The regulamin's blocks a catalogue entry needs; `null` for an own"
+            " base map."
+        ),
+    )
+
+
 class Settings(BaseModel):
     """All settings; PUT replaces all of them (omitted fields take defaults).
 
     The table `[team]` of the configuration file (team mode) is neither shown
-    nor changed here: the server reads it when it starts.
+    nor changed here: the server reads it when it starts. `basemap_entries` is
+    read only: what the map offers, built from the base-map settings.
     """
 
     model_config = _examples(
@@ -3581,7 +3657,10 @@ class Settings(BaseModel):
             "full_scan_interval_h": 24,
             "project_dirs": [_PROJECT_DIRS],
             "stores": [_STORE_SETTINGS_EXAMPLE],
-            "basemaps": [_BASEMAP_EXAMPLE],
+            "basemaps": ["openfreemap", "gugik-osm", "gugik-ortho"],
+            "basemap_mirrors": {},
+            "basemap_extra": [_BASEMAP_EXAMPLE],
+            "basemap_entries": _BASEMAP_ENTRY_EXAMPLES,
             "store_write_for_all": False,
             "default_project_visibility": "public",
             "preview_cache_limit_gb": 20,
@@ -3600,7 +3679,7 @@ class Settings(BaseModel):
     )
     offline: bool = Field(
         default=False,
-        description="No external request from the browser (no online basemaps).",
+        description="No external request from the browser (no base maps).",
     )
     scan_threads: int = Field(
         default=8, ge=1, le=64, description="Threads reading a store on a share."
@@ -3620,12 +3699,38 @@ class Settings(BaseModel):
         default_factory=list, description="Absolute directories searched for projects."
     )
     stores: list[StoreSettings] = Field(default_factory=list)
-    basemaps: list[BasemapSettings] = Field(
+    basemaps: list[str] = Field(
+        default_factory=lambda: list(catalogue_ids()),
+        description=(
+            "The ids of the base maps of Nogat's catalogue the map offers"
+            " (`nogat-basemaps.json`: `openfreemap`, `gugik-osm`, `gugik-ortho`),"
+            " kept in the catalogue's order; every entry when omitted, `[]` none."
+        ),
+    )
+    basemap_mirrors: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "The deployment's copy of a catalogue entry: its id to the http(s)"
+            " address of the copy (the TileJSON of a vector entry, the tile"
+            " template of a raster one), drawn as the entry, its origin in the"
+            " CSP in the provider's place."
+        ),
+    )
+    basemap_extra: list[BasemapSettings] = Field(
         default_factory=list,
         description=(
-            "Grey OpenFreeMap (vector) and OSM GUGiK (raster, Poland only) when"
-            " omitted."
+            "The deployment's own base maps, offered after the catalogue's, each"
+            " with its credit."
         ),
+    )
+    basemap_entries: list[BasemapEntry] = Field(
+        default_factory=list,
+        description=(
+            "Read only, `PUT` ignores it: the base maps the map offers in the"
+            " catalogue's shape, the allowed entries in its order with their"
+            " copies, then the own base maps; none in offline mode."
+        ),
+        json_schema_extra={"readOnly": True},
     )
     store_write_for_all: bool = Field(
         default=False,
@@ -3684,7 +3789,13 @@ class Settings(BaseModel):
             full_scan_interval_h=settings.full_scan_interval_h,
             project_dirs=[str(path) for path in settings.project_dirs],
             stores=[StoreSettings.of(store) for store in settings.stores],
-            basemaps=[BasemapSettings.of(basemap) for basemap in settings.basemaps],
+            basemaps=list(settings.basemaps),
+            basemap_mirrors=dict(settings.basemap_mirrors),
+            basemap_extra=[BasemapSettings.of(item) for item in settings.basemap_extra],
+            basemap_entries=[
+                BasemapEntry.model_validate(entry)
+                for entry in settings.basemap_entries()
+            ],
             store_write_for_all=settings.store_write_for_all,
             default_project_visibility=settings.default_project_visibility,
             preview_cache_limit_gb=settings.preview_cache_limit_gb,
@@ -3750,7 +3861,7 @@ class Preferences(BaseModel):
     model_config = _examples(
         {
             "year_types": {"hydro": "hydrological", "meteo": "hydrological"},
-            "basemap": _BASEMAP_EXAMPLE["name"],
+            "basemap": "openfreemap",
             "path_aliases": [{"server": "/mnt/nas/", "personal": "Y:\\"}],
         },
         closed=True,
@@ -3766,8 +3877,10 @@ class Preferences(BaseModel):
     basemap: str | None = Field(
         default=None,
         description=(
-            "The basemap of the map: the name of a configured one (`basemaps` of"
-            ' `GET /settings`), `""` for none, `null` for the first configured one.'
+            "The base map of the map in team mode: the id of one the map offers"
+            ' (`basemap_entries` of `GET /settings`), `""` for none, `null` for the'
+            " default (the first allowed catalogue entry that is a default, else"
+            " none). Outside team mode the browser keeps the choice."
         ),
     )
     path_aliases: list[PathAlias] = Field(

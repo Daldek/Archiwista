@@ -499,7 +499,9 @@ def test_a_station_catalog_is_named_after_its_provider_and_an_unknown_key_by_its
     )
 
 
-@pytest.mark.parametrize("variant", ["complete", "complete_pl_cz", "corrupt"])
+@pytest.mark.parametrize(
+    "variant", ["complete", "complete_pl_cz", "corrupt", "groundwater_pl"]
+)
 def test_every_dataset_a_fixture_store_names_is_recognised(
     obserwator_store: Stores, adapter: ObserwatorAdapter, variant: str
 ) -> None:
@@ -510,6 +512,40 @@ def test_every_dataset_a_fixture_store_names_is_recognised(
 
     assert segments
     assert all(adapter.describe_segment(name).known for name in segments)
+
+
+def test_pig_pibs_logger_capture_and_hourly_series_are_its_operational_versions(
+    obserwator_store: Stores, adapter: ObserwatorAdapter
+) -> None:
+    """PIG-PIB's second source, its loggers' table, is read as any version.
+
+    Obserwator 3.5.0 (its ADR-041; Nogat plan 2026-11-30-pig-logger-table, A1)
+    keeps the night's capture of ``mwp_auto`` table 1 in the raw root and builds
+    the hourly water temperature from it in the data root; the adapter names no
+    dataset of its own (ECO-085), so both are versions of PIG-PIB in Poland with
+    the tier their sidecars give.
+    """
+    store = obserwator_store("groundwater_pl")
+    logger = {"pl.pig.groundwater_logger", "pl.pig.groundwater_logger_subdaily"}
+
+    found = {
+        (kind, e.segment, e.meta.provider, e.meta.country, e.meta.tier)
+        for kind in KINDS
+        for e in _entries(adapter, ROOTS[kind](store))
+        if e.segment in logger and e.meta is not None
+    }
+    problems = [
+        e
+        for kind in KINDS
+        for e in _entries(adapter, ROOTS[kind](store))
+        if e.segment in logger and e.kind != "version"
+    ]
+
+    assert found == {
+        ("raw", "pl.pig.groundwater_logger", "PIG", "PL", "operational"),
+        ("data", "pl.pig.groundwater_logger_subdaily", "PIG", "PL", "operational"),
+    }
+    assert problems == []
 
 
 def test_the_two_providers_keep_their_datasets_catalogs_and_countries_apart(

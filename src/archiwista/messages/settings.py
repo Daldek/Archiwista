@@ -72,12 +72,30 @@ MESSAGES = {
         "identyfikator magazynu „{value}” powtarza się",
     ),
     "duplicate_basemap": Text(
-        'basemap name "{value}" is duplicated',
-        "nazwa podkładu „{value}” powtarza się",
+        'base map identifier "{value}" is duplicated',
+        "identyfikator podkładu „{value}” powtarza się",
+    ),
+    "unknown_basemap": Text(
+        'Nogat\'s catalogue has no base map "{value}" (it has: {known})',
+        "katalog Nogata nie ma podkładu „{value}” (ma: {known})",
+    ),
+    "basemap_id_taken": Text(
+        (
+            '"{value}" names a base map of Nogat\'s catalogue or "none" (no base'
+            " map): an own base map needs another identifier"
+        ),
+        (
+            "„{value}” to podkład z katalogu Nogata albo „none” (bez podkładu):"
+            " własny podkład potrzebuje innego identyfikatora"
+        ),
+    ),
+    "basemap_mirror": Text(
+        'the copy of "{value}": {detail}',
+        "kopia „{value}”: {detail}",
     ),
     "basemap_url": Text(
-        "the basemap URL must start with http:// or https://",
-        "adres podkładu musi zaczynać się od http:// albo https://",
+        "the base map's address must start with http:// or https:// and name a host",
+        "adres podkładu musi zaczynać się od http:// albo https:// i wskazywać serwer",
     ),
     "basemap_xyz": Text(
         "the tile URL must contain {{z}}, {{x}} and {{y}}",

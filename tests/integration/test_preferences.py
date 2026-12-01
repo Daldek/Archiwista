@@ -10,6 +10,7 @@ Obserwator).
 """
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from typing import Any
@@ -187,22 +188,128 @@ def test_preferences_invalid_change_is_refused_and_keeps_the_saved_ones(
     assert _json(people.olga, "/preferences") == kept
 
 
-def test_preferences_unknown_basemap_is_refused_with_the_configured_ones(
+@contextmanager
+def settings_changed(people: People, **changes: Any) -> Iterator[None]:
+    """Run with the settings changed by ``changes``, then put them back."""
+    current = _json(people.owner, "/settings")
+    changed = people.owner.request("PUT", "/settings", json={**current, **changes})
+    assert changed.status_code == 200, changed.text
+    try:
+        yield
+    finally:
+        restored = people.owner.request("PUT", "/settings", json=current)
+        assert restored.status_code == 200, restored.text
+
+
+def test_preferences_unknown_basemap_is_refused_with_the_offered_ids(
     people: People,
 ) -> None:
-    """A basemap the settings do not configure: ``400 unknown_basemap``."""
+    """A base map the map does not offer, an old name too: ``400 unknown_basemap``."""
     # Arrange
-    names = [item["name"] for item in _json(people.owner, "/settings")["basemaps"]]
+    entries = _json(people.owner, "/settings")["basemap_entries"]
+    ids = [entry["id"] for entry in entries]
 
     # Act
     refused = people.olga.request("PUT", "/preferences", json={"basemap": "Mars"})
-    chosen = people.olga.request("PUT", "/preferences", json={"basemap": names[-1]})
+    named = people.olga.request(
+        "PUT", "/preferences", json={"basemap": "OpenFreeMap szary"}
+    )
+    chosen = people.olga.request("PUT", "/preferences", json={"basemap": ids[-1]})
 
     # Assert
     assert_problem(refused, 400, "validation_error", "unknown_basemap")
-    assert refused.json()["details"]["basemaps"] == names
+    assert refused.json()["details"]["basemaps"] == ids
+    assert_problem(named, 400, "validation_error", "unknown_basemap")
     assert chosen.status_code == 200, chosen.text
-    assert chosen.json()["basemap"] == names[-1]
+    assert chosen.json()["basemap"] == ids[-1]
+
+
+def test_preferences_own_basemap_is_chosen_by_its_id_offline_too(
+    people: People,
+) -> None:
+    """An own base map's id is a choice; offline the configured ids stay choices."""
+    # Arrange
+    own = {
+        "id": "gmina",
+        "name": "Mapa gminy",
+        "url": "https://kafle.gmina.example/{z}/{x}/{y}.png",
+        "attribution": "© Gmina",
+    }
+
+    # Act
+    with settings_changed(people, basemap_extra=[own]):
+        online = people.olga.request("PUT", "/preferences", json={"basemap": "gmina"})
+        with settings_changed(people, offline=True):
+            offline = people.igor.request(
+                "PUT", "/preferences", json={"basemap": "gugik-osm"}
+            )
+            mars = people.igor.request("PUT", "/preferences", json={"basemap": "Mars"})
+
+    # Assert
+    assert online.status_code == 200, online.text
+    assert online.json()["basemap"] == "gmina"
+    assert offline.status_code == 200, offline.text
+    assert_problem(mars, 400, "validation_error", "unknown_basemap")
+    assert mars.json()["details"]["basemaps"] == [
+        "openfreemap",
+        "gugik-osm",
+        "gugik-ortho",
+        "gmina",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kept", "read"),
+    [
+        ("OpenFreeMap szary", "openfreemap"),
+        ("OSM GUGiK szary (tylko Polska)", "gugik-osm"),
+        ("Mapa gminy", "Mapa gminy"),
+    ],
+    ids=["openfreemap", "gugik_osm", "other"],
+)
+def test_preferences_basemap_kept_by_an_old_name_reads_as_its_id(
+    people: People, kept: str, read: str
+) -> None:
+    """The two base maps built in before 0.5 read as their ids; others as kept."""
+    # Arrange
+    people.api.state.set_preferences(OWNER, {**DEFAULTS, "basemap": kept})
+
+    # Act
+    hers = _json(people.olga, "/preferences")
+
+    # Assert
+    assert hers == {**DEFAULTS, "basemap": read}
+
+
+def test_preferences_kept_basemap_no_longer_offered_stays_saveable_unchanged(
+    people: People,
+) -> None:
+    """Saving other preferences never fails on a stale base map; a new one does."""
+    # Arrange
+    chosen = people.olga.request("PUT", "/preferences", json={"basemap": "gugik-ortho"})
+
+    # Act
+    with settings_changed(people, basemaps=["openfreemap"]):
+        kept = people.olga.request(
+            "PUT",
+            "/preferences",
+            json={"basemap": "gugik-ortho", "path_aliases": [NAS]},
+        )
+        theirs = people.igor.request(
+            "PUT", "/preferences", json={"basemap": "gugik-ortho"}
+        )
+        moved = people.olga.request(
+            "PUT", "/preferences", json={"basemap": "gugik-osm"}
+        )
+
+    # Assert
+    assert chosen.status_code == 200, chosen.text
+    assert kept.status_code == 200, kept.text
+    assert kept.json() == {**DEFAULTS, "basemap": "gugik-ortho", "path_aliases": [NAS]}
+    assert_problem(theirs, 400, "validation_error", "unknown_basemap")
+    assert theirs.json()["details"]["basemaps"] == ["openfreemap"]
+    assert_problem(moved, 400, "validation_error", "unknown_basemap")
+    assert _json(people.olga, "/preferences")["basemap"] == "gugik-ortho"
 
 
 def test_preferences_personal_path_of_a_file_card_follows_the_first_alias(

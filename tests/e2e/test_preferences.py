@@ -4,7 +4,8 @@ Plan v0.4, step T11. A real ``archiwista serve`` in team mode over TLS with an
 Obserwator fixture store: two people keep different path aliases in „Moje
 ścieżki…” of the account menu, and „Kopiuj ścieżkę pliku” of one station's
 series file gives each the path as their own computer has it, the server's
-path still offered beside it. The basemap chosen on the map and the year
+path still offered beside it. The base map chosen in the legend's switcher
+(the account's preference, its id; nothing kept in the browser) and the year
 type chosen on the station card follow a person into a second browser
 context, and not into a colleague's. Playwright cannot let Firefox read the
 clipboard, so in both engines the page's writes to it are recorded instead.
@@ -18,9 +19,16 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlencode
 
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Locator, Page, Response, expect
 
 from archiwista.config import AppSettings, BasemapConfig
+from tests.fixtures.basemap_pages import (
+    NO_BASEMAP,
+    OPENFREEMAP,
+    labels,
+    radio,
+    remembered,
+)
 from tests.fixtures.browser import Tab
 from tests.fixtures.obserwator_roots import data_root
 from tests.fixtures.station_browser import (
@@ -132,6 +140,30 @@ def copy_file_path(page: Page, served: TeamServed) -> str:
     return copies[-1]
 
 
+def saved_basemap(page: Page, press: Callable[[], None]) -> tuple[int, Any]:
+    """Press what saves the preferences; return the status and the base map sent."""
+    method, path = SAVE.split(" ")
+
+    def matches(response: Response) -> bool:
+        return response.request.method == method and response.url.endswith(path)
+
+    with page.expect_response(matches) as answer:
+        press()
+    sent = answer.value.request.post_data_json
+    assert isinstance(sent, dict), sent
+    return answer.value.status, sent["basemap"]
+
+
+def open_map(page: Page, served: TeamServed) -> None:
+    """Open the map view once the shell's index banner is gone.
+
+    A radio of the legend is clicked where it is drawn: a banner leaving above
+    the map would move the legend under the pointer.
+    """
+    page.goto(f"{served.origin}/?view=map")
+    expect(page.get_by_role("region", name="Stan indeksu")).to_have_count(0)
+
+
 def card_paths(page: Page) -> dict[str, Any]:
     """Return the copy path of Raba Górna's daily series file, as the API gives it."""
     query = urlencode({"store": STORE, "provider": PROVIDER})
@@ -179,47 +211,65 @@ def test_two_people_copy_one_file_as_their_own_computers_have_it(
 def test_the_basemap_and_the_year_type_follow_a_person_not_a_colleague(
     team_serve: TeamServe, team_tab: TeamTab, obserwator_store: Stores, tmp_path: Path
 ) -> None:
-    """Marek's choices come back in his second context; Kasia keeps the defaults."""
+    """Marek's choices come back in his second context; Kasia keeps the defaults.
+
+    The base map is the account's: the switcher keeps nothing in the browser,
+    and a choice saves its id, „bez podkładu” as ``""``.
+    """
     with tile_server() as tiles:
         # Arrange
-        basemaps = (
-            BasemapConfig(name=FIRST_BASEMAP, url=tiles.template, attribution="© A"),
+        own = (
             BasemapConfig(
+                id="kafle-testowe",
+                name=FIRST_BASEMAP,
+                url=tiles.template,
+                attribution="© A",
+            ),
+            BasemapConfig(
+                id="kafle-drugie",
                 name=SECOND_BASEMAP,
                 url=f"{tiles.origin}/planet/{{z}}/{{x}}/{{y}}.png",
                 attribution="© B",
             ),
         )
         settings = station_settings(obserwator_store("complete"), tmp_path)
-        served = serve_people(
-            team_serve,
-            settings.model_copy(update={"offline": False, "basemaps": basemaps}),
-        )
+        online = {
+            "offline": False,
+            "basemaps": ("openfreemap",),
+            "basemap_mirrors": {"openfreemap": tiles.tilejson},
+            "basemap_extra": own,
+        }
+        served = serve_people(team_serve, settings.model_copy(update=online))
         first = person(team_tab, served, MAREK)
         page = first.page
-        page.goto(f"{served.origin}/?view=map")
-        basemap = page.get_by_label("Podkład")
-        expect(basemap).to_have_value(FIRST_BASEMAP)
-
-        def choose_second() -> None:
-            basemap.select_option(SECOND_BASEMAP)
+        open_map(page, served)
+        expect(labels(page)).to_have_text(
+            [OPENFREEMAP, FIRST_BASEMAP, SECOND_BASEMAP, NO_BASEMAP]
+        )
+        expect(radio(page, OPENFREEMAP)).to_be_checked()
+        expect(page.locator("nogat-basemaps")).to_have_attribute("remember", "none")
 
         # Act
-        chosen = answered(page, SAVE, choose_second)
+        chosen = saved_basemap(page, radio(page, SECOND_BASEMAP).check)
         page.goto(card_address(served))
         calendar = card_of(page).get_by_role("button", name="kalendarzowe", exact=True)
         switched = answered(page, SAVE, calendar.click)
         second = person(team_tab, served, MAREK)
         kasia = person(team_tab, served, KASIA)
         for tab in (second, kasia):
-            tab.page.goto(f"{served.origin}/?view=map")
-        expect(second.page.get_by_label("Podkład")).to_have_value(SECOND_BASEMAP)
-        expect(kasia.page.get_by_label("Podkład")).to_have_value(FIRST_BASEMAP)
+            open_map(tab.page, served)
+        expect(radio(second.page, SECOND_BASEMAP)).to_be_checked()
+        expect(radio(kasia.page, OPENFREEMAP)).to_be_checked()
+        cleared = saved_basemap(second.page, radio(second.page, NO_BASEMAP).check)
+        open_map(page, served)
+        expect(radio(page, NO_BASEMAP)).to_be_checked()
+        kept = [remembered(tab.page) for tab in (first, second, kasia)]
         for tab in (second, kasia):
             tab.page.goto(card_address(served))
 
         # Assert
-        assert (chosen, switched) == (200, 200)
+        assert (chosen, switched, cleared) == ((200, "kafle-drugie"), 200, (200, ""))
+        assert kept == [None, None, None]
         expect(pressed_year_type(second.page)).to_have_text("kalendarzowe")
         expect(pressed_year_type(kasia.page)).to_have_text("hydrologiczne")
         assert "year_type" not in query_of(second.page)

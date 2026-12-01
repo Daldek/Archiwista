@@ -60,38 +60,22 @@
 .sch-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; }
 .sch-frame { position: relative; min-height: 220px; min-width: 0; }
 .sch-wait { display: grid; place-items: center; height: 220px; }
-.sch-figure { margin: 0; position: relative; display: grid; gap: 6px; }
-.sch-figure.busy .sch-svg { opacity: 0.55; }
+.sch-figure { margin: 0; position: relative; display: grid; gap: 6px; min-width: 0; }
+.sch-figure.busy .nogat-chart-svg { opacity: 0.55; }
 .sch-loading { position: absolute; top: 2px; right: 6px; }
-.sch-plot { position: relative; border-radius: 8px; outline: none; }
-.sch-plot:focus-visible { box-shadow: 0 0 0 2px var(--accent-2); }
-.sch-svg { display: block; overflow: visible; font-size: 11px; user-select: none; }
-.sch-v0 { --series: var(--accent-2); }
-.sch-v1 { --series: #0e7490; }
-.sch-grid { stroke: var(--line); stroke-width: 1; }
-.sch-base, .sch-tick-mark { stroke: var(--line-2); stroke-width: 1; }
-.sch-tick { fill: var(--text-3); font-variant-numeric: tabular-nums; }
-.sch-unit { fill: var(--series); font-weight: 600; }
-.sch-gap { fill: #98a2b3; fill-opacity: 0.3; }
-.sch-gap-mark { fill: var(--series); opacity: 0.75; }
-.sch-band { fill: var(--series); fill-opacity: 0.2; stroke: none; }
-.sch-line { fill: none; stroke: var(--series); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-.sch-dot { fill: var(--series); }
-.sch-marker { stroke: var(--series); stroke-width: 1.6; fill: #fff; }
-.sch-marker.max { fill: var(--series); }
-.sch-line.min { stroke-dasharray: 4 3; }
-.sch-year { fill: var(--series); stroke: var(--series); stroke-width: 1.6; }
-.sch-year.partial { fill: #fff; }
-.sch-cursor { stroke: var(--text-3); stroke-dasharray: 3 3; }
-.sch-selection { fill: var(--accent-2); fill-opacity: 0.14; stroke: var(--accent-2); stroke-width: 1; }
-.sch-hit { fill: transparent; pointer-events: all; cursor: crosshair; touch-action: none; }
-.sch-title { font-size: 12px; font-weight: 600; fill: var(--text); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
-.sch-tip {
-  position: absolute; top: 18px; z-index: 2; display: grid; gap: 2px; padding: 6px 8px;
-  background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow);
-  font-size: 12px; pointer-events: none; white-space: nowrap;
+/* The plot is Nogat's kit chart (src/chart.js, nogat/nogat-chart.css); the classes below are
+   Archiwista's own series classes inside it: an annual chart's minimum is dashed. */
+.sch-plot { min-width: 0; }
+.sch-plot .nogat-chart { margin: 0; }
+.nogat-chart .ser.sch-min,
+.nogat-chart .sw-stroke.sch-min line { stroke-dasharray: 4 3; }
+.sch-title { margin: 0 0 -18px 62px; font-size: 12px; font-weight: 600; color: var(--text); }
+/* What the readout cannot say of the point it reads (a gap, the provider's extremes, a year's
+   dates and half-years), under the plot. */
+.sch-readout {
+  margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; line-height: 1.45;
 }
-.sch-tip-row { color: var(--series); }
+.sch-readout-row { color: var(--text-2); }
 .sch-caption { display: grid; gap: 4px; font-size: 12px; }
 .sch-caption p { margin: 0; line-height: 1.45; }
 .sch-note { font-weight: 500; }

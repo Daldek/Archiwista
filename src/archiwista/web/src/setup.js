@@ -42,6 +42,10 @@ const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;
 const CACHE_SIZE = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 1 });
 const SHARE = new Intl.NumberFormat("pl-PL", { style: "percent", maximumFractionDigits: 1 });
+/** Nogat's catalogue of base maps, the kit's file the server reads too (A-ADR-061). */
+const CATALOGUE = new URL("../nogat/nogat-basemaps.json", import.meta.url);
+/** Settings the page's CSP follows: a change of one needs a new page. */
+const CSP_SETTINGS = ["offline", "basemaps", "basemap_mirrors", "basemap_extra"];
 
 let lastKey = 0;
 const nextKey = () => ++lastKey;
@@ -111,9 +115,9 @@ function Wizard({ initial }) {
     setProblem(null);
     try {
       const answer = await putSettings(body.settings);
-      const reload =
-        answer.offline !== initial.offline ||
-        JSON.stringify(answer.basemaps) !== JSON.stringify(initial.basemaps);
+      const reload = CSP_SETTINGS.some(
+        (key) => JSON.stringify(answer[key]) !== JSON.stringify(initial[key]),
+      );
       setErrors(NO_ERRORS);
       navigate("setup", { step: "save", saved: "1" }, { replace: true });
       if (reload) {
@@ -149,7 +153,10 @@ function Wizard({ initial }) {
     : html`<form class="wizard-form" onSubmit=${submit} novalidate>
         ${step === "stores" ? html`<${StoresStep} draft=${draft} change=${change} errors=${errors} problem=${problem} />` : null}
         ${step === "projects" ? html`<${ProjectsStep} draft=${draft} change=${change} errors=${errors} problem=${problem} />` : null}
-        ${step === "mode" ? html`<${ModeStep} draft=${draft} change=${change} errors=${errors} basemaps=${initial.basemaps ?? []} />` : null}
+        ${step === "mode"
+          ? html`<${ModeStep} draft=${draft} change=${change} errors=${errors}
+              own=${initial.basemap_extra ?? []} />`
+          : null}
         ${step === "save" ? html`<${SaveStep} draft=${draft} problem=${problem} saving=${saving} />` : null}
         <div class="wizard-actions">
           ${step !== STEPS[0]
@@ -349,8 +356,14 @@ function ProjectsStep({ draft, change, errors, problem }) {
   </section>`;
 }
 
-function ModeStep({ draft, change, errors, basemaps }) {
+function ModeStep({ draft, change, errors, own }) {
   const id = useId();
+  const catalogue = useCatalogue();
+  const allow = (entry, on) => {
+    const others = draft.basemaps.filter((other) => other !== entry);
+    change({ basemaps: on ? [...others, entry] : others });
+  };
+  const owned = own.map((basemap) => `${basemap.name} (${basemap.attribution})`).join(", ");
   return html`<section class="wizard-step-body">
     <fieldset class="step current">
       <legend class="step-title">${L.mode.legend}</legend>
@@ -360,8 +373,20 @@ function ModeStep({ draft, change, errors, basemaps }) {
         <label for=${id}>${L.mode.offline}</label>
       </div>
       <p class="hint" id=${`${id}-hint`}>${L.mode.offline_hint}</p>
-      <p class="hint">${L.mode.basemaps}${" "}
-        ${basemaps.length ? basemaps.map((basemap) => basemap.name).join(", ") : L.mode.basemaps_none}</p>
+      <div class="basemap-choices" role="group" aria-labelledby=${`${id}-basemaps`}>
+        <p class="hint" id=${`${id}-basemaps`}>${L.mode.basemaps}</p>
+        ${catalogue === null
+          ? html`<${Spinner} />`
+          : catalogue.map((entry) => html`<div class="check-field" key=${entry.id}>
+              <input type="checkbox" id=${`${id}-${entry.id}`}
+                checked=${draft.basemaps.includes(entry.id)}
+                aria-describedby=${`${id}-${entry.id}-credit`}
+                onChange=${(event) => allow(entry.id, event.currentTarget.checked)} />
+              <label for=${`${id}-${entry.id}`}>${entry.label}</label>
+              <span class="hint" id=${`${id}-${entry.id}-credit`}>${entry.credit?.text ?? ""}</span>
+            </div>`)}
+      </div>
+      <p class="hint">${L.mode.basemaps_own} ${owned || L.mode.basemaps_none}</p>
     </fieldset>
     <fieldset class="step current">
       <legend class="step-title">${L.previews.legend}</legend>
@@ -372,6 +397,24 @@ function ModeStep({ draft, change, errors, basemaps }) {
       <${CacheUsage} />
     </fieldset>
   </section>`;
+}
+
+/**
+ * The entries of Nogat's catalogue of base maps, in its order: `null` while
+ * the file loads, none when it cannot be read.
+ */
+function useCatalogue() {
+  const [entries, setEntries] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch(CATALOGUE)
+      .then((answer) => (answer.ok ? answer.json() : { entries: [] }))
+      .then((document) => live && setEntries(document.entries ?? []), () => live && setEntries([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return entries;
 }
 
 /** The preview cache against its limit, as the server's `/health` gives it. */
@@ -541,6 +584,7 @@ function draftOf(settings) {
     stores: stores.length ? stores : [emptyStore()],
     projects: (settings.project_dirs ?? []).map((path) => ({ key: nextKey(), path })),
     offline: Boolean(settings.offline),
+    basemaps: [...(settings.basemaps ?? [])],
     previewLimit: String(settings.preview_cache_limit_gb ?? 20),
   };
 }
@@ -569,6 +613,7 @@ function bodyOf(initial, draft) {
     settings: {
       ...initial,
       offline: draft.offline,
+      basemaps: draft.basemaps,
       preview_cache_limit_gb: Number(draft.previewLimit.trim()),
       project_dirs: projects.map((dir) => dir.path.trim()),
       stores: draft.stores.map((store) => ({

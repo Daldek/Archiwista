@@ -1,10 +1,11 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.4.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
-0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3) and Obserwator 3.2.0
+a browser: release 0.5.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
-series; A-ADR-059). It covers
+series; A-ADR-059) and Nogat's shared base maps (0.5.0: `basemaps` as ids,
+`basemap_mirrors`, `basemap_extra`, the preference `basemap` an id; A-ADR-061). It covers
 reading the catalog,
 previews, layers, comparison, own data and project snapshots, areas, producer
 commands, plans and downloads, projects and jobs. Team mode adds sign-in, agent
@@ -693,12 +694,16 @@ cursor is safe in a URL).
   `stale`.
 - `GET /preferences` / `PUT /preferences` (v0.4, any session): the session's
   own preferences, an agent's being its account's and the computer owner's in
-  local mode: `year_types` (`hydro`, `meteo`), `basemap` (a configured name,
-  `""` for none, `null` for the first) and `path_aliases` (at most 20
+  local mode: `year_types` (`hydro`, `meteo`), `basemap` (the base map the map
+  opens on in team mode: the id of one `basemap_entries` of `GET /settings`
+  offers, `""` for none, `null` for the default; outside team mode the browser
+  keeps the map's choice) and `path_aliases` (at most 20
   `{"server": "/mnt/nas/", "personal": "Y:\\"}`, the server prefix absolute,
   each at most 400 characters). `PUT` replaces them all (an omitted field
-  takes its default) and answers them; a basemap that is not configured is
-  `400 unknown_basemap`. An alias only changes `personal` of the copy paths:
+  takes its default) and answers them; a `basemap` that is no id of the
+  settings' base maps (an allowed catalogue entry or an own base map, offline
+  or not) is `400 unknown_basemap`, `details.basemaps` the ids, unless it is
+  the value already kept. An alias only changes `personal` of the copy paths:
   every route still takes paths on the server.
 
 Address a slot and a version by the relative path from the results (`slot`,
@@ -738,6 +743,19 @@ string or `null`, is this list now.
 **Offline mode.** The setting `offline` (`GET /settings`) turns off everything
 that needs the network; reading the index, cards and local scans still work,
 and a job of unit outlines gets `409 conflict` (`offline_mode`).
+
+**Base maps** (A-ADR-061). The map draws the base maps of Nogat's shared
+catalogue (the kit's `nogat-basemaps.json`: `openfreemap`, `gugik-osm`,
+`gugik-ortho`) that the setting `basemaps` allows, then the deployment's own.
+`GET /settings` gives any session the read-only `basemap_entries`, each in the
+catalogue's shape (`id`, `label`, `kind` `vector` or `raster`, `url`, `origin`,
+`minzoom`, `maxzoom`, `bounds`, `grey`, `default`, `credit` `{text, links}`,
+`blocks`; none in offline mode). `PUT /settings` takes `basemaps` as ids (every
+entry when omitted, `[]` none), `basemap_mirrors` (a catalogue id → the http(s)
+address of the deployment's copy) and `basemap_extra` (`id`, `name`, `kind`
+`xyz`, `wms` or `vector`, `url`, `attribution`, `grayscale`), and ignores
+`basemap_entries`; a `basemaps` of tables, the form before 0.5.0, is refused
+(`400`, `invalid_request`).
 
 **Area and local state.** `POST /areas` keeps an area: a GeoJSON `Polygon` or
 `MultiPolygon` in WGS84 as `application/json` (`{"geometry": {…}, "name":
@@ -1207,7 +1225,7 @@ Base decisions on `status`, `code` and `details.reason`, never on the text of
 
 | Status | `code` | `details.reason` and what to do |
 |---|---|---|
-| 400 | `validation_error` | `invalid_request`: invalid parameters or body, see `errors` (`pointer`, `type`, `message`); `invalid_settings`: `details.problems` (`code`, `field`, `message`, and `reason` and `hint` when the producer refuses the directory: `no_marker`, `unsupported_marker`, `foreign_store` or `not_a_store`, and for Obserwator also `wrong_root`, a root of the other kind, A-ADR-056); `invalid_ref`: a malformed reference; `area_too_large`: an area file over 50 MB or an archive over 200 MB unpacked; `area_too_complex`: more than 100 000 vertices; `request_too_large`: the body is over the limit (4 KiB for the token exchange, 16 KiB for a sign-in, 1 MiB for the rest); `kartograf_error`, `obserwator_error`: the producer refused a command line or a call (`/commands/…`), its own text and hint, the option in `details.option`; `unknown_command`, `store_required`, `store_without_producer`: a command outside the producer's catalog, a command on a store without `store`, a store without a directory of the producer (`details.option`); `project_not_discoverable`, `project_dir_missing`: a new project where a scan would not find it, or below a configured project directory that is missing; `ambiguous_station`: a station code that several stations share, named in `details.stations` (`store`, `provider`); `password_policy`: a new password breaks a rule, `details.rule` `too_short` (under 12 characters after NFKC), `too_long` (over 1,024), `account_name` (the account's id or name), `common` (a common password) or `same_as_current` (`PUT /session/password`: the current password, ignoring case); `password_mismatch` (`users password` only): the two typed passwords differ; no reason: an unknown store, area or cursor, a coverage filter without `dataset`, a reversed range of years |
+| 400 | `validation_error` | `invalid_request`: invalid parameters or body, see `errors` (`pointer`, `type`, `message`); `invalid_settings`: `details.problems` (`code`, `field`, `message`, and `reason` and `hint` when the producer refuses the directory: `no_marker`, `unsupported_marker`, `foreign_store` or `not_a_store`, and for Obserwator also `wrong_root`, a root of the other kind, A-ADR-056); `invalid_ref`: a malformed reference; `area_too_large`: an area file over 50 MB or an archive over 200 MB unpacked; `area_too_complex`: more than 100 000 vertices; `request_too_large`: the body is over the limit (4 KiB for the token exchange, 16 KiB for a sign-in, 1 MiB for the rest); `kartograf_error`, `obserwator_error`: the producer refused a command line or a call (`/commands/…`), its own text and hint, the option in `details.option`; `unknown_command`, `store_required`, `store_without_producer`: a command outside the producer's catalog, a command on a store without `store`, a store without a directory of the producer (`details.option`); `project_not_discoverable`, `project_dir_missing`: a new project where a scan would not find it, or below a configured project directory that is missing; `ambiguous_station`: a station code that several stations share, named in `details.stations` (`store`, `provider`); `unknown_basemap` (`PUT /preferences`): a `basemap` the map does not offer, the ids it offers in `details.basemaps` (A-ADR-061); `password_policy`: a new password breaks a rule, `details.rule` `too_short` (under 12 characters after NFKC), `too_long` (over 1,024), `account_name` (the account's id or name), `common` (a common password) or `same_as_current` (`PUT /session/password`: the current password, ignoring case); `password_mismatch` (`users password` only): the two typed passwords differ; no reason: an unknown store, area or cursor, a coverage filter without `dataset`, a reversed range of years |
 | 401 | `unauthorized` | `session_required`: no, expired or unknown session; a wrong, used or expired token → a new token; on a team server also a token of the computer's owner (a startup token, or one `archiwista token` issued without `--user`), since a team has no local owner → a token of an account (`archiwista token --user ID`); `login_failed` (team mode): the account and password do not sign in, one answer for every cause, or the reverse proxy names no enabled account (`POST /session/proxy`); `password_expired`: a correct temporary password past its end, an administrator gives a new one |
 | 403 | `forbidden` | `csrf_rejected`: no or wrong `X-Archiwista-CSRF` in any `/api` request, or a foreign `Origin`; `invalid_host`: a `Host` other than `127.0.0.1:<port>`/`localhost:<port>` (team mode: other than the host of `origin`); `tls_required`: team mode, a request not over HTTPS; `proxy_required`: team mode behind a reverse proxy, a request that did not come through it; `password_change_required`: the session's temporary password must be changed first (`PUT /session/password`); `wrong_password`: the current password given to `PUT /session/password` is wrong; `permission_denied`: the actor has no right (for example a settings change without the role `admin`); `path_outside_root`: the path leaves the store, or an option of a command is a file path (`details.option`) |
 | 404 | `not_found` | an unknown resource, or a project invisible to the actor; `missing_file`: the file of a download (`…/file`) is gone from the disk, the next scan updates the index |

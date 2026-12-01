@@ -2,7 +2,7 @@
 
 2026-10-17 · @Piotr
 
-**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.4.0 · requirements:
+**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.5.0 · requirements:
 [`PRD.md`](PRD.md) · details of each version and acceptance criteria:
 [`SPEC.md`](SPEC.md) section 13 · decision on the scope: A-ADR-025
 ([`DECISIONS.md`](DECISIONS.md)). The interface is Polish; the names of views
@@ -140,8 +140,8 @@ Full acceptance criteria: SPEC 13.
      agrees with the Kartograf read API (three live stores); the performance
      targets for 50,000 slots are met on SSD and SMB 3; a read-only store works;
      the security tests and the project visibility matrix are green. The
-     Kartograf API is released in Kartograf 0.8.0 (tag `v0.8.0`; release 0.4.0 pins
-     `v0.8.2`).
+     Kartograf API is released in Kartograf 0.8.0 (tag `v0.8.0`; release 0.5.0 pins
+     `v0.10.0`).
 3. **v0.2 "Previews", released as 0.2.0 (2026-10-20).** Previews, the "Fan",
    the "Timeline", metadata comparison and the curtain; own project data and
    snapshots.
@@ -243,7 +243,7 @@ not change the terms):
 | CORINE, SoilGrids | Copernicus, ISRIC (through Kartograf) | open, with attribution |
 | Hydro and meteo archives, station catalog | IMGW-PIB (through Obserwator) | IMGW-PIB terms: source formulas (section 5 items 3 and 4), purpose of use (section 3 item 2) |
 | Hydro and meteo archives, station metadata (from v0.6) | ČHMÚ (through Obserwator) | CC BY 4.0, ČHMÚ attribution |
-| Map basemap | OpenFreeMap (OpenMapTiles vector tiles from OSM data, Archiwista's grey style); GUGiK OSM BaseMap (raster, Poland only) | ODbL; attributions on the map: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", "© OpenStreetMap contributors, GUGiK" |
+| Map base maps | Nogat's shared catalogue (A-ADR-061): OpenFreeMap (OpenMapTiles vector tiles from OSM data, the kit's grey style); GUGiK's OSM BaseMap (raster, Poland only) and orthophoto (Poland only); a deployment's own base maps | ODbL and GUGiK's conditions of reuse; the credits on the map: „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap”, „© autorzy OpenStreetMap, GUGiK”, „Ortofotomapa © GUGiK”; an own base map's as its deployment gives it |
 
 **Test environment:** the sample live test store of Kartograf and a test Obserwator
 directory in `<data-dir>`; the synthetic store of 50,000 slots from the

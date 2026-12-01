@@ -47,3 +47,14 @@ and proxy identity mismatches are recorded. D6/D10 are outside this erratum.
 is version 1, so the state export of the consequences is `archiwista-state/1` again, the
 same document; a copy written as `archiwista-state/2` imports as `/1`, and one written
 before v0.4 (`archiwista-state/1` with the permission log) still imports.
+
+**Erratum 4 (2026-11-30, A-ADR-061; Nogat plan `2026-11-24-shared-base-maps.md` step 3, B3):**
+decision 6 and erratum 1 change for the base map. The preference `basemap` is the id of a base map
+the settings give the map (an allowed entry of Nogat's catalogue or an own base map of
+`basemap_extra`, offline or not), `""` for „bez podkładu” or `null` for the default; `PUT
+/preferences` answers another value with `400 validation_error`, reason `unknown_basemap`,
+`details.basemaps` the ids, unless it is the value already kept, and the names an earlier build
+kept for its two built-in base maps read as their ids. Only team mode uses it: the map's switcher
+keeps nothing in the browser there and saves a person's choice to the account. Outside team mode
+the base map is no longer each person's preference: Nogat's switcher keeps the choice in the
+browser (`localStorage` `nogat-basemap`), and the map does not read the local owner's `basemap`.

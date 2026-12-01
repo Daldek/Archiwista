@@ -12,7 +12,7 @@ MESSAGES = {
         "prefiks na Twoim komputerze nie może być pusty",
     ),
     "unknown_basemap": Text(
-        'No basemap "{basemap}" is configured (configured: {names}).',
-        "Nie skonfigurowano podkładu „{basemap}” (skonfigurowane: {names}).",
+        'The map offers no base map "{basemap}" (it offers: {ids}).',
+        "Mapa nie ma podkładu „{basemap}” (ma: {ids}).",
     ),
 }
