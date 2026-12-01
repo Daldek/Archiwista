@@ -92,9 +92,9 @@ requires-dist = [
     { name = "affine", specifier = ">=3,<4" },
     { name = "argon2-cffi", specifier = ">=23.1,<26" },
     { name = "fastapi", specifier = ">=0.115,<1" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.9.0" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.10.0" },
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.7,<3" },
-    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.3.2" },
+    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.5.0" },
     { name = "packaging", specifier = ">=24" },
     { name = "platformdirs", specifier = ">=4,<5" },
     { name = "pydantic", specifier = ">=2,<3" },
@@ -811,8 +811,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.9.0"
-source = { git = "https://github.com/Daldek/Kartograf?rev=v0.9.0#4cd96785b926ed199b9878a9d3b691b2dc403cc5" }
+version = "0.10.0"
+source = { git = "https://github.com/Daldek/Kartograf?rev=v0.10.0#8a343f4656f43feb3135073d1505462e6a08013b" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1158,8 +1158,8 @@ wheels = [
 
 [[package]]
 name = "obserwator"
-version = "3.3.2"
-source = { git = "https://github.com/Daldek/Obserwator?rev=v3.3.2#e4fb74d9bccb7733c02836bd3ece219d28015029" }
+version = "3.5.0"
+source = { git = "https://github.com/Daldek/Obserwator?rev=v3.5.0#9495553485e8f1c4d8530bb1525344f1a811a9d6" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },
