@@ -307,7 +307,10 @@ values; see the CHANGELOG of 0.3.3.
   aplikacja”; an entry opens its GUI in a tab named after it, which a later click
   takes again (unless one of the two pages forbids it, as Hydrolog's does: then a
   new tab). Without another GUI in the file there is no menu. It is Nogat's, the
-  same in every GUI of the ecosystem (A-ADR-054).
+  same in every GUI of the ecosystem (A-ADR-054). Archiwista's own absolute address
+  in that table also gives a shared link to the start page its preview card (on
+  LinkedIn, for example): the page's `og:url` and `og:image` name it (README;
+  Nogat DEV-15.18, A-ADR-054 erratum 11); without it the card has no picture.
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
   Polish at `/guide` in a new tab: thirteen slides with pictures of this
   interface, from the window and its views to the data's sources and terms, a team

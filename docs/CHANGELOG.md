@@ -9,7 +9,10 @@ command-line interface may change.
 
 Changes since 0.5.0, a patch from the tag `v0.5.0` (REL-2.4), step A1 of Nogat's plan
 `2026-12-02-english-identifiers.md` (approved by the author on 2026-12-02, Nogat ECO-101,
-DEV-2.6): English names in the addresses and in the folders Archiwista writes.
+DEV-2.6): English names in the addresses and in the folders Archiwista writes; and step A1s
+of Nogat's plan `2026-12-02-social-preview-images.md` (approved the same day, Nogat
+DEV-15.18, ECO-102, DEV-15.3): the start page's social preview tags and the kit mark as the
+favicon.
 
 **Before migrating a project, or creating one, read the first entry of „Changed”:** a project
 in the new folder names cannot be read by Archiwista 0.5.0 or older nor by Hydrograf 0.8.0 or
@@ -56,6 +59,17 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
   yet migrated still reads `obszary/` and `eksport/` in its dialogs. The index keeps it, and
   the folder of each snapshot, within its version 1 (a project indexed before is read again
   once).
+- **The start page carries the social preview tags of Nogat standard 1.7** (DEV-15.18, ECO-102;
+  A-ADR-054 erratum 11), so a link to a public Archiwista on LinkedIn shows its card: a
+  `description`, `og:type` `website`, `og:site_name` and `og:title` „Archiwista”,
+  `og:description` (the image's English tagline „Browse and manage Kartograf and Obserwator
+  data stores”) and `twitter:card` `summary_large_image`. With Archiwista's own absolute
+  address in `[nogat.gui]` of `nogat.toml` the server adds `og:url` (that address with the
+  request's query) and `og:image` (`static/nogat/og-image.png` under it, `image/png`,
+  1200 × 630, with its alt); without it, or with a path on this host, it leaves both out. The
+  request's `Host` is never used; the guide carries no tag. The image is a copy of Nogat's
+  `design/social/archiwista/og-image.png` at `develop` `843f8dc`, recorded with the copied
+  marks in the new `src/archiwista/web/nogat/nogat.json`.
 
 ### Changed
 
@@ -117,6 +131,10 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
   terms has the class `nogat-sources-terms` (was `nogat-sources-regulamin`) and the kit's
   comments name a GUI's terms `terms.html`. Archiwista serves no regulamin, so nothing it
   shows changes.
+- **The favicon is Archiwista's kit mark** (Nogat DEV-15.3; A-ADR-054 erratum 11): the
+  interface and the guide link `/static/nogat/marks/archiwista.svg`, byte for byte Nogat's
+  `design/marks/archiwista.svg`, instead of Archiwista's own indigo stack, whose file
+  `/static/favicon.svg` is deleted (`404`; no page linked it any more, so no alias).
 
 ## [0.5.0] - 2026-12-01
 

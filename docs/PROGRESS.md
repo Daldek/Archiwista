@@ -19,8 +19,9 @@ kit's switcher, adapter and credit, the orthophoto gained; `basemaps` as ids,
 origins; the preference `basemap` an id in team mode, the browser's `nogat-basemap` outside it;
 an old `[[basemaps]]` translated on read); and the set's tags, Kartograf `v0.10.0`
 (`>=0.10.0,<0.11`) and Obserwator `v3.5.0` (A-ADR-024 erratum 7). Nogat's visual identity,
-step 5 (`tokens.css`, the dark theme, the favicon), is left to the author: it needs an
-Archiwista plan he approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
+step 5 (`tokens.css`, the dark theme), is left to the author: it needs an Archiwista plan he
+approves (Next 11); so are the author's items of A-ADR-061 (Next 20). The favicon is the kit
+mark since 0.5.1 (A-ADR-054 erratum 11).
 Release 0.4.4 (`fix/nogat-1.5-sync`, candidate-18) is tagged on `main` and merged into `develop`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
@@ -132,7 +133,8 @@ of Firefox's page errors on leaving a page.
     it covers the case (DEV-10.6).
 11. Adopt the ecosystem's visual identity (Nogat `design/`, plan
     `docs/plans/2026-11-01-visual-identity.md` in Nogat) once the author approves it, by
-    an Archiwista plan.
+    an Archiwista plan: `tokens.css` and the dark theme (the favicon is the kit mark since
+    0.5.1, step A1s of Nogat's plan `2026-12-02-social-preview-images.md`).
 12. AGI-4.1: a top-level `schema` (`archiwista-<kind>/1`) in every API response and
     `--json` output, added with the catalog work (the author's decision of 2026-11-09);
     until then the deviation of `CLAUDE.md` (AGI-3.2, AGI-4.1, AGI-4.2) stands.
@@ -221,8 +223,9 @@ of Firefox's page errors on leaving a page.
     only as a preference is no longer read (the browser keeps the choice now), so the map
     opens on „OpenFreeMap szary” until a new choice; the manual's picture of the map
     (`docs/reports/v0.1-screenshots/02-map.webp`, USAGE "Map") still shows the select
-    „Podkład” of v0.1. Nogat's visual identity, step 5 (`tokens.css`, the dark theme, the
-    favicon), waits for an Archiwista plan the author approves (Next 11). PIG-PIB's logger
+    „Podkład” of v0.1. Nogat's visual identity, step 5 (`tokens.css`, the dark theme), waits
+    for an Archiwista plan the author approves (Next 11); the favicon is the kit mark since
+    0.5.1 (A-ADR-054 erratum 11). PIG-PIB's logger
     table (Nogat plan `2026-11-30-pig-logger-table.md`, A1): no code is needed, the adapter
     names no dataset (ECO-085); its contract test on Obserwator 3.5.0's `groundwater_pl`
     (`tests/contract/test_obserwator.py`) reads the capture and the hourly series as PIG-PIB's
@@ -233,7 +236,13 @@ of Firefox's page errors on leaving a page.
     English within `archiwista-project/1` with the marker `layout` and `project-migrate`
     (A-ADR-062). A project in the new names cannot be read by Archiwista 0.5.0 or older nor
     by Hydrograf 0.8.0 or older: Hydrograf 0.8.1 and every Archiwista on a share come first,
-    and production's `h07` and `kaczawa` are migrated only at D4, after a backup.
+    and production's `h07` and `kaczawa` are migrated only at D4, after a backup. With it,
+    step A1s of Nogat's plan `2026-12-02-social-preview-images.md` (DEV-15.18, ECO-102,
+    DEV-15.3; A-ADR-054 erratum 11): the start page's Open Graph tags, `og:url` and
+    `og:image` from the `archiwista` entry of `[nogat.gui]`, the image `og-image.png` of
+    Nogat `843f8dc` with the new record `web/nogat/nogat.json`, and the kit mark as the
+    favicon (`web/favicon.svg` deleted). archiwista-test stays behind Cloudflare Access (the
+    author's decision 2 of that plan), so its tags are checked on a local port.
 
 ## Open questions
 

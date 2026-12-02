@@ -1463,12 +1463,19 @@ with the relative `Location: guide`) and every `web/` file under `/static/…` �
 session, but behind a `Host` and `Origin` check. Each of them carries `Cache-Control:
 no-cache` with its `ETag`: the browser asks again before every reuse (`304` when
 unchanged), so after an upgrade it never keeps the modules of the previous version.
+`/` answers `index.html` with its line `<!-- og:address -->` replaced by
+`app.preview_tags` (Nogat DEV-15.18, A-ADR-054 erratum 11): with Archiwista's own absolute
+address in `[nogat.gui]` (`app.state.gui`), `og:url` (that address with the request's query)
+and `og:image` (`static/nogat/og-image.png` under it, with its type, size and alt), else
+nothing; the request's `Host` is never used, and the `ETag` is the filled page's.
 
 **Files.** `index.html` (`<html lang="pl" data-theme="light">`: Archiwista's one light theme,
-so the kit's stylesheets keep their light colours, A-ADR-061; no inline scripts: `<link>`s to `/static/styles.css`,
+so the kit's stylesheets keep their light colours, A-ADR-061; no inline scripts: the
+`description` and the Open Graph tags of DEV-15.18 after the title, the icon
+`/static/nogat/marks/archiwista.svg` (the kit mark, DEV-15.3), `<link>`s to `/static/styles.css`,
 `/static/nogat/nogat-app-menu.css` and `/static/nogat/nogat-sources.css`, `<script type="module" src="/static/src/boot.js">`
 and the template `#boot-failed`, the message when the interface did not load),
-`styles.css` (tokens, shell, shared components), `favicon.svg`, `guide/` (the user
+`styles.css` (tokens, shell, shared components), `guide/` (the user
 guide in Polish: `index.html`, a page of slides without a script, `guide.css` over the
 tokens of `styles.css`, and its WebP pictures; "Instrukcja" in the top bar opens it),
 `vendor/` with pinned libraries: Preact 10.29.8 (MIT), htm 3.1.1
@@ -1497,8 +1504,12 @@ the switcher `<nogat-basemaps>` with the MapLibre adapter, which `map/style.js`,
 `nogat-basemaps.css`), `nogat-chart.js` and `.css` (the kit's chart module, A-ADR-060: every
 chart over axes, through `chart.js` `KitChart`), `nogat-command-form.js` and `.css` (the kit's
 command form, which no page loads), `nogat-kit.json` (the kit's version
-and the SHA-256 of each file, which the same test checks) and `marks/` (the marks of
-Archiwista, Hydrograf, Hydrolog and Obserwator, which the menu shows).
+and the SHA-256 of each file, which the same test checks), `marks/` (the marks of
+Archiwista, Hydrograf, Hydrolog and Obserwator, which the menu shows; Archiwista's is the
+pages' icon), `og-image.png` (the social preview image, 1200 × 630, Nogat's
+`design/social/archiwista/og-image.png` of `843f8dc`) and `nogat.json` (the record of the
+marks and the image: each one's `from` in Nogat, its SHA-256 and the commit, which the same
+test checks).
 The only change in the files from npm: in `vendor/preact/hooks.mjs` the import
 `"preact"` is replaced with `"./preact.mjs"` (the `modified` field in the manifest).
 

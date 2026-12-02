@@ -6,10 +6,11 @@ its texts from ``Accept-Language``), outermost, and ``SecurityMiddleware``
 session cookie and CSRF token rules, body limits, CSP and other headers),
 answers errors with RFC 9457 problems, mounts the routers under ``/api/v1``
 (with the OpenAPI document, and ``/api/docs`` in local mode only) and serves
-the build-free interface from ``archiwista/web`` (``/``, the user guide at
-``/guide`` and ``/static/…``, revalidated on every use:
-``InterfaceFiles``), which needs no session; the guide's old path
-``/instrukcja`` answers ``308`` to it.
+the build-free interface from ``archiwista/web`` (``/``, its Open Graph tags
+that name an address filled from Archiwista's entry of ``[nogat] gui``,
+Nogat DEV-15.18: ``preview_tags``; the user guide at ``/guide`` and
+``/static/…``, revalidated on every use: ``InterfaceFiles``), which needs no
+session; the guide's old path ``/instrukcja`` answers ``308`` to it.
 Routers reach the shared objects through ``request.app.state``: ``settings``
 (``SettingsService``), ``transport`` (``Transport``: local or team mode, built
 once from the settings the server started with), ``sessions``
@@ -32,15 +33,19 @@ menu „Aplikacje”, A-ADR-054).
 """
 
 import asyncio
+import hashlib
+import html
 import os
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 from pathlib import Path
+from typing import Final
 
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from starlette.responses import RedirectResponse, Response
+from starlette.datastructures import Headers
+from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.types import Scope
 
 from archiwista.api import (
@@ -93,6 +98,7 @@ from archiwista.security import (
 )
 from archiwista.services.files import FileStreams
 from archiwista.services.layers import LayerMemo
+from archiwista.shared_settings import TOOL
 from archiwista.sources.registry import APP_DISTRIBUTION, PluginRegistry
 from archiwista.state import StateStore
 
@@ -105,6 +111,50 @@ GUIDE_PAGE = Path("guide") / "index.html"
 # 2026-12-02 E4, E5). It answers 308 with the relative ``Location`` "guide", so
 # a mount prefix and the query stay and the browser keeps the fragment.
 OLD_GUIDE_PATH = "/instrukcja"
+
+# The start page's social preview (Nogat DEV-15.18, ECO-102): the line of
+# index.html the route / replaces with ``preview_tags``, the image's path below
+# the GUI's address (Nogat's design/social/archiwista/og-image.png) and its
+# English tagline, which the page's description repeats.
+PREVIEW_MARKER: Final = "<!-- og:address -->"
+PREVIEW_IMAGE: Final = "static/nogat/og-image.png"
+PREVIEW_TAGLINE: Final = "Browse and manage Kartograf and Obserwator data stores"
+
+
+def preview_tags(address: str | None, query: str) -> str:
+    """Return the start page's Open Graph tags that name its address (DEV-15.18).
+
+    Parameters
+    ----------
+    address : str or None
+        Archiwista's own entry of ``[nogat] gui``.
+    query : str
+        The request's query, without ``?``.
+
+    Returns
+    -------
+    str
+        ``og:url`` (the address with the query), ``og:image`` (the address
+        joined with ``PREVIEW_IMAGE``), its type, size and alt, each value
+        HTML-escaped; ``""`` without an absolute ``http`` or ``https`` address
+        (none, or a path on this host), so the page never names an address the
+        deployment did not give: the request's ``Host`` is never used.
+    """
+    if not address or not address.startswith(("http://", "https://")):
+        return ""
+    base = address if address.endswith("/") else f"{address}/"
+    tags = (
+        ("og:url", f"{base}?{query}" if query else base),
+        ("og:image", f"{base}{PREVIEW_IMAGE}"),
+        ("og:image:type", "image/png"),
+        ("og:image:width", "1200"),
+        ("og:image:height", "630"),
+        ("og:image:alt", f"Archiwista, Nogat ecosystem: {PREVIEW_TAGLINE}"),
+    )
+    return "\n".join(
+        f'<meta property="{name}" content="{html.escape(value)}">'
+        for name, value in tags
+    )
 
 
 class InterfaceFiles(StaticFiles):
@@ -190,7 +240,9 @@ def create_app(
     gui : Mapping of str to str or None, optional
         The GUIs of the deployment by registry name (``[nogat.gui]`` of
         ``nogat.toml``), read once like ``[team]``: ``GET /session`` gives
-        them to the interface's menu „Aplikacje”; none when omitted.
+        them to the interface's menu „Aplikacje”, and Archiwista's own entry
+        fills the start page's ``og:url`` and ``og:image``
+        (``preview_tags``); none when omitted.
 
     Returns
     -------
@@ -288,7 +340,19 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     def interface(request: Request) -> Response:
-        return page(index_page, request)
+        # The page with its address tags, revalidated like every interface file:
+        # the ETag is the filled page's, so a changed query or file gives another.
+        if not index_page.is_file():
+            raise ApiError("not_found", message("api.interface_missing"))
+        tags = preview_tags(app.state.gui.get(TOOL), request.url.query)
+        body = index_page.read_bytes().replace(
+            PREVIEW_MARKER.encode(), tags.encode("utf-8"), 1
+        )
+        digest = hashlib.sha256(body).hexdigest()[:32]
+        headers = {"cache-control": "no-cache", "etag": f'"{digest}"'}
+        if interface_files.is_not_modified(Headers(headers), request.headers):
+            return Response(status_code=304, headers=headers)
+        return HTMLResponse(body, headers=headers)
 
     @app.get(GUIDE_PATH, include_in_schema=False)
     def guide(request: Request) -> Response:
