@@ -15,7 +15,7 @@ lock and answers the project's card as the index holds it right after the
 change. They translate only: ``archiwista.services.projects`` does the work,
 and ``archiwista project-init``, ``project-edit``, ``project-area`` and
 ``project-store`` call the same functions. ``POST /projects/{project}/exports``
-writes an export ``eksport/<name>/`` (and its zip) from the pins
+writes an export ``exports/<name>/`` (and its zip) from the pins
 (``project.write``), ``GET /projects/{project}/exports`` lists them and ``GET
 …/exports/{name}/zip`` sends an export's zip to whoever sees the project
 (``project-export``, ``project-exports``). ``GET
@@ -31,10 +31,13 @@ pins), ``…/groups/{group}/pins`` and ``…/unpin`` change an open one, ``DELET
 (``archiwista.services.project_jobs``; ``project-verify``, ``project-check``,
 ``project-repin`` and ``project-restore``), ``POST
 …/groups/{group}/close`` closes an open set no job writes into
-(``project-close``) and ``DELETE /projects/{project}`` removes a project from
+(``project-close``), ``DELETE /projects/{project}`` removes a project from
 Archiwista, never its data, refused while a job of the project waits or runs
-(``project-delete``): they need the job supervisor and are in ``job_router``.
-Nothing here uses the network or writes a store: the jobs' workers do.
+(``project-delete``), and ``POST /projects/{project}/migration`` moves a
+project to 0.5.1's folder names or plans it (``project-migrate``,
+``archiwista.services.migration``): they need the job supervisor and are in
+``job_router``. Nothing here uses the network or writes a store: the jobs'
+workers do.
 """
 
 from pathlib import Path as FilePath
@@ -80,6 +83,7 @@ from archiwista.api.models_exports import (
     ProjectExportItem,
     ProjectExports,
 )
+from archiwista.api.models_migration import MigrationRequest, ProjectMigration
 from archiwista.api.models_owndata import copy_path
 from archiwista.api.models_project_jobs import ProjectJobRequest
 from archiwista.api.slots import checked_store
@@ -93,6 +97,7 @@ from archiwista.jobs import JobSupervisor
 from archiwista.messages import message
 from archiwista.security import current_principal
 from archiwista.services import activity as activity_service
+from archiwista.services import migration as migration_service
 from archiwista.services import pins as pin_service
 from archiwista.services import project_detail, project_jobs
 from archiwista.services import projects as project_service
@@ -255,7 +260,8 @@ def create_project(
     """Create a project: Archiwista writes `archiwista-project.json` in `path`.
 
     The directory is made when missing; the project names no store until its
-    first pin, and the area, when given, is written into its `obszary/`. The
+    first pin, and the area, when given, is written into its `areas/` (a new
+    project is in 0.5.1's names, with `layout: "en"`). The
     index holds the project at once: the answer is `201` with its card and
     `Location: /api/v1/projects/{project}`. Where no project was, any person
     or their agent creates one and owns it, with the visibility of the
@@ -378,7 +384,8 @@ def set_project_area(
 ) -> ProjectCard:
     """Set a project's area from `/areas`, or clear it with `null` (`project.area`).
 
-    The area is written into the project's `obszary/` as `<area id>.geojson`;
+    The area is written into the project's `areas/` (`obszary/` in a project
+    in 0.5.0's names) as `<area id>.geojson`;
     a file of another area is never overwritten or removed. A closed set keeps
     the area it was closed for: while the project holds one, another area or
     none is refused (`409`, `set_closed`, the set in `details.group`: open it
@@ -583,7 +590,9 @@ def export_project(
     queries: _Queries,
     registry: _Registry,
 ) -> ProjectExport:
-    """Write the export `eksport/<name>/` of a project from its pins (`project.export`).
+    """Write the export `<name>/` of a project from its pins (`project.export`).
+
+    In the project's `exports/` (`eksport/` in a project in 0.5.0's names).
 
     Each pinned version once, copied (never linked) under its original name
     into the folder of its category (`NMT`, `BDOT`, `ORTO`…, by its
@@ -593,7 +602,7 @@ def export_project(
     the extension. `README.txt` (Polish) describes every file (product,
     year and label, coordinate and height systems, size, SHA-256, the groups
     that pin it) and lists each data source's attribution once. With `zip`
-    the folder's content is also `eksport/<name>.zip`. An export of that
+    the folder's content is also `<name>.zip` beside it. An export of that
     name is replaced whole, its ZIP too (removed when `zip` is false). A pin
     whose store is not configured, or whose version is not present, is left
     out and counted in `skipped`. Needs the project's owner or an
@@ -664,7 +673,7 @@ def get_project_export_zip(
     settings: _Settings,
     queries: _Queries,
 ) -> FileResponse:
-    """Send the ZIP of a project's export, written with `zip` (`eksport/<name>.zip`).
+    """Send the ZIP of a project's export, written with `zip` (`<name>.zip`).
 
     For whoever sees the project; `404 not_found` for an export without
     one. A link of the interface (`Sec-Fetch-Site: same-origin`) needs no
@@ -1125,8 +1134,9 @@ def delete_project(
     """Remove a project from Archiwista, never its data (`project.delete`); `204`.
 
     Under the project's lock it removes only what Archiwista wrote in the
-    directory: `archiwista-project.json`, the area files of `obszary/` and
-    the exports `eksport/`. The own data (`dane/`, its snapshots `.wersje/`)
+    directory: `archiwista-project.json`, the area files of `areas/` and the
+    exports `exports/` (`obszary/` and `eksport/` in 0.5.0's names). The own
+    data (`data/` or `dane/`, with its snapshots)
     and every other file stay; the directory goes only when it is then
     empty. The project's access entry and its rows of the index go; no store
     is touched, so its pinned versions stay there. Its activity stays in the
@@ -1149,3 +1159,61 @@ def delete_project(
         visible=visible,
     )
     return Response(status_code=204)
+
+
+@job_router.post(
+    "/{project}/migration",
+    response_model=ProjectMigration,
+    responses=_CHANGE_RESPONSES,
+)
+def migrate_project(
+    project: _Project,
+    body: MigrationRequest,
+    principal: _Principal,
+    decisions: _Authorizer,
+    visible: _Visible,
+    settings: _Settings,
+    queries: _Queries,
+    registry: _Registry,
+    index: _Index,
+    jobs: _Jobs,
+) -> ProjectMigration:
+    """Move a project to 0.5.1's folder names (`project.migrate`), or plan it.
+
+    A project written by Archiwista 0.5.0 or older keeps `obszary/`,
+    `eksport/`, the default data folder `dane/` and its snapshots in
+    `.wersje/` with `migawka.json`; the migration renames them to `areas/`,
+    `exports/`, `data/`, `.versions/` and `snapshot.json` (a data folder of
+    `own_data_dirs` keeps its name), each a rename on the same file system,
+    then writes the project file last with `area.path` and the calls' area
+    options below `areas/` and the member `layout: "en"`, keeping its
+    modification time; the schema stays `archiwista-project/1`. A folder
+    whose new name exists gives up its entries one by one. With `check` it
+    only answers the plan, also when it lists a conflict (`status`
+    `planned`); a project in the new names is `unchanged`. After a run the
+    card is indexed again, an `own_scan` of the data folder starts
+    (`scan_job`) and the action log records `project.migrate`. A run stopped
+    midway is completed by running it again. Needs the project's owner or an
+    administrator (`403 permission_denied`). Refused, nothing moved: a
+    project file Archiwista cannot read (`409`, `invalid_project_file`,
+    `unsupported_project_schema`), a job of the project that waits or runs,
+    a snapshot or a scan of its data folder too (`409 conflict`, that job in
+    `details.job`), a snapshot being made (`409`, `snapshot_running`), a
+    lock another change holds (`409`, `project_locked`) and an entry, or the
+    default data folder, under both names (`409`, `migration_conflict`, both
+    paths in `details.paths`). An entry that cannot be moved is `500`
+    (`io_error`). Offline.
+    """
+    done = migration_service.migrate_project(
+        registry,
+        settings.get(),
+        queries,
+        index,
+        decisions,
+        jobs,
+        project,
+        check=body.check,
+        actor=principal,
+        visible=visible,
+    )
+    return ProjectMigration.of(done)

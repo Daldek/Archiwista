@@ -25,14 +25,19 @@ ZESTAW`` opens a closed one for editing (``POST …/groups/{group}/reopen``,
 A-ADR-049 erratum 6): the others print the project's card as the index
 holds it right after the change (``ProjectCard``).
 ``project-export PROJEKT NAZWA [--group ZESTAW …] [--zip]`` writes an
-export ``eksport/NAZWA/`` (with ``--zip`` also ``eksport/NAZWA.zip``) from
+export ``exports/NAZWA/`` (``eksport/`` in a project in 0.5.0's names; with
+``--zip`` also ``NAZWA.zip`` beside it) from
 the pins (``POST /projects/{project}/exports``, ``ProjectExport``) and
 ``project-exports PROJEKT`` lists them (``GET …/exports``,
 ``ProjectExports``); ``project-activity PROJEKT [--limit N]
 [--cursor ID]`` pages what was done to the project and its jobs (``GET
 …/activity``, ``ProjectActivity``); ``project-delete PROJEKT --yes``
 removes a project from Archiwista, never its data (``DELETE
-/projects/{project}``; without ``--yes`` it is refused, nothing asks). They
+/projects/{project}``; without ``--yes`` it is refused, nothing asks), and
+``project-migrate PROJEKT [--check]`` moves a project written by 0.5.0 or
+older to 0.5.1's folder names (``POST /projects/{project}/migration``,
+``ProjectMigration``; ``--check`` prints the plan, DEV-19.10; a run follows
+the scan of the data folder it starts in the foreground). They
 call ``archiwista.services.projects`` and ``archiwista.api.projects`` without
 HTTP, as the owner of the installation (``LOCAL_OWNER``, an administrator,
 who may change every project) through the ``Authorizer`` over the state
@@ -66,6 +71,7 @@ from archiwista.api.models import (
 )
 from archiwista.api.models_activity import ProjectActivity, ProjectActivityQuery
 from archiwista.api.models_exports import ExportRequest, ProjectExport, ProjectExports
+from archiwista.api.models_migration import MigrationRequest, ProjectMigration
 from archiwista.api.projects import (
     activity_answer,
     export_answer,
@@ -93,9 +99,11 @@ from archiwista.error_document import (
 from archiwista.errors import ArchiwistaError, InvalidChangeError, StateError
 from archiwista.index import IndexQueries, IndexUnsupportedError
 from archiwista.jobs import JobSupervisor
+from archiwista.jobs.foreground import run_foreground
 from archiwista.messages import label, lookup, message, with_detail
 from archiwista.projects import SELECTION_SOURCES
 from archiwista.reader import pin_text, project_text
+from archiwista.services import migration as migration_service
 from archiwista.services import pins as pin_service
 from archiwista.services import projects as project_service
 from archiwista.services.preferences import read_preferences
@@ -112,6 +120,7 @@ COMMANDS = frozenset(
         "project-exports",
         "project-activity",
         "project-delete",
+        "project-migrate",
         "project-pin",
         "project-draft",
         "project-unpin",
@@ -137,6 +146,8 @@ class _Place:
     queries: IndexQueries
     index: Path
     decisions: Authorizer
+    # Where a job followed in the foreground reports (the command's ``err``).
+    err: TextIO
 
     def card(self, key: str) -> ProjectCard:
         """Return a project's card as the local owner sees it now."""
@@ -241,6 +252,11 @@ def add_commands(commands: Commands) -> None:
     deleted.add_argument(
         "--yes", action="store_true", help=message("cli.project_delete_yes_help")
     )
+    migrated = add_parser(commands, "project-migrate", "cli.project_migrate_help")
+    _project(migrated)
+    migrated.add_argument(
+        "--check", action="store_true", help=message("cli.project_migrate_check_help")
+    )
 
     pin = add_parser(commands, "project-pin", "cli.project_pin_help")
     _project(pin)
@@ -341,6 +357,7 @@ def main(
                 queries=stack.enter_context(IndexQueries(paths.index_file)),
                 index=paths.index_file,
                 decisions=Authorizer(StateStore(paths.state_file), service.get),
+                err=err,
             )
         except _UNUSABLE as error:
             detail = with_detail(message("cli.project_failed"), str(error))
@@ -588,6 +605,91 @@ def _delete(args: argparse.Namespace, place: _Place) -> _Output:
     return None, f"{done}\n{message('cli.project_dir_removed')}"
 
 
+def _migrate(args: argparse.Namespace, place: _Place) -> _Output:
+    """Migrate a project as ``POST /projects/{project}/migration`` does.
+
+    ``--check`` prints the plan. A run follows the ``own_scan`` of the data
+    folder it started in the foreground, as ``own-scan`` does, and prints the
+    migration as it was done.
+    """
+    body = _body(MigrationRequest, {"check": args.check})
+    with JobSupervisor(place.paths, place.service) as jobs:
+        done = migration_service.migrate_project(
+            place.registry,
+            place.settings,
+            place.queries,
+            place.index,
+            place.decisions,
+            jobs,
+            args.project,
+            check=body.check,
+            actor=LOCAL_OWNER,
+            visible=place.decisions.visible_projects(LOCAL_OWNER),
+        )
+        scanned = done.scan_job
+        if scanned is not None:
+            scanned = run_foreground(
+                jobs,
+                lambda: done.scan_job,
+                place.err,
+                started=lambda job: message("cli.own_scan_started", job=job.id),
+                event=lambda event: None,
+                cancelling=lambda job: message("cli.own_scan_cancelling", job=job.id),
+            )
+    answer = ProjectMigration.of(done)
+    text = _migration_text(answer)
+    if scanned is not None:
+        state = label("job.state", scanned.state)
+        text += "\n" + message(
+            "cli.project_migration_scan", job=scanned.id, state=state
+        )
+    return answer, text
+
+
+def _migration_text(answer: ProjectMigration) -> str:
+    """Return what ``project-migrate`` prints for people."""
+    lines = [message(f"cli.project_migration_{answer.status}", project=answer.project)]
+    for folder in answer.folders:
+        if folder.action == "unchanged":
+            continue
+        action = label("cli.project_migration_action", folder.action)
+        lines.append(
+            message(
+                "cli.project_migration_folder",
+                old=folder.old,
+                new=folder.new,
+                action=action,
+                entries=folder.entries,
+            )
+        )
+    if answer.data_dir_set and answer.data_dir is not None:
+        lines.append(message("cli.project_migration_data_kept", path=answer.data_dir))
+    if answer.snapshot_files:
+        lines.append(
+            message("cli.project_migration_documents", count=len(answer.snapshot_files))
+        )
+    manifest = answer.manifest
+    if manifest.area_path is not None:
+        lines.append(
+            message(
+                "cli.project_migration_area",
+                old=manifest.area_path.old,
+                new=manifest.area_path.new,
+            )
+        )
+    if manifest.call_options:
+        lines.append(
+            message("cli.project_migration_calls", count=manifest.call_options)
+        )
+    if manifest.layout:
+        lines.append(message("cli.project_migration_layout"))
+    lines.extend(
+        message("cli.project_migration_conflict", old=item.old, new=item.new)
+        for item in answer.conflicts
+    )
+    return "\n".join(lines)
+
+
 def _pin(args: argparse.Namespace, place: _Place) -> _Output:
     """Pin versions as ``POST …/groups`` (``--add``: ``…/pins``); print the outcome."""
     given: dict[str, Any] = {
@@ -746,6 +848,7 @@ _ACTIONS: dict[str, _Action] = {
     "project-exports": _exports,
     "project-activity": _activity,
     "project-delete": _delete,
+    "project-migrate": _migrate,
     "project-pin": _pin,
     "project-draft": _draft,
     "project-unpin": _unpin,

@@ -113,6 +113,7 @@ export const log = {
     "project.store": "zmiana magazynu projektu",
     "project.export": "eksport projektu",
     "project.delete": "usunięcie projektu",
+    "project.migrate": "przeniesienie projektu na nowe nazwy folderów",
     "project.pin": "przypięcie wersji",
     "project.unpin": "odpięcie wersji",
     "project.set_close": "zamknięcie zestawu",

@@ -1340,20 +1340,25 @@ class JobSupervisor:
             ).fetchone()
             return None if row is None else _job_record(connection, row)
 
-    def active_project_job(self, project: str) -> JobRecord | None:
+    def active_project_job(
+        self, project: str, *, own_data: bool = False
+    ) -> JobRecord | None:
         """Return the oldest active job of a project, ``None`` when it has none.
 
         A job of the ``PROJECT_KINDS`` of the project (``params.project``, its
-        key) or a ``download`` that pins into it (``params.pin.project``).
+        key) or a ``download`` that pins into it (``params.pin.project``);
+        with ``own_data`` also a ``snapshot`` or an ``own_scan`` of its data
+        folder (a migration moves the folder, A-ADR-062).
         """
+        kinds = (*PROJECT_KINDS, *(("snapshot", "own_scan") if own_data else ()))
         with self._reading() as connection:
             row = connection.execute(
                 f"SELECT {_JOB_COLUMNS} FROM jobs WHERE state IN {_ACTIVE_SQL}"
-                f" AND ((kind IN ({_placeholders(PROJECT_KINDS)})"
+                f" AND ((kind IN ({_placeholders(kinds)})"
                 " AND json_extract(params, '$.project') = ?)"
                 " OR (kind = 'download' AND json_extract(params, '$.pin.project') = ?))"
                 " ORDER BY created_at, id LIMIT 1",
-                (*PROJECT_KINDS, project, project),
+                (*kinds, project, project),
             ).fetchone()
             return None if row is None else _job_record(connection, row)
 
