@@ -1500,6 +1500,9 @@
  * @property {boolean} project_write - Whether the session's principal may change the
  *   project now (its owner or an administrator): its name, description, area and
  *   stores, its sharing and data folder.
+ * @property {"en"|"pl"} layout - The names of the project's folders: `en`
+ *   (`areas/`, `exports/`, `data/`, `.versions/`), `pl` in a project in 0.5.0's
+ *   names (`obszary/`, `eksport/`, `dane/`, `.wersje/`); project-folders.js.
  */
 
 /**
@@ -1607,6 +1610,7 @@
  * @property {string[]} attribution - The lines of the data the project pins, merged
  *   (`ProviderLines`).
  * @property {string[]} terms_notice
+ * @property {"en"|"pl"} layout - As in `ProjectItem`.
  */
 
 /**
@@ -1618,8 +1622,8 @@
  *   hidden directory and no store, where a scan finds it.
  * @property {string} [name] - Left out: the directory's name.
  * @property {string} [description] - At most 2,000 characters.
- * @property {string} [area_id] - An area of `/areas`, written into the project's
- *   `obszary/`.
+ * @property {string} [area_id] - An area of `/areas`, written into the new project's
+ *   `areas/`.
  */
 
 /**
@@ -1666,13 +1670,14 @@
  */
 
 /**
- * Body of `POST /projects/{project}/exports`: the export `eksport/<name>/`.
+ * Body of `POST /projects/{project}/exports`: the export `exports/<name>/`
+ * (`eksport/<name>/` in a project in 0.5.0's names).
  *
  * @typedef {object} ExportRequest
  * @property {string} name - 1 to 64 letters, digits, '.', '_' and '-', not starting
  *   with '.'.
  * @property {string[]} [groups] - Only these groups' pins; left out: every group's.
- * @property {boolean} [zip] - Also write `eksport/<name>.zip`; left out: no ZIP.
+ * @property {boolean} [zip] - Also write `<name>.zip` beside it; left out: no ZIP.
  */
 
 /**
@@ -1697,20 +1702,20 @@
  * @property {string[]} files - Every file written, relative with `/`
  *   (`NMT/M-33-44-A-d-2-2.asc`), `README.txt` last.
  * @property {number} pins - Versions exported, each once.
- * @property {boolean} zip - `eksport/<name>.zip` was written too.
+ * @property {boolean} zip - `<name>.zip` was written too.
  * @property {{no_store: number, missing: number}} skipped - Pins left out: their store
  *   is not configured, or their version is not present.
  * @property {string} written_at
  */
 
 /**
- * An export in a project's `eksport/`.
+ * An export in a project's `exports/` (or `eksport/`).
  *
  * @typedef {object} ProjectExportItem
  * @property {string} name
  * @property {CopyPath} path
  * @property {string[]} files
- * @property {boolean} zip - `eksport/<name>.zip` exists: `GET …/exports/{name}/zip`.
+ * @property {boolean} zip - `<name>.zip` exists: `GET …/exports/{name}/zip`.
  * @property {string} written_at - Of its newest file.
  * @property {boolean} changed_since - The project file changed after it: write it again.
  */
@@ -2496,13 +2501,15 @@
  * A project's data folder as its last scan found it.
  *
  * @typedef {object} OwnFolder
- * @property {CopyPath} path - The folder (setting or `<project>/dane`).
+ * @property {CopyPath} path - The folder (setting or `<project>/data`, `<project>/dane`
+ *   in a project in 0.5.0's names).
  * @property {"default"|"setting"} source
  * @property {"ok"|"missing"|"unreadable"|"invalid"} state - `invalid`: refused by the
  *   rules (problem `own_folder_invalid`).
  * @property {number} files - Files present.
  * @property {number} size_bytes
- * @property {number} snapshots_bytes - Bytes of the snapshots in `.wersje/`.
+ * @property {number} snapshots_bytes - Bytes of the snapshots in `.versions/` (or
+ *   `.wersje/`).
  * @property {string|null} scanned_at - Null: not scanned yet (its state is now's).
  * @property {Issue[]} problems
  */
@@ -2530,7 +2537,7 @@
  * @property {"unsnapshotted"|"unchanged"|"changed"} change
  * @property {LastSnapshot|null} last_snapshot
  * @property {Location} location
- * @property {number} snapshots - Its snapshots in `.wersje/`.
+ * @property {number} snapshots - Its snapshots in `.versions/` (or `.wersje/`).
  * @property {Geometry|null} outline - WGS84 polygon of its extent (with `footprint`).
  */
 
@@ -2563,7 +2570,7 @@
  */
 
 /**
- * A snapshot of a file in `.wersje/` (`archiwista-snapshot/1`).
+ * A snapshot of a file in `.versions/` (or `.wersje/`) (`archiwista-snapshot/1`).
  *
  * @typedef {object} SnapshotItem
  * @property {string} label - Its directory, `<RRRR-MM-DD>_<sha8>`.
@@ -2577,7 +2584,8 @@
  * @property {number|null} feature_count
  * @property {{crs: string|null, bbox: number[], wgs84: number[]|null}|null} extent -
  *   Of the copy: in its CRS and as a WGS84 box (west, south, east, north).
- * @property {"ok"|"invalid"|"modified"} state - `invalid`: no valid `migawka.json`;
+ * @property {"ok"|"invalid"|"modified"} state - `invalid`: no valid `snapshot.json`
+ *   (or `migawka.json`);
  *   `modified`: its files differ from the document.
  * @property {string[]} members - Names of its files, the main file first: the `member`
  *   of `GET …/snapshots/{label}/file`.
@@ -2632,7 +2640,7 @@
  * @typedef {object} SnapshotPlan
  * @property {string} file - The working file, relative to the data folder.
  * @property {number} size_bytes - Bytes to copy (the set, a SQLite `-wal` too).
- * @property {CopyPath} destination - `.wersje/<file>/`.
+ * @property {CopyPath} destination - `<file>/` in `.versions/` (or `.wersje/`).
  * @property {"sqlite_backup"|"files"} copy_method
  * @property {"sqlite"|"fileset"|"bytes"} content_method
  * @property {LastSnapshot|null} unchanged_since - The last snapshot holds the content.

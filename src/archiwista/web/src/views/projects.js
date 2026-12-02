@@ -87,6 +87,7 @@ import { projectJobs as JL } from "../labels/project-jobs.js";
 import { projects as L } from "../labels/projects.js";
 import { ChangeBadge, OwnCardLink, ownName, PROJECT_PARAM, StateBadge } from "../map/own.js";
 import { ViewLayout } from "../panels.js";
+import { projectFolders } from "../project-folders.js";
 import { SourcesStrip, useProviderLines } from "../provider-lines.js";
 import { Link, setParams } from "../router.js";
 import {
@@ -395,7 +396,7 @@ function NewProject({ onClose, onCreated }) {
             ${t(L.create.path_hint, { dirs: dirs.join(", ") || "–" })}</span>`}
     </div>
     <${TextFields} id=${id} form=${form} onChange=${change} nameHint=${L.create.name_hint} />
-    <${AreaField} id=${id} file=${form.area} problem=${at("area")}
+    <${AreaField} id=${id} file=${form.area} problem=${at("area")} layout="en"
       onChange=${(area) => change({ area })} />
     ${refusal && refusal.field === null ? html`<${ProblemView} problem=${refusal.problem} compact />` : null}
     <div class="pc-form-actions">
@@ -428,8 +429,11 @@ function TextFields({ id, form, onChange, nameHint }) {
     </div>`;
 }
 
-/** A geometry file to keep as the project's area, with the server's refusal of it. */
-function AreaField({ id, file, problem, label = L.form.area, onChange }) {
+/**
+ * A geometry file to keep as the project's area, with the server's refusal of it;
+ * the hint names the area folder of the project's `layout` (`en` for a new one).
+ */
+function AreaField({ id, file, problem, layout, label = L.form.area, onChange }) {
   return html`<div class=${`field${problem ? " invalid" : ""}`}>
     <label for=${`${id}-area`}>${label}</label>
     <input id=${`${id}-area`} type="file" accept=".geojson,.json,.gpkg,.zip"
@@ -438,7 +442,7 @@ function AreaField({ id, file, problem, label = L.form.area, onChange }) {
     ${problem
       ? html`<span class="field-error" id=${`${id}-area-note`} role="alert">${problem.detail}</span>`
       : html`<span class="field-hint" id=${`${id}-area-note`}>
-          ${file ? file.name : L.form.area_hint}</span>`}
+          ${file ? file.name : t(L.form.area_hint, projectFolders(layout))}</span>`}
   </div>`;
 }
 
@@ -532,14 +536,14 @@ function EditProject({ card, onClose, onSaved, onChanged }) {
   return html`<form class="pc-form" aria-labelledby=${`${id}-title`} onSubmit=${submit}>
     <h3 class="section-title" id=${`${id}-title`}>${L.edit.title}</h3>
     <${TextFields} id=${id} form=${form} onChange=${change} nameHint=${L.edit.name_hint} />
-    <${AreaField} id=${id} file=${form.area} problem=${at("area")}
+    <${AreaField} id=${id} file=${form.area} problem=${at("area")} layout=${card.layout}
       label=${card.area ? L.edit.area_new : L.form.area}
       onChange=${(area) => change({ area, clearArea: false })} />
     ${card.area
       ? html`<label class="check-field">
           <input type="checkbox" checked=${form.clearArea} disabled=${form.area !== null}
             onChange=${(event) => change({ clearArea: event.currentTarget.checked })} />
-          <span>${L.edit.area_clear}</span>
+          <span>${t(L.edit.area_clear, projectFolders(card.layout))}</span>
         </label>`
       : null}
     ${producers.length
@@ -671,7 +675,7 @@ function ProjectCard({ id, onChanged, onDeleted }) {
     <${OwnData} key=${card.project} project=${card.project} round=${folderRound} />
     <${ProjectActivity} card=${card} />
     ${sharing
-      ? html`<${SharingDialog} project=${card.project} name=${card.name}
+      ? html`<${SharingDialog} project=${card.project} name=${card.name} layout=${card.layout}
           onChanged=${(what) => {
             if (what === "folder") {
               setFolderRound((n) => n + 1);
@@ -765,8 +769,9 @@ function ActionButton({ icon, label, title, why, off = false, base, onClick }) {
 /**
  * „Usuń projekt”: what goes (the project file, the area files, the exports)
  * and what stays (the own data, any other file, the versions in the store),
- * asked first; the button waits for the project's name typed as it is. A
- * refusal (a job of the project, a newer file, a lock) shows in the dialog.
+ * each folder by the project's own name (its `layout`), asked first; the
+ * button waits for the project's name typed as it is. A refusal (a job of
+ * the project, a newer file, a lock) shows in the dialog.
  *
  * @param {{card: import("../types.js").ProjectCard, onClose: () => void,
  *   onDeleted: () => void}} props
@@ -784,13 +789,15 @@ function RemoveProject({ card, onClose, onDeleted }) {
     });
   };
   const title = t(L.remove.title, { name: card.name });
+  const folders = projectFolders(card.layout);
+  const lines = (texts) => texts.map((line) => t(line, folders));
   return html`<${Modal} label=${title} onClose=${onClose}>
     <form class="pc-remove" onSubmit=${confirm}>
       <h2>${title}</h2>
       <p>${t(L.remove.intro, { path: pathToCopy(card.path).first })}</p>
-      <ul>${L.remove.removed.map((line) => html`<li key=${line}>${line}</li>`)}</ul>
+      <ul>${lines(L.remove.removed).map((line) => html`<li key=${line}>${line}</li>`)}</ul>
       <p>${L.remove.kept_intro}</p>
-      <ul>${L.remove.kept.map((line) => html`<li key=${line}>${line}</li>`)}</ul>
+      <ul>${lines(L.remove.kept).map((line) => html`<li key=${line}>${line}</li>`)}</ul>
       <p class="hint">${L.remove.empty_dir} ${L.remove.access}</p>
       <div class="field">
         <label for=${`${id}-name`}>${t(L.remove.name, { name: card.name })}</label>
@@ -1378,7 +1385,11 @@ function OwnData({ project, round }) {
   </section>`;
 }
 
-/** The project's data folder: the person's own path first (`pathToCopy`), its state and counts. */
+/**
+ * The project's data folder: the person's own path first (`pathToCopy`), its
+ * state and counts; the default one by its own name (`data/`, or `dane/` in a
+ * project in 0.5.0's names), the last part of its path.
+ */
 function OwnFolder({ folder }) {
   const { first, server } = pathToCopy(folder.path);
   return html`<dl class="kv own-folder">
@@ -1386,7 +1397,8 @@ function OwnFolder({ folder }) {
     <dd class="own-folder-path">
       <code class="path">${first}</code>
       <${CopyButton} text=${first} label=${L.own.copy_folder} />
-      <span class="faint">${L.own.source[folder.source] ?? folder.source}</span>
+      <span class="faint">${t(L.own.source[folder.source] ?? folder.source,
+        { folder: lastPart(folder.path.local) })}</span>
       <${ServerPath} path=${server} />
     </dd>
     <dt>${L.own.state}</dt>
@@ -1400,6 +1412,11 @@ function OwnFolder({ folder }) {
     <dt>${L.own.scanned_at}</dt>
     <dd>${folder.scanned_at ? stamp(folder.scanned_at) : html`<span class="warn-text">${L.own.not_scanned}</span>`}</dd>
   </dl>`;
+}
+
+/** The last part of a server path: the folder's own name. */
+function lastPart(path) {
+  return path.replace(/[\\/]+$/, "").split(/[\\/]/).pop();
 }
 
 function OwnFileRow({ project, item }) {

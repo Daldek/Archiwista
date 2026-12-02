@@ -1,16 +1,17 @@
 /**
  * A project's exports on its card (A-ADR-049, docs/SPEC.md 8.4), the
  * section „Eksport”: „Eksportuj…” asks the export's name, its sets (the
- * project's groups) and „Utwórz też plik ZIP”, and writes `eksport/<name>/`:
- * the pinned versions' data copied into one folder per category (`NMT`,
- * `BDOT`, `ORTO`…) and `README.txt`, with `eksport/<name>.zip` when asked;
- * the answer tells the versions exported and the pins left out. The list
- * shows each export of the project's `eksport/` with its directory to copy,
- * „Pobierz ZIP” when it has a ZIP file, when it was written and, when the
- * project file changed after it, „projekt zmieniony po eksporcie — wygeneruj
- * ponownie” with the form opened on its name. Writing is the owner's or an
- * administrator's (`project_write`); otherwise „Eksportuj…” is disabled with
- * the reason.
+ * project's groups) and „Utwórz też plik ZIP”, and writes `exports/<name>/`
+ * (`eksport/<name>/` in a project in 0.5.0's names; the texts name the
+ * card's own folder): the pinned versions' data copied into one folder per
+ * category (`NMT`, `BDOT`, `ORTO`…) and `README.txt`, with `<name>.zip`
+ * beside it when asked; the answer tells the versions exported and the pins
+ * left out. The list shows each export of the project with its directory to
+ * copy, „Pobierz ZIP” when it has a ZIP file, when it was written and, when
+ * the project file changed after it, „projekt zmieniony po eksporcie —
+ * wygeneruj ponownie” with the form opened on its name. Writing is the
+ * owner's or an administrator's (`project_write`); otherwise „Eksportuj…” is
+ * disabled with the reason.
  */
 
 import { exportProject, exportZipAddress, listProjectExports } from "../api.js";
@@ -18,6 +19,7 @@ import { stamp } from "../format.js";
 import { useResource } from "../hooks.js";
 import { exports as L } from "../labels/exports.js";
 import { t } from "../labels/index.js";
+import { projectFolders } from "../project-folders.js";
 import { CopyButton, html, Icon, ProblemView, Spinner, useId, useState } from "../ui.js";
 import { pathToCopy, ServerPath } from "./cards.js";
 
@@ -36,6 +38,7 @@ export function ProjectExports({ card }) {
   const [form, setForm] = useState(null);
   const [done, setDone] = useState(null);
   const why = card.project_write ? null : L.why_write;
+  const folders = projectFolders(card.layout);
   const open = (name = "") => {
     setDone(null);
     setForm({ name });
@@ -45,11 +48,11 @@ export function ProjectExports({ card }) {
     <div class="own-group-head">
       <h3 class="section-title" id=${`${id}-title`}>${L.title}</h3>
       <button type="button" class="btn sm" disabled=${why !== null || form !== null}
-        title=${why ?? L.open_title} aria-describedby=${why ? `${id}-why` : null}
+        title=${why ?? t(L.open_title, folders)} aria-describedby=${why ? `${id}-why` : null}
         onClick=${() => open()}>
         <${Icon} name="download" size=${14} />${L.open}</button>
     </div>
-    <p class="hint">${L.intro}</p>
+    <p class="hint">${t(L.intro, folders)}</p>
     ${why ? html`<p class="hint" id=${`${id}-why`}>${why}</p>` : null}
     ${form
       ? html`<${ExportForm} key=${form.name} card=${card} name=${form.name}
@@ -141,7 +144,8 @@ function ExportForm({ card, name, onClose, onWritten }) {
           onChange=${(event) => setZip(event.currentTarget.checked)} />
         <span>${L.zip}</span>
       </label>
-      <span class="field-hint" id=${`${id}-zip-note`}>${L.zip_hint}</span>
+      <span class="field-hint" id=${`${id}-zip-note`}>
+        ${t(L.zip_hint, projectFolders(card.layout))}</span>
     </div>
     ${refusal ? html`<${ProblemView} problem=${refusal} compact />` : null}
     <div class="pc-form-actions">

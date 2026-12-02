@@ -54,12 +54,15 @@ export const projects = {
     submit: "Załóż projekt",
     cancel: "Anuluj",
   },
-  /** Fields of the forms of a new and of a changed project. */
+  /**
+   * Fields of the forms of a new and of a changed project; `{areas}` is the
+   * project's area folder (project-folders.js): `areas` for a new project.
+   */
   form: {
     name: "Nazwa",
     description: "Opis",
     area: "Obszar (opcjonalnie)",
-    area_hint: "Plik GeoJSON, GeoPackage albo spakowany Shapefile; jego kopia trafi do katalogu obszary/ projektu.",
+    area_hint: "Plik GeoJSON, GeoPackage albo spakowany Shapefile; jego kopia trafi do katalogu {areas}/ projektu.",
   },
   edit: {
     open: "Zmień…",
@@ -67,7 +70,7 @@ export const projects = {
     title: "Zmień projekt",
     name_hint: "Od 1 do 200 znaków.",
     area_new: "Nowy obszar",
-    area_clear: "Usuń obszar projektu (jego plik zostaje w katalogu obszary/)",
+    area_clear: "Usuń obszar projektu (jego plik zostaje w katalogu {areas}/)",
     store: "Magazyn: {producer}",
     store_none: "— żaden —",
     store_hint: "Katalog producenta w tym magazynie: tam leżą przypięte wersje.",
@@ -80,7 +83,11 @@ export const projects = {
     share: "Udostępnij…",
     share_title: "Kto widzi projekt, jego właściciel i folder danych własnych",
   },
-  /** „Usuń projekt…”: what goes, what stays, and the name typed to confirm. */
+  /**
+   * „Usuń projekt…”: what goes, what stays, and the name typed to confirm;
+   * `{areas}`, `{exports}`, `{data}` and `{snapshots}` are the project's own
+   * folders (project-folders.js, by the card's `layout`).
+   */
   remove: {
     open: "Usuń projekt…",
     open_title: "Usuń projekt z Archiwisty; dane w jego katalogu zostają",
@@ -88,12 +95,12 @@ export const projects = {
     intro: "Archiwista przestanie znać ten projekt. W katalogu {path} usunie tylko to, co sama zapisała:",
     removed: [
       "plik projektu archiwista-project.json (zestawy i przypięcia),",
-      "pliki obszarów w katalogu obszary/,",
-      "eksporty w katalogu eksport/.",
+      "pliki obszarów w katalogu {areas}/,",
+      "eksporty w katalogu {exports}/.",
     ],
     kept_intro: "Zostają:",
     kept: [
-      "dane własne w katalogu dane/ i ich wersje w .wersje/,",
+      "dane własne w katalogu {data}/ i ich wersje w {snapshots}/,",
       "każdy inny plik w katalogu projektu (np. kartograf-project.json),",
       "przypięte wersje w magazynie: nic w magazynie nie jest zmieniane.",
     ],
@@ -182,8 +189,9 @@ export const projects = {
     on_map: "Pokaż na mapie",
     on_map_title: "Mapa projektu: zasięgi danych własnych i obrysy przypiętych wersji",
     folder: "Folder",
+    /** `{folder}`: the default folder's own name, `data` (`dane` in 0.5.0's names). */
     source: {
-      default: "domyślny folder dane/ projektu",
+      default: "domyślny folder {folder}/ projektu",
       setting: "folder z ustawień Archiwisty",
     },
     copy_folder: "ścieżka folderu danych",
