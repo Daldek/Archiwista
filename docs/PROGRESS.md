@@ -52,13 +52,13 @@ of Firefox's page errors on leaving a page.
 | v0.1 "Browser", v0.2 "Previews" | done | released as 0.1.0 and 0.2.0 on `develop`, not tagged and not merged into `main` (the author's decision); the v0.2 criterion of 30 frames per second with 5,000 footprints is unverified (blocked below) |
 | v0.3 "Actions" | done | plan `docs/plans/2026-10-25-archiwista-next.md` Part 3, A1 to A14 (ADR-034 to ADR-044); report `docs/reports/v0.3-measurements.md`; its project actions (A7, A8, A13) are replaced by A-ADR-049. In release 0.3.0; not built: Next 13 |
 | v0.4 "Team" | done | plan `docs/plans/2026-10-26-plan-v0.4.md` T1 to T12 (ADR-046, ADR-047); the LAN runbook ran on 2026-10-30 on one machine and on the LAN (SMB 3.1.1 share, TLS, two computers with three people's sessions; a third computer untested; `docs/reports/v0.4-lan-runbook.md`, Next 8). In release 0.3.0 |
-| Projects (A-ADR-049 and its errata 1 to 9) | done | `archiwista-project.json` (`archiwista-project/1`) with its area files in `obszary/`; sets („Zestaw”) open or closed with their pins; the jobs verify, check, re-pin and restore; the card's „Przepnij” and „Przywróć brakujące” open the plan window of the set's check (ADR-042 erratum 2); exports in `eksport/<name>/`. In release 0.3.0 |
+| Projects (A-ADR-049 and its errata 1 to 11, A-ADR-062) | done | `archiwista-project.json` (`archiwista-project/1`) with its area files in `areas/` (`obszary/` in a project of 0.5.0's names until `project-migrate`, 0.5.1); sets („Zestaw”) open or closed with their pins; the jobs verify, check, re-pin and restore; the card's „Przepnij” and „Przywróć brakujące” open the plan window of the set's check (ADR-042 erratum 2); exports in `exports/<name>/`. In release 0.3.0 |
 | Data output (DEV §19, ECO-051) and `nogat.toml` | done | store markers and roots, the producers' default roots offered in the wizard, tests isolated from the producers' settings (ADR-031, ADR-033); `data_dir`, `cache_dir`, `lang` and the table `gui` of `nogat.toml` (A-ADR-053) |
 | Obserwator source and station views | done | Obserwator stores indexed, stations, series coverage, the station map, Katalog list, Timeline, card, chart and comparison (ADR-032, ADR-045); monthly charts and annual extremes (A-ADR-051); a station's series handed to Hydrolog through Nogat's kit, with „Dane” and „Zmienna” (A-ADR-052, A-ADR-054) |
 | Obserwator's commands and its two roots (A-ADR-050, A-ADR-056) | done | each store names Obserwator's raw root (`obserwator`, `obserwator-store.json`) and its data root (`obserwator_data`, `obserwator-data.json`, read only), each probed by its kind (reason `wrong_root`); Archiwista runs only `store sync` into the raw root. Obserwator's catalog kind `synop` (its daily synoptic data, Obserwator ADR-022) is shown as `synoptic`, „stacja synoptyczna”; its four download-only datasets (ADR-023) are not indexed. Limits: series and station catalogs are built by Obserwator offline, so a project's pins of them are `not_checkable`; Obserwator has no run mode that keeps the stored versions (a restore takes the source's current file); `pmaxtp sync` is not in Archiwista's catalog (A-ADR-050 option C) |
 | The providers' lines (A-ADR-055 and its errata 1 to 5) | done | `attribution` and `terms_notice` on every station, map, Katalog, version and comparison answer, the CLI, `ATTRIBUTION.txt` in exports and the hand-off; one compact strip of Nogat's kit per view or overlay, the terms linked, the G and Z lines of station catalogs' sidecars, one CP without the detail of processing (ECO-071); ČHMÚ's origins `chmu_file` and `chmu_processed` (ECO-082). Not in PNG previews (Next 6) |
 | Nogat's GUI kit (A-ADR-054 and its errata 1 to 7) | done, in 0.3.3 | kit 1.1.0 of Nogat `4d755ee` in `web/nogat/` (byte for byte, checked against `nogat-kit.json`): the menu „Aplikacje”, the hand-off (saved as `archiwista_handoff_<subject>.json`, ECO-083), the strip `<nogat-sources>` (one line with „więcej” on a phone, Nogat ECO-080, ECO-081), the regulamin's block `chmu` (ECO-082), „Zgłoszenia” on `<nogat-admin-feedback>`; `error_registry.json` of the standard 1.1 (Nogat `975136e`, unchanged in `4d755ee`). |
-| User guide `/instrukcja` (A-ADR-048) | done | 13 Polish slides served without a session, „Instrukcja” in the top bar; no link on the sign-in page; its pictures need taking again when the views they show change |
+| User guide `/guide` (A-ADR-048) | done | 13 Polish slides served without a session, „Instrukcja” in the top bar; no link on the sign-in page; its pictures need taking again when the views they show change; from 0.5.1 at `/guide`, `/instrukcja` a permanent `308` (A-ADR-048 erratum 2) |
 | Nogat standard 1.1 | done | 1.0: structure and tooling (uv, `src/` layout, `scripts/gate.sh`, CI, Dependabot), English documentation, error registry (A-ADR-030); 1.1, in 0.3.3: the providers' identifiers by their national acronyms (DEV-2.5), the files Archiwista names (DEV-19.21), the strip folded on a phone (DEV-20.5), kit 1.1.0 and the error registry of 1.1; 0.4.0 follows 1.1 (1.2 is open on Nogat's `develop`, not released); the items that need the author: Open questions |
 | Test server :8090 | done | https://archiwista-test.debever.pl, user unit `archiwista-public.service`, its checkout `<data-dir>/archiwista-public/app` is at `v0.3.1` (`0b66beb`; it ran `7a11c76` of `develop` from 2026-11-15). One store, `agent-tmp` („Magazyn agent-tmp”, kind share), the author's single place for downloaded data (2026-11-15): `kartograf` = `<share>/agent-tmp/hydroni/kartograf` and `obserwator` = `<share>/agent-tmp/obserwator` on the NAS (CIFS), `obserwator_data` = `<data-dir>/obserwator-target/data` on the local disk (processed, served fast). Projects `h07` (4 sets, 2909 pins) and `kaczawa` (Hydrograf :8080's Kaczawa, set `2026-1`, 205 pins) use `agent-tmp`, 0 missing; one known problem (`missing_sidecar` of an `.aux.xml`). State schema 1 and index schema 1 since `1c18fb3`. Backups in `<data-dir>/archiwista-public/backup-2026-11-14-v1/`, rollback steps in `<data-dir>/archiwista-public/backup-2026-11-13/ROLLBACK.txt` |
 | Producers' pins | done, in 0.5.0 | release 0.5.0 (`chore/release-0.5.0`, 2026-12-01; REL-5.6, REL-6.4, A-ADR-024 erratum 7): Kartograf `v0.10.0` (`>=0.10.0,<0.11`) and Obserwator `v3.5.0` (extra `obserwator`, `>=3.2.0,<4`) in `pyproject.toml` and `uv.lock`. Releases 0.4.1 to 0.4.4 pinned Kartograf `v0.9.0` (`>=0.9.0,<0.10`) and Obserwator `v3.2.1`, `v3.3.0`, `v3.3.1`, `v3.3.2`; release 0.4.0 `v0.8.2` (`>=0.8.0,<0.9`) and `v3.2.0` |
@@ -111,7 +111,7 @@ of Firefox's page errors on leaving a page.
 4. The author decides: a `request` to Obserwator to keep the precision of an occurrence
    date IMGW-PIB publishes without a day (`2020-03`), which the store keeps as the month's
    first (plan `2026-11-05-monthly-annual-charts.md`, Risks).
-5. A welcome dialog for a first visit and its slide in the guide `/instrukcja`; it shows
+5. A welcome dialog for a first visit and its slide in the guide `/guide`; it shows
    the full lines and terms of the data on screen with the kit's `fillSources` (Nogat
    DEV-20.5). Until then the dialog of each view's strip is the only place for them.
 6. The providers' lines (A-ADR-055): draw them in PNG previews (DEV-20.5; today they are
@@ -227,6 +227,13 @@ of Firefox's page errors on leaving a page.
     names no dataset (ECO-085); its contract test on Obserwator 3.5.0's `groundwater_pl`
     (`tests/contract/test_obserwator.py`) reads the capture and the hourly series as PIG-PIB's
     operational versions.
+21. Release 0.5.1 (`hotfix/english-identifiers` from `v0.5.0`, step A1 of Nogat's plan
+    `2026-12-02-english-identifiers.md`, approved by the author on 2026-12-02; not merged): the
+    guide at `/guide`, kit 1.4.2, English export categories, and the project's folders in
+    English within `archiwista-project/1` with the marker `layout` and `project-migrate`
+    (A-ADR-062). A project in the new names cannot be read by Archiwista 0.5.0 or older nor
+    by Hydrograf 0.8.0 or older: Hydrograf 0.8.1 and every Archiwista on a share come first,
+    and production's `h07` and `kaczawa` are migrated only at D4, after a backup.
 
 ## Open questions
 
@@ -269,3 +276,7 @@ Decisions awaiting the author:
   so the label of an hourly series whose months do not fill a year is „nieznane” (the card
   still gives its first and last values and its gaps in UTC hours). Whether such a series
   should be labelled over its known months instead is the author's decision.
+- Findings of step A1 left to the author (A-ADR-062 decision 9): the index's fallback
+  project key `projekt` (`index/writer.py` `_PROJECT_KEY_FALLBACK`) is a Polish word, but
+  changing it changes such keys after an index rebuild; and `HEAD /guide` answers `405`
+  (a GET-only route), so a `HEAD` on `/instrukcja` follows its `308` to a `405`.
