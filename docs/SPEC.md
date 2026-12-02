@@ -133,7 +133,7 @@ understandable and convenient for people.** In practice:
   (4.3, A-ADR-029) — also never on a share; rebuilding the index
   does not touch it. The exception is user data
   that Archiwista writes on the user's command in the project directory (the project
-  file, area files, exports, snapshots of own data — 4.7, 4.7.1, A-ADR-027, A-ADR-049):
+  file, area files, exports, snapshots of own data — 4.7, 4.7.1, 4.7.2, A-ADR-027, A-ADR-049, A-ADR-062):
   this is not Archiwista's state, but files in an open format, readable without it.
 - **It is not a data editor or a system for the history of objects.** It
   versions own data with snapshots of whole files (4.7.1); editing and the history of changes
@@ -196,7 +196,7 @@ keep their meaning.
 | **Release** | A version of a source publication without a campaign: the BDOT10k vintage, SoilGrids `2.0`, the entry date of the CUZK ATOM feed | ADR-036 D29, ADR-042 |
 | **Full / partial sheet** | The index record `TAK`/`NIE` (`czy_ark_wypelniony`, in the sidecar `extra.source.full_sheet`): whether the sheet is completely filled with content | ARCH 3.2 |
 | **Kartograf job (area)** | One call for an area; its files, also on both sides of the PL/CZ border, are linked by a common `extra.parent_request` | ARCH 3.4 |
-| **Project** | (Archiwista) A directory with `archiwista-project.json` (`archiwista-project/1`), written only by Archiwista: name, description, area (a geometry file in `obszary/`), the store of each of its producers and groups of pins; its access is in the state database (A-ADR-029), its own data in `dane/` (4.7.1), its exports in `eksport/` (8.4). Kartograf and Obserwator keep no projects (ECO-054) | section 4.7, A-ADR-049 |
+| **Project** | (Archiwista) A directory with `archiwista-project.json` (`archiwista-project/1`), written only by Archiwista: name, description, area (a geometry file in `areas/`), the store of each of its producers and groups of pins; its access is in the state database (A-ADR-029), its own data in `data/` (4.7.1), its exports in `exports/` (8.4); a project written by 0.5.0 or older keeps `obszary/`, `dane/` and `eksport/` until `project-migrate` (4.7.2, A-ADR-062). Kartograf and Obserwator keep no projects (ECO-054) | section 4.7, A-ADR-049 |
 | **Pin group** | (Archiwista) a named list of pins of a project, shown to people as a "zestaw" (set): the complete input data for one purpose, named by it (e.g. "2024"), with its origin: `plan` (the producer's calls that the plan window downloaded them with) or `local` (the selection in the store that chose them: "Stan lokalny", the "Katalog" (Catalog), a "Karta pliku" (File card)); and its state: `open`, a set in the making ("w budowie") whose content changes, or `closed`, a frozen set with the digest of its pins (`pins_sha256`) | section 4.7, A-ADR-049 (erratum 6) |
 | **Project job** | (Archiwista) a background job over the groups of a project: `project_verify` (the pinned files hashed, no network), `project_check` (the pins against the source), `project_repin` (one group anew, to the source's newer versions), `project_restore` (missing pinned versions downloaded again) | sections 4.7, 5.6, A-ADR-049 |
 | **Pin** | (Archiwista) an entry of a pin group: the version a project uses — producer, the version's path relative to the store (never a standard path), `sha256` (and `content_sha256` when the sidecar has one), size, unit, label, who pinned it and when; any number of projects pin the same version | section 4.7, A-ADR-049 |
@@ -219,8 +219,8 @@ keep their meaning.
 | **Location (geometry)** | (Archiwista) the spatial reference of an index object: version footprint, station point, country extent, or **no location** with a reason (e.g. a station without coordinates, a file with no recognized extent). Objects without a location are not on the map; the "Katalog" (Catalog) shows them | sections 4.3, 6.8, A-ADR-022 |
 | **the Fan ("Wachlarz")** | (Archiwista) a view of the year layers (campaigns, releases) of a result: thumbnails of the area arranged on an arc like a stack of files in the macOS dock, each in full, the selected one enlarged; it replaced the "Stos" (Stack) (user decision 2026-10-17) | sections 5.4, 6.5 c, A-ADR-018 |
 | **Index** | (Archiwista) a local SQLite database describing stores and projects; a cache, not the source of truth | section 4 |
-| **Own data** | (Archiwista) the user's raster and vector files (e.g. a sewer network) in the project's data folder, by default `<project directory>/dane/`; they belong to no producer, Archiwista reads them and makes snapshots of them | section 4.7.1, A-ADR-027 |
-| **Snapshot** | (Archiwista) an immutable copy of an own-data file with a SHA-256 sum and a `migawka.json` description, saved by Archiwista at the user's command in `<data folder>/.wersje/`; append-only | section 4.7.1, A-ADR-027 |
+| **Own data** | (Archiwista) the user's raster and vector files (e.g. a sewer network) in the project's data folder, by default `<project directory>/data/` (`dane/` in a project not yet migrated, 4.7.2); they belong to no producer, Archiwista reads them and makes snapshots of them | section 4.7.1, A-ADR-027 |
+| **Snapshot** | (Archiwista) an immutable copy of an own-data file with a SHA-256 sum and a `snapshot.json` description (`migawka.json` in a project not yet migrated), saved by Archiwista at the user's command in `<data folder>/.versions/` (`.wersje/`); append-only | section 4.7.1, A-ADR-027 |
 | **Background job** | (Archiwista) a long operation (scan, check, download, merge, export) in a separate process, with progress and cancellation; the "Zadania" (Jobs) view | section 5.6 |
 | **Proposal** | (Archiwista) a plan of actions prepared by the assistant; it becomes background jobs only after the user's confirmation | section 7 |
 
@@ -323,8 +323,8 @@ and restore are disabled with the producer's reason. The
 card lists the project's activity from the action log ("Kasia: przypięcie zestawu „NMT 2023”,
 wczoraj 14:02").
 When the work is done, "Usuń projekt…" (Delete project) removes the project from
-Archiwista: the dialog names what goes (the project file, the area files of `obszary/`, the
-exports of `eksport/`) and what stays (`dane/` with its snapshots, any other file, the pinned
+Archiwista: the dialog names what goes (the project file, the area files of `areas/`, the
+exports of `exports/`) and what stays (`data/` with its snapshots, any other file, the pinned
 versions in the store), and its button waits for the project's name typed; the directory goes
 only when nothing is left in it, and the project's activity stays in the action log
 (A-ADR-049 erratum 2).
@@ -360,10 +360,10 @@ part of the catchment are shown next to IMGW stations (UC-20).
 
 Ola's project holds the sets "2024" and "2014" (NMT, BDOT10k and orthophoto of each year).
 She chooses "Eksportuj…" (Export), names the export "raba-model" and asks for a ZIP. In the
-project directory `eksport/raba-model/` is created with the folders `NMT/`, `BDOT/` and
+project directory `exports/raba-model/` is created with the folders `NMT/`, `BDOT/` and
 `ORTO/` holding copies of the pinned files in their original formats (the sheet of both years
 named with each version's label), `README.txt` (every file with its year, systems, size,
-SHA-256 and set, and the lines the providers' terms require) and `ATTRIBUTION.txt` (those lines alone), and `eksport/raba-model.zip` with
+SHA-256 and set, and the lines the providers' terms require) and `ATTRIBUTION.txt` (those lines alone), and `exports/raba-model.zip` with
 the same content, which she sends to a colleague who compares the years in QGIS. From v1.1 the
 export also holds a `.qgz` file that QGIS opens without asking about coordinate systems
 (section 8.4).
@@ -542,8 +542,9 @@ not read; IMGW-13).
 
 **Archiwista writes nothing to the store** (in none of the producers'
 directories). In the project directory it writes, on a person's command, only the
-project file `archiwista-project.json` (4.7), the area geometry file (`obszary/`, 10.1),
-the exports (`eksport/`, section 8.4) and the snapshots of own data (4.7.1); the store's
+project file `archiwista-project.json` (4.7), the area geometry file (`areas/`, 10.1),
+the exports (`exports/`, section 8.4) and the snapshots of own data (4.7.1), or the same
+folders under their old names in a project not yet migrated (4.7.2); the store's
 versions are written only by the APIs of their producers — Kartograf and Obserwator (A-ADR-003,
 A-ADR-019).
 
@@ -927,8 +928,10 @@ IMGW-21). Decisions: A-ADR-049 (D1 to D7 of the author's decision of 2026-10-31)
 
 - **The file:** a project is a directory holding `archiwista-project.json`
   (`archiwista-project/1`), written only by Archiwista: `name`, `description`,
-  `created_at` and `created_by`; `area`, a geometry file in the project's `obszary/` with
-  its SHA-256 (`obszary/<area id>.geojson`, GeoJSON in WGS84); `stores`, for each producer
+  `created_at` and `created_by`; `layout`, `"en"` when the project's folders carry 0.5.1's
+  English names (left out in a project written by 0.5.0 or older, 4.7.2); `area`, a
+  geometry file in the project's `areas/` (`obszary/` in a project not yet migrated) with
+  its SHA-256 (`areas/<area id>.geojson`, GeoJSON in WGS84); `stores`, for each producer
   the root of a configured store as written (relative to the project directory when the
   store has path aliases, 4.6 point 7); and `groups` of pins, each with a name, its origin
   — `plan`, the producer's calls (`command` and `options`) that the plan window downloaded
@@ -1029,8 +1032,9 @@ IMGW-21). Decisions: A-ADR-049 (D1 to D7 of the author's decision of 2026-10-31)
   D7): who created, changed, pinned, unpinned and exported it and which of its jobs ran,
   without the client addresses.
 - **Exports:** "Eksportuj…" copies the pinned files into the category folders of
-  `eksport/<name>/` with `README.txt`, optionally also `eksport/<name>.zip` (8.4; D6,
-  A-ADR-049 erratum 1); the QGIS project comes with v1.1.
+  `exports/<name>/` with `README.txt`, optionally also `exports/<name>.zip` (8.4; D6,
+  A-ADR-049 erratum 1; `eksport/` in a project not yet migrated, 4.7.2); the QGIS project
+  comes with v1.1.
 - **Usage index** ("Przypięta w: …") is the table of pins of the index; nothing goes
   into sidecars (a sidecar is immutable, SCOPE 3.3).
 - **Changes from outside:** a project file changed while the application runs (another
@@ -1047,7 +1051,7 @@ User decision of 2026-10-18: own data are read from the folder assigned
 to the project, and snapshots are made by Archiwista in that folder.
 
 - **Data folder:** every project has an own-data folder — by default
-  `<project directory>/dane/`; another folder is set by the project's owner or an
+  `<project directory>/data/` (`dane/` in a project not yet migrated, 4.7.2); another folder is set by the project's owner or an
   administrator (`project.write`, `PUT /projects/{project}/data-dir`; an owner
   who is no administrator only inside the project's directory, A-ADR-029
   erratum 2) and saved as its real path. Every folder lies outside the stores,
@@ -1076,12 +1080,13 @@ to the project, and snapshots are made by Archiwista in that folder.
 - **Snapshot** ("Zrób migawkę" (Make a snapshot); requires `project.write`: the project owner
   or an administrator, A-ADR-029): the plan shows
   the file, size and location; the copy goes to
-  `<data folder>/.wersje/<name>/<YYYY-MM-DD>_<sha8>/` together
-  with `migawka.json` (`archiwista-snapshot/1`: source path, files with SHA-256
+  `<data folder>/.versions/<name>/<YYYY-MM-DD>_<sha8>/` (`.wersje/` in a project not yet
+  migrated, 4.7.2) together
+  with `snapshot.json` (`migawka.json`; `archiwista-snapshot/1`: source path, files with SHA-256
   checksums, size, date, author, feature count, extent, user
   description). Rules:
   1. append-only: snapshots are never overwritten or deleted;
-  2. atomic write: copy to `.wersje/.incoming/<host>_<pid>_<token>/`,
+  2. atomic write: copy to `.versions/.incoming/<host>_<pid>_<token>/`,
      checksum verification, publication by renaming the directory — an error when
      the target exists; leftovers older than 24 h are a project problem;
   3. consistent copy of a file in use: GeoPackage through an SQLite backup
@@ -1096,6 +1101,73 @@ to the project, and snapshots are made by Archiwista in that folder.
 - **Change since snapshot:** a scan compares the current file with the last snapshot
   (checksum, date, feature count) and shows "zmieniony od migawki z …";
   the history of observed states (without content) is kept in the index.
+
+#### 4.7.2 The folder names of a project (0.5.1, A-ADR-062)
+
+The author's decision of 2026-12-02 (Nogat ECO-101, DEV-2.6; Nogat plan
+`2026-12-02-english-identifiers.md`, E7 to E11 and E15): the folders Archiwista writes in a
+project are English, within `archiwista-project/1`, a bounded exception to ECO-085.
+
+| 0.5.0's names (layout `pl`) | 0.5.1's names (layout `en`) |
+|---|---|
+| `obszary/` | `areas/` |
+| `eksport/<name>/`, `eksport/<name>.zip` | `exports/<name>/`, `exports/<name>.zip` |
+| `dane/` (the default data folder) | `data/` |
+| `<data folder>/.wersje/` | `<data folder>/.versions/` |
+| `migawka.json` | `snapshot.json` |
+| `area.path` and the plan groups' call options `obszary/<id>.geojson` | `areas/<id>.geojson` |
+| no `layout` | `"layout": "en"` |
+
+- **The marker:** the project file's optional member `layout`, the one value `"en"` (any
+  other is `invalid_project_file`, rule `layout`). A project without it is in the old names.
+  REST names it in each project's item and card (`layout`, `en` or `pl`), so the interface
+  and the API's descriptions name the project's own folders.
+- **Writing:** a new project is written in the new names with `layout`; a project in the
+  old names is written in its old names, so it does not become mixed. A new export's
+  category folders are English in either (A-ADR-049 erratum 10). The snapshot's document
+  `archiwista-snapshot/1` and a snapshot's ref do not change.
+- **Reading, both names:** the area and the calls' area files by the path the file records,
+  below `areas/` or `obszary/` (a missing file is looked for under the other folder); the
+  exports and the snapshots under both folders and both documents, listed together, a name
+  under both once, from the project's own folder; the default data folder is the one of the
+  project's names when it exists, else the other one. A new snapshot's label is free under
+  both folders. Deleting a project removes its exports and area files under both names.
+  Archiwista never overwrites, merges or deletes an entry because of its name.
+- **`project-migrate`** (`archiwista project-migrate PROJEKT [--check]`, `POST
+  /projects/{project}/migration`; `project.write`, offline, logged as `project.migrate`)
+  moves a project from the old names to the new ones:
+  1. refused, nothing changed, while the project file cannot be read, a job of the project
+     waits or runs (a snapshot or a scan of its data folder too), a snapshot is being made
+     (`.incoming/` holds entries: `snapshot_running`) or, for a run, another writer holds the
+     lock (`project_locked`);
+  2. the plan: each folder (`snapshots` in the data folder, `data`, `exports`, `areas`) is
+     `rename`, `move_entries` (both names are there: the old one gives up its entries one by
+     one and goes), `unchanged` or `conflict`; the snapshot documents to rename; the file's
+     changes (`area.path`, the number of the calls' area options, `layout`). `--check`
+     stops here, a success also with a conflict (DEV-19.10);
+  3. a conflict refuses the run with nothing moved: the default data folder, or one entry
+     (an area file, an export with its ZIP, a snapshot), under both names (`409 conflict`,
+     `migration_conflict`, both paths in `details.paths`);
+  4. the run, under the project's lock: the snapshot documents, `.wersje/`, `dane/`,
+     `eksport/` and `obszary/`, each a rename within one file system that never replaces an
+     entry (nothing is copied; a snapshot's `0555` directory gets its owner's write bit for
+     the moment of the rename), and last the file, written atomically with `area.path`, the
+     calls' options and `layout`, keeping its modification time (the exports'
+     `changed_since` holds). A data folder of `own_data_dirs` keeps its name; only its
+     `.wersje/` and documents move. A run stopped anywhere leaves a project 0.5.1 reads;
+     running it again completes it, and a finished one is `unchanged`;
+  5. afterwards the card is indexed again and the data folder scanned (`own_scan`).
+- **`doctor`** names each project of the project directories: in the old names (which
+  `project-migrate` moves), in the new names (read only by Archiwista 0.5.1 or newer and
+  Hydrograf 0.8.1 or newer), or, as a warning, mixed, with both paths (an interrupted
+  migration, a folder moved by hand, or what an older Archiwista wrote into a migrated
+  project).
+- **Older readers:** a project in the new names, migrated or new, cannot be read by
+  Archiwista 0.5.0 or older nor by Hydrograf 0.8.0 or older, and is not refused cleanly
+  (with an area, `invalid_project_file` at `/area/path`; without one, its exports, data
+  folder and snapshots are missed). Hydrograf 0.8.1 and every Archiwista reading a project
+  folder come first; a rollback first restores the project files, or undoes the migration
+  by hand (CHANGELOG 0.5.1).
 
 ### 4.8 IMGW data: datasets, stations, series
 
@@ -1498,7 +1570,7 @@ flowchart LR
   W["Worker processes<br/>(Kartograf API or Obserwator)"]
   MAG[("Kartograf directory<br/>local disk or SMB")]
   MIG[("Obserwator raw root and data root<br/>local disk or SMB")]
-  PRJ[("Project directories<br/>archiwista-project.json, obszary/, eksport/, dane/")]
+  PRJ[("Project directories<br/>archiwista-project.json, areas/, exports/, data/")]
   SRC["GUGiK, CUZK, CLMS, ISRIC"]
   SIM["IMGW-PIB<br/>danepubliczne.imgw.pl"]
   LLM["Model provider<br/>or local model"]
@@ -1599,7 +1671,7 @@ Split of the modules (`src/archiwista/assistant/` is planned, section 7):
 | `src/archiwista/index/` | schema, scanner, queries, footprints, search, stations and series coverage |
 | `src/archiwista/jobs/` | job supervisor, queue, worker process (`python -P -m archiwista.jobs.worker`), event protocol |
 | `src/archiwista/previews/` | tiles and previews of rasters, vectors, LAZ, ZIP; preview cache |
-| `src/archiwista/projects/` | the project file `archiwista-project/1`: reading, validation, the lock and the atomic write, area files and the exports `eksport/<name>/` with their ZIPs (4.7, 8.4, A-ADR-049); the QGIS set from v1.1 |
+| `src/archiwista/projects/` | the project file `archiwista-project/1`: reading, validation, the lock and the atomic write, area files and the exports `exports/<name>/` with their ZIPs (4.7, 8.4, A-ADR-049), the migration to 0.5.1's folder names (`migration.py`, 4.7.2, A-ADR-062); the QGIS set from v1.1 |
 | `src/archiwista/assistant/` | provider adapters, tools, proposals, conversations, cost counters |
 | `src/archiwista/services/` | the operations the API and the CLI share, e.g. the series chart data (aggregation for display, `series_chart.py`) |
 | `src/archiwista/api/` | `/api/v1` routes (section 9) — thin, only calls to the service layer |
@@ -1750,7 +1822,8 @@ The wizard offers the directory each producer itself would use for a store (`def
 plugins, compatibility of producer schemas, availability of
 stores and producer directories by settings field, version of the `obserwator-store/1`
 and `obserwator-data/1` contracts, the producers' default store and data roots,
-permissions, port). A store entry
+permissions, port, and the folder names of each project of the project directories:
+old, new or, as a warning, mixed, 4.7.2). A store entry
 in the configuration (`config.toml`):
 
 ```toml
@@ -1843,14 +1916,14 @@ proxy_autocreate = false                        # create a missing account on it
 | `footprints` | `file_footprint(network=True)` (KA-4) for versions without a footprint, with a local unit footprint cache; refused in offline mode | yes | index, unit footprint cache |
 | `link_check` | `link_target` (KA-5) for a single slot, on demand from the "Karta pliku" (File card) | no | index (a problem on mismatch) |
 | `own_scan` | the data folders of every project, or of one (Archiwista's own reader in the sandbox, A-ADR-027) | no | index |
-| `snapshot` | a snapshot of an own-data file in its folder's `.wersje/` (A-ADR-027) | no | the project's data folder, index |
+| `snapshot` | a snapshot of an own-data file in its folder's `.versions/` (`.wersje/` in a project not yet migrated; A-ADR-027, A-ADR-062) | no | the project's data folder, index |
 | `availability` | `check_availability` (heights: NMT, NMPT, LAZ), for the other products of the KD extension; Obserwator has no availability report (the freshness of IMGW archives is the `check` job's plan) | yes | report in the index |
 | `check` | `check_command` (KB-5) → `check_data`, `check_landcover`, `check_soil`, `check_hsg`, `check_collection` → `kartograf-plan/1` plan; Obserwator: `check_store` (IMGW-5) → the archive freshness plan of the raw root | yes | index (the plan of each call, with the job) |
 | `download` | `run_command` (KB-5) → `download_data`, `download_landcover`, `download_soil`, `calculate_hsg`, `download_collection` with `update` and `plan`; Obserwator: `sync_store` (IMGW-5) | yes | store (through the producer) |
 | `series` | withdrawn (A-ADR-056): Obserwator builds a dataset's series (`build_series`, IMGW-7) offline in its data root, and Archiwista reads them | — | — |
 | `project_verify`, `project_check`, `project_repin`, `project_restore` | over the groups of a project (A-ADR-049): `project_verify` hashes the pinned files itself; `project_check` runs the producer's `check_command` (KB-5) of each group's calls, or of the command of each version pinned locally (`command_for_version`, KB-6, IMGW-21); `project_repin` runs one group's calls with `run_command` in the update mode; `project_restore` runs them in the default mode; started by `POST /projects/{id}/jobs` | yes; `project_verify` no | `project_repin`: store (through the producer) and the project file (its pins); `project_restore`: store (through the producer); a check and a verification nothing |
 | `compose` | Kartograf's merge functions (KE, KF, KG) | usually no | store (through Kartograf) |
-| `export` | the QGIS set of a project (from v1.1; the exports of copies are written at once, without a job, 8.4), series to CSV through `export_series` (IMGW-12) | no | `eksport/<name>/` in the project |
+| `export` | the QGIS set of a project (from v1.1; the exports of copies are written at once, without a job, 8.4), series to CSV through `export_series` (IMGW-12) | no | `exports/<name>/` in the project |
 | `preview` | local COG or preview of a large file | no | preview cache |
 | `preview_warm` | render processes of its own at the lowest priority: the thumbnail of the preview pane and the map's tiles at the file's smallest zoom of current versions (with a project: its pinned current versions and its own data), within the room the cache has without evicting previews used in the last week; never a local COG (ADR-041) | no | preview cache |
 
@@ -2199,7 +2272,7 @@ the state of the sources and how to install the missing ones (`archiwista[obserw
    download selects the sheets the polygon meets, not those of its envelope
    (A-ADR-035 erratum 2, Kartograf ADR-058). Above the map sits a badge "Obszar: Kraków · 120 km² · PL" with "Zmień"
    (Change), "Wyczyść" (Clear) and "Ustaw jako obszar projektu…" (Set as a project's area: the
-   area is written as GeoJSON into the project's `obszary/`, 4.7, 10.1). The country (PL, CZ, both) follows from the area
+   area is written as GeoJSON into the project's `areas/`, 4.7, 10.1). The country (PL, CZ, both) follows from the area
    (`countries_for_bbox`); an area crossing the border gives PL and CZ results
    side by side.
 2. **Product.** A searchable list grouped like Kartograf's groups
@@ -3532,13 +3605,13 @@ the missing location), not as points of the station layer (6.8; v1.1).
 | `zestaw.json` | description of the export (`archiwista-set/1`): project, the SHA-256 of the project file it was made from, generation time, versions of Archiwista, Kartograf and Obserwator, list of files, and for IMGW — stations, variables, years and their kind, versions of the series and of the station catalog — allows detecting an outdated export exactly | v1.1 |
 
 **ZIP.** With `zip` the folder's content (the category folders, `README.txt` and `ATTRIBUTION.txt`, no top
-directory) is also `<project directory>/eksport/<name>.zip`, written under a temporary name
+directory) is also `<project directory>/exports/<name>.zip`, written under a temporary name
 and renamed; `GET /projects/{project}/exports/{name}/zip` sends it as an attachment
 `archiwista_export_<project>_<name>.zip` (Nogat DEV-19.21, the name in lower-case ASCII with
 `-` for anything else; `Cache-Control: private, no-store`), to a link of the interface without the CSRF header as
 a file download (A-ADR-047 decision 5).
 
-**Where it is saved.** `<project directory>/eksport/<name>/`, not in the store, without
+**Where it is saved.** `<project directory>/exports/<name>/` (`eksport/<name>/` in a project not yet migrated, 4.7.2), not in the store, without
 versions. Writing an export of an existing name replaces the folder and its ZIP: the new one
 is written in a hidden sibling directory and swapped in, so a failure leaves the old one
 whole; written without `zip`, the old ZIP of that name is removed (it would show other data).
@@ -3685,7 +3758,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
   the same JSON form as the `options` of a call of a pin group of origin `plan` in the project file (`bbox`
   as 4 numbers with `bbox_crs`, per-country values as an object
   `{"pl": …, "cz": …}`, lists as arrays, `geometry` as the path of the area's
-  GeoJSON: in a pin group `obszary/<area id>.geojson`, relative to the
+  GeoJSON: in a pin group `areas/<area id>.geojson` (`obszary/` in a project not yet migrated), relative to the
   project directory), and Obserwator options have the form
   from its command catalog (IMGW-11).
 - **Coverage labels are computed by the server** and returned alongside the
@@ -3823,17 +3896,18 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 | `GET /jobs/{id}/events` | SSE of a visible job (`progress`, `notice`, `state`), resumption via `Last-Event-ID`; ends after the final state, about a second after its session ends or its account is disabled or removed (as for `…/file`, from v0.4), or once the session no longer sees the job |
 | `POST /jobs/{id}/cancel`, `POST /jobs/{id}/retry` | cancel a waiting or running job (whoever started it or an administrator; also a job another process supervises, through that process; `409` once it ended); retry a job that did not succeed as a new job of the session with the same kind, store and parameters, asking again what its kind needs (a download: `store.write`, with `pin` also `project.write`; a project's re-pin or restore: `project.write` and `store.write`; from v0.4 a store's scan, outlines or link check and the scan of every project's folder: `store.scan`; the scan of one project's folder: the limits of a person's scans, `429`) (ADR-038, A-ADR-049) |
 | `GET /jobs/{id}/log` | the end of the job log (the last MiB), for a session that sees the whole job (ADR-038) |
-| `GET /projects`, `POST /projects` | list (each project, one per directory with `archiwista-project.json`: `name`, `description`, `state` (`ok`, `invalid`, `unsupported_schema`) with its problem, `stores` (each producer's root as written and the configured store it matches, `null` when none), `area` (path, state, `area_id`), counts of groups, sets in the making (`open_groups`), pins and missing pins, `scanned_at`; `store` lists the projects whose store entry matches the store); a new project (`path`: absolute, a project directory of the settings or at most four levels below one where a scan finds it, made when missing; `name`, by default the directory's name; `description`; `area_id`, an area of the index written into `obszary/`) → Archiwista writes `archiwista-project.json`, `201` with the card; a directory holding the file already is `409 project_exists`; any signed-in person creates a project and becomes its owner (visibility `default_project_visibility`; logged as `project.create`), and a directory with an access entry but no file needs `project.write` (A-ADR-039 erratum 3, kept by A-ADR-049); the list has `attribution` and `terms_notice` (9.1) of the listed projects' cards, merged |
+| `GET /projects`, `POST /projects` | list (each project, one per directory with `archiwista-project.json`: `name`, `description`, `state` (`ok`, `invalid`, `unsupported_schema`) with its problem, `stores` (each producer's root as written and the configured store it matches, `null` when none), `area` (path, state, `area_id`), counts of groups, sets in the making (`open_groups`), pins and missing pins, `scanned_at`, `layout` (`en` or `pl`, the names of its folders, 4.7.2); `store` lists the projects whose store entry matches the store); a new project (`path`: absolute, a project directory of the settings or at most four levels below one where a scan finds it, made when missing; `name`, by default the directory's name; `description`; `area_id`, an area of the index written into `areas/`) → Archiwista writes `archiwista-project.json` with `"layout": "en"`, `201` with the card; a directory holding the file already is `409 project_exists`; any signed-in person creates a project and becomes its owner (visibility `default_project_visibility`; logged as `project.create`), and a directory with an access entry but no file needs `project.write` (A-ADR-039 erratum 3, kept by A-ADR-049); the list has `attribution` and `terms_notice` (9.1) of the listed projects' cards, merged |
 | `GET /projects/{id}` | the card: the project of the list with its directory, its groups (name; `state` `open` or `closed` with `closed_at`, `closed_by`, `pins_sha256` and `digest_state`: `ok`, `mismatch` when the recorded digest does not match the pins, `null` without one; origin: the producer's calls of `plan` and the selections of either origin) and their pins (producer, version, `sha256`, `content_sha256`, size, unit, label, who pinned and when, `calls` of a plan set's pin: the places of its calls, `[]` for one added by hand, `null` for one written before; the state from the index: `ok`, `missing`, `sha256_mismatch`, `unknown`; for a local pin whether its command can be rebuilt: `rebuildable`, `not_rebuildable` with the producer's text, `unknown`), problems (an invalid project file, an unknown store, missing pins, a changed area); this card and each item of `GET /projects` say whether the session may change the project (`project_write`: its owner or an administrator, read on every request; the interface shows a change it may not make disabled with its reason); `attribution` and `terms_notice` (9.1) of every version its pins name that the index knows, merged: the lines of its data's origin, for a producer that names none its sidecar's `license.attribution`, as the export's `ATTRIBUTION.txt` |
 | `PATCH /projects/{id}`, `PUT /projects/{id}/area`, `PUT /projects/{id}/stores/{producer}` | the owner or an administrator changes the name and description (`project.update`), sets or clears the area (`area_id` or `null`; `project.area`; another area or none while the project holds a closed set is `409 set_closed`, the set in `details.group`, A-ADR-049 erratum 9), or moves a producer's store entry to another configured store (`store`; `project.store`); each answers the card; the project file is changed under its lock (`409 project_locked`, `invalid_project_file`, `unsupported_project_schema`) (A-ADR-049) |
 | `POST /projects/{id}/groups`, `POST /projects/{id}/groups/{group}/pins` | the owner or an administrator pins versions the store holds, without the network, into a new set (`name`; written closed at once, or left open with `open: true`, which may name no versions: an empty set in the making) or an open set of either origin (the request recorded in `origin.selections`, pins of a plan set marked as added by hand): `from` (`local_state`, `catalog`, `file`) and either `versions` (store and version path) or `query` (the filters of `GET /slots`, every page); a version not present or without `sha256` is skipped with its reason, one pinned already is counted (a new set whose every version was skipped is left open); above 10,000 pins `400 too_many_pins`; a version of another store than the project's for its producer `409 other_store`; a closed set `409 set_closed`, versions of another producer than an open set's, or of several producers for a new open set, `409 set_producer`, no such set `404 group_not_found`; answers the card, what was pinned and skipped and the set's `state` (`project.pin`, with `open`) (A-ADR-049 erratum 6) |
 | `POST /projects/{id}/groups/{group}/unpin`, `DELETE /projects/{id}/groups/{group}` | removes the named pins of an open set (`pins`: producer and version; a closed set `409 set_closed`) or the whole set in either state; the files stay in the store (`project.unpin`) |
 | `DELETE /projects/{id}/groups/{group}/calls/{call}` | the owner or an administrator removes the call `call` (its place in `origin.calls`, as `files[].call` of the download's summary) from an open set: the place leaves every pin's `calls` (the higher ones shift down), a pin left with no call goes, hand pins and other calls' pins stay; the last call gone, the set is `local` again; answers the card; a closed set `409 set_closed`, no such call `404 call_not_found`, a pin written without `calls` `409 pins_without_calls` (a re-pin writes them); `project.unpin` with `call` (A-ADR-049 erratum 6) |
 | `POST /projects/{id}/groups/{group}/close`, `POST /projects/{id}/groups/{group}/reopen` | the owner or an administrator closes a set in the making ("Zamknij zestaw"; no body): refused, in this order, for no such set (`404 group_not_found`), a closed set (`409 set_closed`), a waiting or running job writing into it (`409 set_job_active`, `details.job`: a download pinning into it or its re-pin), no pin (`409 set_empty`) and a pin not `ok` at the last scan (`409 set_pins_not_ok`, `details.counts` of `missing`, `sha256_mismatch`, `unknown` and the first 100 in `details.pins`); writes `state` `closed`, `closed_at`, `closed_by` and `pins_sha256` (`project.set_close`); reopening ("Otwórz do edycji") writes `state` `open` and removes the three (`project.set_open`), an open set `409 set_open`; both answer the card (A-ADR-049 erratum 6) |
-| `DELETE /projects/{id}` | the owner or an administrator removes the project from Archiwista, never data → `204`: under its lock only what Archiwista wrote in the directory goes (`archiwista-project.json`, the area files of `obszary/`, `eksport/`), `dane/` with `.wersje/` and every other file stay, the directory goes only when then empty; the project's access entry and its rows of the index go, no store is touched (the pinned versions stay); refused while a job of the project waits or runs (`409 conflict`, the job in `details.job`) and for a project file Archiwista cannot read (`409 invalid_project_file`, `unsupported_project_schema`); `project.delete` with `kept`, the earlier entries stay (A-ADR-049 erratum 2) |
+| `DELETE /projects/{id}` | the owner or an administrator removes the project from Archiwista, never data → `204`: under its lock only what Archiwista wrote in the directory goes (`archiwista-project.json`, the area files of `areas/` and `obszary/`, `exports/` and `eksport/`), the data folder with its snapshots and every other file stay, the directory goes only when then empty; the project's access entry and its rows of the index go, no store is touched (the pinned versions stay); refused while a job of the project waits or runs (`409 conflict`, the job in `details.job`) and for a project file Archiwista cannot read (`409 invalid_project_file`, `unsupported_project_schema`); `project.delete` with `kept`, the earlier entries stay (A-ADR-049 erratum 2) |
+| `POST /projects/{id}/migration` | the owner or an administrator moves a project written by 0.5.0 or older to 0.5.1's folder names, or with `{"check": true}` only plans it (4.7.2, A-ADR-062): `ProjectMigration` with `status` (`planned`, `migrated`, `unchanged`), `layout` before, `data_dir` and `data_dir_set`, `folders` (each `folder`, `old`, `new`, `action` `rename`, `move_entries`, `unchanged` or `conflict`, `entries`), `snapshot_files`, `manifest` (`area_path`, `call_options`, `layout`), `conflicts` and `scan_job` (the `own_scan` a run starts); offline; refused, nothing moved, for a file it cannot read (`409 invalid_project_file`, `unsupported_project_schema`), a waiting or running job of the project, a snapshot or a scan of its data folder too (`409 conflict`, `details.job`), a snapshot being made (`409 snapshot_running`), a held lock (`409 project_locked`) and an entry or the default data folder under both names (`409 migration_conflict`, `details.paths`, `details.conflicts`); `project.migrate` |
 | `POST /projects/{id}/jobs` | a job over the project's groups (`kind`: `verify` — the pinned files hashed in the store, no network; `check` — the pins against the source; `repin` — exactly one group anew in the producer's update mode, its pins replaced after the whole run succeeded; `restore` — missing pinned versions downloaded again and kept by `sha256` or `content_sha256`; `groups` optional, every group by default) → `202` with the job; a re-pin and a restore need `project.write` and `store.write`, a check and a verification only visibility; one job per project (`409`); a group whose producer has no commands is `422 no_commands`, one whose versions have no command is refused for a re-pin (`422 command_not_rebuildable`); a re-pin of a closed set is `409 set_closed` before a job and again under the lock (the job then ends `partial`, no pin changed); the store must be configured (`409 unknown_store`); a retry asks the same (A-ADR-049) |
 | `GET /projects/{id}/activity` | whoever sees the project: its entries of the action log newest first, with a cursor — the project's changes (`project.*`) and its jobs (`job.start`, `job.retry`, `job.cancel`), with who, when, the outcome and the details, without the client address or session (D7, A-ADR-049) |
-| `POST /projects/{id}/exports`, `GET /projects/{id}/exports`, `GET /projects/{id}/exports/{name}/zip` | the owner or an administrator writes `eksport/<name>/` (`{name, groups?, zip}`): copies of the pinned files of every group or of `groups` in category folders with `README.txt` and `ATTRIBUTION.txt`, with `zip` also `eksport/<name>.zip`, replacing an export of that name (`project.export`; a pin left out is counted); the list of exports says whether each has a ZIP and whether the project changed after it; the ZIP route sends it to whoever sees the project; the QGIS set from v1.1 (8.4) |
+| `POST /projects/{id}/exports`, `GET /projects/{id}/exports`, `GET /projects/{id}/exports/{name}/zip` | the owner or an administrator writes `exports/<name>/` (`eksport/` in a project not yet migrated, 4.7.2; `{name, groups?, zip}`): copies of the pinned files of every group or of `groups` in category folders with `README.txt` and `ATTRIBUTION.txt`, with `zip` also `exports/<name>.zip`, replacing an export of that name (`project.export`; a pin left out is counted); the list of exports (under both folder names) says whether each has a ZIP and whether the project changed after it; the ZIP route sends it to whoever sees the project; the QGIS set from v1.1 (8.4) |
 | `POST /assistant/conversations`, `GET …`, `DELETE …/{id}` | from v1.2: conversations |
 | `POST /assistant/conversations/{id}/messages` | from v1.2: message → SSE stream (text, tool calls, proposals, effects in the interface) |
 | `GET /assistant/proposals/{id}` | from v1.2: proposal |
@@ -4375,7 +4449,7 @@ over TLS.
   commands and worker processes run with `umask 077`;
   `archiwista doctor` warns when the data directory is accessible to other
   accounts. What Archiwista writes in a project's directory (the project file,
-  `obszary/`, `eksport/` and the directories it makes there) is not local data:
+  `areas/`, `exports/` and the directories it makes there, or their old names, 4.7.2) is not local data:
   each file gets the read and write bits of its folder, each directory all of
   them (`0640` and `0750` in a `0750` folder; A-ADR-058), so whoever may read
   the folder reads the project.
@@ -4412,9 +4486,10 @@ over TLS.
   only the index, the preview cache and logs (locally) and — at the
   user's command — in the project directory: the project file
   `archiwista-project.json` under its lock (4.7, A-ADR-049), snapshots of own data
-  in `<data folder>/.wersje/` (4.7.1, from v0.2), the area's geometry file
-  in `<project directory>/obszary/` (GeoJSON from an area of the index, so it moves with the
-  project directory) and the exports in `eksport/` (8.4).
+  in `<data folder>/.versions/` (4.7.1, from v0.2), the area's geometry file
+  in `<project directory>/areas/` (GeoJSON from an area of the index, so it moves with the
+  project directory) and the exports in `exports/` (8.4), or the same under their old
+  names in a project not yet migrated, which only `project-migrate` renames (4.7.2).
 - **Geometry files from the user:** content ≤ 50 MB; an archive is rejected
   before unpacking when the declared unpacked size exceeds
   200 MB or a member leaves the directory; reading in a worker process
@@ -4638,7 +4713,7 @@ over TLS.
 | A stolen or planted session (team mode) | acting as another person | TLS only, `__Host-` cookie with `Secure`, `HttpOnly`, `SameSite=Strict`, a new session id at every sign-in, 8 h idle and 7 days at most, revocation by password change, administrator and command line |
 | A forged header of the reverse proxy | acting as any person | the header read only from `trusted_proxies`, ignored and logged from other addresses; a proxy on the server's own machine lets its other accounts forge it (runbook: a dedicated server, or TLS in Archiwista without the header) |
 | Plain HTTP on the local network | passwords and cookies read on the way | no listening outside `127.0.0.1` without TLS or a trusted proxy, every request over TLS, HSTS |
-| An owner points a project's data folder elsewhere on the server, or replaces it by a symbolic link out | files read, previewed and served to the project's viewers | a non-administrator's folder lies inside the project's directory; a folder inside it (`dane/` too) is checked again after resolving links at every scan and snapshot; the general folder rules (A-ADR-029 erratum 2) |
+| An owner points a project's data folder elsewhere on the server, or replaces it by a symbolic link out | files read, previewed and served to the project's viewers | a non-administrator's folder lies inside the project's directory; a folder inside it (the default `data/` or `dane/` too) is checked again after resolving links at every scan and snapshot; the general folder rules (A-ADR-029 erratum 2) |
 | Mass downloads over HTTP or crowding of the queue | load on the server, the share and the sources | two file downloads and two network jobs per person, fair dispatch, scan limits (10.2) |
 
 ## 11. Testing and verification
