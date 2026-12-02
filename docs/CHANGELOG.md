@@ -5,6 +5,20 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+Changes since 0.5.0, a patch from the tag `v0.5.0` (REL-2.4), step A1 of Nogat's plan
+`2026-12-02-english-identifiers.md` (approved by the author on 2026-12-02, Nogat ECO-101,
+DEV-2.6): English names in the addresses and in the folders Archiwista writes.
+
+### Changed
+
+- **Nogat's kit 1.4.2** (Nogat ECO-101; A-ADR-054 erratum 10) is copied whole, byte for byte,
+  from Nogat `d18e117` into `src/archiwista/web/nogat/` (was 1.4.1): the strip's line of the
+  terms has the class `nogat-sources-terms` (was `nogat-sources-regulamin`) and the kit's
+  comments name a GUI's terms `terms.html`. Archiwista serves no regulamin, so nothing it
+  shows changes.
+
 ## [0.5.0] - 2026-12-01
 
 Changes since 0.4.4: release 0.5.0, Archiwista's part of Nogat's release set v0.7.0

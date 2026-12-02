@@ -27,7 +27,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 CATALOGUE_FILE = (
     Path(__file__).resolve().parent / "web" / "nogat" / "nogat-basemaps.json"
 )
-"""The kit's catalogue of base maps (Nogat kit 1.4.1), package data."""
+"""The kit's catalogue of base maps (Nogat kit 1.4.2), package data."""
 # The switcher's value of „bez podkładu”: never the id of a base map.
 NO_BASEMAP = "none"
 WMS_BOX = "{bbox-epsg-3857}"

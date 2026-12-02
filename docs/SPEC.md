@@ -1656,7 +1656,7 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
   offers the entries of Nogat's shared catalogue that the setting `basemaps` allows (5.5), in
   the catalogue's order, then the deployment's own base maps (`basemap_extra`), and "bez
   podkładu" (no base map) last; offline mode offers none. The catalogue is the kit's
-  `nogat-basemaps.json` (kit 1.4.1, copied byte for byte, A-ADR-054): "OpenFreeMap szary"
+  `nogat-basemaps.json` (kit 1.4.2, copied byte for byte, A-ADR-054): "OpenFreeMap szary"
   (OpenFreeMap gray, `openfreemap`, the default) — OpenFreeMap's vector tiles (TileJSON
   `https://tiles.openfreemap.org/planet`, OpenMapTiles schema from OpenStreetMap data, no key
   and no `Referer` header) in the kit's light gray style: land use, water, boundaries, roads
@@ -4447,7 +4447,7 @@ over TLS.
   the settings view read, and the switcher and adapter, which the map view and the version
   comparison load; A-ADR-061), the chart module (`nogat-chart.js` and `.css`, which draws every
   chart over axes; A-ADR-060) and the command form, which no page loads;
-  kit 1.4.1) is copied from Nogat whole, byte for byte and never edited; the same
+  kit 1.4.2) is copied from Nogat whole, byte for byte and never edited; the same
   test checks each kit file against the kit's own manifest `nogat-kit.json`
   (A-ADR-054). The Python
   environment is pinned by `uv.lock` (`uv sync --locked`, DEV-6.3); Kartograf and Obserwator
