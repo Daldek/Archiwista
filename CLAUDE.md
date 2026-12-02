@@ -31,9 +31,13 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.1:
   API. No SQLite or Archiwista files on a network share or in the store; the index,
   the preview cache and the job history are local and rebuildable. The one exception
   is user data written on the user's command in the project folder (the project file
-  `archiwista-project.json` with its area files in `obszary/` and the exports
-  `eksport/<name>/` with their ZIPs, A-ADR-049; own-data snapshots, A-ADR-027): open
-  formats, readable without Archiwista.
+  `archiwista-project.json` with its area files in `areas/` and the exports
+  `exports/<name>/` with their ZIPs, A-ADR-049; own-data snapshots in
+  `<data folder>/.versions/`, A-ADR-027): open formats, readable without Archiwista.
+  A project written by 0.5.0 or older keeps `obszary/`, `eksport/`, `dane/`, `.wersje/`
+  and `migawka.json`: Archiwista reads both names, writes a project in its own (the
+  manifest's `layout: "en"` marks the English ones) and moves it only by
+  `project-migrate` (A-ADR-062, `src/archiwista/project_layout.py`).
 - Overriding product principle: layout, interface and API are simple, clear and
   convenient for people.
 - Data downloaded while working goes outside the repository and outside `/tmp`, into
