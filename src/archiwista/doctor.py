@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Literal, TextIO
 
 from archiwista._errors import OUTCOMES
+from archiwista.auth import access_key
 from archiwista.auth.passwords import sign_in_administrators
 from archiwista.config import (
     APP_NAME,
@@ -23,8 +24,11 @@ from archiwista.config import (
     TeamSettings,
     validate_settings,
 )
-from archiwista.errors import StateError
+from archiwista.errors import ProjectFileError, StateError
+from archiwista.index.projects import project_directories
 from archiwista.messages import current_language, localize, message, with_detail
+from archiwista.projects import parse_document, read_project_json
+from archiwista.projects.migration import LayoutReport, layout_report, plan_migration
 from archiwista.security import LOOPBACK_HOST, tls_problem
 from archiwista.shared_settings import CONFIG_ENV, SharedSettings, SharedValue
 from archiwista.sources import DefaultRoot, SourceState
@@ -134,7 +138,8 @@ def run_doctor(
     -------
     DoctorReport
         Diagnostic lines; nothing is created in stores, project directories,
-        or the local data directory.
+        or the local data directory. Each project of the project directories
+        is named by the names of its folders (``project_layout_checks``).
     """
     shared = SharedSettings.read() if shared is None else shared
     checks: list[DoctorCheck] = []
@@ -167,6 +172,7 @@ def run_doctor(
                 )
             )
     checks.extend(_store_checks(settings, registry))
+    checks.extend(project_layout_checks(settings))
     data_origin = _origin(shared.value("data_dir"), paths.data_dir)
     checks.append(_data_dir_check(paths.data_dir, data_origin))
     caches = shared.value("cache_dir")
@@ -322,6 +328,59 @@ def _store_checks(
             text = message("doctor.project_dir_ok", path=path)
             checks.append(DoctorCheck("ok", text))
     return checks
+
+
+def project_layout_checks(settings: AppSettings) -> list[DoctorCheck]:
+    """Name each project of the project directories by its folders' names (E8).
+
+    Each project directory discovery finds
+    (``index.projects.project_directories``) whose file Archiwista reads:
+    ``ok`` for one in 0.5.0's names, which ``archiwista project-migrate``
+    moves, and for one in 0.5.1's, migrated or new, which only Archiwista
+    0.5.1 or newer and Hydrograf 0.8.1 or newer read; a warning for a mixed
+    one, with both paths of each folder found under the names that are not
+    the project's (an interrupted migration, a folder moved by hand, what an
+    older Archiwista wrote into a migrated project; ``layout_report``). A
+    file Archiwista cannot read is left out: the list of projects shows it
+    invalid. Nothing is written.
+    """
+    checks: list[DoctorCheck] = []
+    for directory in project_directories(settings.project_dirs, settings.stores):
+        try:
+            data = read_project_json(directory)
+            name = parse_document(data).name
+        except ProjectFileError:
+            continue
+        setting = settings.own_data_dirs.get(access_key(directory))
+        data_dir = None if setting is None else Path(setting)
+        try:
+            report = layout_report(plan_migration(directory, data, data_dir=data_dir))
+        except OSError as error:
+            text = message(
+                "doctor.project_layout_unreadable", name=name, path=directory
+            )
+            detail = with_detail(text, error.strerror or str(error))
+            checks.append(DoctorCheck("warning", detail, message("fix.permissions")))
+            continue
+        checks.append(_layout_check(directory, name, report))
+    return checks
+
+
+def _layout_check(directory: Path, name: str, report: LayoutReport) -> DoctorCheck:
+    """Return the line of one project's layout: ``old``, ``new`` or ``mixed``."""
+    if report.state != "mixed":
+        text = message(
+            f"doctor.project_layout_{report.state}", name=name, path=directory
+        )
+        return DoctorCheck("ok", text)
+    pairs = "; ".join(
+        message("doctor.project_layout_pair", old=old, new=new)
+        for old, new in report.pairs
+    )
+    text = message(
+        "doctor.project_layout_mixed", name=name, path=directory, pairs=pairs
+    )
+    return DoctorCheck("warning", text, message("fix.project_layout_mixed"))
 
 
 def _fix(problem: SettingsProblem) -> str:
