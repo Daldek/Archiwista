@@ -39,6 +39,7 @@ from archiwista.basemaps import (
 from archiwista.basemaps import origin as basemap_origin
 from archiwista.errors import ArchiwistaError
 from archiwista.messages import join, message, with_detail
+from archiwista.project_layout import Layout, default_data_dir
 from archiwista.shared_settings import SharedSettings
 from archiwista.sources import SourceState
 from archiwista.sources.markers import (
@@ -63,8 +64,8 @@ DEFAULT_FULL_SCAN_INTERVAL_H = 24
 DEFAULT_PREVIEW_CACHE_LIMIT_GB = 20
 SHARE_FILESYSTEMS = frozenset({"cifs", "smb3", "smbfs", "nfs", "nfs4"})
 MOUNTINFO_PATH = Path("/proc/self/mountinfo")
-# A project's data folder unless the settings name another (decision 8).
-OWN_DATA_DIR_NAME = "dane"
+# A project's data folder unless the settings name another (decision 8) is
+# ``data/``, ``dane/`` in 0.5.0's names (``project_layout.default_data_dir``).
 # Network jobs one person runs at once, their agents' included (ADR-047).
 DEFAULT_NETWORK_JOBS_PER_PERSON = 2
 DEFAULT_ACTION_LOG_RETENTION_DAYS = 365
@@ -991,23 +992,29 @@ class AppSettings(BaseModel):
         """Return the preview cache limit in bytes."""
         return self.preview_cache_limit_gb * 1024**3
 
-    def own_data_dir(self, project: str) -> tuple[Path, OwnFolderSource]:
+    def own_data_dir(
+        self, project: str, layout: Layout
+    ) -> tuple[Path, OwnFolderSource]:
         """Return a project's data folder and where it comes from.
 
         Parameters
         ----------
         project : str
             The project directory after ``realpath`` (``access_key``).
+        layout : {"en", "pl"}
+            The names of the project's folders (``archiwista.project_layout``).
 
         Returns
         -------
         tuple[Path, {"default", "setting"}]
-            The folder of ``own_data_dirs``, or ``<project>/dane``.
+            The folder of ``own_data_dirs``, or the project's default one:
+            ``data/`` (``dane/`` in 0.5.0's names), else the other name's
+            when only that exists (``project_layout.default_data_dir``).
         """
         folder = self.own_data_dirs.get(project)
         if folder is not None:
             return Path(folder), "setting"
-        return Path(project) / OWN_DATA_DIR_NAME, "default"
+        return default_data_dir(Path(project), layout), "default"
 
     def allowed_basemaps(self) -> tuple[dict[str, Any], ...]:
         """Return the catalogue's entries ``basemaps`` allows, in its order.

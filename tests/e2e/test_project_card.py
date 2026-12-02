@@ -44,7 +44,12 @@ from playwright.sync_api import Locator, Page, expect
 from archiwista.areas import area_id
 from archiwista.auth import access_key
 from archiwista.index import AreaRecord
-from archiwista.projects import area_json, change_project_file, write_area_file
+from archiwista.projects import (
+    area_json,
+    change_project_file,
+    read_project_file,
+    write_area_file,
+)
 from archiwista.security import fragment_url, issue_one_time_token
 from archiwista.state import StateStore
 from tests.e2e.test_acceptance_v03 import (
@@ -96,7 +101,11 @@ def activity(page: Page) -> Locator:
 
 
 def with_area(store: StoreManifest) -> None:
-    """Give the fixture project the area ``AREA`` in its project file."""
+    """Give the fixture project the area ``AREA`` in its project file.
+
+    The area file lies in the project's area folder: ``obszary/``, the
+    fixture project being in 0.5.0's names (no member ``layout``).
+    """
     directory = store.base / store.project(PROJECT).path
     geometry: dict[str, object] = {**AREA}
     area = AreaRecord(
@@ -106,7 +115,7 @@ def with_area(store: StoreManifest) -> None:
         created_at=datetime.now(UTC).replace(microsecond=0),
         name="Raba",
     )
-    ref = write_area_file(directory, area)
+    ref = write_area_file(directory, area, read_project_file(directory).layout)
     change_project_file(directory, lambda data: data.update(area=area_json(ref)))
 
 

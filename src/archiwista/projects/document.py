@@ -13,7 +13,10 @@ invalid file (``invalid_project_file``), refused with the JSON pointer
 ``rule_text``). Names are NFC without surrounding white space
 (``clean_name``); group names are unique in a project compared case-folded.
 ``document_json``, ``group_json``, ``store_json``, ``area_json`` and
-``pin_json`` give the members a writer sets.
+``pin_json`` give the members a writer sets. The optional member
+``layout: "en"`` marks a project whose folders carry 0.5.1's English names
+(``archiwista.project_layout``, A-ADR-062); the area lies below ``areas/``
+or ``obszary/``, as the file records it.
 
 A group is a set („zestaw”) in one of two states (A-ADR-049 erratum 6):
 ``open``, a set in the making whose content changes, or ``closed``, a frozen
@@ -36,13 +39,12 @@ from typing import Any, Literal, get_args
 
 from archiwista.errors import ProjectFileError
 from archiwista.messages import message, with_detail
+from archiwista.project_layout import AREA_FOLDERS, LAYOUT_EN, LAYOUT_MEMBER, Layout
 from archiwista.sources.types import CommandCall
 
 PROJECT_FILE = "archiwista-project.json"
 PROJECT_SCHEMA = "archiwista-project/1"
 LOCK_NAME = ".archiwista-project.lock"
-AREAS_DIR = "obszary"
-EXPORTS_DIR = "eksport"
 MAX_GROUP_PINS = 10_000
 MAX_PROJECT_FILE_BYTES = 32 * 1024**2
 MAX_NAME_CHARS = 200
@@ -81,7 +83,7 @@ class AreaRef:
     ----------
     path : str
         Relative to the project directory, ``/``-separated, below
-        ``obszary/`` (``AREAS_DIR``).
+        ``areas/`` or ``obszary/`` (``project_layout.AREA_FOLDERS``).
     sha256 : str
         Of the file's bytes as Archiwista wrote them.
     """
@@ -253,6 +255,10 @@ class ProjectDocument:
         At most one per producer.
     groups : tuple[PinGroup, ...]
         In the order people see them.
+    layout : {"en", "pl"}
+        The names of the project's folders: ``en`` with the member
+        ``layout: "en"`` (0.5.1's English names), ``pl`` without it (0.5.0's;
+        ``archiwista.project_layout``, A-ADR-062).
     """
 
     name: str
@@ -262,6 +268,7 @@ class ProjectDocument:
     area: AreaRef | None = None
     stores: tuple[StoreRoot, ...] = ()
     groups: tuple[PinGroup, ...] = ()
+    layout: Layout = "pl"
 
 
 def clean_name(text: str) -> str:
@@ -375,21 +382,28 @@ def parse_document(data: object) -> ProjectDocument:
         area=_area(root.get("area")),
         stores=_stores(_array(root, "/stores")),
         groups=_groups(_array(root, "/groups")),
+        layout=_layout(root),
     )
 
 
 def document_json(document: ProjectDocument) -> dict[str, Any]:
-    """Return the JSON object of a project file holding ``document``."""
-    return {
-        "schema": PROJECT_SCHEMA,
-        "name": document.name,
-        "description": document.description,
-        "created_at": format_time(document.created_at),
-        "created_by": document.created_by,
-        "area": None if document.area is None else area_json(document.area),
-        "stores": [store_json(store) for store in document.stores],
-        "groups": [group_json(group) for group in document.groups],
-    }
+    """Return the JSON object of a project file holding ``document``.
+
+    ``layout`` follows ``schema`` when the project is in the English names.
+    """
+    data: dict[str, Any] = {"schema": PROJECT_SCHEMA}
+    if document.layout == "en":
+        data[LAYOUT_MEMBER] = LAYOUT_EN
+    data.update(
+        name=document.name,
+        description=document.description,
+        created_at=format_time(document.created_at),
+        created_by=document.created_by,
+        area=None if document.area is None else area_json(document.area),
+        stores=[store_json(store) for store in document.stores],
+        groups=[group_json(group) for group in document.groups],
+    )
+    return data
 
 
 def area_json(area: AreaRef) -> dict[str, Any]:
@@ -646,10 +660,21 @@ def _area(value: object) -> AreaRef | None:
     area = _object(value, "/area")
     path = _member(area, "/area/path")
     if not (
-        isinstance(path, str) and path.startswith(f"{AREAS_DIR}/") and _relative(path)
+        isinstance(path, str)
+        and path.startswith(tuple(f"{name}/" for name in AREA_FOLDERS))
+        and _relative(path)
     ):
         raise invalid_file("/area/path", "area_path")
     return AreaRef(path=path, sha256=_sha256(area, "/area/sha256"))
+
+
+def _layout(root: Mapping[str, object]) -> Layout:
+    """Return the member ``layout``: ``"en"``, or ``pl`` without it (E15)."""
+    if LAYOUT_MEMBER not in root:
+        return "pl"
+    if root[LAYOUT_MEMBER] != LAYOUT_EN:
+        raise invalid_file(f"/{LAYOUT_MEMBER}", "layout")
+    return "en"
 
 
 def _stores(items: list[object]) -> tuple[StoreRoot, ...]:

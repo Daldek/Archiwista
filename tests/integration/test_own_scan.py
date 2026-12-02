@@ -2,7 +2,10 @@
 
 Every test scans real folders written by GDAL (``tests.fixtures.own_data``)
 with the real reader process and Kartograf's pinned operations, into a
-fresh index holding the test's projects.
+fresh index holding the test's projects. The projects are in 0.5.0's names
+(``dane/``, ``.wersje/`` with ``migawka.json``), as a file without the
+member ``layout``; a test given ``layout="en"`` indexes its project in the
+English ones (``data/``, ``.versions/`` with ``snapshot.json``).
 """
 
 import json
@@ -38,6 +41,7 @@ from archiwista.owndata.content import content_identity
 from archiwista.owndata.formats import fileset_members
 from archiwista.owndata.reader import OwnFileInfo, OwnReader
 from archiwista.owndata.scan import OwnScanSummary, scan_own_data
+from archiwista.project_layout import Layout, folder_names
 from archiwista.services.owndata import own_problems
 from archiwista.sources.registry import load_registry
 from tests.fixtures.index_data import indexed_project
@@ -69,12 +73,14 @@ class OwnEnv:
     transformer: TransformerFactory
     settings: AppSettings = field(default_factory=AppSettings)
 
-    def project(self, name: str, directory: Path | None = None) -> tuple[str, Path]:
-        """Index a project; return its key and its directory (created)."""
+    def project(
+        self, name: str, directory: Path | None = None, *, layout: Layout = "pl"
+    ) -> tuple[str, Path]:
+        """Index a project in ``layout``; return its key and its directory (created)."""
         place = directory or self.root / "projekty" / name.lower()
         place.mkdir(parents=True, exist_ok=True)
         root = str(self.root / "magazyn")
-        key = indexed_project(self.writer, place, name, root=root)
+        key = indexed_project(self.writer, place, name, root=root, layout=layout)
         return key, place
 
     def scan(self, project: str | None = None, **options: object) -> OwnScanSummary:
@@ -164,8 +170,13 @@ def _no_reads() -> OwnReader:
     return cast(OwnReader, _NoReads())
 
 
-def _snapshot(folder: Path, path: str, created_at: datetime) -> SnapshotFixture:
-    """Snapshot a working file with its content identity (decision 8)."""
+def _snapshot(
+    folder: Path, path: str, created_at: datetime, layout: Layout = "pl"
+) -> SnapshotFixture:
+    """Snapshot a working file with its content identity (decision 8).
+
+    Under the names of ``layout``, the project's (``write_snapshot_fixture``).
+    """
     source = folder / path
     work = folder.parent / "work"
     work.mkdir(exist_ok=True)
@@ -182,6 +193,7 @@ def _snapshot(folder: Path, path: str, created_at: datetime) -> SnapshotFixture:
         created_at=created_at,
         content=(identity.method, identity.sha256),
         note="przed zmianą",
+        layout=layout,
     )
 
 
@@ -391,14 +403,20 @@ def test_unchanged_files_cost_only_stat(
     assert env.paths_listed(key) == before
 
 
-def test_hidden_and_versions_skipped(env: OwnEnv) -> None:
-    """Hidden files and directories, ``.wersje/`` and SQLite companions are no files."""
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_hidden_and_versions_skipped(env: OwnEnv, layout: Layout) -> None:
+    """Hidden files and directories, snapshots and SQLite companions are no files.
+
+    The snapshots lie in ``.versions/``, ``.wersje/`` in a project in 0.5.0's
+    names; theirs is indexed as a snapshot.
+    """
     # Arrange
-    key, project = env.project("Raba")
+    names = folder_names(layout)
+    key, project = env.project("Raba", layout=layout)
     folder = make_own_folder(
-        project / "dane", families=("hidden", "gpkg_layers", "subdir")
+        project / names.data, families=("hidden", "gpkg_layers", "subdir")
     )
-    _snapshot(folder.root, "kanalizacja.gpkg", _MONDAY)
+    _snapshot(folder.root, "kanalizacja.gpkg", _MONDAY, layout)
     (folder.root / "kanalizacja.gpkg-shm").write_bytes(b"")
     (folder.root / "stary.gpkg-journal").write_bytes(b"")
 
@@ -440,20 +458,29 @@ def test_symlink_outside_folder_skipped(env: OwnEnv) -> None:
     assert (inside.file.state, inside.file.driver) == ("ok", "GeoJSON")
 
 
-def test_invalid_snapshot_problem(env: OwnEnv) -> None:
-    """A broken document, a newer schema and changed copies are reported."""
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_invalid_snapshot_problem(env: OwnEnv, layout: Layout) -> None:
+    """A broken document, a newer schema and changed copies are reported.
+
+    Their paths name the folder of the snapshots: ``.versions/`` with
+    ``snapshot.json``, ``.wersje/`` with ``migawka.json`` in a project in
+    0.5.0's names.
+    """
     # Arrange
-    key, project = env.project("Raba")
-    folder = make_own_folder(project / "dane", families=("tif_2180", "geojson_wgs84"))
+    names = folder_names(layout)
+    key, project = env.project("Raba", layout=layout)
+    folder = make_own_folder(
+        project / names.data, families=("tif_2180", "geojson_wgs84")
+    )
     root = folder.root
-    broken = _snapshot(root, "nmt.tif", _MONDAY)
-    newer = _snapshot(root, "punkty_wgs84.geojson", _MONDAY)
-    changed = _snapshot(root, "nmt.tif", _MONDAY + timedelta(days=1))
+    broken = _snapshot(root, "nmt.tif", _MONDAY, layout)
+    newer = _snapshot(root, "punkty_wgs84.geojson", _MONDAY, layout)
+    changed = _snapshot(root, "nmt.tif", _MONDAY + timedelta(days=1), layout)
     _editable(broken.directory)
-    (broken.directory / "migawka.json").write_text("{nie json", encoding="utf-8")
+    (broken.directory / names.snapshot_file).write_text("{nie json", encoding="utf-8")
     _editable(newer.directory)
     document = {**newer.document, "schema": "archiwista-snapshot/2"}
-    (newer.directory / "migawka.json").write_text(
+    (newer.directory / names.snapshot_file).write_text(
         json.dumps(document), encoding="utf-8"
     )
     _editable(changed.directory)
@@ -464,7 +491,7 @@ def test_invalid_snapshot_problem(env: OwnEnv) -> None:
     again = env.scan()
 
     # Assert
-    base = ".wersje"
+    base = names.snapshots
     assert _codes(env.folder(key)) == [
         ("invalid_snapshot", f"{base}/nmt.tif/{broken.label}"),
         ("snapshot_modified", f"{base}/nmt.tif/{changed.label}"),
@@ -506,12 +533,18 @@ def test_snapshot_with_unknown_optional_field_is_valid(env: OwnEnv) -> None:
     assert env.folder(key).problems == ()
 
 
-def test_stale_incoming_problem_after_24h(env: OwnEnv) -> None:
-    """A working directory of an interrupted snapshot is a problem after 24 h."""
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_stale_incoming_problem_after_24h(env: OwnEnv, layout: Layout) -> None:
+    """A working directory of an interrupted snapshot is a problem after 24 h.
+
+    In ``.incoming/`` of the folder of the snapshots: ``.versions/``, or
+    ``.wersje/`` in a project in 0.5.0's names.
+    """
     # Arrange
-    key, project = env.project("Raba")
-    folder = make_own_folder(project / "dane", families=("tif_2180",))
-    incoming = folder.root / ".wersje" / ".incoming"
+    names = folder_names(layout)
+    key, project = env.project("Raba", layout=layout)
+    folder = make_own_folder(project / names.data, families=("tif_2180",))
+    incoming = folder.root / names.snapshots / ".incoming"
     old = incoming / "stacja_4242_0f3a9c1d"
     fresh = incoming / "stacja_4243_77aa01b2"
     for directory in (old, fresh):
@@ -524,9 +557,8 @@ def test_stale_incoming_problem_after_24h(env: OwnEnv) -> None:
     env.scan()
 
     # Assert
-    assert _codes(env.folder(key)) == [
-        ("stale_snapshot_incoming", ".wersje/.incoming/stacja_4242_0f3a9c1d")
-    ]
+    stale = f"{names.snapshots}/.incoming/stacja_4242_0f3a9c1d"
+    assert _codes(env.folder(key)) == [("stale_snapshot_incoming", stale)]
     assert env.paths_listed(key) == ["nmt.tif"]
     assert env.folder(key).snapshots == 0
 

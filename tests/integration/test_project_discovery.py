@@ -7,7 +7,8 @@ over a fresh index: invalid and newer files are listed with their problem, a
 file linked out of the project directory is never read, an unchanged file is
 not read again, a removed file removes its project, and the area the file
 names is read into the index's areas only while its bytes are the ones
-written.
+written, below ``areas/`` or, in a project in 0.5.0's names (a file without
+the member ``layout``, as most tests here write it), ``obszary/``.
 """
 
 import json
@@ -25,6 +26,7 @@ from archiwista.config import StoreConfig
 from archiwista.index import IndexQueries, IndexWriter, ProjectRef, scan_projects
 from archiwista.index.projects import ProjectScanSummary
 from archiwista.index.types import AreaRecord
+from archiwista.project_layout import Layout, folder_names
 from archiwista.projects import (
     PROJECT_FILE,
     ProjectDocument,
@@ -93,8 +95,10 @@ def place(tmp_path: Path) -> Iterator[Place]:
         yield Place(root, projects, writer, queries)
 
 
-def _write(place: Place, name: str, *, area: AreaRecord | None = None) -> Path:
-    """Write a project file naming the store; return its directory."""
+def _write(
+    place: Place, name: str, *, area: AreaRecord | None = None, layout: Layout = "pl"
+) -> Path:
+    """Write a project file naming the store in ``layout``; return its directory."""
     directory = place.projects / name
     directory.mkdir(parents=True, exist_ok=True)
     change_project_file(
@@ -104,8 +108,9 @@ def _write(place: Place, name: str, *, area: AreaRecord | None = None) -> Path:
             description="",
             created_at=CREATED,
             created_by="local",
-            area=None if area is None else write_area_file(directory, area),
+            area=None if area is None else write_area_file(directory, area, layout),
             stores=(StoreRoot("kartograf", str(place.root)),),
+            layout=layout,
         ),
     )
     return directory
@@ -243,17 +248,23 @@ def test_discovery_reads_again_only_a_changed_file_and_drops_a_removed_one(
     assert listed["raba"].description == "Zlewnia Raby"
 
 
+@pytest.mark.parametrize("layout", ["en", "pl"])
 def test_discovery_reads_the_area_into_the_index_unless_its_file_changed(
-    place: Place, tmp_path: Path
+    place: Place, tmp_path: Path, layout: Layout
 ) -> None:
-    """The area file kept is an area of the index; a changed one is not used."""
+    """The area file kept is an area of the index; a changed one is not used.
+
+    The area lies where the file records it: below ``areas/``, or ``obszary/``
+    in a project in 0.5.0's names; the index keeps the project's layout.
+    """
     # Arrange
     adapter = load_registry(cache_dir=tmp_path / "cache").adapter("kartograf")
     assert isinstance(adapter, GeoAdapter)
     place.geo = adapter
-    _write(place, "raba", area=AREA)
-    changed = _write(place, "wisla", area=AREA)
-    area_file = changed / "obszary" / f"{AREA.id}.geojson"
+    folder = folder_names(layout).areas
+    _write(place, "raba", area=AREA, layout=layout)
+    changed = _write(place, "wisla", area=AREA, layout=layout)
+    area_file = changed / folder / f"{AREA.id}.geojson"
     area_file.write_text(area_file.read_text(encoding="utf-8") + "\n", "utf-8")
 
     # Act
@@ -263,7 +274,8 @@ def test_discovery_reads_the_area_into_the_index_unless_its_file_changed(
     # Assert
     kept, refused = listed["raba"].area, listed["wisla"].area
     assert kept is not None and refused is not None
-    assert (kept.path, kept.state) == (f"obszary/{AREA.id}.geojson", "ok")
+    assert (kept.path, kept.state) == (f"{folder}/{AREA.id}.geojson", "ok")
+    assert (listed["raba"].layout, listed["wisla"].layout) == (layout, layout)
     assert kept.area_id is not None
     stored = place.queries.area(kept.area_id)
     assert stored is not None

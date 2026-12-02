@@ -142,8 +142,8 @@ from archiwista.index.types import (
     WarmSelection,
 )
 from archiwista.messages import message
-from archiwista.owndata.document import SNAPSHOTS_DIR
 from archiwista.owndata.reader import FieldInfo, LayerInfo, RasterInfo
+from archiwista.project_layout import POLISH, SNAPSHOT_FOLDERS, layout_of
 from archiwista.projects import Selection
 from archiwista.sources import (
     ActionPlan,
@@ -237,7 +237,7 @@ _VERSION_CALLS_BATCH = 500
 _PROJECT_SELECT = f"""
 SELECT pr.id, pr.key, pr.name, pr.path, pr.access_key, pr.description, pr.state,
     pr.problem, pr.problem_detail, pr.created_at, pr.created_by, pr.area_path,
-    pr.area_sha256, pr.area_id, pr.area_state, pr.scanned_at,
+    pr.area_sha256, pr.area_id, pr.area_state, pr.scanned_at, pr.layout,
     (SELECT count(*) FROM pin_groups pg WHERE pg.project_id = pr.id) AS group_count,
     (SELECT count(*) FROM pin_groups pg
         WHERE pg.project_id = pr.id AND pg.state = 'open') AS open_groups,
@@ -2403,12 +2403,14 @@ class IndexQueries:
             ).fetchall()
             snapshots = connection.execute(
                 "SELECT path, label, state, created_at, content_method,"
-                " content_sha256, size_bytes, document FROM snapshots"
+                " content_sha256, size_bytes, document, folder FROM snapshots"
                 " WHERE folder_id = ? AND path = ?"
                 " ORDER BY created_at IS NULL, created_at DESC, label DESC",
                 (row["id"], found["path"]),
             ).fetchall()
-        prefix = f"{SNAPSHOTS_DIR}/{found['path']}/"
+        prefixes = tuple(
+            f"{snapshots}/{found['path']}/" for snapshots in SNAPSHOT_FOLDERS
+        )
         return OwnFileDetail(
             file=_own_file_row(found),
             folder=folder,
@@ -2443,7 +2445,7 @@ class IndexQueries:
                 problem
                 for problem in folder.problems
                 if problem.path == found["path"]
-                or (problem.path or "").startswith(prefix)
+                or (problem.path or "").startswith(prefixes)
             ),
         )
 
@@ -3593,6 +3595,7 @@ def _project_ref(row: sqlite3.Row, stores: tuple[ProjectStoreRef, ...]) -> Proje
         missing_pins=int(row["missing_pins"]),
         scanned_at=datetime.fromisoformat(row["scanned_at"]),
         open_groups=int(row["open_groups"]),
+        layout=layout_of(row["layout"]),
     )
 
 
@@ -4047,4 +4050,5 @@ def _snapshot(row: sqlite3.Row) -> SnapshotRecord:
         content_sha256=row["content_sha256"],
         size_bytes=row["size_bytes"],
         document=None if row["document"] is None else json.loads(row["document"]),
+        folder=POLISH.snapshots if row["folder"] is None else row["folder"],
     )

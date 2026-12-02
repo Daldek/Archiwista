@@ -41,6 +41,7 @@ from archiwista.cli import main
 from archiwista.config import AppPaths, ConfigStore
 from archiwista.errors import PermissionDeniedError
 from archiwista.index import IndexQueries, own_file_id
+from archiwista.project_layout import POLISH
 from archiwista.security import SessionStore, issue_one_time_token
 from archiwista.services.projects import create_project
 from archiwista.sources.registry import load_registry
@@ -49,7 +50,7 @@ from tests.fixtures.api_session import Caller
 from tests.fixtures.api_store import store_settings
 from tests.fixtures.local_server import local_paths
 from tests.fixtures.own_data import make_own_folder, write_snapshot_fixture
-from tests.fixtures.own_data_api import DATA_DIR, FIRST, OwnProject, scan_own
+from tests.fixtures.own_data_api import FIRST, OwnProject, scan_own
 from tests.fixtures.permissions import as_agent
 from tests.fixtures.preview_api import entry_of, scanned_store
 from tests.fixtures.team_projects import (
@@ -674,10 +675,13 @@ class Scene:
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory: pytest.TempPathFactory) -> Site:
-    """Generate and scan the store and the data folder once for every route."""
+    """Generate and scan the store and the data folder once for every route.
+
+    The store fixture's project is in 0.5.0's names: its data folder ``dane/``.
+    """
     store, paths = scanned_store(tmp_path_factory.mktemp("team-routes"))
     directory = store.base / store.project(FIRST).path
-    folder = make_own_folder(directory / DATA_DIR, families=("tif_2180",))
+    folder = make_own_folder(directory / POLISH.data, families=("tif_2180",))
     raster = folder.file("tif_2180").path
     created = datetime(2026, 10, 20, 12, tzinfo=UTC)
     snapshot = write_snapshot_fixture(folder.root, raster, created_at=created)

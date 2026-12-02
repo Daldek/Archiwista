@@ -476,7 +476,7 @@ def project_data_dir(tmp_path: Path) -> Performed:
         folder = directory / "robocze"
         folder.mkdir()
         key = access_key(directory)
-        default, source = made.settings.get().own_data_dir(key)
+        default, source = made.settings.get().own_data_dir(key, "en")
         since = last_entry(made.api.state)
         moved = made.person.request(
             "PUT", f"/projects/{project}/data-dir", json={"path": str(folder)}
@@ -524,7 +524,7 @@ def project_area(tmp_path: Path) -> Performed:
             access_key(made.directory),
             details={"area_id": area_id},
             before={"area": None},
-            after={"area": f"obszary/{area_id}.geojson"},
+            after={"area": f"areas/{area_id}.geojson"},
         )
         return Performed(made.api.state, since, expected)
 

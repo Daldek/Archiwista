@@ -74,7 +74,6 @@ from archiwista.index import (
 from archiwista.jobs.protocol import JobSpec
 from archiwista.messages import lookup, message
 from archiwista.owndata.content import CONTENT_METHODS, ContentMethod
-from archiwista.owndata.document import SNAPSHOTS_DIR
 from archiwista.owndata.formats import fileset_members
 from archiwista.owndata.scan import folder_check, stamp_holds
 from archiwista.paths import indexed_path, resolve_indexed_path
@@ -589,7 +588,7 @@ def _snapshot_source(
     ):
         raise PreviewUnavailableError("unreadable")
     root = Path(os.path.realpath(detail.folder.path))
-    place = f"{SNAPSHOTS_DIR}/{detail.disk_path}/{snapshot.label}"
+    place = f"{snapshot.folder}/{detail.disk_path}/{snapshot.label}"
     size_bytes = files[0][1]
     state = None
     if on_disk:

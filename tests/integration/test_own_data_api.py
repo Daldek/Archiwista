@@ -18,8 +18,9 @@ import httpx
 import pytest
 
 from archiwista.jobs import supervisor
+from archiwista.project_layout import Layout, folder_names, other_layout
 from tests.fixtures.api_session import assert_problem
-from tests.fixtures.own_data import ALL_OWN_FAMILIES, SNAPSHOT_FILE, SNAPSHOTS_DIR
+from tests.fixtures.own_data import ALL_OWN_FAMILIES
 from tests.fixtures.own_data_api import OwnDataApi, OwnProject, own_data_api
 from tests.fixtures.permissions import share
 from tests.fixtures.preview_api import PNG_SIGNATURE, center_tile_url, decoded_png
@@ -218,9 +219,18 @@ def test_own_file_types_have_preview_or_reason(tmp_path: Path) -> None:
     ] == []
 
 
-def test_snapshot_plan_job_and_card(tmp_path: Path) -> None:
-    """Plan writes nothing; a snapshot job shows on the card; the same content again."""
-    with own_data_api(tmp_path, first=("tif_2180",), second=()) as served:
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_snapshot_plan_job_and_card(tmp_path: Path, layout: Layout) -> None:
+    """Plan writes nothing; a snapshot job shows on the card; the same content again.
+
+    The snapshot goes under the project's names: ``data/.versions/`` with
+    ``snapshot.json`` in a project with ``layout: "en"``, ``dane/.wersje/``
+    with ``migawka.json`` in one in 0.5.0's names (A-ADR-062).
+    """
+    names = folder_names(layout)
+    with own_data_api(
+        tmp_path, first=("tif_2180",), second=(), layout=layout
+    ) as served:
         # Arrange
         project = served.first
         path = project.folder.file("tif_2180").path
@@ -250,14 +260,16 @@ def test_snapshot_plan_job_and_card(tmp_path: Path) -> None:
         None,
         "bytes",
     )
-    assert planned["destination"]["local"] == str(project.root / SNAPSHOTS_DIR / path)
+    assert planned["destination"]["local"] == str(project.root / names.snapshots / path)
     assert after_plan == before
     assert started.status_code == 202, started.text
     assert started.headers["location"] == f"/api/v1/jobs/{first.id}"
     assert started.json()["kind"] == "snapshot"
     assert started.json()["params"]["note"] == "Przed zmianą trasy"
     assert (job["state"], job["result"]["status"]) == ("succeeded", "created")
-    assert (project.root / SNAPSHOTS_DIR / path / label / SNAPSHOT_FILE).is_file()
+    published = project.root / names.snapshots / path / label
+    assert (published / names.snapshot_file).is_file()
+    assert not (project.root / folder_names(other_layout(layout)).snapshots).exists()
     assert [
         (item["label"], item["note"], item["ref"], item["state"])
         for item in card["snapshots"]

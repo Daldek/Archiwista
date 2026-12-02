@@ -19,7 +19,8 @@ job's ``log_dir`` (``archiwista.logs.log_to_server``, A-ADR-057). Kinds:
   its own (``archiwista.previews.build.run_preview``, plan v0.2 decision 3);
 - ``own_scan``: the data folders of every project, or of one
   (``archiwista.owndata.scan.scan_own_data``, plan v0.2 decision 8);
-- ``snapshot``: a snapshot of an own-data file in its folder's ``.wersje/``
+- ``snapshot``: a snapshot of an own-data file in its folder's ``.versions/``
+  (``.wersje/`` in a project in 0.5.0's names)
   (``archiwista.owndata.snapshots.make_snapshot``, plan v0.2 decision 9),
   then recorded in the index;
 - ``availability``: what the source has for an area and a product (the
@@ -580,6 +581,7 @@ def run_snapshot(spec: JobSpec, emit: Emitter) -> JsonObject:
         folder = check_own_folder(
             spec.settings,
             project.access_key,
+            layout=project.layout,
             stores=stores,
             app_data=paths.own_dirs,
             others=[
@@ -1406,6 +1408,7 @@ def _record_snapshot(
                     created_at=document.created_at,
                     content_method=document.content.method,
                     content_sha256=document.content.sha256,
+                    folder=result.folder,
                 ),
             )
     except (OSError, sqlite3.Error, ValueError) as error:

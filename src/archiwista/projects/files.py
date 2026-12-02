@@ -2,8 +2,10 @@
 
 Archiwista writes a project's directory only on a person's command
 (A-ADR-049 decisions 3 and 4, SPEC 10.1): the project file, the area files
-in ``obszary/`` and the exports in ``eksport/`` (``exports``, each written in
-a hidden directory and swapped in). A share gives no reliable byte-range
+in ``areas/`` and the exports in ``exports/`` (``exports``, each written in
+a hidden directory and swapped in), or ``obszary/`` and ``eksport/`` in a
+project in 0.5.0's names (its layout, ``archiwista.project_layout``,
+A-ADR-062). A share gives no reliable byte-range
 locks (SPEC 4.6), so every change of the project file takes the lock
 ``.archiwista-project.lock``, a directory made with ``os.mkdir`` beside the
 file (atomic on a local disk and on SMB), with its owner (``<host>_<pid>``
@@ -18,8 +20,8 @@ directory where the platform allows: a failed write leaves the file whole.
 The area files are written the same way, without the lock: a file of
 another area has another name, and one of the same name and content is kept.
 ``remove_project_files`` removes, under the lock, only what Archiwista wrote
-in a project's directory (the file, the area files and ``eksport/``) and the
-directory itself when nothing else is left in it.
+in a project's directory (the file, the area files and the exports, under
+both names) and the directory itself when nothing else is left in it.
 
 What Archiwista writes in a project's directory gets the permissions of the
 folder it is written in (A-ADR-058), not the ``umask 077`` of its local data:
@@ -58,9 +60,14 @@ from archiwista.errors import (
     ProjectLockedError,
 )
 from archiwista.messages import message, with_detail
+from archiwista.project_layout import (
+    AREA_FOLDERS,
+    ENGLISH,
+    POLISH,
+    Layout,
+    folder_names,
+)
 from archiwista.projects.document import (
-    AREAS_DIR,
-    EXPORTS_DIR,
     LOCK_NAME,
     MAX_PROJECT_FILE_BYTES,
     PROJECT_FILE,
@@ -86,8 +93,11 @@ LOCK_OWNER = "owner"
 # An area file Archiwista writes: ``<area id>.geojson``, the id 16 hexadecimal
 # digits (``archiwista.areas.AREA_ID_CHARS``; that module imports the index).
 _AREA_FILE = re.compile(r"[0-9a-f]{16}\.geojson")
-# How a ``plan`` group's call names its area's file (``copy_area_geojson``).
-_AREA_FILE_REF = re.compile(rf"{AREAS_DIR}/[0-9a-f]{{16}}\.geojson")
+# How a ``plan`` group's call names its area's file (``copy_area_geojson``):
+# below the area folder of either layout, as the project file records it.
+_AREA_FILE_REF = re.compile(
+    rf"(?:{'|'.join(map(re.escape, AREA_FOLDERS))})/[0-9a-f]{{16}}\.geojson"
+)
 # What a file system refusing ``chmod`` answers (a CIFS mount, ACLs, an entry
 # of another account): the entry keeps the mode the file system gave.
 _CHMOD_REFUSED = frozenset(
@@ -233,24 +243,47 @@ def change_project_file(
     ProjectFileWriteError
         The lock or the file could not be written; the file stays as it was.
     """
-    path = directory / PROJECT_FILE
     with project_lock(directory, wait_s=wait_s):
-        if create is not None:
-            if os.path.lexists(path):
-                raise ProjectFileError(
-                    message("project.exists", path=directory), reason="project_exists"
-                )
-            data = document_json(create)
-        else:
-            data = read_project_json(directory)
-            parse_document(data)
-        if change is not None:
-            change(data)
-        document = parse_document(data)
-        content = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
-        if len(content) > MAX_PROJECT_FILE_BYTES:
-            raise invalid_file("", "too_large")
-        _write_atomic(path, content)
+        return _apply_change(directory, change, create)
+
+
+def change_locked_project_file(
+    directory: Path, change: ProjectChange
+) -> ProjectDocument:
+    """Apply one change to a project file whose lock the caller holds.
+
+    As ``change_project_file``, inside ``project_lock`` of the caller (a
+    migration moves the folders and writes the file under one lock).
+
+    Raises
+    ------
+    ProjectFileError, ProjectFileWriteError
+        As ``change_project_file``.
+    """
+    return _apply_change(directory, change, None)
+
+
+def _apply_change(
+    directory: Path, change: ProjectChange | None, create: ProjectDocument | None
+) -> ProjectDocument:
+    """Read (or create), change, check and write the file; the lock is held."""
+    path = directory / PROJECT_FILE
+    if create is not None:
+        if os.path.lexists(path):
+            raise ProjectFileError(
+                message("project.exists", path=directory), reason="project_exists"
+            )
+        data = document_json(create)
+    else:
+        data = read_project_json(directory)
+        parse_document(data)
+    if change is not None:
+        change(data)
+    document = parse_document(data)
+    content = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
+    if len(content) > MAX_PROJECT_FILE_BYTES:
+        raise invalid_file("", "too_large")
+    _write_atomic(path, content)
     return document
 
 
@@ -260,13 +293,13 @@ def remove_project_files(
     """Remove what Archiwista wrote in a project's directory; return what stays.
 
     Under the lock, the file is read first: Archiwista removes no file it
-    cannot read, as it writes over none. Then ``eksport/`` (the exports) goes
-    whole, the area files of ``obszary/`` (``<area id>.geojson``) go and the
-    folder with them when nothing else is in it, and the project file goes
-    last. Any other entry stays: the own data (``dane/`` and its ``.wersje/``)
-    and any file a person put there. A symbolic link named ``eksport`` or
-    ``obszary`` is left as it is. After the lock is released, the directory
-    itself is removed when it is empty.
+    cannot read, as it writes over none. Then the exports go whole
+    (``exports/`` and ``eksport/``), the area files (``<area id>.geojson``)
+    of ``areas/`` and ``obszary/`` go and each folder with them when nothing
+    else is in it, and the project file goes last. Any other entry stays: the
+    own data (``data/`` or ``dane/`` with its snapshots) and any file a person
+    put there. A symbolic link of one of those names is left as it is. After
+    the lock is released, the directory itself is removed when it is empty.
 
     Parameters
     ----------
@@ -294,13 +327,14 @@ def remove_project_files(
     """
     with project_lock(directory, wait_s=wait_s):
         read_project_file(directory)
-        exports = directory / EXPORTS_DIR
-        if exports.is_dir() and not exports.is_symlink():
-            try:
-                shutil.rmtree(exports)
-            except OSError as error:
-                raise _removal_failed(exports, error) from error
-        _remove_area_files(directory / AREAS_DIR)
+        for names in (ENGLISH, POLISH):
+            exports = directory / names.exports
+            if exports.is_dir() and not exports.is_symlink():
+                try:
+                    shutil.rmtree(exports)
+                except OSError as error:
+                    raise _removal_failed(exports, error) from error
+            _remove_area_files(directory / names.areas)
         path = directory / PROJECT_FILE
         try:
             path.unlink()
@@ -363,11 +397,13 @@ def area_file_bytes(area: "AreaRecord") -> bytes:
     return (json.dumps(collection, ensure_ascii=False) + "\n").encode()
 
 
-def write_area_file(directory: Path, area: "AreaRecord") -> AreaRef:
-    """Write an area into the project's ``obszary/`` as ``<area id>.geojson``.
+def write_area_file(directory: Path, area: "AreaRecord", layout: Layout) -> AreaRef:
+    """Write an area into the project's area folder as ``<area id>.geojson``.
 
-    The file is written under a name of its own and moved into place; one of
-    the same name and content is kept as it is. No other file is touched.
+    The folder is ``areas/``, ``obszary/`` in a project in 0.5.0's names
+    (A-ADR-062). The file is written under a name of its own and moved into
+    place; one of the same name and content is kept as it is. No other file
+    is touched.
 
     Parameters
     ----------
@@ -375,6 +411,8 @@ def write_area_file(directory: Path, area: "AreaRecord") -> AreaRef:
         The project directory.
     area : AreaRecord
         An area of the index.
+    layout : {"en", "pl"}
+        The project's layout (its file's member ``layout``).
 
     Returns
     -------
@@ -385,30 +423,29 @@ def write_area_file(directory: Path, area: "AreaRecord") -> AreaRef:
     Raises
     ------
     PathOutsideRootError
-        ``obszary/`` leads out of the project directory (a symbolic link).
+        The area folder leads out of the project directory (a symbolic link).
     ProjectFileWriteError
         The file could not be written.
     """
     content = area_file_bytes(area)
-    name = f"{area.id}.geojson"
-    ref = AreaRef(
-        path=f"{AREAS_DIR}/{name}", sha256=hashlib.sha256(content).hexdigest()
-    )
-    _write_area(directory, directory / AREAS_DIR / name, content)
+    path = f"{folder_names(layout).areas}/{area.id}.geojson"
+    ref = AreaRef(path=path, sha256=hashlib.sha256(content).hexdigest())
+    _write_area(directory, directory / path, content)
     return ref
 
 
-def copy_area_geojson(directory: Path, source: Path) -> str:
-    """Put an area's GeoJSON into the project's ``obszary/``; return its path.
+def copy_area_geojson(directory: Path, source: Path, layout: Layout) -> str:
+    """Put an area's GeoJSON into the project's area folder; return its path.
 
     The calls of a ``plan`` group name the file (A-ADR-035 erratum 2), so they
-    hold with the project wherever it lies: ``obszary/<area id>.geojson``,
-    relative to the project directory, the name and format of the project's
-    area file (``write_area_file``). The id is a digest of the geometry, so a
-    file of that name already there (the project's area) holds the same
-    polygon and is kept as it is: its bytes are what the project file
-    records. Otherwise the source is written as ``write_area_file`` writes (a
-    name of its own, then moved into place); no other file is touched.
+    hold with the project wherever it lies: ``areas/<area id>.geojson``
+    (``obszary/`` in a project in 0.5.0's names), relative to the project
+    directory, the name and format of the project's area file
+    (``write_area_file``). The id is a digest of the geometry, so a file of
+    that name already there (the project's area) holds the same polygon and
+    is kept as it is: its bytes are what the project file records. Otherwise
+    the source is written as ``write_area_file`` writes (a name of its own,
+    then moved into place); no other file is touched.
 
     Parameters
     ----------
@@ -416,27 +453,31 @@ def copy_area_geojson(directory: Path, source: Path) -> str:
         The project directory.
     source : Path
         The area's GeoJSON (``areas.write_area_geojson``).
+    layout : {"en", "pl"}
+        The project's layout (its file's member ``layout``): the folder
+        written.
 
     Raises
     ------
     PathOutsideRootError
-        ``obszary/`` leads out of the project directory (a symbolic link).
+        The area folder leads out of the project directory (a symbolic link).
     ProjectFileWriteError
         The GeoJSON could not be read or its copy written.
     """
-    target = directory / AREAS_DIR / source.name
+    folder = folder_names(layout).areas
+    target = directory / folder / source.name
     try:
         content = source.read_bytes()
     except OSError as error:
         raise _write_failed(target, error) from error
     _write_area(directory, target, content, keep_any=True)
-    return f"{AREAS_DIR}/{source.name}"
+    return f"{folder}/{source.name}"
 
 
 def _write_area(
     directory: Path, target: Path, content: bytes, *, keep_any: bool = False
 ) -> None:
-    """Write an area file in ``obszary/``; one of the same content is kept.
+    """Write an area file in the area folder; one of the same content is kept.
 
     ``keep_any`` keeps any regular file of that name (no link) already there.
     """
@@ -464,20 +505,22 @@ def project_area_options(
 ) -> dict[str, object]:
     """Return a ``plan`` group's call options, its area files in ``directory``.
 
-    An option naming ``obszary/<area id>.geojson`` (``copy_area_geojson``)
+    An option naming ``areas/<area id>.geojson`` or ``obszary/<area
+    id>.geojson`` (``copy_area_geojson``), as the project file records it,
     names that file of the project directory by its absolute path, as the
-    producer reads it; the other options stay as they are.
+    producer reads it (under either folder name, ``area_file``); the other
+    options stay as they are.
 
     Raises
     ------
     PathOutsideRootError
-        ``obszary/`` or the file leads out of the project directory (a
+        The area folder or the file leads out of the project directory (a
         symbolic link).
     """
     resolved: dict[str, object] = {}
     for name, value in options.items():
         if isinstance(value, str) and _AREA_FILE_REF.fullmatch(value):
-            path = directory / value
+            path = area_file(directory, value)
             if not path.resolve().is_relative_to(directory.resolve()):
                 raise PathOutsideRootError(message("ref.path_outside_root", path=path))
             resolved[name] = str(path)
@@ -486,10 +529,30 @@ def project_area_options(
     return resolved
 
 
+def area_file(directory: Path, recorded: str) -> Path:
+    """Return the area file a project file records, under either folder name.
+
+    The recorded path when it exists, else the same file under the other
+    name of the area folder (``areas/``, ``obszary/``) when that exists: a
+    migration stopped between moving the folder and writing the manifest
+    (A-ADR-062); else the recorded path, which is then missing.
+    """
+    path = directory / recorded
+    folder, _, name = recorded.partition("/")
+    if os.path.lexists(path) or folder not in AREA_FOLDERS:
+        return path
+    for other in AREA_FOLDERS:
+        candidate = directory / other / name
+        if other != folder and os.path.lexists(candidate):
+            return candidate
+    return path
+
+
 def read_project_area(directory: Path, ref: AreaRef) -> GeoJSONGeometry:
     """Return the geometry of a project's area file, as the project records it.
 
-    The file is read as JSON only (no GDAL), at most
+    The file is the recorded one, under either name of the area folder
+    (``area_file``). It is read as JSON only (no GDAL), at most
     ``areas.AREA_BODY_LIMIT_BYTES``, and must hold the bytes of
     ``ref.sha256``. Its polygon is checked by ``areas.area_from_geometry``.
 
@@ -509,7 +572,7 @@ def read_project_area(directory: Path, ref: AreaRef) -> GeoJSONGeometry:
     """
     from archiwista.areas import AREA_BODY_LIMIT_BYTES
 
-    path = directory / ref.path
+    path = area_file(directory, ref.path)
     try:
         real = path.resolve(strict=True)
         if not real.is_relative_to(directory.resolve(strict=True)):

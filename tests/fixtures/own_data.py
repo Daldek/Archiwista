@@ -9,14 +9,16 @@ Plan v0.2, step 2 (decisions 8 and 9):
   subdirectory, symbolic links leaving the folder, a GeoPackage in EPSG:5514
   with a point on control point 3722) and returns what a scan must find;
 - ``project_inside_store(store_root)`` writes a project whose manifest lies
-  in a producer directory (its default ``dane/`` would be in the store);
+  in a producer directory (its default ``dane/``, a project in 0.5.0's names,
+  would be in the store);
 - ``GpkgEditor(path)`` edits a GeoPackage from another process the way QGIS
   does: WAL journal, committed frames left in ``-wal``, an open transaction,
   a crash leaving ``-wal`` without ``-shm`` and an open for update that
   rewrites only derived data (``gpkg_ogr_contents``, ``last_change``);
 - ``write_snapshot_fixture(folder, source, ...)`` writes a snapshot directory
   in the ``archiwista-snapshot/1`` layout for scan tests before the snapshot
-  procedure exists.
+  procedure exists, under the names of a project's ``layout``
+  (``archiwista.project_layout``).
 
 Vector and raster files are written by GDAL (pyogrio, rasterio), as a
 desktop GIS would write them; the editor speaks plain SQLite with the
@@ -44,6 +46,7 @@ import rasterio
 import shapely
 from rasterio.transform import from_bounds
 
+from archiwista.project_layout import Layout, folder_names
 from archiwista.projects import ProjectDocument, StoreRoot, change_project_file
 from archiwista.sources.registry import APP_DISTRIBUTION
 from tests.fixtures.control_points import POINT_3722
@@ -71,8 +74,6 @@ _AREA = (566_100.0, 241_050.0, 569_800.0, 246_200.0)
 _OUTSIDE_SUFFIX = ".poza"
 """Sibling directory (``<folder>.poza``) the symbolic links lead to."""
 
-SNAPSHOTS_DIR = ".wersje"
-SNAPSHOT_FILE = "migawka.json"
 SNAPSHOT_SCHEMA = "archiwista-snapshot/1"
 ContentMethod = Literal["sqlite", "fileset", "bytes"]
 
@@ -528,10 +529,10 @@ _WRITERS = {
 def project_inside_store(store_root: Path, name: str = "w-magazynie") -> Path:
     """Write a project whose file lies inside the store root.
 
-    Its default data folder (``<project>/dane/``) would be inside the
-    producer directory, so Archiwista must report it ``invalid``. The
-    project directory adds a directory Kartograf lists as an unknown
-    segment: use it on a store the test owns, after ``make_store``.
+    Its default data folder (``<project>/dane/``: the project is in 0.5.0's
+    names) would be inside the producer directory, so Archiwista must report
+    it ``invalid``. The project directory adds a directory Kartograf lists as
+    an unknown segment: use it on a store the test owns, after ``make_store``.
 
     Returns
     -------
@@ -838,7 +839,7 @@ class SnapshotFixture:
     directory: Path
     label: str
     document: dict[str, Any]
-    """The ``migawka.json`` content."""
+    """The content of the snapshot's document (``snapshot.json``, ``migawka.json``)."""
 
 
 def _set_members(source: Path) -> list[Path]:
@@ -889,8 +890,13 @@ def write_snapshot_fixture(
     layers: list[dict[str, Any]] | None = None,
     raster: dict[str, Any] | None = None,
     extent: dict[str, Any] | None = None,
+    layout: Layout = "pl",
 ) -> SnapshotFixture:
-    """Write ``<folder>/.wersje/<source>/<label>/`` as a finished snapshot.
+    """Write ``<folder>/<snapshots>/<source>/<label>/`` as a finished snapshot.
+
+    The folder of the snapshots and the document's name are those of
+    ``layout`` (``.versions/`` with ``snapshot.json`` in ``en``, ``.wersje/``
+    with ``migawka.json`` in ``pl``), the project's whose data folder it is.
 
     The copy of a SQLite file is a ``Connection.backup`` (``immutable=1``
     without ``-wal``, ``mode=ro`` with it), of anything else a byte copy of
@@ -912,6 +918,9 @@ def write_snapshot_fixture(
     note, author, layers, raster, extent : optional
         Fields of ``archiwista-snapshot/1``; ``author`` defaults to the
         local owner, the others to empty values.
+    layout : {"en", "pl"}, default "pl"
+        The names of the project's folders; the fixtures' projects (written
+        without the member ``layout``) are in 0.5.0's names.
 
     Returns
     -------
@@ -934,7 +943,8 @@ def write_snapshot_fixture(
     identity: tuple[ContentMethod, str] = (
         content if content is not None else ("bytes", _sha256(working))
     )
-    parent = folder / SNAPSHOTS_DIR / source
+    names = folder_names(layout)
+    parent = folder / names.snapshots / source
     parent.mkdir(parents=True, exist_ok=True)
     label = _free_label(parent, f"{created_at:%Y-%m-%d}_{identity[1][:8]}")
     directory = parent / label
@@ -978,10 +988,10 @@ def write_snapshot_fixture(
         "extent": extent,
         "archiwista": version(APP_DISTRIBUTION),
     }
-    (directory / SNAPSHOT_FILE).write_text(
+    (directory / names.snapshot_file).write_text(
         json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    for copy in [*copies, directory / SNAPSHOT_FILE]:
+    for copy in [*copies, directory / names.snapshot_file]:
         copy.chmod(0o444)
     directory.chmod(0o555)
     return SnapshotFixture(directory, label, document)

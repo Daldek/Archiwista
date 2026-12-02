@@ -2,12 +2,14 @@
 
 ``own_data_api`` generates a store with ``make_store`` (its project
 ``projekt-01`` pins versions of it), writes the data folder of that project
-with the requested families (``make_own_folder`` in ``<project>/dane``), adds a
-second project ``odra`` with a data folder of its own, scans both folders as
-an ``own_scan`` does (``scan_own_data``) and serves the application with
-render processes, a job supervisor with the real worker and the four people
-of ``tests.fixtures.permissions``; who sees which project is up to the test
-(``share``).
+with the requested families (``make_own_folder`` in the project's default
+data folder), adds a second project ``odra`` with a data folder of its own,
+scans both folders as an ``own_scan`` does (``scan_own_data``) and serves the
+application with render processes, a job supervisor with the real worker and
+the four people of ``tests.fixtures.permissions``; who sees which project is
+up to the test (``share``). Both projects are in 0.5.0's names (``dane/``),
+as the store fixture writes its project, or with ``layout="en"`` in the
+English ones (``data/``, ``archiwista.project_layout``).
 """
 
 from collections.abc import Collection, Iterator
@@ -23,16 +25,18 @@ from archiwista.config import AppPaths, ConfigStore
 from archiwista.index import IndexQueries, IndexWriter, own_file_id
 from archiwista.jobs import JobRecord, JobSupervisor
 from archiwista.owndata.scan import OwnScanSummary, scan_own_data
+from archiwista.project_layout import LAYOUT_EN, LAYOUT_MEMBER, Layout, folder_names
+from archiwista.projects import change_project_file
 from archiwista.sources.registry import load_registry
 from tests.fixtures.api_session import Api, Caller
 from tests.fixtures.index_data import indexed_project
+from tests.fixtures.make_store import StoreManifest
 from tests.fixtures.own_data import OwnFolderManifest, make_own_folder
 from tests.fixtures.permissions import Who, add_people, principal
 from tests.fixtures.preview_api import PreviewApi, scanned_store, serve_previews
 
 FIRST = "projekt-01"
 SECOND = "odra"
-DATA_DIR = "dane"
 
 
 @dataclass(frozen=True)
@@ -138,6 +142,14 @@ def scan_own(paths: AppPaths) -> OwnScanSummary:
         )
 
 
+def _english(store: StoreManifest) -> None:
+    """Mark the store's project ``projekt-01`` as one in the English names."""
+    change_project_file(
+        store.base / store.project(FIRST).path,
+        lambda data: data.update({LAYOUT_MEMBER: LAYOUT_EN}),
+    )
+
+
 @contextmanager
 def own_data_api(
     tmp_path: Path,
@@ -145,6 +157,7 @@ def own_data_api(
     first: Collection[str] = ("gpkg_layers", "shp_full", "tif_2180"),
     second: Collection[str] = ("tif_2180",),
     workers: int = 2,
+    layout: Layout = "pl",
 ) -> Iterator[OwnDataApi]:
     """Serve a store and two projects with scanned data folders (see the module).
 
@@ -157,15 +170,24 @@ def own_data_api(
         of ``projekt-01`` and ``odra``.
     workers : int, default 2
         Render processes.
+    layout : {"en", "pl"}, default "pl"
+        The names of both projects' folders: ``pl`` as the store fixture
+        writes its project (no member ``layout``), the data folders in
+        ``dane/``; ``en`` with ``layout: "en"``, the data folders in ``data/``.
     """
-    store, paths = scanned_store(tmp_path)
+    store, paths = scanned_store(
+        tmp_path, before_scan=_english if layout == "en" else None
+    )
+    data = folder_names(layout).data
     first_dir = store.base / store.project(FIRST).path
-    first_folder = make_own_folder(first_dir / DATA_DIR, families=first)
+    first_folder = make_own_folder(first_dir / data, families=first)
     second_dir = tmp_path / "projekty" / SECOND
     second_dir.mkdir(parents=True)
-    second_folder = make_own_folder(second_dir / DATA_DIR, families=second)
+    second_folder = make_own_folder(second_dir / data, families=second)
     with IndexWriter(paths.index_file) as writer:
-        key = indexed_project(writer, second_dir, "Odra", root=str(store.root))
+        key = indexed_project(
+            writer, second_dir, "Odra", root=str(store.root), layout=layout
+        )
     assert key == SECOND, key
     scan_own(paths)
     with serve_previews(store, paths, workers=workers) as served:

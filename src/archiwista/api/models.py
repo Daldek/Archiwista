@@ -104,8 +104,8 @@ from archiwista.index.geometry import polygon_bounds
 from archiwista.jobs import JobKind, JobPage, JobRecord, JobState, LogTail, ScanHistory
 from archiwista.messages import current_language, message, with_detail
 from archiwista.previews.cache import CacheUsage
+from archiwista.project_layout import ENGLISH, POLISH, Layout
 from archiwista.projects import (
-    AREAS_DIR,
     MAX_DESCRIPTION_CHARS,
     MAX_GROUP_NAME_CHARS,
     MAX_NAME_CHARS,
@@ -350,7 +350,7 @@ _PROJECT_STORE_EXAMPLE = {
     "store": _STORE,
 }
 _PROJECT_AREA_EXAMPLE = {
-    "path": f"{AREAS_DIR}/5f2b9c0e7d41a3b6.geojson",
+    "path": f"{ENGLISH.areas}/5f2b9c0e7d41a3b6.geojson",
     "sha256": _SHA256,
     "state": "ok",
     "area_id": "5f2b9c0e7d41a3b6",
@@ -368,8 +368,18 @@ _PROJECT_EXAMPLE = {
     "pins": 14,
     "missing_pins": 0,
     "scanned_at": "2026-10-18T12:02:30Z",
+    "layout": "en",
     "project_write": True,
 }
+_PROJECT_LAYOUT = (
+    "The names of the project's folders, as its file's member `layout` marks"
+    f" them: `en` (`{ENGLISH.areas}/`, `{ENGLISH.exports}/`, `{ENGLISH.data}/`,"
+    f" `{ENGLISH.snapshots}/` with `{ENGLISH.snapshot_file}`), or `pl` for a"
+    f" project in the names of 0.5.0 (`{POLISH.areas}/`, `{POLISH.exports}/`,"
+    f" `{POLISH.data}/`, `{POLISH.snapshots}/` with `{POLISH.snapshot_file}`),"
+    " which `POST /projects/{project}/migration` moves. Both names are read;"
+    " an invalid file is `pl`."
+)
 _PROJECT_WRITE = (
     "Whether the session's principal may change the project now (`project.write`:"
     " its owner or an administrator), read at each request: its name,"
@@ -2030,7 +2040,7 @@ class JobFailure(BaseModel):
             "detail": message(
                 "snapshot.blocked_read_only_folder",
                 "en",
-                path="/mnt/nas/raba/dane/.wersje",
+                path=f"/mnt/nas/raba/{ENGLISH.data}/{ENGLISH.snapshots}",
             ),
             "hint": None,
             "details": {"reason": "snapshot_blocked", "blocked_by": "read_only_folder"},
@@ -2657,6 +2667,7 @@ class ProjectItem(BaseModel):
     pins: int = Field(description="Pins of every group.")
     missing_pins: int = Field(description="Pins missing from the store or other.")
     scanned_at: datetime = Field(description="When the project file was read.")
+    layout: Layout = Field(description=_PROJECT_LAYOUT)
     project_write: bool = Field(description=_PROJECT_WRITE)
 
     @classmethod
@@ -2681,6 +2692,7 @@ def _project_fields(
         "pins": project.pins,
         "missing_pins": project.missing_pins,
         "scanned_at": project.scanned_at,
+        "layout": project.layout,
         "project_write": writable(project.access_key),
     }
 
@@ -3114,6 +3126,7 @@ class ProjectCard(IndexAnswer):
     pins: int = Field(description="Pins of every group.")
     missing_pins: int = Field(description="Pins missing from the store or other.")
     scanned_at: datetime = Field(description="When the project file was read.")
+    layout: Layout = Field(description=_PROJECT_LAYOUT)
     project_write: bool = Field(description=_PROJECT_WRITE)
     problems: list[Issue] = Field(
         description=(
@@ -3196,7 +3209,7 @@ class ProjectRequest(BaseModel):
     area_id: str | None = Field(
         default=None,
         min_length=1,
-        description=f"An area of `/areas`, written into the project's `{AREAS_DIR}/`.",
+        description="An area of `/areas`, written into the new project's `areas/`.",
     )
 
 
@@ -3239,8 +3252,9 @@ class AreaChoice(BaseModel):
     area_id: str | None = Field(
         min_length=1,
         description=(
-            f"An area of `/areas`, written into the project's `{AREAS_DIR}/`; `null`"
-            " clears the project's area (its file stays)."
+            f"An area of `/areas`, written into the project's `{ENGLISH.areas}/`"
+            f" (`{POLISH.areas}/` in a project in 0.5.0's names); `null` clears the"
+            " project's area (its file stays)."
         ),
     )
 
@@ -3758,7 +3772,9 @@ class Settings(BaseModel):
         default_factory=dict,
         description=(
             "Data folder of a project by its directory (after realpath); set with"
-            " `PUT /projects/{project}/data-dir`. Without one: `<project>/dane`."
+            " `PUT /projects/{project}/data-dir`. Without one:"
+            f" `<project>/{ENGLISH.data}` (`<project>/{POLISH.data}` in a project in"
+            " 0.5.0's names)."
         ),
     )
     network_jobs_per_person: int = Field(

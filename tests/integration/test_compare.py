@@ -367,6 +367,7 @@ def own(tmp_path_factory: pytest.TempPathFactory) -> Iterator[OwnData]:
         checked = check_own_folder(
             settings,
             access,
+            layout=known[0].layout,
             stores=stores,
             app_data=paths.own_dirs,
             others=[path for name, path in folders.items() if name != access],

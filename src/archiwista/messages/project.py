@@ -149,8 +149,15 @@ MESSAGES = {
         "identyfikator konta bez znaków sterujących",
     ),
     "rule_area_path": Text(
-        "a path below obszary/ of the project directory, with / and without ..",
-        "ścieżka pod obszary/ katalogu projektu, z / i bez ..",
+        (
+            "a path below areas/ or obszary/ of the project directory, with / and"
+            " without .."
+        ),
+        "ścieżka pod areas/ albo obszary/ katalogu projektu, z / i bez ..",
+    ),
+    "rule_layout": Text(
+        "en, or no such member (the names of 0.5.0)",
+        "en albo brak tego elementu (nazwy z wersji 0.5.0)",
     ),
     "rule_sha256": Text(
         "64 lowercase hexadecimal digits", "64 cyfry szesnastkowe małymi literami"
@@ -320,5 +327,33 @@ MESSAGES = {
     "too_many_pins": Text(
         "A group holds at most {limit} pins; this would make {count}.",
         "Zestaw mieści najwyżej {limit} przypięć; byłoby ich {count}.",
+    ),
+    "migration_job_running": Text(
+        (
+            "A job of the project waits or runs ({kind}, {state}): migrate the"
+            " project when it has ended."
+        ),
+        (
+            "Trwa albo czeka zadanie projektu ({kind}, {state}): przenieś projekt"
+            " na nowe nazwy, gdy się skończy."
+        ),
+    ),
+    "migration_snapshot_running": Text(
+        "A snapshot is being made in the project's data folder: {path} holds entries.",
+        "W folderze danych projektu powstaje migawka: {path} nie jest pusty.",
+    ),
+    "migration_conflict": Text(
+        (
+            "{old} and {new} both exist; an entry is never replaced or merged, so"
+            " nothing was moved (entries under both names: {count})."
+        ),
+        (
+            "Istnieją oba: {old} i {new}; wpis nigdy nie jest zastępowany ani"
+            " scalany, więc nic nie przeniesiono (wpisy pod obiema nazwami: {count})."
+        ),
+    ),
+    "migration_failed": Text(
+        "Cannot move {path} into the new names of the project's folders.",
+        "Nie można przenieść {path} na nowe nazwy folderów projektu.",
     ),
 }

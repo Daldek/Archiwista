@@ -1,6 +1,6 @@
 """A project's exports on the disk: folders, copies, names, README, replacing.
 
-``archiwista.projects.exports`` writes ``eksport/<name>/`` (A-ADR-049
+``archiwista.projects.exports`` writes ``exports/<name>/`` (A-ADR-049
 decision 13 and its erratum 1): each version's file copied into its category
 folder under its name with its companions (never a ``*.meta.json``), a ZIP
 of one raster unpacked under its member's name, two files of one name in a
@@ -19,6 +19,7 @@ import pytest
 
 from archiwista.attribution import Attribution
 from archiwista.errors import PathOutsideRootError, ProjectFileWriteError
+from archiwista.project_layout import Layout
 from archiwista.projects.exports import (
     ATTRIBUTION,
     README,
@@ -121,10 +122,11 @@ def test_exports_write_export_copies_each_file_with_its_companions(
         [_item(sheet), _item(roads, "BDOT")],
         project="Raba",
         with_zip=False,
+        layout="en",
     )
 
     # Assert
-    target = directory / "eksport" / "raba-2024"
+    target = directory / "exports" / "raba-2024"
     assert result.path == target
     assert result.files == (
         "BDOT/0261.gpkg",
@@ -162,6 +164,7 @@ def test_exports_write_export_tells_apart_files_of_one_name_by_their_labels(
         ],
         project="Raba",
         with_zip=False,
+        layout="en",
     )
 
     # Assert
@@ -195,6 +198,7 @@ def test_exports_write_export_adds_the_hash_when_the_labels_are_equal(
         ],
         project="Raba",
         with_zip=False,
+        layout="en",
     )
 
     # Assert
@@ -229,6 +233,7 @@ def test_exports_write_export_describes_every_file_and_source_in_readme(
         ],
         project="Raba",
         with_zip=False,
+        layout="en",
     )
 
     # Assert
@@ -274,6 +279,7 @@ def test_exports_write_export_writes_the_providers_lines_into_attribution_txt(
         ],
         project="Raba",
         with_zip=True,
+        layout="en",
     )
 
     # Assert
@@ -290,7 +296,7 @@ def test_exports_write_export_writes_the_providers_lines_into_attribution_txt(
         IMGW_TERMS_PUBLIC_DATA,
         "",
     ]
-    packed = zipfile.ZipFile(directory / "eksport" / "raba.zip")
+    packed = zipfile.ZipFile(directory / "exports" / "raba.zip")
     assert packed.namelist() == list(result.files)
     assert packed.read(ATTRIBUTION).decode() == written
 
@@ -321,6 +327,7 @@ def test_exports_write_export_unpacks_a_zip_of_one_xyz_and_describes_it(
         ],
         project="Wolin",
         with_zip=False,
+        layout="en",
     )
 
     # Assert
@@ -358,12 +365,13 @@ def test_exports_write_export_tells_apart_unpacked_rasters_and_zips_them(
         [_item(old, label="2020"), _item(new, label="2021")],
         project="Raba",
         with_zip=True,
+        layout="en",
     )
 
     # Assert
     files = ["NMT/arkusz_2020.xyz", "NMT/arkusz_2021.xyz", README]
     assert list(result.files) == files
-    packed = zipfile.ZipFile(directory / "eksport" / "raba.zip")
+    packed = zipfile.ZipFile(directory / "exports" / "raba.zip")
     assert packed.namelist() == files
     assert packed.read("NMT/arkusz_2020.xyz") == b"2020"
     assert packed.read("NMT/arkusz_2021.xyz") == b"2021"
@@ -387,6 +395,7 @@ def test_exports_write_export_copies_other_zips_as_they_are(
         [_item(two), _item(text), _item(sheet)],
         project="Raba",
         with_zip=False,
+        layout="en",
     )
 
     # Assert
@@ -413,7 +422,12 @@ def test_exports_write_export_tells_to_set_the_crs_of_an_xyz_of_unknown_crs(
 
     # Act
     result = write_export(
-        directory, "raba", [_item(grid, crs=None)], project="Raba", with_zip=False
+        directory,
+        "raba",
+        [_item(grid, crs=None)],
+        project="Raba",
+        with_zip=False,
+        layout="en",
     )
 
     # Assert
@@ -433,7 +447,9 @@ def test_exports_write_export_without_versions_writes_a_readme(
     directory = _project(tmp_path)
 
     # Act
-    result = write_export(directory, "pusty", [], project="Raba", with_zip=False)
+    result = write_export(
+        directory, "pusty", [], project="Raba", with_zip=False, layout="en"
+    )
 
     # Assert
     assert result.files == (README,)
@@ -450,24 +466,28 @@ def test_exports_write_export_replaces_the_export_and_its_zip(
     directory = _project(tmp_path)
     first = _version(tmp_path, "v1", "a.asc")
     second = _version(tmp_path, "v2", "b.asc")
-    write_export(directory, "raba", [_item(first)], project="Raba", with_zip=True)
-    archive = directory / "eksport" / "raba.zip"
+    write_export(
+        directory, "raba", [_item(first)], project="Raba", with_zip=True, layout="en"
+    )
+    archive = directory / "exports" / "raba.zip"
     before = zipfile.ZipFile(archive).namelist()
 
     # Act
     again = write_export(
-        directory, "raba", [_item(second)], project="Raba", with_zip=True
+        directory, "raba", [_item(second)], project="Raba", with_zip=True, layout="en"
     )
     after = zipfile.ZipFile(archive).namelist()
-    write_export(directory, "raba", [_item(first)], project="Raba", with_zip=False)
+    write_export(
+        directory, "raba", [_item(first)], project="Raba", with_zip=False, layout="en"
+    )
 
     # Assert
     assert before == ["NMT/a.asc", README]
     assert after == list(again.files) == ["NMT/b.asc", README]
     assert not archive.exists()
-    assert sorted(path.name for path in (directory / "eksport").iterdir()) == ["raba"]
+    assert sorted(path.name for path in (directory / "exports").iterdir()) == ["raba"]
     assert sorted(
-        path.name for path in (directory / "eksport" / "raba" / "NMT").iterdir()
+        path.name for path in (directory / "exports" / "raba" / "NMT").iterdir()
     ) == ["a.asc"]
 
 
@@ -491,10 +511,11 @@ def test_exports_write_export_gives_the_export_the_project_directorys_permission
         [_item(sheet, lines=lines), _item(packed, label="2020")],
         project="Raba",
         with_zip=True,
+        layout="en",
     )
 
     # Assert
-    exports = directory / "eksport"
+    exports = directory / "exports"
     modes = {
         path.relative_to(exports).as_posix(): stat.S_IMODE(path.stat().st_mode)
         for path in [exports, *exports.rglob("*")]
@@ -520,7 +541,9 @@ def test_exports_write_export_failed_copy_leaves_the_old_export(
     sheet = _version(tmp_path, "v1", "a.asc")
     _version(tmp_path, "v2", "b.asc")
     _version(tmp_path, "v2", "b.prj")
-    old = write_export(directory, "raba", [_item(sheet)], project="Raba", with_zip=True)
+    old = write_export(
+        directory, "raba", [_item(sheet)], project="Raba", with_zip=True, layout="en"
+    )
     readme = (old.path / README).read_bytes()
 
     def refuse(source: object, destination: object) -> None:
@@ -536,11 +559,12 @@ def test_exports_write_export_failed_copy_leaves_the_old_export(
             [_item(tmp_path / "magazyn" / "v2" / "b.asc")],
             project="Raba",
             with_zip=False,
+            layout="en",
         )
 
     # Assert
     assert (old.path / README).read_bytes() == readme
-    assert sorted(path.name for path in (directory / "eksport").iterdir()) == [
+    assert sorted(path.name for path in (directory / "exports").iterdir()) == [
         "raba",
         "raba.zip",
     ]
@@ -549,15 +573,15 @@ def test_exports_write_export_failed_copy_leaves_the_old_export(
 def test_exports_write_export_refuses_exports_linked_out_of_the_project(
     tmp_path: Path,
 ) -> None:
-    """`eksport/` as a link out of the project is refused before anything is written."""
+    """`exports/` as a link out of the project is refused before anything is written."""
     directory = _project(tmp_path)
     outside = tmp_path / "gdzie-indziej"
     outside.mkdir()
-    (directory / "eksport").symlink_to(outside, target_is_directory=True)
+    (directory / "exports").symlink_to(outside, target_is_directory=True)
 
     # Act
     with pytest.raises(PathOutsideRootError):
-        write_export(directory, "raba", [], project="Raba", with_zip=False)
+        write_export(directory, "raba", [], project="Raba", with_zip=False, layout="en")
 
     # Assert
     assert list(outside.iterdir()) == []
@@ -609,16 +633,21 @@ def test_exports_list_exports_says_which_are_older_than_the_project(
     directory = _project(tmp_path)
     sheet = _version(tmp_path, "v1", "a.asc")
     old = write_export(
-        directory, "stary", [_item(sheet, lines=SERIES)], project="R", with_zip=True
+        directory,
+        "stary",
+        [_item(sheet, lines=SERIES)],
+        project="R",
+        with_zip=True,
+        layout="en",
     )
-    new = write_export(directory, "nowy", [], project="R", with_zip=False)
-    (directory / "eksport" / "inny").mkdir()  # not an export: no README
+    new = write_export(directory, "nowy", [], project="R", with_zip=False, layout="en")
+    (directory / "exports" / "inny").mkdir()  # not an export: no README
     stamp = old.written_at.timestamp()
     os.utime(old.path / README, (stamp - 10, stamp - 10))
     project_mtime = stamp - 5
 
     # Act
-    found = list_exports(directory, project_mtime)
+    found = list_exports(directory, project_mtime, "en")
 
     # Assert
     assert [(item.name, item.zip, item.changed_since) for item in found] == [
@@ -629,12 +658,48 @@ def test_exports_list_exports_says_which_are_older_than_the_project(
     assert found[0].files == (README,)
     assert found[1].files == old.files == ("NMT/a.asc", ATTRIBUTION, README)
     assert found[1].written_at.timestamp() == pytest.approx(stamp - 10)
-    assert export_zip(directory, "stary") == directory / "eksport" / "stary.zip"
-    assert export_zip(directory, "nowy") is None
+    assert export_zip(directory, "stary", "en") == directory / "exports" / "stary.zip"
+    assert export_zip(directory, "nowy", "en") is None
 
 
 def test_exports_list_exports_of_a_project_without_exports_is_empty(
     tmp_path: Path,
 ) -> None:
-    """No `eksport/`: no exports."""
-    assert list_exports(_project(tmp_path), 0.0) == ()
+    """No export folder under either name: no exports."""
+    assert list_exports(_project(tmp_path), 0.0, "en") == ()
+
+
+@pytest.mark.parametrize(
+    ("layout", "own", "other"),
+    [("en", "exports", "eksport"), ("pl", "eksport", "exports")],
+)
+def test_exports_are_listed_under_both_names_the_projects_own_first(
+    tmp_path: Path, layout: Layout, own: str, other: str
+) -> None:
+    """Both folders listed together; a name under both shows the project's (E9).
+
+    A new export goes into the folder of the project's names, so a project
+    not yet migrated keeps ``eksport/`` (A-ADR-062).
+    """
+    directory = _project(tmp_path)
+    sheet = _version(tmp_path, "v1", "a.asc")
+    mine = write_export(
+        directory, "raba", [_item(sheet)], project="R", with_zip=False, layout=layout
+    )
+    for name in ("raba", "stary"):
+        (directory / other / name).mkdir(parents=True)
+        (directory / other / name / README).write_text("", encoding="utf-8")
+    (directory / other / "raba.zip").write_bytes(b"PK")
+    (directory / other / "stary.zip").write_bytes(b"PK")
+
+    # Act
+    found = list_exports(directory, 0.0, layout)
+
+    # Assert
+    assert mine.path == directory / own / "raba"
+    assert [(item.name, item.path, item.zip) for item in found] == [
+        ("raba", directory / own / "raba", False),
+        ("stary", directory / other / "stary", True),
+    ]
+    assert export_zip(directory, "raba", layout) is None
+    assert export_zip(directory, "stary", layout) == directory / other / "stary.zip"
