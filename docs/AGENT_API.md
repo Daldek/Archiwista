@@ -486,7 +486,7 @@ cursor is safe in a URL).
   validation_error`; an unknown group is `404`; `zip` false by default): writes
   `eksport/<name>/` in the project directory, a flat set of input data for another
   tool: one folder per category (`NMT`, `NMPT`, `LAZ`, `ORTO`, `BDOT`, `HSG`,
-  `CORINE`, `SOILGRIDS`, `WARSTWICE`…, `IMGW`; the producer's adapter names it, else
+  `CORINE`, `SOILGRIDS`, `CONTOURS`…, `IMGW`; the producer's adapter names it, else
   the upper-cased product id) holding each pinned version of the chosen groups once,
   copied (never hard-linked) under its original name, with the companion files the
   store holds beside it (`.prj`, `.tfw`, `.aux.xml`, the parts of a Shapefile; never

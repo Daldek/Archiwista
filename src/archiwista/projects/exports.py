@@ -143,13 +143,14 @@ def folder_name(text: str | None, fallback: str) -> str:
     """Return a category folder's name: upper case, letters, digits, ``_-.``.
 
     ``fallback`` (upper-cased and cleaned as well) when ``text`` leaves no
-    such name.
+    such name, and ``DATA`` when neither does (the names an export writes
+    are English, Nogat DEV-2.6).
     """
     for candidate in (text, fallback):
         cleaned = _UNSAFE.sub("_", (candidate or "").upper()).strip("._")
         if cleaned:
             return cleaned
-    return "DANE"
+    return "DATA"
 
 
 def companions(file: Path) -> tuple[Path, ...]:

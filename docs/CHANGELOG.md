@@ -13,6 +13,16 @@ DEV-2.6): English names in the addresses and in the folders Archiwista writes.
 
 ### Changed
 
+- **An export's category folders are English** (Nogat DEV-2.6, E3, E10; A-ADR-049 erratum
+  10): a new export puts Kartograf's products into `OBLIQUE_ORTO`, `INTENSITY`, `CONTOURS`,
+  `BOUNDARIES`, `ADDRESSES`, `PRG_SPECIAL`, `GEOMORPHOLOGY`, `CADASTRE`, `BUILDINGS`,
+  `MESH_3D`, `TREES`, `NAMES`, `WORLD_NAMES`, `MAPS`, `GEODETIC_CONTROL` and `GEOID` (were
+  `ORTO_SKOSNE`, `INTENSYWNOSC`, `WARSTWICE`, `GRANICE`, `ADRESY`, `PRG_SPECJALNE`,
+  `GEOMORFOLOGIA`, `EWIDENCJA`, `BUDYNKI`, `SIATKA_3D`, `DRZEWA`, `NAZWY`, `NAZWY_SWIAT`,
+  `MAPY`, `OSNOWA`, `GEOIDA`), and a category without a name into `DATA` (was `DANE`); the
+  proper names (`NMT`, `ORTO`, `BDOT`, `ZABAGED`, `RCN`, `IMGW`…) stay. Exports written before
+  keep their folders, as their `README.txt` names them; writing an export of the same name
+  again replaces it with the new folders.
 - **The user guide is at `/guide`** (Nogat DEV-2.6, E5; A-ADR-048 erratum 2): „Instrukcja” in
   the top bar opens `/guide`, and the old address `/instrukcja` answers `308 Permanent
   Redirect` with the relative `Location: guide` (a query string kept), for good, so links and

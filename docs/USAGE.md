@@ -682,7 +682,7 @@ and a directory holding only one of them is no project.
   one): "Eksportuj…" asks a name (letters, digits, `.`, `_` and `-`), the sets and
   "Utwórz też plik ZIP", and writes `eksport/<name>/` in the project directory, a flat
   folder to hand over: one folder per kind of data (`NMT`, `NMPT`, `LAZ`, `ORTO`,
-  `BDOT`, `HSG`, `CORINE`, `SOILGRIDS`, `WARSTWICE`, `IMGW`, …) holding a copy of each
+  `BDOT`, `HSG`, `CORINE`, `SOILGRIDS`, `CONTOURS`, `IMGW`, …) holding a copy of each
   pinned version's data in its original format and under its original name, with the
   files its format needs beside it (every part of a Shapefile, `.prj`, `.tfw`, …), and
   `README.txt`, which describes each file — its folder and name, product, year or label,
