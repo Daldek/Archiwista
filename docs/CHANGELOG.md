@@ -11,8 +11,91 @@ Changes since 0.5.0, a patch from the tag `v0.5.0` (REL-2.4), step A1 of Nogat's
 `2026-12-02-english-identifiers.md` (approved by the author on 2026-12-02, Nogat ECO-101,
 DEV-2.6): English names in the addresses and in the folders Archiwista writes.
 
+**Before migrating a project, or creating one, read the first entry of „Changed”:** a project
+in the new folder names cannot be read by Archiwista 0.5.0 or older nor by Hydrograf 0.8.0 or
+older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.8.1, first.
+
+### Added
+
+- **`archiwista project-migrate PROJEKT [--check] [--json]`** and its route `POST
+  /api/v1/projects/{project}/migration` (`{"check": true}` to plan only; the answer
+  `ProjectMigration`; A-ADR-062 decision 5, Nogat plan E8): moves a project written by 0.5.0
+  or older to the English folder names, for its owner or an administrator (`project.write`),
+  offline, logged as `project.migrate`.
+  - **The plan** (`--check`, DEV-19.10) names each folder (`snapshots` in the data folder,
+    the default `data`, `exports`, `areas`) under its old and new path with its action:
+    `rename`, `move_entries` (both names are there: the old folder gives up its entries one by
+    one and goes), `unchanged` or `conflict`; the snapshot documents renamed to
+    `snapshot.json`; and the project file's changes (`area.path`, the number of the calls'
+    area options, `layout`). It writes nothing and succeeds also when it lists a conflict.
+  - **The run** renames, under the project's lock, the snapshot documents, `.wersje/`,
+    `dane/`, `eksport/` and `obszary/`, each a rename on the same file system that never
+    replaces anything, then writes the project file last with `area.path` and the calls'
+    area options below `areas/` and `layout: "en"`, keeping its modification time, so the
+    exports' „changed since” holds. The schema stays `archiwista-project/1`; every file keeps
+    its bytes, an export its content (its `README.txt` names its folders) and a snapshot its
+    ref, so pins, previews and links stay. A data folder set in `own_data_dirs` keeps its
+    name; only its `.wersje/` and documents move (to keep `dane/`, set it there first). The
+    card is indexed again at once and a scan of the data folder starts (`scan_job`; the
+    command follows it).
+  - **Refused, nothing moved,** for a project file Archiwista cannot read, while a job of the
+    project waits or runs (a snapshot or a scan of its data folder too, `409 conflict`), a
+    snapshot is being made (`409`, `snapshot_running`), another change holds the lock
+    (`project_locked`), or an entry stands under both names (an area file, an export with its
+    ZIP, a snapshot) or the default data folder does (`409`, `migration_conflict`, both paths
+    in `details.paths`, every pair in `details.conflicts`): keep one of the two and run the
+    command again. A run stopped midway leaves a project 0.5.1 reads; running it again
+    completes it, and a finished project is `unchanged`.
+- **`archiwista doctor` names each project's layout** (A-ADR-062 decision 6, E8): in the old
+  names, which `project-migrate` moves; in the new names, migrated or new, which only
+  Archiwista 0.5.1 or newer and Hydrograf 0.8.1 or newer read; and, as a warning, mixed
+  (an interrupted migration, a folder moved by hand, or folders an older Archiwista wrote into
+  a migrated project), with both paths.
+- **The project's `layout`** in `GET /projects` and `GET /projects/{project}` (`en` or `pl`),
+  so the interface and the API's descriptions name the project's own folders: a project not
+  yet migrated still reads `obszary/` and `eksport/` in its dialogs. The index keeps it, and
+  the folder of each snapshot, within its version 1 (a project indexed before is read again
+  once).
+
 ### Changed
 
+- **A project's folders are English, within `archiwista-project/1`** (Nogat ECO-101 and its
+  bounded exception to ECO-085, DEV-2.6, E7, E9, E15; A-ADR-062, A-ADR-049 erratum 11):
+  `obszary/` → `areas/`, `eksport/` → `exports/` (with `exports/<name>.zip`), the default data
+  folder `dane/` → `data/`, `<data folder>/.wersje/` → `.versions/` and a snapshot's
+  `migawka.json` → `snapshot.json`; `area.path` and the plan groups' calls name
+  `areas/<id>.geojson`. The project file's new optional member `layout: "en"` marks a project
+  in these names (any other value is `invalid_project_file`, rule `layout`).
+  - **A new project** is written in the new names with `layout`. **A project written by 0.5.0
+    or older** keeps working unchanged and is written in its old names until a person runs
+    `project-migrate`, so it does not become mixed.
+  - **Both names are read:** the area by the path the file records, below `areas/` or
+    `obszary/` (a missing one is looked for under the other); the exports under `exports/`
+    and `eksport/` and the snapshots under `.versions/` and `.wersje/`, listed together, a
+    name under both once, from the project's own folder; the default data folder is the one of
+    the project's names when it exists, else the other. A new snapshot's label is free under
+    both folders. Deleting a project removes its exports and area files under both names.
+  - **Incompatible with older readers:** a project in the new names, migrated or new, cannot
+    be read by Archiwista 0.5.0 or older nor by Hydrograf 0.8.0 or older, and they do not
+    refuse it cleanly, since the schema is still `/1`: with an area its file is
+    `invalid_project_file` (`/area/path`, rule `area_path`; Hydrograf's `project_file_invalid`)
+    and its sets and pins are not shown; without one its exports, data folder and snapshots
+    are missed and what an older Archiwista writes lands under the old names beside them. Its
+    data stay intact. So Hydrograf 0.8.1 comes first, every Archiwista that reads a project
+    folder is 0.5.1 before a project there is migrated, and no older Archiwista runs against
+    a migrated project.
+  - **Rolling back to 0.5.0 or 0.4.4:** stop 0.5.1 and put back the project files backed up
+    before the migration in place of the migrated ones, or undo it by hand in each project in
+    the new names, a new one too: rename `areas/` → `obszary/`, `exports/` → `eksport/`,
+    `data/` → `dane/` (a data folder of `own_data_dirs` kept its name), `<data
+    folder>/.versions/` → `.wersje/` and each snapshot's `snapshot.json` → `migawka.json`
+    (`chmod u+w` on the snapshot's `0555` directory for the rename, `chmod u-w` after); in
+    `archiwista-project.json` set `area.path` and every plan group's call option
+    `areas/<id>.geojson` back to `obszary/<id>.geojson`, and remove the member `layout`.
+    Only then start the older version.
+- **The texts that name a project's folders** (the interface's dialogs of a project's area,
+  export and deletion, the CLI's help and messages, the API's descriptions) name the
+  project's own ones, by its `layout`; their Polish wording is otherwise unchanged.
 - **An export's category folders are English** (Nogat DEV-2.6, E3, E10; A-ADR-049 erratum
   10): a new export puts Kartograf's products into `OBLIQUE_ORTO`, `INTENSITY`, `CONTOURS`,
   `BOUNDARIES`, `ADDRESSES`, `PRG_SPECIAL`, `GEOMORPHOLOGY`, `CADASTRE`, `BUILDINGS`,
