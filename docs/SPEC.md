@@ -2173,7 +2173,7 @@ and the mockup.
 | "Ustawienia" (Settings) | stores and path aliases, project directories, base maps and offline mode, limits, preview cache, assistant |
 | "Konta", "Grupy", "Zgłoszenia", "Dziennik" (Accounts, Groups, Feedback, Action log) | for administrators only, at the bottom of the navigation (from v0.4): accounts with roles, temporary passwords, sessions; groups and members; the reports people sent with "Zgłoś uwagę" (Send feedback, a button of the top bar), shown by Nogat's kit view `<nogat-admin-feedback>` (9.2); the action log with filters and export (6.5 p, q, s; 10.2) |
 | Account menu | in team mode at the right of the top bar (from v0.4): the person, "Zmień hasło…", "Sesje…", "Token dla agenta…", "Moje ścieżki…", "Wyloguj" (6.5 o) |
-| "Instrukcja" (Guide) | at the right of the top bar in both modes, its icon alone on a phone: the user guide in Polish, slides with pictures of the interface, at `/instrukcja` in a new tab; readable without a session and printable one slide a page (A-ADR-048) |
+| "Instrukcja" (Guide) | at the right of the top bar in both modes, its icon alone on a phone: the user guide in Polish, slides with pictures of the interface, at `/guide` in a new tab (its old address `/instrukcja` answers `308` there); readable without a session and printable one slide a page (A-ADR-048) |
 | "Aplikacje" (Apps) | at the right of the top bar, left of the session, in both modes, its icon alone on a phone: the ecosystem's other GUIs the deployment names in the table `gui` of `nogat.toml` (Archiwista marked as this one), each opened in its own tab `nogat-<name>`; Nogat's kit element `<nogat-app-menu>`, not drawn without another GUI (A-ADR-054; Nogat DEV-15.4) |
 | "Asystent" (Assistant) | chat available from every view: on a computer a pinned side panel (the map narrows), on a phone a drawer (section 7.5, A-ADR-018) |
 | "Karta pliku" (File card) | opened over the current view (with its own URL) from the list, map, the Fan, the Catalog and search |
@@ -4342,7 +4342,7 @@ over TLS.
   a file link included, from another site stay rejected (Fetch Metadata resource
   isolation policy). A client without `Origin` and `Sec-Fetch-*` (curl,
   an agent script) passes only with a session and the CSRF header — also
-  for reads. UI files (the page `/`, the user guide `/instrukcja` of A-ADR-048 and
+  for reads. UI files (the page `/`, the user guide `/guide` of A-ADR-048, its old path `/instrukcja`, and
   `/static/…`) do not require a session, `/api/*` (except the
   token exchange, the files of `/api/docs` in local mode, and from v0.4 `GET /session/methods` and the two sign-in routes of 10.2)
   does.

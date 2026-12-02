@@ -13,6 +13,12 @@ DEV-2.6): English names in the addresses and in the folders Archiwista writes.
 
 ### Changed
 
+- **The user guide is at `/guide`** (Nogat DEV-2.6, E5; A-ADR-048 erratum 2): „Instrukcja” in
+  the top bar opens `/guide`, and the old address `/instrukcja` answers `308 Permanent
+  Redirect` with the relative `Location: guide` (a query string kept), for good, so links and
+  bookmarks keep working and the address bar shows the new one. It needs no session, as the
+  guide. The guide's twelve pictures under `/static/guide/` have English names
+  (`01-map.webp` … `12-log.webp`); its text is unchanged.
 - **Nogat's kit 1.4.2** (Nogat ECO-101; A-ADR-054 erratum 10) is copied whole, byte for byte,
   from Nogat `d18e117` into `src/archiwista/web/nogat/` (was 1.4.1): the strip's line of the
   terms has the class `nogat-sources-terms` (was `nogat-sources-regulamin`) and the kit's

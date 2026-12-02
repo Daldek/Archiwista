@@ -309,11 +309,11 @@ values; see the CHANGELOG of 0.3.3.
   new tab). Without another GUI in the file there is no menu. It is Nogat's, the
   same in every GUI of the ecosystem (A-ADR-054).
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
-  Polish at `/instrukcja` in a new tab: thirteen slides with pictures of this
+  Polish at `/guide` in a new tab: thirteen slides with pictures of this
   interface, from the window and its views to the data's sources and terms, a team
   server and how to report a problem. It needs no session, so on a team server it
   can be read before signing in, it is one column on a phone and it prints one slide
-  a page.
+  a page. Its old address `/instrukcja` leads there.
 - **The index status bar** under the top bar reports a scan in progress, a
   failed scan and an unavailable store (for example a disconnected share); the
   views then show the state of the index with its time, which does not prove
@@ -662,7 +662,7 @@ and a directory holding only one of them is no project.
   ZESTAW` and `project-reopen PROJEKT ZESTAW`, and `jobs start download … --pin PROJEKT
   --pin-group ZESTAW --pin-open` or `--pin-add`; each refusal names its reason.
 
-![The project's card after a check and a re-pin](../src/archiwista/web/guide/08-projekt.webp)
+![The project's card after a check and a re-pin](../src/archiwista/web/guide/08-project.webp)
 
 - **Creating and editing a project** (any person creates one where none is; the owner
   or an administrator changes it): `archiwista project-init KATALOG [--name NAZWA]

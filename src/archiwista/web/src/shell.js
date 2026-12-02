@@ -52,7 +52,7 @@ const L = T.shell;
 const loaded = new Map();
 const ACCOUNT_PANEL = "account-panel";
 /** The user guide, a page of its own beside the interface (app.py `GUIDE_PATH`). */
-const GUIDE = "/instrukcja";
+const GUIDE = "/guide";
 /** The marks of the GUIs the kit's menu shows (web/nogat/marks/, Nogat design/marks/). */
 const MARKS = "/static/nogat/marks/";
 /** Most path aliases a person keeps (the server's `MAX_PATH_ALIASES`). */

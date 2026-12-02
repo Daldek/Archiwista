@@ -7,8 +7,9 @@ session cookie and CSRF token rules, body limits, CSP and other headers),
 answers errors with RFC 9457 problems, mounts the routers under ``/api/v1``
 (with the OpenAPI document, and ``/api/docs`` in local mode only) and serves
 the build-free interface from ``archiwista/web`` (``/``, the user guide at
-``/instrukcja`` and ``/static/…``, revalidated on every use:
-``InterfaceFiles``), which needs no session.
+``/guide`` and ``/static/…``, revalidated on every use:
+``InterfaceFiles``), which needs no session; the guide's old path
+``/instrukcja`` answers ``308`` to it.
 Routers reach the shared objects through ``request.app.state``: ``settings``
 (``SettingsService``), ``transport`` (``Transport``: local or team mode, built
 once from the settings the server started with), ``sessions``
@@ -39,7 +40,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from starlette.responses import Response
+from starlette.responses import RedirectResponse, Response
 from starlette.types import Scope
 
 from archiwista.api import (
@@ -98,8 +99,12 @@ from archiwista.state import StateStore
 WEB_DIR = Path(__file__).resolve().parent / "web"
 # The user guide for people (Polish, like the interface): a page of its own
 # beside the interface, its stylesheet and pictures under /static/guide/.
-GUIDE_PATH = "/instrukcja"
+GUIDE_PATH = "/guide"
 GUIDE_PAGE = Path("guide") / "index.html"
+# The guide's path before 0.5.1: a permanent alias, never removed (Nogat plan
+# 2026-12-02 E4, E5). It answers 308 with the relative ``Location`` "guide", so
+# a mount prefix and the query stay and the browser keeps the fragment.
+OLD_GUIDE_PATH = "/instrukcja"
 
 
 class InterfaceFiles(StaticFiles):
@@ -168,7 +173,7 @@ def create_app(
         The wait after failed sign-ins; a new one when omitted.
     web_dir : Path, optional
         Interface files: ``index.html`` at ``/``, ``guide/index.html`` at
-        ``/instrukcja`` and every file under ``/static/``.
+        ``/guide`` and every file under ``/static/``.
     jobs : JobSupervisor or None, optional
         The started supervisor of background jobs (``app.state.jobs``);
         without it the routes of jobs are left out.
@@ -288,6 +293,14 @@ def create_app(
     @app.get(GUIDE_PATH, include_in_schema=False)
     def guide(request: Request) -> Response:
         return page(guide_page, request)
+
+    @app.api_route(OLD_GUIDE_PATH, methods=["GET", "HEAD"], include_in_schema=False)
+    def old_guide(request: Request) -> Response:
+        query = request.url.query
+        target = GUIDE_PATH.removeprefix("/")
+        if query:
+            target = f"{target}?{query}"
+        return RedirectResponse(target, status_code=308)
 
     app.mount("/static", interface_files, name="static")
     app.add_middleware(
