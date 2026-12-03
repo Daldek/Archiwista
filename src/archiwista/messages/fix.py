@@ -361,12 +361,14 @@ MESSAGES = {
         (
             "point the project to an existing data directory outside the stores, other"
             " projects' directories and the Archiwista data directory, or remove the"
-            " own_data_dirs entry (default directory: <project directory>/dane)."
+            " own_data_dirs entry (default directory: <project directory>/data, /dane"
+            " in a project in 0.5.0's names)."
         ),
         (
             "wskaż projektowi istniejący folder danych poza magazynami, folderami"
             " innych projektów i katalogiem danych Archiwisty albo usuń wpis"
-            " own_data_dirs (folder domyślny: <katalog projektu>/dane)."
+            " own_data_dirs (folder domyślny: <katalog projektu>/data, /dane w"
+            " projekcie w nazwach 0.5.0)."
         ),
     ),
     "own_folder_unreadable": Text(
@@ -416,12 +418,14 @@ MESSAGES = {
     ),
     "invalid_snapshot": Text(
         (
-            "Do not change files in the .wersje directory; restore the snapshot from a"
-            " backup — Archiwista does not repair or delete snapshots."
+            "Do not change files in the snapshots' directory (.versions/, .wersje/ in"
+            " a project in 0.5.0's names); restore the snapshot from a backup —"
+            " Archiwista does not repair or delete snapshots."
         ),
         (
-            "Nie zmieniaj plików w katalogu .wersje; przywróć migawkę z kopii"
-            " zapasowej — Archiwista nie poprawia ani nie usuwa migawek."
+            "Nie zmieniaj plików w katalogu migawek (.versions/, .wersje/ w projekcie"
+            " w nazwach 0.5.0); przywróć migawkę z kopii zapasowej — Archiwista nie"
+            " poprawia ani nie usuwa migawek."
         ),
     ),
     "unknown_snapshot_schema": Text(
@@ -450,6 +454,50 @@ MESSAGES = {
         (
             "Skopiuj dane do folderu danych zamiast dowiązania — Archiwista nie czyta"
             " plików spoza folderu."
+        ),
+    ),
+    "migration_conflict": Text(
+        (
+            "Keep one of the two: move or rename the other by hand (an older"
+            " Archiwista may have written it), then run project-migrate again."
+        ),
+        (
+            "Zostaw jeden z dwóch: drugi przenieś albo zmień jego nazwę ręcznie"
+            " (mogła go zapisać starsza Archiwista), potem uruchom project-migrate"
+            " ponownie."
+        ),
+    ),
+    "migration_snapshot_running": Text(
+        (
+            "Wait for the snapshot to end; a leftover of an interrupted snapshot in"
+            " {path} is removed by hand while no snapshot runs."
+        ),
+        (
+            "Poczekaj, aż migawka się skończy; pozostałość przerwanej migawki w"
+            " {path} usuń ręcznie, gdy żadna migawka nie trwa."
+        ),
+    ),
+    "migration_failed": Text(
+        (
+            "Check the permissions of the project's folders; what moved stays moved,"
+            " and project-migrate run again completes the migration."
+        ),
+        (
+            "Sprawdź uprawnienia folderów projektu; to, co przeniesiono, zostaje, a"
+            " ponowne project-migrate dokończy przeniesienie."
+        ),
+    ),
+    "project_layout_mixed": Text(
+        (
+            "Run archiwista project-migrate with the project's id: it moves the"
+            " entries of the old names into the new ones; --check first lists"
+            " them, with any entry under both names, which is kept for a person"
+            " to choose."
+        ),
+        (
+            "Uruchom archiwista project-migrate z identyfikatorem projektu:"
+            " przeniesie wpisy starych nazw do nowych; --check najpierw je"
+            " wyliczy, z wpisami pod obiema nazwami, o których decyduje człowiek."
         ),
     ),
 }

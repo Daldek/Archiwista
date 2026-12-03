@@ -1,0 +1,33 @@
+{
+  "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6, DEV-15.18; A-ADR-054). The marks and the social preview image og-image.png are listed here, each byte-identical to its source at the commit (the image's own 'commit' where it names one); the kit's files (design/kit/: the app menu, the hand-off, the command form, the sources strip, the base maps and their catalogue, the chart, the admin panel, the regulamin and the rest of kit 1.4.2) are copied byte for byte beside them with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
+  "source": "https://github.com/Daldek/Nogat",
+  "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+  "kit": {
+    "manifest": "nogat-kit.json",
+    "version": "1.4.2",
+    "sha256": "bebcd6188bf5ad03e73670cd5f57d77f8ced5fefc356c04da6097f92091cbf88"
+  },
+  "files": {
+    "og-image.png": {
+      "from": "design/social/archiwista/og-image.png",
+      "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+      "sha256": "b62c6c5e78adc61d449a94bd3013bded7c3b089805e53d7e22ba6734bcbcccc2"
+    },
+    "marks/archiwista.svg": {
+      "from": "design/marks/archiwista.svg",
+      "sha256": "5a163b2bb0470a6940b0039bada21193f6aef8f3b97ba5cd445960850e895293"
+    },
+    "marks/hydrograf.svg": {
+      "from": "design/marks/hydrograf.svg",
+      "sha256": "8c6d3714cec79db59de0a9159919a64eb18875dc9218606a04b2f5cf9bfe47c8"
+    },
+    "marks/hydrolog.svg": {
+      "from": "design/marks/hydrolog.svg",
+      "sha256": "8665d339f75a7cc09b419681438df0471ed34db68e911c7050e382a7671b3c55"
+    },
+    "marks/obserwator.svg": {
+      "from": "design/marks/obserwator.svg",
+      "sha256": "b1b7616d947d71c9b046a89eacefa53abde9332dae32e114153a1878a729d40c"
+    }
+  }
+}

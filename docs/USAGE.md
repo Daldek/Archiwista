@@ -1,8 +1,8 @@
-# User guide: Archiwista 0.5.0
+# User guide: Archiwista 0.5.1
 
-Archiwista 0.5.0 (v0.3 "Actions", v0.4 "Team" and the projects, released together as 0.3.0,
-with Obserwator 3.1.0 since 0.3.3, Obserwator 3.2.0 since 0.4.0, and Nogat's shared base maps
-and kit charts since 0.5.0) shows a
+Archiwista 0.5.1 (v0.3 "Actions", v0.4 "Team" and the projects, released together as 0.3.0,
+with Obserwator 3.1.0 since 0.3.3, Obserwator 3.2.0 since 0.4.0, Nogat's shared base maps
+and kit charts since 0.5.0, and a project's English folder names since 0.5.1) shows a
 Kartograf store, and the files of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
 Timeline and comparison; projects have a folder of own data and snapshots. It
@@ -307,13 +307,16 @@ values; see the CHANGELOG of 0.3.3.
   aplikacja”; an entry opens its GUI in a tab named after it, which a later click
   takes again (unless one of the two pages forbids it, as Hydrolog's does: then a
   new tab). Without another GUI in the file there is no menu. It is Nogat's, the
-  same in every GUI of the ecosystem (A-ADR-054).
+  same in every GUI of the ecosystem (A-ADR-054). Archiwista's own absolute address
+  in that table also gives a shared link to the start page its preview card (on
+  LinkedIn, for example): the page's `og:url` and `og:image` name it (README;
+  Nogat DEV-15.18, A-ADR-054 erratum 11); without it the card has no picture.
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
-  Polish at `/instrukcja` in a new tab: thirteen slides with pictures of this
+  Polish at `/guide` in a new tab: thirteen slides with pictures of this
   interface, from the window and its views to the data's sources and terms, a team
   server and how to report a problem. It needs no session, so on a team server it
   can be read before signing in, it is one column on a phone and it prints one slide
-  a page.
+  a page. Its old address `/instrukcja` leads there.
 - **The index status bar** under the top bar reports a scan in progress, a
   failed scan and an unavailable store (for example a disconnected share); the
   views then show the state of the index with its time, which does not prove
@@ -662,13 +665,13 @@ and a directory holding only one of them is no project.
   ZESTAW` and `project-reopen PROJEKT ZESTAW`, and `jobs start download … --pin PROJEKT
   --pin-group ZESTAW --pin-open` or `--pin-add`; each refusal names its reason.
 
-![The project's card after a check and a re-pin](../src/archiwista/web/guide/08-projekt.webp)
+![The project's card after a check and a re-pin](../src/archiwista/web/guide/08-project.webp)
 
 - **Creating and editing a project** (any person creates one where none is; the owner
   or an administrator changes it): `archiwista project-init KATALOG [--name NAZWA]
   [--description TEKST] [--area-id OBSZAR]` writes `archiwista-project.json` in a
   directory of a project directory of the settings (at most four levels down, made when
-  missing; the area into `obszary/`); `project-edit PROJEKT --name … --description …`
+  missing; the area into `areas/`); `project-edit PROJEKT --name … --description …`
   renames or describes it, `project-area PROJEKT --area-id OBSZAR` (or `--clear`) sets
   its area (refused while a set of the project is closed: a closed set keeps the area it
   was closed for), and `project-store PROJEKT PRODUCENT --store MAGAZYN` names the configured
@@ -680,9 +683,9 @@ and a directory holding only one of them is no project.
   its problem and not changed.
 - **Exports** ("Eksport" on the project's card; the owner or an administrator writes
   one): "Eksportuj…" asks a name (letters, digits, `.`, `_` and `-`), the sets and
-  "Utwórz też plik ZIP", and writes `eksport/<name>/` in the project directory, a flat
+  "Utwórz też plik ZIP", and writes `exports/<name>/` in the project directory, a flat
   folder to hand over: one folder per kind of data (`NMT`, `NMPT`, `LAZ`, `ORTO`,
-  `BDOT`, `HSG`, `CORINE`, `SOILGRIDS`, `WARSTWICE`, `IMGW`, …) holding a copy of each
+  `BDOT`, `HSG`, `CORINE`, `SOILGRIDS`, `CONTOURS`, `IMGW`, …) holding a copy of each
   pinned version's data in its original format and under its original name, with the
   files its format needs beside it (every part of a Shapefile, `.prj`, `.tfw`, …), and
   `README.txt`, which describes each file — its folder and name, product, year or label,
@@ -700,10 +703,10 @@ and a directory holding only one of them is no project.
   heights in the version's system, PL-EVRF2007-NH for the NMT) and that points
   missing from the grid are nodata. The same file name from two sets gets the
   version's label before its extension (`M-33-44-A-d-2-2_2025-06-13.asc`). With the
-  ZIP, `eksport/<name>.zip` holds the same content (the unpacked rasters too), and
+  ZIP, `exports/<name>.zip` holds the same content (the unpacked rasters too), and
   "Pobierz ZIP" at the export
   downloads it as `archiwista_export_<project>_<name>.zip` (Nogat DEV-19.21; the file in
-  `eksport/` keeps its name). A pin whose store is not configured or whose version is not in the
+  `exports/` keeps its name). A pin whose store is not configured or whose version is not in the
   store is left out and counted. The list of the project's exports says "projekt
   zmieniony po eksporcie — wygeneruj ponownie" once the project file changes after an
   export; "Wygeneruj ponownie…" opens the form on its name, and writing it again
@@ -721,14 +724,37 @@ and a directory holding only one of them is no project.
 - **Deleting a project** ("Usuń projekt…" on the card; the owner or an
   administrator): removes the project from Archiwista, never data. The dialog names
   what goes — the project file `archiwista-project.json` (its sets and pins), the
-  area files in `obszary/` and the exports in `eksport/` — and what stays: the own
-  data in `dane/` with its versions in `.wersje/`, every other file of the directory
+  area files in `areas/` and the exports in `exports/` — and what stays: the own
+  data in `data/` with its versions in `.versions/`, every other file of the directory
   (e.g. an old `kartograf-project.json`) and the pinned versions in the store, which
   is not touched. Its button waits for the project's name typed. The directory goes
   only when nothing is left in it; the sharing goes too, and the project's activity
   stays in "Dziennik". While a job of the project waits or runs the deletion is
   refused, naming the job. At the terminal: `archiwista project-delete PROJEKT --yes`
   (without `--yes` it removes nothing).
+- **The folder names of a project** (A-ADR-062): a project made by Archiwista 0.5.1 or
+  newer keeps its area in `areas/`, its exports in `exports/`, its own data in `data/`
+  and their snapshots in `.versions/` with `snapshot.json`, and its file says so with
+  `"layout": "en"`. A project made by 0.5.0 or older keeps its Polish names (`obszary/`,
+  `eksport/`, `dane/`, `.wersje/` with `migawka.json`): it works as before, Archiwista
+  writes into it in those names, and its dialogs name them. Both names are read, so an
+  export or a snapshot that an older Archiwista wrote into a moved project is listed too.
+  `archiwista project-migrate PROJEKT --check` shows what moving it would do — each
+  folder renamed, or its entries moved one by one into a folder of the new name that
+  exists already, the snapshot documents renamed, `area.path` and the calls' area files
+  in the project file — and writes nothing; `archiwista project-migrate PROJEKT` (the
+  owner or an administrator) moves it: each folder is renamed in place, nothing is
+  copied, the project file is written last and keeps its time, so the exports are not
+  „zmienione po eksporcie”, and the data folder is scanned again. A data folder set on
+  the sharing screen keeps its name (to keep `dane/`, set it there first). It is refused,
+  nothing moved, while a job of the project waits or runs, a snapshot is being made, or
+  one entry (an area file, an export, a snapshot) or the data folder stands under both
+  names: keep one of the two and run it again. A move stopped midway is finished by
+  running it again. **Before moving a project,** upgrade to Archiwista 0.5.1 every
+  Archiwista that reads its folder, and Hydrograf to 0.8.1: Archiwista 0.5.0 or older and
+  Hydrograf 0.8.0 or older cannot read a project in the English names, a new one included. The
+  CHANGELOG gives the way back by hand. `archiwista doctor` names each project's names:
+  the old ones, the new ones, or, as a warning, both mixed.
 - **Pinning what the store holds** (the owner or an administrator): `archiwista
   project-pin PROJEKT ZESTAW --version MAGAZYN:WERSJA` pins a version, an older one
   too, into a new set of the project, closed at once (`--open` leaves it in the
@@ -786,7 +812,7 @@ and a directory holding only one of them is no project.
   "Nowy projekt…" takes the project's directory in a project directory of the settings
   (made when missing), a name (empty: the directory's), a description and, optionally,
   an area file (GeoJSON, GeoPackage or a zipped Shapefile, kept as an area and copied
-  into the project's `obszary/`); Archiwista writes `archiwista-project.json`, and the
+  into the project's `areas/`); Archiwista writes `archiwista-project.json`, and the
   person who created the project owns it. A directory outside the project directories
   is refused at its field.
 - **The project card** shows the project's directory (to copy), the store of each
@@ -803,10 +829,11 @@ and a directory holding only one of them is no project.
   (see "Projects in a team" below). Both are the project owner's or an administrator's:
   for anyone else they are disabled and the card says why.
 
-- **The data folder** is `<project folder>/dane/` by default; the project's owner
-  or an administrator can point to another folder on the sharing screen ("Folder
-  danych własnych"; an empty field brings back `dane/`). Its scan only reads
-  files. A folder inside the project folder, `dane/` too, that a symbolic link
+- **The data folder** is `<project folder>/data/` by default (`dane/` in a project not
+  yet moved to the English names); the project's owner or an administrator can point
+  to another folder on the sharing screen ("Folder danych własnych"; an empty field
+  brings back the default one). Its scan only reads files. A folder inside the project
+  folder, the default one too, that a symbolic link
   leads out of the project is not read: the card names the problem. Own data is
   on the map and in the project card, outside the `/slots` catalog of the store.
 - **Working file and snapshots:** the card gives metadata, a preview and the
@@ -817,7 +844,8 @@ and a directory holding only one of them is no project.
   project or an administrator; viewing a project is not enough. A consistent
   GeoPackage snapshot holds the committed changes even when an editor is open.
   The same content twice does not duplicate a version. Snapshots lie in
-  `<data folder>/.wersje/`, in the open format `archiwista-snapshot/1`;
+  `<data folder>/.versions/` (`.wersje/` in a project not yet moved), each with
+  `snapshot.json` in the open format `archiwista-snapshot/1`;
   Archiwista does not delete them.
 - **"Pobierz plik"** in the card of an own file saves the version chosen on
   its timeline, the working file or a snapshot, under its name; "Pliki
@@ -1519,7 +1547,10 @@ Restoring is putting the copy back in place while the server is stopped.
   the GUIs of the menu „Aplikacje” come from (`data_dir`, `cache_dir`,
   `state_dir`, `lang` and `gui` of the file, else the defaults; README,
   A-ADR-053, A-ADR-054, A-ADR-057). A file Archiwista cannot use stops every
-  other command until it is corrected.
+  other command until it is corrected. It names each project of the project
+  directories by its folder names (A-ADR-062): the old ones, which `archiwista
+  project-migrate` moves; the new ones, which only Archiwista 0.5.1 or newer and
+  Hydrograf 0.8.1 or newer read; or, as a warning, mixed, with both paths.
 - **The server's logs** (A-ADR-057): `<state_dir>/archiwista/logs/`, by default
   `~/.local/state/nogat/archiwista/logs/`, keeps for 14 days the access,
   application and lifecycle records of `archiwista serve` and the warnings and

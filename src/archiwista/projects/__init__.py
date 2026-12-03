@@ -4,14 +4,13 @@ A project is a directory holding ``archiwista-project.json``, written only
 by Archiwista on a person's command: its name, description, area, the store
 of each producer and groups of pinned versions. ``document`` gives its
 members and rules, ``files`` reads it and changes it under its lock, with
-its area files, and ``exports`` writes its exports in ``eksport/``. Who sees
-and changes a project is the state database's (A-ADR-029); the index reads
-the file (``archiwista.index.projects``).
+its area files, and ``exports`` writes its exports in ``exports/``
+(``eksport/`` in a project in 0.5.0's names, ``archiwista.project_layout``).
+Who sees and changes a project is the state database's (A-ADR-029); the
+index reads the file (``archiwista.index.projects``).
 """
 
 from archiwista.projects.document import (
-    AREAS_DIR,
-    EXPORTS_DIR,
     LOCK_NAME,
     MAX_DESCRIPTION_CHARS,
     MAX_GROUP_CALLS,
@@ -72,8 +71,6 @@ from archiwista.projects.files import (
 )
 
 __all__ = [
-    "AREAS_DIR",
-    "EXPORTS_DIR",
     "LOCK_NAME",
     "LOCK_OWNER",
     "LOCK_WAIT_S",

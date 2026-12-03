@@ -64,6 +64,7 @@ from archiwista.index.types import (
     own_file_id,
 )
 from archiwista.messages import STORED_LANG, localize
+from archiwista.project_layout import POLISH
 from archiwista.projects import (
     PinGroup,
     PlanOrigin,
@@ -274,7 +275,7 @@ _PROJECT_KEY_FALLBACK = "projekt"
 _PROJECT_COLUMNS = (
     "access_key, name, description, state, problem, problem_detail, created_at,"
     " created_by, area_path, area_sha256, area_id, area_state, file_mtime_ns,"
-    " file_size, scanned_at"
+    " file_size, scanned_at, layout"
 )
 _PROJECT_PLACEHOLDERS = ", ".join("?" for _ in _PROJECT_COLUMNS.split(","))
 _UPSERT_OWN_FILE = """
@@ -302,14 +303,14 @@ RETURNING id
 _UPSERT_SNAPSHOT = """
 INSERT INTO snapshots (
     folder_id, path, file_id, label, state, created_at, content_method,
-    content_sha256, size_bytes, stamp, document
+    content_sha256, size_bytes, stamp, document, folder
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (folder_id, path, label) DO UPDATE SET
     state = excluded.state, created_at = excluded.created_at,
     content_method = excluded.content_method,
     content_sha256 = excluded.content_sha256, size_bytes = excluded.size_bytes,
-    stamp = excluded.stamp, document = excluded.document
+    stamp = excluded.stamp, document = excluded.document, folder = excluded.folder
 """
 # A file's change is measured against its newest valid snapshot.
 _OWN_LAST_SNAPSHOT = """
@@ -1521,7 +1522,8 @@ class IndexWriter:
         read again. A project whose store of a producer matches no configured
         store, or whose area file was not used (not read, missing, changed,
         invalid), has no stamp (``None``): it is read again on every pass
-        until it matches.
+        until it matches; so has one read before the index kept a project's
+        layout (A-ADR-062), read again once.
         """
         return {
             str(path): None if again else ProjectStamp(int(mtime_ns), int(size))
@@ -1529,7 +1531,8 @@ class IndexWriter:
                 "SELECT pr.path, pr.file_mtime_ns, pr.file_size,"
                 " pr.state = 'ok' AND (EXISTS (SELECT 1 FROM project_stores ps"
                 " WHERE ps.project_id = pr.id AND ps.store_id IS NULL)"
-                " OR (pr.area_path IS NOT NULL AND pr.area_state IS NOT 'ok'))"
+                " OR (pr.area_path IS NOT NULL AND pr.area_state IS NOT 'ok')"
+                " OR pr.layout IS NULL)"
                 " FROM projects pr"
             ).fetchall()
         }
@@ -1573,6 +1576,7 @@ class IndexWriter:
             project.stamp.mtime_ns,
             project.stamp.size,
             _now(),
+            "pl" if document is None else document.layout,
         )
         stores = {
             producer: None if store is None else self._find_store_id(store)
@@ -1980,16 +1984,24 @@ class IndexWriter:
 
     def known_own_snapshots(
         self, project: str
-    ) -> dict[tuple[str, str], tuple[str, str]]:
-        """Return ``(stamp, state)`` of each indexed snapshot by ``(path, label)``."""
+    ) -> dict[tuple[str, str], tuple[str, str, str]]:
+        """Return ``(stamp, state, folder)`` of each snapshot by ``(path, label)``.
+
+        ``folder`` is the folder of the snapshots it lies in, ``.wersje`` for
+        a snapshot recorded before the index kept it (A-ADR-062).
+        """
         rows = self._connection.execute(
-            "SELECT s.path, s.label, s.stamp, s.state FROM snapshots s"
+            "SELECT s.path, s.label, s.stamp, s.state, s.folder FROM snapshots s"
             " JOIN own_folders o ON o.id = s.folder_id WHERE o.project = ?",
             (project,),
         ).fetchall()
         return {
-            (str(path), str(label)): (str(stamp), str(state))
-            for path, label, stamp, state in rows
+            (str(path), str(label)): (
+                str(stamp),
+                str(state),
+                POLISH.snapshots if folder is None else str(folder),
+            )
+            for path, label, stamp, state, folder in rows
         }
 
     def record_snapshot(self, project: str, snapshot: SnapshotWrite) -> None:
@@ -2012,7 +2024,7 @@ class IndexWriter:
         *,
         keep: Collection[tuple[str, str]] | None,
     ) -> int:
-        """Record the snapshots a scan found in ``.wersje/``.
+        """Record the snapshots a scan found in ``.versions/`` and ``.wersje/``.
 
         Parameters
         ----------
@@ -2053,6 +2065,7 @@ class IndexWriter:
                         item.size_bytes,
                         item.stamp,
                         None if item.document is None else _json(item.document),
+                        item.folder,
                     ),
                 )
             if keep is not None:

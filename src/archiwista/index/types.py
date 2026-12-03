@@ -23,6 +23,7 @@ from archiwista.index.series import (
     YearTypes,
 )
 from archiwista.owndata.reader import LayerInfo, RasterInfo
+from archiwista.project_layout import POLISH, Layout
 from archiwista.projects import OriginKind, ProjectDocument, Selection, SetState
 from archiwista.sources import (
     PLAN_STATUSES,
@@ -1383,7 +1384,9 @@ class ProjectRef:
     ``open_groups`` its sets in the making (``state`` ``open``).
     ``access_key`` is the key of the project's access entry in the state
     database: its directory after ``realpath`` when it was scanned
-    (``archiwista.auth.access_key``).
+    (``archiwista.auth.access_key``). ``layout`` is the names of its folders
+    as its file marks them (``archiwista.project_layout``): ``en`` with the
+    member ``layout``, else (an invalid or newer file too) ``pl``.
     """
 
     key: str
@@ -1403,6 +1406,7 @@ class ProjectRef:
     missing_pins: int
     scanned_at: datetime
     open_groups: int = 0
+    layout: Layout = "pl"
 
     def store(self, producer: str) -> ProjectStoreRef | None:
         """Return the project's store of ``producer``, ``None`` without one."""
@@ -1715,7 +1719,7 @@ class OwnFileObservation:
 
 @dataclass(frozen=True, slots=True)
 class SnapshotRecord:
-    """A snapshot of a file in ``<folder>/.wersje/<path>/<label>/``.
+    """A snapshot of a file in ``<folder>/<snapshots>/<path>/<label>/``.
 
     Attributes
     ----------
@@ -1724,8 +1728,8 @@ class SnapshotRecord:
     label : str
         Its directory's name.
     state : {"ok", "invalid", "modified"}
-        ``invalid``: no valid ``migawka.json`` (or an unknown schema);
-        ``modified``: its files differ from the document.
+        ``invalid``: no valid document (or an unknown schema); ``modified``:
+        its files differ from the document.
     created_at : datetime or None
         When it was published (from the document).
     content_method, content_sha256 : str or None
@@ -1733,8 +1737,11 @@ class SnapshotRecord:
     size_bytes : int
         Bytes of its files.
     document : dict or None
-        ``migawka.json`` as read, with fields of newer versions; ``None``
-        when it cannot be read.
+        Its document (``snapshot.json`` or ``migawka.json``) as read, with
+        fields of newer versions; ``None`` when it cannot be read.
+    folder : str
+        The folder of the snapshots it lies in, in the data folder:
+        ``.versions`` or ``.wersje`` (``archiwista.project_layout``).
     """
 
     path: str
@@ -1745,6 +1752,7 @@ class SnapshotRecord:
     content_sha256: str | None
     size_bytes: int
     document: dict[str, object] | None
+    folder: str = POLISH.snapshots
 
 
 @dataclass(frozen=True, slots=True)
@@ -1945,11 +1953,14 @@ class SnapshotWrite:
     size_bytes : int
         Bytes of its files.
     document : Mapping or None
-        ``migawka.json`` as read; ``None`` when it cannot be read.
+        Its document as read; ``None`` when it cannot be read.
     created_at : datetime or None
         The document's publication time.
     content_method, content_sha256 : str or None
         The document's content identity.
+    folder : str
+        The folder of the snapshots it was found in: ``.versions`` or
+        ``.wersje`` (``archiwista.project_layout``); a keyword.
     """
 
     path: str
@@ -1961,6 +1972,7 @@ class SnapshotWrite:
     created_at: datetime | None = None
     content_method: str | None = None
     content_sha256: str | None = None
+    folder: str = field(kw_only=True)
 
 
 def own_file_id(path: str) -> str:

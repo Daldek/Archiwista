@@ -3,7 +3,10 @@
 Every test snapshots real folders written by GDAL (``tests.fixtures.own_data``),
 scanned into a fresh index with the real reader process: in this process
 with ``make_snapshot``, or through the ``snapshot`` job of a supervisor whose
-workers carry test hooks (``tests.fixtures.job_worker``).
+workers carry test hooks (``tests.fixtures.job_worker``). The projects are in
+0.5.0's names (``dane/``, ``.wersje/`` and ``migawka.json``), as a project
+file without the member ``layout``; a test given ``layout="en"`` indexes its
+project in the English ones (``data/``, ``.versions/``, ``snapshot.json``).
 """
 
 import errno
@@ -61,6 +64,15 @@ from archiwista.owndata.snapshots import (
     check_snapshot,
     make_snapshot,
 )
+from archiwista.paths import rename_exclusive
+from archiwista.project_layout import (
+    POLISH,
+    SNAPSHOT_FOLDERS,
+    FolderNames,
+    Layout,
+    folder_names,
+    other_layout,
+)
 from archiwista.sandbox import process_owner, process_work_dir
 from archiwista.sources.registry import SourceRegistry, load_registry
 from tests.fixtures.index_data import indexed_project
@@ -109,13 +121,17 @@ class SnapshotEnv:
     settings: AppSettings = field(default_factory=AppSettings)
 
     def project(
-        self, name: str = "Raba", directory: Path | None = None
+        self,
+        name: str = "Raba",
+        directory: Path | None = None,
+        *,
+        layout: Layout = "pl",
     ) -> tuple[str, Path]:
-        """Index a project; return its key and its directory (created)."""
+        """Index a project in the names of ``layout``; return its key and directory."""
         place = directory or self.root / "projekty" / name.lower()
         place.mkdir(parents=True, exist_ok=True)
         root = str(self.root / "magazyn")
-        key = indexed_project(self.writer, place, name, root=root)
+        key = indexed_project(self.writer, place, name, root=root, layout=layout)
         return key, place
 
     def scan(self) -> None:
@@ -145,6 +161,7 @@ class SnapshotEnv:
         return check_own_folder(
             self.settings,
             project.access_key,
+            layout=project.layout,
             stores=stores,
             app_data=self.paths.own_dirs,
             others=[
@@ -229,14 +246,14 @@ def _run(jobs: JobSupervisor, key: str, path: str, *, note: str = "") -> JobReco
 
 
 def _tree(folder: Path) -> dict[str, tuple[int, int] | None]:
-    """Names below a folder with sizes and times, ``.wersje/`` left out.
+    """Names below a folder with sizes and times, the snapshots' folder left out.
 
     A ``-shm`` is an editor's shared memory: SQLite may write it, so only
     its name counts.
     """
     found: dict[str, tuple[int, int] | None] = {}
     for directory, names, files in os.walk(folder):
-        names[:] = [name for name in names if name != ".wersje"]
+        names[:] = [name for name in names if name not in SNAPSHOT_FOLDERS]
         for name in [*names, *files]:
             path = Path(directory) / name
             status = path.lstat()
@@ -247,15 +264,15 @@ def _tree(folder: Path) -> dict[str, tuple[int, int] | None]:
     return found
 
 
-def _labels(folder: Path, path: str) -> list[str]:
-    """Labels of a file's snapshots in ``.wersje/``."""
-    parent = folder / ".wersje" / path
+def _labels(folder: Path, path: str, names: FolderNames = POLISH) -> list[str]:
+    """Labels of a file's snapshots in the folder of the snapshots of ``names``."""
+    parent = folder / names.snapshots / path
     return sorted(entry.name for entry in parent.iterdir()) if parent.is_dir() else []
 
 
-def _leftovers(folder: Path) -> list[str]:
-    """Working directories left in ``.wersje/.incoming/``."""
-    incoming = folder / ".wersje" / ".incoming"
+def _leftovers(folder: Path, names: FolderNames = POLISH) -> list[str]:
+    """Working directories left in ``.incoming/`` of the folder of the snapshots."""
+    incoming = folder / names.snapshots / ".incoming"
     return (
         sorted(entry.name for entry in incoming.iterdir()) if incoming.is_dir() else []
     )
@@ -302,19 +319,26 @@ def _pipe() -> shapely.Geometry:
     return shapely.LineString([(566_500, 241_500), (566_600, 241_600)])
 
 
-def test_gpkg_open_for_editing_snapshot_is_consistent(env: SnapshotEnv) -> None:
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_gpkg_open_for_editing_snapshot_is_consistent(
+    env: SnapshotEnv, layout: Layout
+) -> None:
     """A GeoPackage open in an editor: the snapshot job copies committed rows only.
 
     The editor (WAL, like QGIS) committed one pipe, whose frames wait in
     ``-wal``, and keeps a transaction with another one open. The copy passes
     ``PRAGMA integrity_check``, holds the committed pipe and not the open
     one, and opens in pyogrio straight from the read-only snapshot; the
-    folder outside ``.wersje/`` stays as it was; the job warns that the file
-    is being edited and records the snapshot in the index.
+    folder outside the snapshots' folder stays as it was; the job warns that
+    the file is being edited and records the snapshot in the index. The
+    snapshot lies under the project's names: ``data/.versions/`` with
+    ``snapshot.json``, or ``dane/.wersje/`` with ``migawka.json`` in a project
+    in 0.5.0's names.
     """
     # Arrange
-    key, project = env.project()
-    root = make_own_folder(project / "dane", families=("gpkg_layers",)).root
+    names = folder_names(layout)
+    key, project = env.project(layout=layout)
+    root = make_own_folder(project / names.data, families=("gpkg_layers",)).root
     env.scan()
     gpkg = root / "kanalizacja.gpkg"
     with env.jobs() as jobs, GpkgEditor(gpkg) as editor:
@@ -335,12 +359,13 @@ def test_gpkg_open_for_editing_snapshot_is_consistent(env: SnapshotEnv) -> None:
     assert record.state == "succeeded", record
     assert record.result is not None and record.result["status"] == "created"
     label = record.result["label"]
-    directory = root / ".wersje" / "kanalizacja.gpkg" / label
+    directory = root / names.snapshots / "kanalizacja.gpkg" / label
     copy = directory / "kanalizacja.gpkg"
     assert _integrity(copy) == ["ok"]
     assert _diameters(copy) == [300, 200, 160, 999]
     assert pyogrio.read_info(copy, layer="przewody")["features"] == 4
-    assert sorted(os.listdir(directory)) == ["kanalizacja.gpkg", "migawka.json"]
+    assert sorted(os.listdir(directory)) == ["kanalizacja.gpkg", names.snapshot_file]
+    assert not (root / folder_names(other_layout(layout)).snapshots).exists()
     assert after == before and wal_left
     assert [notice["code"] for notice in notices] == ["editing_detected"]
     assert record.result["size_bytes"] == copy.stat().st_size
@@ -516,7 +541,7 @@ def test_snapshot_symlink_swap_before_publish_stays_in_project(
     env.scan()
     outside = env.root / "outside"
     outside.mkdir()
-    original_rename = snapshots._rename_exclusive
+    original_rename = rename_exclusive
     detached = root / ".wersje" / "pomiary.csv-detached"
     swapped_once = False
 
@@ -537,22 +562,29 @@ def test_snapshot_symlink_swap_before_publish_stays_in_project(
             assert len(list(detached.iterdir())) == 1
             raise StopAfterPublish
 
-    monkeypatch.setattr(snapshots, "_rename_exclusive", swap_before_rename)
+    monkeypatch.setattr(snapshots, "rename_exclusive", swap_before_rename)
     with pytest.raises(StopAfterPublish):
         env.make(key, "pomiary.csv", on_phase=check_publish)
     assert swapped_once
 
 
-def test_same_content_makes_no_second_snapshot(env: SnapshotEnv) -> None:
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_same_content_makes_no_second_snapshot(
+    env: SnapshotEnv, layout: Layout
+) -> None:
     """The content of the last snapshot is ``unchanged`` with its label.
 
     Again without changes, a GeoPackage after VACUUM and a WAL checkpoint and
-    a Shapefile copied anew: nothing new in ``.wersje/``. After A, B and A
-    again, A gets a new snapshot labelled ``_2`` (same day, same content).
+    a Shapefile copied anew: nothing new in the folder of the snapshots of
+    the project's names (``.versions/``, ``.wersje/`` in 0.5.0's). After A,
+    B and A again, A gets a new snapshot labelled ``_2`` (same day, same
+    content).
     """
     # Arrange
-    key, project = env.project()
-    root = make_own_folder(project / "dane", families=("gpkg_layers", "shp_full")).root
+    names = folder_names(layout)
+    key, project = env.project(layout=layout)
+    families = ("gpkg_layers", "shp_full")
+    root = make_own_folder(project / names.data, families=families).root
     env.scan()
     gpkg = root / "kanalizacja.gpkg"
     original = gpkg.read_bytes()
@@ -591,11 +623,12 @@ def test_same_content_makes_no_second_snapshot(env: SnapshotEnv) -> None:
     assert changed.status == "created" and changed.label != first.label
     assert back.status == "created" and back.label == f"{first.label}_2"
     assert back.document.content == first.document.content
-    assert _labels(root, "kanalizacja.gpkg") == sorted(
+    assert _labels(root, "kanalizacja.gpkg", names) == sorted(
         [first.label, changed.label, back.label]
     )
-    assert _labels(root, "dzialki.shp") == [shp_first.label]
-    assert _leftovers(root) == []
+    assert _labels(root, "dzialki.shp", names) == [shp_first.label]
+    assert _leftovers(root, names) == []
+    assert not (root / folder_names(other_layout(layout)).snapshots).exists()
 
 
 @pytest.mark.usefixtures("polish")
@@ -806,11 +839,18 @@ def test_second_snapshot_of_file_conflicts(env: SnapshotEnv) -> None:
     assert document.content.sha256 == tif["content_sha256"]
 
 
-def test_published_files_read_only(env: SnapshotEnv) -> None:
-    """Files are ``0444`` already at the rename, the directory ``0555`` after it."""
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_published_files_read_only(env: SnapshotEnv, layout: Layout) -> None:
+    """Files are ``0444`` already at the rename, the directory ``0555`` after it.
+
+    The working directory lies in ``.incoming/`` of the folder of the
+    snapshots of the project's names, the document is ``snapshot.json``
+    (``migawka.json`` in a project in 0.5.0's names).
+    """
     # Arrange
-    key, project = env.project()
-    root = make_own_folder(project / "dane", families=("shp_full",)).root
+    names = folder_names(layout)
+    key, project = env.project(layout=layout)
+    root = make_own_folder(project / names.data, families=("shp_full",)).root
     # A data folder of a known mode: made below a set-group-ID directory it
     # would pass that bit on to the snapshot's directories (E7-12).
     root.chmod(0o750)
@@ -819,10 +859,10 @@ def test_published_files_read_only(env: SnapshotEnv) -> None:
 
     def inspect(phase: SnapshotPhase) -> None:
         if phase == "rename":
-            work = next((root / ".wersje" / ".incoming").iterdir())
+            work = next((root / names.snapshots / ".incoming").iterdir())
             seen["rename"] = {path.name: _mode(path) for path in work.iterdir()}
         if phase == "published":
-            target = next((root / ".wersje" / "dzialki.shp").iterdir())
+            target = next((root / names.snapshots / "dzialki.shp").iterdir())
             seen["published"] = {path.name: _mode(path) for path in target.iterdir()}
             seen["directory"] = {target.name: _mode(target)}
 
@@ -830,13 +870,13 @@ def test_published_files_read_only(env: SnapshotEnv) -> None:
     result = env.make(key, "dzialki.shp", on_phase=inspect)
 
     # Assert
-    names = {"dzialki.shp", "dzialki.shx", "dzialki.dbf", "dzialki.prj", "dzialki.cpg"}
-    assert seen["rename"] == dict.fromkeys([*names, "migawka.json"], 0o444)
+    members = {f"dzialki.{suffix}" for suffix in ("shp", "shx", "dbf", "prj", "cpg")}
+    assert seen["rename"] == dict.fromkeys([*members, names.snapshot_file], 0o444)
     assert seen["published"] == seen["rename"]
     assert seen["directory"] == {result.label: 0o700}
     assert _mode(result.directory) == 0o555
     assert {_mode(path) for path in result.directory.iterdir()} == {0o444}
-    assert _leftovers(root) == []
+    assert _leftovers(root, names) == []
 
 
 @pytest.mark.skipif(not DESCRIPTOR_PATHS, reason="no procfs and no F_GETPATH")

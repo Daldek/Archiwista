@@ -94,7 +94,9 @@ export const map = {
     crs: "układ pola",
     /** „Ustaw jako obszar projektu…” (A-ADR-049 decision 4): the area written into a project. */
     to_project: "Ustaw jako obszar projektu…",
-    to_project_title: "Zapisz ten obszar w katalogu obszary/ projektu i ustaw go jako obszar projektu",
+    to_project_title:
+      "Zapisz ten obszar w katalogu areas/ projektu (obszary/ w projekcie w nazwach 0.5.0) " +
+      "i ustaw go jako obszar projektu",
     to_project_form: "Obszar projektu",
     to_project_choice: "Projekt",
     to_project_none: "Nie ma projektu, który możesz zmienić.",

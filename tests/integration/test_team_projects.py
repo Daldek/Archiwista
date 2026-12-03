@@ -193,7 +193,7 @@ def test_the_owner_sets_a_data_folder_inside_her_project_only(
         assert [problem["code"] for problem in problems] == [
             "own_data_dir_outside_project"
         ], name
-    assert unchanged.own_data_dir(key) == (Path(key) / "dane", "default")
+    assert unchanged.own_data_dir(key, "en") == (Path(key) / "data", "default")
     assert changed.status_code == 200, changed.text
     assert (changed.json()["path"]["local"], changed.json()["source"]) == (
         saved,
@@ -215,7 +215,7 @@ def test_the_owner_sets_a_data_folder_inside_her_project_only(
             OWNER,
             "project.data_dir",
             key,
-            {"path": str(Path(key) / "dane"), "source": "default"},
+            {"path": str(Path(key) / "data"), "source": "default"},
             {"path": saved, "source": "setting"},
             None,
         ),

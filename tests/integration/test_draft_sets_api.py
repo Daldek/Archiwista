@@ -457,7 +457,7 @@ def test_a_closed_set_keeps_the_projects_area_until_it_is_reopened(
     cleared = place.owner.request("PUT", area, json={"area_id": None})
     command = _cli(capsys, place, "project-area", place.project, "--clear")
     refused = (place.directory / PROJECT_FILE).read_bytes()
-    written = (place.directory / "obszary" / f"{other.id}.geojson").exists()
+    written = (place.directory / "areas" / f"{other.id}.geojson").exists()
     same = place.owner.request("PUT", area, json={"area_id": first.id})
     reopened = place.owner.request("POST", f"{place.groups}/Zestaw/reopen")
     moved_open = place.owner.request("PUT", area, json={"area_id": other.id})
@@ -473,7 +473,7 @@ def test_a_closed_set_keeps_the_projects_area_until_it_is_reopened(
     assert _card_group(same.json(), "Zestaw")["digest_state"] == "ok"
     assert reopened.status_code == 200, reopened.text
     assert moved_open.status_code == 200, moved_open.text
-    assert moved_open.json()["area"]["path"] == f"obszary/{other.id}.geojson"
+    assert moved_open.json()["area"]["path"] == f"areas/{other.id}.geojson"
 
 
 def test_an_open_set_holds_the_data_of_one_producer(place: Place) -> None:

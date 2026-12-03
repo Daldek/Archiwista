@@ -6,6 +6,8 @@ Kartograf store and a project directory; ``archiwista project-init``,
 ``project-edit``, ``project-area`` and ``project-store`` print the routes'
 models and refuse with the routes' problems. Who may change a project
 follows its sharing; a lock another change holds is ``409 project_locked``.
+A new project is in the English names (``layout: "en"``, its area below
+``areas/``); one in 0.5.0's names keeps them (A-ADR-062).
 """
 
 import functools
@@ -27,6 +29,7 @@ from archiwista.config import AppPaths, AppSettings, ConfigStore, StoreConfig
 from archiwista.index import IndexWriter, initialize
 from archiwista.index.types import AreaRecord
 from archiwista.messages import message
+from archiwista.project_layout import LAYOUT_MEMBER
 from archiwista.projects import (
     LOCK_NAME,
     LOCK_OWNER,
@@ -173,9 +176,10 @@ def test_a_project_is_created_and_changed_over_http(
         "Raba",
         [],
     )
+    assert created.json()["layout"] == "en"
     assert edited.json()["description"] == "Zlewnia Raby"
     chosen = area.json()["area"]
-    assert (chosen["path"], chosen["state"]) == (f"obszary/{AREA.id}.geojson", "ok")
+    assert (chosen["path"], chosen["state"]) == (f"areas/{AREA.id}.geojson", "ok")
     # The file's copy is read back into an area of the index of its own.
     assert chosen["area_id"] is not None
     root = str(tmp_path / "nas" / "kartograf")
@@ -184,13 +188,14 @@ def test_a_project_is_created_and_changed_over_http(
     ]
     assert store.json() == card
     assert (cleared.status_code, cleared.json()["area"]) == (200, None)
-    assert (directory / "obszary" / f"{AREA.id}.geojson").is_file()
+    assert (directory / "areas" / f"{AREA.id}.geojson").is_file()
     written = _file(directory)
-    assert (written["schema"], written["name"], written["description"]) == (
-        "archiwista-project/1",
-        "Raba",
-        "Zlewnia Raby",
-    )
+    assert (
+        written["schema"],
+        written[LAYOUT_MEMBER],
+        written["name"],
+        written["description"],
+    ) == ("archiwista-project/1", "en", "Raba", "Zlewnia Raby")
     assert written.get("area") is None
 
 
@@ -229,8 +234,8 @@ def test_a_project_the_server_writes_is_readable_by_its_folders_group(
     assert modes == {
         ".": 0o2750,
         PROJECT_FILE: 0o640,
-        "obszary": 0o2750,
-        f"obszary/{AREA.id}.geojson": 0o640,
+        "areas": 0o2750,
+        f"areas/{AREA.id}.geojson": 0o640,
     }
     assert (directory / PROJECT_FILE).stat().st_ino != first.st_ino
     assert {path.stat().st_gid for path in entries} == {group}
@@ -265,10 +270,44 @@ def test_the_commands_print_what_the_routes_answer(
         str(_projects(tmp_path) / "raba"),
     )
     assert (created["description"], edited["name"]) == ("Z", "Raba")
-    assert area["area"]["path"] == f"obszary/{AREA.id}.geojson"
+    assert area["area"]["path"] == f"areas/{AREA.id}.geojson"
     assert [item["store"] for item in store["stores"]] == [STORE]
     assert store == card
     assert cleared["area"] is None
+
+
+def test_a_project_in_the_old_names_keeps_its_area_in_obszary(
+    paths: AppPaths, tmp_path: Path
+) -> None:
+    """An area set in a project of 0.5.0 lies below ``obszary/`` (A-ADR-062).
+
+    The project file without the member ``layout``, as 0.5.0 wrote it: the
+    area is written and recorded below ``obszary/``, read back into the
+    index, and the file gains no ``layout``. Only ``project-migrate`` moves a
+    project to the English names.
+    """
+    # Arrange: a project of 0.5.0 is a new one's file without the marker.
+    directory = _projects(tmp_path) / "raba"
+    with _api(paths) as api:
+        owner = api.session(LOCAL_OWNER)
+        created = owner.request("POST", "/projects", json={"path": str(directory)})
+        assert created.status_code == 201, created.text
+        change_project_file(directory, lambda data: data.pop(LAYOUT_MEMBER))
+
+        # Act
+        area = owner.request("PUT", "/projects/raba/area", json={"area_id": AREA.id})
+
+    # Assert
+    assert area.status_code == 200, area.text
+    chosen = area.json()["area"]
+    assert (chosen["path"], chosen["state"]) == (f"obszary/{AREA.id}.geojson", "ok")
+    assert chosen["area_id"] is not None
+    assert area.json()["layout"] == "pl"
+    assert (directory / "obszary" / f"{AREA.id}.geojson").is_file()
+    assert not (directory / "areas").exists()
+    written = _file(directory)
+    assert LAYOUT_MEMBER not in written
+    assert written["area"]["path"] == f"obszary/{AREA.id}.geojson"
 
 
 @pytest.mark.parametrize("token", ["startup", "agent"])

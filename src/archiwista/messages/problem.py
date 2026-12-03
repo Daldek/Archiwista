@@ -132,8 +132,8 @@ MESSAGES = {
         "Nie można odczytać pliku {path} ({reason})",
     ),
     "invalid_snapshot": Text(
-        "Snapshot without a valid migawka.json description: {path}",
-        "Migawka bez poprawnego opisu migawka.json: {path}",
+        "Snapshot without a valid description (snapshot.json or migawka.json): {path}",
+        "Migawka bez poprawnego opisu (snapshot.json albo migawka.json): {path}",
     ),
     "unknown_snapshot_schema": Text(
         "Snapshot in an unknown format {reason}: {path}",

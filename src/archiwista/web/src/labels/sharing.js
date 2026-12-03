@@ -25,10 +25,11 @@ export const sharing = {
   remove: "Usuń: {name}",
   person: "{name} ({id})",
   folder: "Folder danych własnych",
+  /** `{data}` and `{snapshots}`: the project's own folder names (project-folders.js). */
   folder_hint:
-    "Domyślnie <katalog projektu>/dane (puste pole go przywraca); leży w katalogu projektu — " +
+    "Domyślnie <katalog projektu>/{data} (puste pole go przywraca); leży w katalogu projektu — " +
     "administrator może wskazać inny, poza magazynami i folderami innych projektów. " +
-    "Migawki trafią do jego .wersje/.",
+    "Migawki trafią do jego {snapshots}/.",
   cancel: "Anuluj",
   save: "Zapisz",
 };

@@ -154,7 +154,7 @@ each requirement: the SPEC section named.
 - F8.1 A project of Archiwista (A-ADR-049; the producers keep none): a file in the project directory with a name, a description, an area and groups of pinned versions; the project card with the area on the map, groups and pins with their state, and the usage index ("Pinned in: Raba (NMT 2023)"). (v0.1 for the usage index; the rest: projects)
 - F8.2 Pinning what the store holds, without the network, from "Stan lokalny", the "Catalog" and the file card (any version, older ones too), and pinning new data from the plan window ("Add to project"). (projects)
 - F8.3 Project jobs: verification of sums without the network, update check, re-pinning and restoring missing versions through the producers' commands; a version whose command the producer cannot rebuild is pinned, and its check and restore are disabled with the reason. (projects)
-- F8.4 A project's activity from the action log, and its exports in `eksport/<name>/` (optionally a ZIP): copies of the pinned files in category folders with `README.txt`. (projects)
+- F8.4 A project's activity from the action log, and its exports in `exports/<name>/` (optionally a ZIP): copies of the pinned files in category folders with `README.txt`. (projects)
 
 **F9. Store health** (SPEC UC-13)
 
@@ -175,8 +175,8 @@ each requirement: the SPEC section named.
 
 **F15. Own data and snapshots** (SPEC 4.7.1, A-ADR-027)
 
-- F15.1 A folder of own data assigned to a project (by default `<project folder>/dane/`, another can be set); raster and vector files indexed read-only: extent, system, layers, number of objects, attribute schema, preview. (v0.2)
-- F15.2 "Make a snapshot": Archiwista copies the file into `<data folder>/.wersje/` as an immutable version with a SHA-256 sum and a description (`migawka.json`); growth only, atomic write, a consistent copy of a file in use (for example a GeoPackage open in QGIS), the same content makes no new snapshot. (v0.2)
+- F15.1 A folder of own data assigned to a project (by default `<project folder>/data/`, another can be set); raster and vector files indexed read-only: extent, system, layers, number of objects, attribute schema, preview. (v0.2)
+- F15.2 "Make a snapshot": Archiwista copies the file into `<data folder>/.versions/` as an immutable version with a SHA-256 sum and a description (`snapshot.json`); growth only, atomic write, a consistent copy of a file in use (for example a GeoPackage open in QGIS), the same content makes no new snapshot. (v0.2)
 - F15.3 Snapshots as versions: the version timeline, the "Fan", the curtain, metadata comparison (object count, extent, schema). (v0.2)
 - F15.4 Detection of a file change since the last snapshot and a hint "make a snapshot"; a history of observed states in the index (without content). (v0.2)
 

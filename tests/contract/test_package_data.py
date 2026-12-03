@@ -71,7 +71,7 @@ def test_files_the_page_loads_are_shipped_and_readable() -> None:
 
 
 def test_files_the_user_guide_loads_are_shipped_and_readable() -> None:
-    """The guide of ``/instrukcja``, its styles and pictures ship as package data."""
+    """The guide of ``/guide``, its styles and pictures ship as package data."""
     # Arrange
     web = resources.files("archiwista.web")
     guide = web.joinpath("guide").joinpath("index.html").read_text(encoding="utf-8")

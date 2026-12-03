@@ -118,11 +118,7 @@ def scan_projects(
     ProjectScanSummary
         Counts of found, read, unchanged, invalid and removed projects.
     """
-    skipped = {
-        os.path.normpath(directory.path)
-        for config in stores
-        for directory in config.directories()
-    }
+    skipped = _store_directories(stores)
     unreadable: list[str] = []
     outside: set[str] = set()
     found: dict[str, ProjectStamp] = {}
@@ -158,6 +154,36 @@ def scan_projects(
         removed=removed,
         unreadable_dirs=tuple(unreadable),
     )
+
+
+def project_directories(
+    project_dirs: Sequence[Path], stores: Sequence[StoreConfig]
+) -> tuple[Path, ...]:
+    """Return the project directories discovery finds, as ``scan_projects`` does.
+
+    Each directory below ``project_dirs`` holding a project file, the
+    stores' directories not searched, in the order of their paths; a project
+    file linked out of its project directory is left out (never read). Only
+    directories are listed: no project file is read (``archiwista doctor``).
+    """
+    skipped = _store_directories(stores)
+    found: set[str] = set()
+    for directory in project_dirs:
+        unreadable: list[str] = []
+        outside: set[str] = set()
+        for path, _ in _discover(Path(directory), skipped, unreadable, outside):
+            if path not in outside:
+                found.add(path)
+    return tuple(Path(path) for path in sorted(found))
+
+
+def _store_directories(stores: Sequence[StoreConfig]) -> set[str]:
+    """Return the stores' directories (roots and data roots): never searched."""
+    return {
+        os.path.normpath(directory.path)
+        for config in stores
+        for directory in config.directories()
+    }
 
 
 def record_project(

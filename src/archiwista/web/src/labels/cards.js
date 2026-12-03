@@ -36,7 +36,7 @@ export const cards = {
     phases: {
       copy: "kopiowanie",
       checksums: "sumy kontrolne",
-      document: "opis migawka.json",
+      document: "opis migawki",
       rename: "przeniesienie na miejsce",
       published: "opublikowana",
     },

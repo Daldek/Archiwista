@@ -152,6 +152,42 @@ MESSAGES = {
         "Projects directory: {path}",
         "Katalog projektów: {path}",
     ),
+    "project_layout_old": Text(
+        (
+            "Project {name} ({path}): folders in the names of Archiwista 0.5.0"
+            " (obszary/, eksport/, dane/); archiwista project-migrate moves them"
+            " to the English names"
+        ),
+        (
+            "Projekt {name} ({path}): foldery w nazwach Archiwisty 0.5.0"
+            " (obszary/, eksport/, dane/); archiwista project-migrate przenosi je"
+            " na nazwy angielskie"
+        ),
+    ),
+    "project_layout_new": Text(
+        (
+            "Project {name} ({path}): folders in the English names (areas/,"
+            " exports/, data/), read only by Archiwista 0.5.1 or newer and"
+            " Hydrograf 0.8.1 or newer"
+        ),
+        (
+            "Projekt {name} ({path}): foldery w nazwach angielskich (areas/,"
+            " exports/, data/), czytają go tylko Archiwista 0.5.1 lub nowsza i"
+            " Hydrograf 0.8.1 lub nowszy"
+        ),
+    ),
+    "project_layout_mixed": Text(
+        "Project {name} ({path}) has folders under both names: {pairs}",
+        "Projekt {name} ({path}) ma foldery pod obiema nazwami: {pairs}",
+    ),
+    "project_layout_pair": Text(
+        "{old} and {new}",
+        "{old} i {new}",
+    ),
+    "project_layout_unreadable": Text(
+        "Project {name} ({path}): its folders cannot be read",
+        "Projekt {name} ({path}): nie można odczytać jego folderów",
+    ),
     "data_dir_ok": Text(
         "Local data (index, state, jobs): {path} ({origin})",
         "Dane lokalne (indeks, stan, zadania): {path} ({origin})",

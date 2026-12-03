@@ -23,6 +23,7 @@ from archiwista.index import (
     ProjectStamp,
     ProjectWrite,
 )
+from archiwista.project_layout import Layout
 from archiwista.projects import (
     LocalOrigin,
     Pin,
@@ -274,12 +275,14 @@ def indexed_project(
     root: str = ROOT,
     pins: Sequence[Pin] = (),
     group: str = "teren",
+    layout: Layout = "pl",
 ) -> str:
     """Record a valid project file of ``directory``; return the project's key.
 
     The file names the store ``root`` of ``producer``, matched to the
     configured ``store`` (``None``: to none); ``pins`` form one local group
-    ``group``.
+    ``group``. ``layout`` is the names of its folders: ``pl``, 0.5.0's (a
+    file without the member ``layout``), or ``en`` (``archiwista.project_layout``).
     """
     groups = (PinGroup(group, LocalOrigin(), tuple(pins)),) if pins else ()
     document = ProjectDocument(
@@ -289,6 +292,7 @@ def indexed_project(
         created_by=PROJECT_AUTHOR,
         stores=(StoreRoot(producer, root),),
         groups=groups,
+        layout=layout,
     )
     return writer.write_project(
         ProjectWrite(

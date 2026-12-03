@@ -3,6 +3,7 @@
 import hashlib
 import sqlite3
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -50,8 +51,9 @@ from archiwista.security import (
     transport_rejection,
 )
 from archiwista.state import StateStore
-from tests.fixtures.local_server import NoSources
+from tests.fixtures.local_server import NoSources, local_paths
 from tests.fixtures.permissions import log_entries
+from tests.fixtures.team_server import team_client
 
 PORT = 8090
 BASE_URL = f"http://127.0.0.1:{PORT}"
@@ -59,6 +61,8 @@ OPENFREEMAP = "https://tiles.openfreemap.org"
 START = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
 # The user guide of the interface files the tests serve (app.py GUIDE_PATH).
 GUIDE_HTML = "<!doctype html><title>Instrukcja</title>"
+# The guide's old path, a permanent alias (app.py OLD_GUIDE_PATH).
+OLD_GUIDE = "/instrukcja"
 
 
 class Clock:
@@ -103,6 +107,15 @@ def cookies(session_id: str, csrf: str | None = None) -> dict[str, str]:
     return headers
 
 
+def write_interface(web_dir: Path) -> None:
+    """Write three interface files: the page, the user guide and a module."""
+    (web_dir / "src").mkdir(parents=True)
+    (web_dir / "guide").mkdir()
+    (web_dir / "index.html").write_text("<!doctype html><title>A</title>", "utf-8")
+    (web_dir / "guide" / "index.html").write_text(GUIDE_HTML, "utf-8")
+    (web_dir / "src" / "main.js").write_text("export {};\n", "utf-8")
+
+
 @pytest.fixture
 def api(tmp_path: Path) -> Iterator[Api]:
     """Serve the application with an empty index and three interface files."""
@@ -111,11 +124,7 @@ def api(tmp_path: Path) -> Iterator[Api]:
     config = ConfigStore(tmp_path / "config" / "config.toml")
     settings = SettingsService(config, NoSources())
     web_dir = tmp_path / "web"
-    (web_dir / "src").mkdir(parents=True)
-    (web_dir / "guide").mkdir()
-    (web_dir / "index.html").write_text("<!doctype html><title>A</title>", "utf-8")
-    (web_dir / "guide" / "index.html").write_text(GUIDE_HTML, "utf-8")
-    (web_dir / "src" / "main.js").write_text("export {};\n", "utf-8")
+    write_interface(web_dir)
     clock = Clock(START)
     app = create_app(
         port=PORT,
@@ -668,7 +677,7 @@ def test_security_cross_site_read_rejected(api: Api, site: str) -> None:
 
 @pytest.mark.parametrize("site", ["cross-site", "same-site"])
 @pytest.mark.parametrize("dest", ["document", None])
-@pytest.mark.parametrize("path", ["/?view=catalog", "/instrukcja"])
+@pytest.mark.parametrize("path", ["/?view=catalog", "/guide"])
 def test_security_top_level_navigation_from_another_site_opens_the_page(
     api: Api, site: str, dest: str | None, path: str
 ) -> None:
@@ -830,7 +839,7 @@ def test_security_no_cors_headers(api: Api) -> None:
 def test_security_interface_files_need_no_session(api: Api) -> None:
     """The page, the user guide and the modules load without a session, secured."""
     page = api.client.get("/")
-    guide = api.client.get("/instrukcja")
+    guide = api.client.get("/guide")
     module = api.client.get("/static/src/main.js")
 
     assert page.status_code == 200
@@ -850,7 +859,7 @@ def test_security_interface_files_are_revalidated(api: Api) -> None:
     A browser reusing them by heuristic freshness kept the interface of the
     previous version after an upgrade.
     """
-    for path in ("/", "/instrukcja", "/static/src/main.js"):
+    for path in ("/", "/guide", "/static/src/main.js"):
         first = api.client.get(path)
         again = api.client.get(path, headers={"if-none-match": first.headers["etag"]})
 
@@ -860,6 +869,43 @@ def test_security_interface_files_are_revalidated(api: Api) -> None:
         assert again.content == b""
         assert again.headers["cache-control"] == "no-cache"
         assert again.headers["content-security-policy"] == csp_header(AppSettings())
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+@pytest.mark.parametrize(
+    ("path", "location"),
+    [(OLD_GUIDE, "guide"), (f"{OLD_GUIDE}?x=1", "guide?x=1")],
+)
+def test_security_old_guide_path_redirects_for_good(
+    api: Api, method: str, path: str, location: str
+) -> None:
+    """The guide's old path answers 308 with a relative ``Location``, no session.
+
+    Relative, so a mount prefix stays; the query goes along.
+    """
+    response = api.client.request(method, path, follow_redirects=False)
+
+    assert response.status_code == 308
+    assert response.headers["location"] == location
+
+
+def test_security_old_guide_path_lands_on_the_guide(api: Api) -> None:
+    """A browser following the old path gets the guide at ``/guide``."""
+    response = api.client.get(OLD_GUIDE)
+
+    assert response.status_code == 200
+    assert response.url.path == "/guide"
+    assert response.text == GUIDE_HTML
+
+
+def test_security_old_guide_path_is_no_operation_of_the_api(api: Api) -> None:
+    """The OpenAPI document lists neither the guide nor its old path."""
+    session_id, csrf = api.login()
+
+    document = api.client.get("/api/v1/openapi.json", headers=cookies(session_id, csrf))
+
+    assert document.status_code == 200
+    assert {"/guide", OLD_GUIDE}.isdisjoint(document.json()["paths"])
 
 
 def test_security_interface_files_stay_in_web_dir(api: Api, tmp_path: Path) -> None:
@@ -948,6 +994,11 @@ def test_security_csp_follows_settings_changes(api: Api) -> None:
 # Team mode -----------------------------------------------------------------
 
 TEAM_ORIGIN = "https://archiwista.firma.local"
+# Named only: the transport rules do not open them (serve_main does).
+TEAM_TLS = {
+    "tls_cert": "/etc/archiwista/tls/fullchain.pem",
+    "tls_key": "/etc/archiwista/tls/privkey.pem",
+}
 
 
 def team_transport(**team: object) -> Transport:
@@ -1094,3 +1145,43 @@ def test_security_team_host_and_origin_compare_with_the_origin() -> None:
     assert refused("https://archiwista.firma.local:8443")
     assert refused(f"http://127.0.0.1:{PORT}")
     assert refused("null")
+
+
+@contextmanager
+def team_guide_client(tmp_path: Path) -> Iterator[TestClient]:
+    """Serve the interface files of a team over TLS to a person's address."""
+    paths = local_paths(tmp_path)
+    table = {"enabled": True, "origin": TEAM_ORIGIN, **TEAM_TLS}
+    ConfigStore(paths.config_file).save(
+        AppSettings(team=TeamSettings.model_validate(table))
+    )
+    initialize(paths.index_file)
+    web_dir = tmp_path / "web"
+    write_interface(web_dir)
+    app = create_app(
+        port=8443,
+        settings=SettingsService(ConfigStore(paths.config_file), NoSources()),
+        index_path=paths.index_file,
+        state=StateStore(paths.state_file),
+        registry=NoSources(),
+        areas_dir=paths.areas_dir,
+        web_dir=web_dir,
+    )
+    with team_client(app, peer="10.0.0.5") as client:
+        yield client
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_security_old_guide_path_redirects_in_team_mode(
+    tmp_path: Path, method: str
+) -> None:
+    """A team server redirects the old path too, before anyone signs in."""
+    with team_guide_client(tmp_path) as client:
+        moved = client.request(method, f"{OLD_GUIDE}?x=1", follow_redirects=False)
+        landed = client.get(OLD_GUIDE)
+
+    assert moved.status_code == 308
+    assert moved.headers["location"] == "guide?x=1"
+    assert landed.status_code == 200
+    assert landed.url.path == "/guide"
+    assert landed.text == GUIDE_HTML

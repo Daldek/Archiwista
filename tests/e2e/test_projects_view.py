@@ -6,7 +6,8 @@ with plan and local groups pinning current and older versions, a project
 pinning a version no longer in the store and one naming a store that is not
 configured. The computer's owner creates a project in the form (a directory
 outside the project directories refused at its field first) with a name, a
-description and an area file, and finds the file on the disk; „Zmień…”
+description and an area file, and finds the file on the disk, in the English
+names (``layout: "en"``, the area below ``areas/``); „Zmień…”
 names the store of Kartograf's pins. In a project folder of a group, what
 the form and „Zmień…” write is readable by the group (A-ADR-058). A fixture
 project shows its groups with their origin and pins with their state. A
@@ -31,7 +32,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from archiwista.auth import access_key
 from archiwista.config import AppSettings, StoreConfig
-from archiwista.projects import AREAS_DIR, PROJECT_FILE, read_project_file
+from archiwista.projects import PROJECT_FILE, read_project_file
 from archiwista.security import fragment_url, issue_one_time_token
 from archiwista.state import StateStore
 from tests.fixtures.browser import Served, Tab
@@ -211,8 +212,9 @@ def test_a_project_created_in_the_form_appears_with_its_file_on_the_disk(
     created = read_project_file(directory)
     assert (created.name, created.description) == ("Raba", "Zlewnia Raby do Dobczyc")
     assert (created.created_by, created.stores, created.groups) == ("local", (), ())
+    assert created.layout == "en"
     assert created.area is not None
-    assert created.area.path.startswith(f"{AREAS_DIR}/")
+    assert created.area.path.startswith("areas/")
     assert (directory / created.area.path).is_file()
 
     # Act: „Zmień…” names the store of Kartograf's pins.
@@ -282,7 +284,7 @@ def test_a_project_written_in_the_form_is_readable_by_its_folders_group(
     assert modes == {
         ".": 0o2750,
         PROJECT_FILE: 0o640,
-        AREAS_DIR: 0o2750,
+        "areas": 0o2750,
         written.area.path: 0o640,
     }
     assert (directory / PROJECT_FILE).stat().st_ino != first.st_ino
@@ -386,7 +388,7 @@ def test_the_owner_deletes_a_project_and_its_data_stays(
     serve: Serve, tab: Tab, tmp_path: Path
 ) -> None:
     """„Usuń projekt…” → what goes and stays → the name typed → back to the list."""
-    # Arrange
+    # Arrange: the fixture project is in 0.5.0's names, its data folder ``dane/``.
     store, served = served_store(serve, tmp_path)
     project = store.project("projekt-01")
     directory = store.base / project.path
