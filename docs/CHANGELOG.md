@@ -135,6 +135,11 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
   interface and the guide link `/static/nogat/marks/archiwista.svg`, byte for byte Nogat's
   `design/marks/archiwista.svg`, instead of Archiwista's own indigo stack, whose file
   `/static/favicon.svg` is deleted (`404`; no page linked it any more, so no alias).
+- **Kartograf is re-pinned from the tag `v0.10.0` to `v0.10.1` and Obserwator (extra
+  `obserwator`) from `v3.5.0` to `v3.5.1`,** the tags of Nogat's release set candidate-20
+  (REL-5.1, REL-6.4; A-ADR-024 erratum 8). Both patches change their GUIs only, so the ranges
+  stay `>=0.10.0,<0.11` and `>=3.2.0,<4`, which admit them. **Migration:** `uv sync --locked
+  --all-extras` installs them.
 
 ## [0.5.0] - 2026-12-01
 

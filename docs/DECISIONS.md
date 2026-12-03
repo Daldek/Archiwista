@@ -1423,6 +1423,13 @@ SG and Z of its ADR-064 and CAMELS-PL's full citation L of its ADR-062 erratum 2
 nothing the adapter calls, but the range admits the pinned release only (REL-5.6), so 0.9.x is
 outside it. Obserwator's range stays `>=3.2.0,<4`, which admits 3.5.0.
 
+**Erratum 8 (2026-12-03, Nogat's candidate-20, approved by the author on 2026-12-03; step R1 of
+Nogat's plan `2026-12-02-english-identifiers.md`):** release 0.5.1, a patch from the tag
+`v0.5.0` (REL-2.4), pins Kartograf 0.10.1 by its tag `v0.10.1` and Obserwator 3.5.1 by its tag
+`v3.5.1` (REL-6.4: every consumer pins the set's exact producer). Both patches change their GUIs
+only (English addresses, Nogat's kit 1.4.2, the social preview tags) and nothing the adapters
+call, so the ranges stay: Kartograf `>=0.10.0,<0.11` and Obserwator `>=3.2.0,<4` admit them.
+
 ---
 
 ## ADR-025: MVP scope and release order

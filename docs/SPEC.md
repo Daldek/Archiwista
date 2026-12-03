@@ -2086,12 +2086,13 @@ producers as HTTP services (cost).
 `v0.8.2`, and Obserwator's `v3.2.0`; while a producer's release is pending, by its commit,
 REL-5.3; release 0.4.1 pins Kartograf `v0.9.0` and Obserwator `v3.2.1`, release 0.4.2
 Obserwator `v3.3.0`, release 0.4.3 Obserwator `v3.3.1`, release 0.4.4 Obserwator `v3.3.2`,
-release 0.5.0 Kartograf `v0.10.0` and Obserwator `v3.5.0`;
+release 0.5.0 Kartograf `v0.10.0` and Obserwator `v3.5.0`, release 0.5.1 Kartograf `v0.10.1`
+and Obserwator `v3.5.1`;
 the adapters read Kartograf `>=0.10.0,<0.11` and Obserwator `>=3.2.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
 REL-5.6 (releases 0.4.1 to 0.4.4 read `>=0.9.0,<0.10`, release 0.4.0
 `>=0.8.0,<0.9`) — the public store reading KA-1..KA-6 arrives in Kartograf 0.8.0;
-A-ADR-024 errata 1, 3 and 7), Obserwator is an extra:
+A-ADR-024 errata 1, 3, 7 and 8), Obserwator is an extra:
 
 ```bash
 pip install archiwista                # Kartograf; Obserwator source unavailable
