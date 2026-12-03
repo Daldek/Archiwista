@@ -2,7 +2,7 @@
 
 2026-10-17 · @Piotr
 
-**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.5.0 · requirements:
+**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.5.1 · requirements:
 [`PRD.md`](PRD.md) · details of each version and acceptance criteria:
 [`SPEC.md`](SPEC.md) section 13 · decision on the scope: A-ADR-025
 ([`DECISIONS.md`](DECISIONS.md)). The interface is Polish; the names of views

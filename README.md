@@ -148,7 +148,7 @@ Archiwista holds no data of its own besides the project files it writes on a per
 | Document | Content |
 |---|---|
 | [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md) | changes by release |
-| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide of 0.5.0: the views, projects and own data, jobs, the action log, IMGW and ČHMÚ stations, the team server |
+| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide of 0.5.1: the views, projects and own data, jobs, the action log, IMGW and ČHMÚ stations, the team server |
 | [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md) | the HTTP API and the CLI with `--json` for scripts and AI agents |
 | [PRD.md](https://github.com/Daldek/Archiwista/blob/main/docs/PRD.md) | product requirements: problem, users, requirements, success measures, open decisions |
 | [SCOPE.md](https://github.com/Daldek/Archiwista/blob/main/docs/SCOPE.md) | scope: the MVP, what is out of it, stages with gates, dependencies on the producers, risks |
@@ -173,6 +173,8 @@ scripts/gate.sh    # ruff format, ruff check, mypy, pytest with coverage, the co
 The gate (DEV-7.6) runs from a git working directory and applies `uv sync --locked --all-extras`. By default `pytest` leaves out the tests marked `live`, `perf` and `smb` (real stores, the store of 50,000 slots, an SMB 3 share), runs the interface tests in Chromium (those that depend on the engine also in Firefox) and requires 80% coverage. The measurements and their method are in the reports of [v0.1](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.1-measurements.md), [v0.2](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.2-measurements.md) and [v0.3](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.3-measurements.md).
 
 ## Status, licence, author
+
+Release **0.5.1** (tag `v0.5.1`), a patch from `v0.5.0`, Archiwista's part of Nogat's release set v0.7.1 (candidate-20), with Kartograf 0.10.1 (tag `v0.10.1`) and Obserwator 3.5.1 (tag `v3.5.1`) and Nogat's kit 1.4.2: a project's folders in English within `archiwista-project/1` (`areas/`, `exports/`, `data/`, `.versions/`) with the marker `layout` and `archiwista project-migrate` for a project of the old names (A-ADR-062), the guide at `/guide`, the start page's social preview tags and the kit mark as the favicon. A project in the new names cannot be read by Archiwista 0.5.0 or older nor by Hydrograf 0.8.0 or older ([CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)).
 
 Release **0.5.0** (tag `v0.5.0`), Archiwista's part of Nogat's release set v0.7.0 (candidate-19), with Kartograf 0.10.0 (tag `v0.10.0`) and Obserwator 3.5.0 (tag `v3.5.0`) and Nogat's kit 1.4.1: the map's base maps from Nogat's shared catalogue with the orthophoto, own copies and own base maps (A-ADR-061), and the station charts drawn by the kit's chart module with the ecosystem's gestures (A-ADR-060).
 
