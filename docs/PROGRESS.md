@@ -7,22 +7,19 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `chore/release-0.5.0` (from `develop` `63bf73d`, the merge of
-`integration/0.5.0`): release 0.5.0, Archiwista's part of Nogat's release set v0.7.0
-(candidate-19, approved by the author on 2026-12-01), not merged into `main` yet. It holds the
-copies (Nogat's kit 1.4.1 and the registry of standard 1.5 of Nogat `1fc158e`, A-ADR-054
-erratum 9); the unified charts' step 4 (A-ADR-060: the station chart and the comparison drawn
-by the kit's `nogat-chart.js`, its gestures, the range in the address); the shared base maps'
-step 3 (A-ADR-061, from `feature/kit-basemaps-0.5.0`: Nogat's catalogue of base maps with the
-kit's switcher, adapter and credit, the orthophoto gained; `basemaps` as ids,
-`basemap_mirrors`, `basemap_extra`, the read-only `basemap_entries`; the CSP from the allowed
-origins; the preference `basemap` an id in team mode, the browser's `nogat-basemap` outside it;
-an old `[[basemaps]]` translated on read); and the set's tags, Kartograf `v0.10.0`
-(`>=0.10.0,<0.11`) and Obserwator `v3.5.0` (A-ADR-024 erratum 7). Nogat's visual identity,
+The working branch is `hotfix/english-identifiers` (from the tag `v0.5.0`): release 0.5.1,
+Archiwista's part of Nogat's release set v0.7.1 (candidate-20, approved by the author on
+2026-12-03), not merged into `main` yet. It holds step A1 of Nogat's plan
+`2026-12-02-english-identifiers.md` (A-ADR-062: a project's folders in English within
+`archiwista-project/1`, the marker `layout`, `project-migrate` and its route, `doctor`'s
+report of each project's layout, the English export categories, the guide at `/guide`);
+Nogat's kit 1.4.2 (A-ADR-054 erratum 10); step A1s of Nogat's plan
+`2026-12-02-social-preview-images.md` (the start page's Open Graph tags, the kit mark as the
+favicon, A-ADR-054 erratum 11); the CI fix `9e04bcf` of `develop`; and the set's tags,
+Kartograf `v0.10.1` and Obserwator `v3.5.1` (A-ADR-024 erratum 8). Nogat's visual identity,
 step 5 (`tokens.css`, the dark theme), is left to the author: it needs an Archiwista plan he
-approves (Next 11); so are the author's items of A-ADR-061 (Next 20). The favicon is the kit
-mark since 0.5.1 (A-ADR-054 erratum 11).
-Release 0.4.4 (`fix/nogat-1.5-sync`, candidate-18) is tagged on `main` and merged into `develop`.
+approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
+Release 0.5.0 (`chore/release-0.5.0`, candidate-19) is tagged on `main` and merged into `develop`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
 A-ADR-059), a minor release with Nogat's standard 1.1 (1.2 is open on Nogat's `develop`, not
@@ -214,8 +211,7 @@ of Firefox's page errors on leaving a page.
     candidate-19, approved by the author on 2026-12-01): the copies (kit 1.4.1, registry 1.5),
     the unified charts' step 4 (A-ADR-060), the shared base maps' step 3 (A-ADR-061, Nogat plan
     `2026-11-24-shared-base-maps.md`) and the pins Kartograf `v0.10.0` and Obserwator `v3.5.0`
-    (A-ADR-024 erratum 7). Next: the gate, merge into `main`, tag `v0.5.0`, merge back into
-    `develop`.
+    (A-ADR-024 erratum 7). Tagged `v0.5.0` and merged back into `develop`.
     The author's items of A-ADR-061: a file saved by 0.5.0 pins the base maps it allows, so an
     entry a later kit adds is offered only once ticked in „Ustawienia”, step „Tryb pracy”; the
     literal translation leaves a file that held own base maps beside the two built-in ones
@@ -231,7 +227,9 @@ of Firefox's page errors on leaving a page.
     (`tests/contract/test_obserwator.py`) reads the capture and the hourly series as PIG-PIB's
     operational versions.
 21. Release 0.5.1 (`hotfix/english-identifiers` from `v0.5.0`, step A1 of Nogat's plan
-    `2026-12-02-english-identifiers.md`, approved by the author on 2026-12-02; not merged): the
+    `2026-12-02-english-identifiers.md`, approved by the author on 2026-12-02; Nogat's release
+    set v0.7.1, candidate-20, approved by the author on 2026-12-03): the pins Kartograf
+    `v0.10.1` and Obserwator `v3.5.1` (A-ADR-024 erratum 8), the CI fix `9e04bcf`, the
     guide at `/guide`, kit 1.4.2, English export categories, and the project's folders in
     English within `archiwista-project/1` with the marker `layout` and `project-migrate`
     (A-ADR-062). A project in the new names cannot be read by Archiwista 0.5.0 or older nor
@@ -242,7 +240,8 @@ of Firefox's page errors on leaving a page.
     `og:image` from the `archiwista` entry of `[nogat.gui]`, the image `og-image.png` of
     Nogat `843f8dc` with the new record `web/nogat/nogat.json`, and the kit mark as the
     favicon (`web/favicon.svg` deleted). archiwista-test stays behind Cloudflare Access (the
-    author's decision 2 of that plan), so its tags are checked on a local port.
+    author's decision 2 of that plan), so its tags are checked on a local port. Next: CI on
+    the pull request into `main`, merge, tag `v0.5.1`, merge back into `develop`.
 
 ## Open questions
 

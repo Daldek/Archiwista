@@ -5,9 +5,11 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.5.1] - 2026-12-03
 
-Changes since 0.5.0, a patch from the tag `v0.5.0` (REL-2.4), step A1 of Nogat's plan
+Changes since 0.5.0: release 0.5.1, a patch from the tag `v0.5.0` (REL-2.4), Archiwista's part
+of Nogat's release set v0.7.1 (candidate-20, approved by the author on 2026-12-03), with
+Kartograf `v0.10.1`, Obserwator `v3.5.1` and Nogat's kit 1.4.2. It is step A1 of Nogat's plan
 `2026-12-02-english-identifiers.md` (approved by the author on 2026-12-02, Nogat ECO-101,
 DEV-2.6): English names in the addresses and in the folders Archiwista writes; and step A1s
 of Nogat's plan `2026-12-02-social-preview-images.md` (approved the same day, Nogat
