@@ -101,8 +101,8 @@ ACCESS_QUIET = r"^/static/|/tiles/\d+/\d+/\d+\.png$"
 
 The interface's files (``/static/…``) and the map tiles of the previews and
 the layers (``…/tiles/{z}/{x}/{y}.png``): the same for every client and
-fetched by the hundred; ``/``, ``/instrukcja`` and every API request are
-logged.
+fetched by the hundred; ``/``, ``/guide`` (and its old path ``/instrukcja``)
+and every API request are logged.
 """
 
 

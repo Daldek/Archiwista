@@ -898,14 +898,14 @@ MESSAGES = {
     ),
     "snapshot_help": Text(
         (
-            "Snapshot of an own data file into .wersje/ in the foreground (--json:"
-            " JobDetail model with the result); --plan: snapshot plan without writing"
-            " (SnapshotPlan model)."
+            "Snapshot of an own data file into .versions/ (.wersje/ in a project in"
+            " 0.5.0's names) in the foreground (--json: JobDetail model with the"
+            " result); --plan: snapshot plan without writing (SnapshotPlan model)."
         ),
         (
-            "Migawka pliku danych własnych do .wersje/ na pierwszym planie (--json:"
-            " model JobDetail z wynikiem); --plan: plan migawki bez zapisu (model"
-            " SnapshotPlan)."
+            "Migawka pliku danych własnych do .versions/ (.wersje/ w projekcie w"
+            " nazwach 0.5.0) na pierwszym planie (--json: model JobDetail z"
+            " wynikiem); --plan: plan migawki bez zapisu (model SnapshotPlan)."
         ),
     ),
     "own_scan_help": Text(
@@ -955,8 +955,11 @@ MESSAGES = {
         "next_cursor poprzedniej strony tych samych filtrów.",
     ),
     "snapshot_note_help": Text(
-        "Note written to migawka.json.",
-        "Notatka zapisywana w migawka.json.",
+        "Note written to snapshot.json (migawka.json in a project in 0.5.0's names).",
+        (
+            "Notatka zapisywana w snapshot.json (migawka.json w projekcie w nazwach"
+            " 0.5.0)."
+        ),
     ),
     "snapshot_plan_help": Text(
         (
@@ -1124,8 +1127,8 @@ MESSAGES = {
         "sumy kontrolne",
     ),
     "snapshot_phase_document": Text(
-        "migawka.json description",
-        "opis migawka.json",
+        "the snapshot's description",
+        "opis migawki",
     ),
     "snapshot_phase_rename": Text(
         "moving into place",
@@ -2034,14 +2037,14 @@ MESSAGES = {
     ),
     "project_area_help": Text(
         (
-            "Sets a project's area, written into its obszary/ directory, or clears"
-            " it (--json: the ProjectCard model of PUT"
-            " /api/v1/projects/{{project}}/area)."
+            "Sets a project's area, written into its areas/ directory (obszary/ in a"
+            " project in 0.5.0's names), or clears it (--json: the ProjectCard model"
+            " of PUT /api/v1/projects/{{project}}/area)."
         ),
         (
-            "Ustawia obszar projektu, zapisany w jego katalogu obszary/, albo go"
-            " usuwa (--json: model ProjectCard z PUT"
-            " /api/v1/projects/{{project}}/area)."
+            "Ustawia obszar projektu, zapisany w jego katalogu areas/ (obszary/ w"
+            " projekcie w nazwach 0.5.0), albo go usuwa (--json: model ProjectCard z"
+            " PUT /api/v1/projects/{{project}}/area)."
         ),
     ),
     "project_clear_help": Text(
@@ -2080,14 +2083,18 @@ MESSAGES = {
         (
             "Removes a project from Archiwista, never its data (DELETE"
             " /api/v1/projects/{{project}}): archiwista-project.json, the area"
-            " files of obszary/ and the exports in eksport/ go; dane/, its"
-            " .wersje/ and every other file stay, and the stores are not touched."
+            " files of areas/ and the exports in exports/ go; data/, its"
+            " .versions/ and every other file stay, and the stores are not"
+            " touched. In a project in 0.5.0's names the folders are obszary/,"
+            " eksport/, dane/ and .wersje/."
         ),
         (
             "Usuwa projekt z Archiwisty, nigdy jego danych (DELETE"
             " /api/v1/projects/{{project}}): znikają archiwista-project.json,"
-            " pliki obszarów z obszary/ i eksporty z eksport/; dane/, jego"
-            " .wersje/ i każdy inny plik zostają, magazyny są nietknięte."
+            " pliki obszarów z areas/ i eksporty z exports/; data/, jego"
+            " .versions/ i każdy inny plik zostają, magazyny są nietknięte. W"
+            " projekcie w nazwach 0.5.0 te foldery to obszary/, eksport/, dane/ i"
+            " .wersje/."
         ),
     ),
     "project_delete_yes_help": Text(
@@ -2097,11 +2104,11 @@ MESSAGES = {
     "project_delete_yes_required": Text(
         (
             "Deleting the project {project} needs --yes: it removes the project"
-            " file, the area files and the exports, never dane/."
+            " file, the area files and the exports, never the data folder."
         ),
         (
             "Usunięcie projektu {project} wymaga --yes: znikają plik projektu,"
-            " pliki obszarów i eksporty, nigdy dane/."
+            " pliki obszarów i eksporty, nigdy folder danych."
         ),
     ),
     "project_deleted": Text(
@@ -2116,18 +2123,92 @@ MESSAGES = {
         "Its directory was empty and is removed.",
         "Jego katalog był pusty i został usunięty.",
     ),
-    "project_export_help": Text(
+    "project_migrate_help": Text(
         (
-            "Writes the export eksport/NAME/ of a project from its pins: a folder"
-            " per category (NMT, BDOT, ORTO…) with copies of the pinned files and"
-            " README.txt (--json: the ProjectExport model of POST"
-            " /api/v1/projects/{{project}}/exports)."
+            "Moves a project written by Archiwista 0.5.0 or older to the folder"
+            " names of 0.5.1 (POST /api/v1/projects/{{project}}/migration):"
+            " obszary/, eksport/, dane/, .wersje/ and migawka.json become areas/,"
+            " exports/, data/, .versions/ and snapshot.json, and the project file"
+            ' gets area.path below areas/ and layout: "en", last. A data folder'
+            " set in own_data_dirs keeps its name. Then the data folder is scanned"
+            " (--json: the ProjectMigration model)."
         ),
         (
-            "Zapisuje eksport eksport/NAZWA/ projektu z jego przypięć: folder na"
-            " kategorię (NMT, BDOT, ORTO…) z kopiami przypiętych plików i"
-            " README.txt (--json: model ProjectExport z POST"
-            " /api/v1/projects/{{project}}/exports)."
+            "Przenosi projekt zapisany przez Archiwistę 0.5.0 lub starszą na nazwy"
+            " folderów z wersji 0.5.1 (POST /api/v1/projects/{{project}}/migration):"
+            " obszary/, eksport/, dane/, .wersje/ i migawka.json stają się areas/,"
+            " exports/, data/, .versions/ i snapshot.json, a plik projektu"
+            ' dostaje na końcu area.path pod areas/ i layout: "en". Folder danych'
+            " ustawiony w own_data_dirs zachowuje nazwę. Potem folder danych jest"
+            " skanowany (--json: model ProjectMigration)."
+        ),
+    ),
+    "project_migrate_check_help": Text(
+        "Only show the plan; nothing is written, also when it lists a conflict.",
+        "Tylko pokaż plan; nic nie jest zapisywane, także gdy wymienia konflikt.",
+    ),
+    "project_migration_planned": Text(
+        "Plan of moving the project {project} to the folder names of 0.5.1:",
+        "Plan przeniesienia projektu {project} na nazwy folderów z wersji 0.5.1:",
+    ),
+    "project_migration_migrated": Text(
+        "Moved the project {project} to the folder names of 0.5.1:",
+        "Przeniesiono projekt {project} na nazwy folderów z wersji 0.5.1:",
+    ),
+    "project_migration_unchanged": Text(
+        "The project {project} has the folder names of 0.5.1 already.",
+        "Projekt {project} ma już nazwy folderów z wersji 0.5.1.",
+    ),
+    "project_migration_folder": Text(
+        "  {old} → {new}: {action} ({entries})",
+        "  {old} → {new}: {action} ({entries})",
+    ),
+    "project_migration_action_rename": Text("renamed", "zmiana nazwy"),
+    "project_migration_action_move_entries": Text(
+        "entries moved one by one", "przeniesienie wpisów po kolei"
+    ),
+    "project_migration_action_unchanged": Text("unchanged", "bez zmian"),
+    "project_migration_action_conflict": Text("conflict", "konflikt"),
+    "project_migration_data_kept": Text(
+        "  The data folder of own_data_dirs keeps its name: {path}",
+        "  Folder danych z own_data_dirs zachowuje nazwę: {path}",
+    ),
+    "project_migration_documents": Text(
+        "  Snapshot documents renamed to snapshot.json: {count}",
+        "  Dokumenty migawek ze zmianą nazwy na snapshot.json: {count}",
+    ),
+    "project_migration_area": Text(
+        "  Project file: area.path {old} → {new}",
+        "  Plik projektu: area.path {old} → {new}",
+    ),
+    "project_migration_calls": Text(
+        "  Project file: call options naming the area file: {count}",
+        "  Plik projektu: opcje poleceń wskazujące plik obszaru: {count}",
+    ),
+    "project_migration_layout": Text(
+        '  Project file: the member layout: "en" is added',
+        '  Plik projektu: dochodzi element layout: "en"',
+    ),
+    "project_migration_conflict": Text(
+        "  Conflict, both exist: {old} and {new}",
+        "  Konflikt, istnieją oba: {old} i {new}",
+    ),
+    "project_migration_scan": Text(
+        "Scan of the data folder: job {job}, {state}.",
+        "Skan folderu danych: zadanie {job}, {state}.",
+    ),
+    "project_export_help": Text(
+        (
+            "Writes the export exports/NAME/ of a project (eksport/NAME/ in a"
+            " project in 0.5.0's names) from its pins: a folder per category (NMT,"
+            " BDOT, ORTO…) with copies of the pinned files and README.txt (--json:"
+            " the ProjectExport model of POST /api/v1/projects/{{project}}/exports)."
+        ),
+        (
+            "Zapisuje eksport exports/NAZWA/ projektu (eksport/NAZWA/ w projekcie w"
+            " nazwach 0.5.0) z jego przypięć: folder na kategorię (NMT, BDOT,"
+            " ORTO…) z kopiami przypiętych plików i README.txt (--json: model"
+            " ProjectExport z POST /api/v1/projects/{{project}}/exports)."
         ),
     ),
     "project_export_name_help": Text(
@@ -2146,8 +2227,8 @@ MESSAGES = {
         " zestawów.",
     ),
     "project_export_zip_help": Text(
-        "Also write the export as one ZIP file, eksport/NAME.zip.",
-        "Zapisz eksport także jako jeden plik ZIP, eksport/NAZWA.zip.",
+        "Also write the export as one ZIP file, NAME.zip beside its folder.",
+        "Zapisz eksport także jako jeden plik ZIP, NAZWA.zip obok jego folderu.",
     ),
     "project_exports_help": Text(
         (

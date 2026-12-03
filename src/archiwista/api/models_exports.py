@@ -1,8 +1,9 @@
 """API models of a project's exports (A-ADR-049 decision 13, SPEC 8.4).
 
-An export is the directory ``eksport/<name>/`` of a project, written from
-its pins: a folder per category with copies of the pinned versions' files
-and ``README.txt``, with ``zip`` also ``eksport/<name>.zip``. Its directory
+An export is the directory ``exports/<name>/`` of a project (``eksport/`` in
+a project in 0.5.0's names), written from its pins: a folder per category
+with copies of the pinned versions' files and ``README.txt``, with ``zip``
+also ``<name>.zip`` beside it. Its directory
 appears as a copy path (``CopyPath``). The request model refuses unknown
 members.
 """
@@ -15,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from archiwista.api.models import CopyPath, Preferences
 from archiwista.api.models_owndata import copy_path
 from archiwista.config import AppSettings
-from archiwista.projects import EXPORTS_DIR
+from archiwista.project_layout import ENGLISH
 from archiwista.projects.exports import (
     EXPORT_NAME_PATTERN,
     MAX_EXPORT_NAME_CHARS,
@@ -25,8 +26,8 @@ from archiwista.projects.exports import (
 from archiwista.services.projects import ProjectExportDone
 
 _PATH_EXAMPLE: dict[str, Any] = {
-    "local": f"/mnt/nas/projekty/raba/{EXPORTS_DIR}/raba-2024",
-    "aliases": [f"P:\\raba\\{EXPORTS_DIR}\\raba-2024"],
+    "local": f"/mnt/nas/projekty/raba/{ENGLISH.exports}/raba-2024",
+    "aliases": [f"P:\\raba\\{ENGLISH.exports}\\raba-2024"],
     "personal": None,
 }
 _EXPORT_EXAMPLE: dict[str, Any] = {
@@ -64,7 +65,8 @@ class ExportRequest(BaseModel):
         max_length=MAX_EXPORT_NAME_CHARS,
         pattern=EXPORT_NAME_PATTERN,
         description=(
-            f"The export's directory `{EXPORTS_DIR}/<name>/`: 1 to 64 letters,"
+            "The export's directory `<name>/` in the project's `exports/`"
+            " (`eksport/` in a project in 0.5.0's names): 1 to 64 letters,"
             " digits, `.`, `_` and `-`, not starting with `.`. An export of that"
             " name is replaced, with its ZIP."
         ),
@@ -80,7 +82,7 @@ class ExportRequest(BaseModel):
     zip: bool = Field(
         default=False,
         description=(
-            f"Also write the folder's content as `{EXPORTS_DIR}/<name>.zip`"
+            "Also write the folder's content as `<name>.zip` beside it"
             " (`GET /projects/{project}/exports/{name}/zip`); without it, an"
             " older ZIP of that name is removed."
         ),
@@ -117,7 +119,7 @@ class ProjectExport(BaseModel):
         )
     )
     skipped: ExportSkipped = Field(description="Pins left out.")
-    zip: bool = Field(description=f"`{EXPORTS_DIR}/<name>.zip` was written too.")
+    zip: bool = Field(description="`<name>.zip` was written beside it too.")
     written_at: datetime = Field(description=f"When `{README}` was written.")
 
     @classmethod
@@ -138,7 +140,7 @@ class ProjectExport(BaseModel):
 
 
 class ProjectExportItem(BaseModel):
-    """An export found in a project's `eksport/`."""
+    """An export found in a project's `exports/` (or `eksport/`)."""
 
     name: str = Field(description="The export's name.")
     path: CopyPath = Field(description="The export's directory.")
@@ -150,7 +152,7 @@ class ProjectExportItem(BaseModel):
     )
     zip: bool = Field(
         description=(
-            f"`{EXPORTS_DIR}/<name>.zip` is there"
+            "`<name>.zip` is there beside it"
             " (`GET /projects/{project}/exports/{name}/zip`)."
         )
     )

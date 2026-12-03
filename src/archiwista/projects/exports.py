@@ -1,4 +1,4 @@
-"""A project's exports: ``eksport/<name>/``, a flat copy of its pinned data.
+"""A project's exports: ``exports/<name>/``, a flat copy of its pinned data.
 
 An export (A-ADR-049 decision 13 and its erratum 1, SPEC 8.4) hands a set of
 input data over to another tool (QGIS, a model): one folder per category
@@ -17,14 +17,16 @@ unchanged, and ``README.txt`` names the archive with both checksums; any
 other ZIP is copied as it is. An XYZ file is described with the coordinate
 system to set in QGIS, as it holds none. Two files of one name in one folder
 (the same sheet of two years) both get their version's label before the
-extension. With ``zip`` the folder's content is also ``eksport/<name>.zip``.
+extension. With ``zip`` the folder's content is also ``exports/<name>.zip``.
+A project in 0.5.0's names keeps its exports in ``eksport/``; both folders
+are read, and a new export goes into the project's own (A-ADR-062).
 
 An export is written in a hidden sibling directory and then swapped with
 the one of the same name, so a failed export leaves the old one whole; the
 zip of an export written without ``zip`` is removed, it would describe other
-data. ``eksport/``, the export and its zip get the permissions of the project
-directory (A-ADR-058), so whoever reads the project reads its exports.
-``list_exports`` tells which exports are older than the project file.
+data. The export folder, the export and its zip get the permissions of the
+project directory (A-ADR-058), so whoever reads the project reads its
+exports. ``list_exports`` tells which exports are older than the project file.
 """
 
 import hashlib
@@ -44,7 +46,7 @@ from archiwista.attribution import Attribution, merge
 from archiwista.errors import PathOutsideRootError
 from archiwista.formats import file_format, raster_member
 from archiwista.messages import message
-from archiwista.projects.document import EXPORTS_DIR
+from archiwista.project_layout import Layout, folder_names, other_layout
 from archiwista.projects.files import (
     _write_failed,
     folder_permissions,
@@ -106,7 +108,7 @@ class ExportResult:
 
 @dataclass(frozen=True, slots=True)
 class ExportListing:
-    """An export found in a project's ``eksport/``.
+    """An export found in a project's export folder (``exports/``, ``eksport/``).
 
     ``changed_since``: the project file changed after the export was
     written, so the export may no longer show the project's pins.
@@ -143,13 +145,14 @@ def folder_name(text: str | None, fallback: str) -> str:
     """Return a category folder's name: upper case, letters, digits, ``_-.``.
 
     ``fallback`` (upper-cased and cleaned as well) when ``text`` leaves no
-    such name.
+    such name, and ``DATA`` when neither does (the names an export writes
+    are English, Nogat DEV-2.6).
     """
     for candidate in (text, fallback):
         cleaned = _UNSAFE.sub("_", (candidate or "").upper()).strip("._")
         if cleaned:
             return cleaned
-    return "DANE"
+    return "DATA"
 
 
 def companions(file: Path) -> tuple[Path, ...]:
@@ -184,8 +187,13 @@ def write_export(
     *,
     project: str,
     with_zip: bool,
+    layout: Layout,
 ) -> ExportResult:
-    """Write ``eksport/<name>/`` of a project, with ``with_zip`` ``eksport/<name>.zip``.
+    """Write the export ``<name>/`` of a project, with ``with_zip`` ``<name>.zip``.
+
+    In the project's export folder: ``exports/``, ``eksport/`` in a project in
+    0.5.0's names (A-ADR-062); an export of that name under the other name
+    stays as it is.
 
     Parameters
     ----------
@@ -199,7 +207,9 @@ def write_export(
     project : str
         The project's name, for ``README.txt``.
     with_zip : bool
-        Also write the folder's content as ``eksport/<name>.zip``.
+        Also write the folder's content as ``<name>.zip`` beside it.
+    layout : {"en", "pl"}
+        The project's layout (its file's member ``layout``).
 
     Returns
     -------
@@ -212,13 +222,13 @@ def write_export(
     ValueError
         ``name`` breaks the rule of an export's name.
     PathOutsideRootError
-        ``eksport/`` leads out of the project directory (a symbolic link).
+        The export folder leads out of the project directory (a symbolic link).
     ProjectFileWriteError
         A file could not be read or written; the export there stays as it was.
     """
     if not is_export_name(name):
         raise ValueError(f"invalid export name: {name!r}")
-    base = _exports_dir(directory)
+    base = _exports_dir(directory, layout)
     target = base / name
     archive = base / f"{name}{ZIP_SUFFIX}"
     token = secrets.token_hex(4)
@@ -254,8 +264,15 @@ def write_export(
     )
 
 
-def list_exports(directory: Path, project_mtime: float) -> tuple[ExportListing, ...]:
-    """Return a project's exports by name: directories of ``eksport/`` with a README.
+def list_exports(
+    directory: Path, project_mtime: float, layout: Layout
+) -> tuple[ExportListing, ...]:
+    """Return a project's exports by name: directories with a README.
+
+    Under both names of the export folder, ``exports/`` and ``eksport/``
+    (A-ADR-062, E9), listed together; an export present under both is
+    listed once, the one under the project's names (``archiwista doctor``
+    and ``project-migrate --check`` name the other).
 
     Parameters
     ----------
@@ -264,27 +281,29 @@ def list_exports(directory: Path, project_mtime: float) -> tuple[ExportListing, 
     project_mtime : float
         The modification time of the project file (``st_mtime``): an export
         written before it is ``changed_since``.
+    layout : {"en", "pl"}
+        The project's layout: whose names come first.
 
     Raises
     ------
     PathOutsideRootError
-        ``eksport/`` leads out of the project directory.
+        An export folder leads out of the project directory.
     """
-    base = directory / EXPORTS_DIR
-    if not base.is_dir():
-        return ()
-    _require_inside(base, directory)
-    found = []
-    for entry in sorted(os.scandir(base), key=lambda item: item.name):
-        if not is_export_name(entry.name) or not entry.is_dir(follow_symlinks=False):
-            continue
-        try:
-            status = os.stat(Path(entry.path, README), follow_symlinks=False)
-        except OSError:
-            continue
-        written = status.st_mtime
-        found.append(
-            ExportListing(
+    found: dict[str, ExportListing] = {}
+    for base in _export_folders(directory, layout):
+        for entry in sorted(os.scandir(base), key=lambda item: item.name):
+            if (
+                entry.name in found
+                or not is_export_name(entry.name)
+                or not entry.is_dir(follow_symlinks=False)
+            ):
+                continue
+            try:
+                status = os.stat(Path(entry.path, README), follow_symlinks=False)
+            except OSError:
+                continue
+            written = status.st_mtime
+            found[entry.name] = ExportListing(
                 name=entry.name,
                 path=Path(entry.path),
                 files=_tree_files(Path(entry.path)),
@@ -292,23 +311,26 @@ def list_exports(directory: Path, project_mtime: float) -> tuple[ExportListing, 
                 written_at=datetime.fromtimestamp(written, UTC),
                 changed_since=project_mtime > written,
             )
-        )
-    return tuple(found)
+    return tuple(found[name] for name in sorted(found))
 
 
-def export_zip(directory: Path, name: str) -> Path | None:
-    """Return ``eksport/<name>.zip`` of a project, ``None`` when there is none.
+def export_zip(directory: Path, name: str, layout: Layout) -> Path | None:
+    """Return the ZIP of a project's export, ``None`` when there is none.
+
+    ``<name>.zip`` beside the export as ``list_exports`` finds it: under the
+    project's names when the export is there, else under the other ones.
 
     Raises
     ------
     PathOutsideRootError
-        ``eksport/`` leads out of the project directory.
+        An export folder leads out of the project directory.
     """
-    base = directory / EXPORTS_DIR
-    if not is_export_name(name) or not base.is_dir():
+    if not is_export_name(name):
         return None
-    _require_inside(base, directory)
-    return _zip_file(base, name)
+    for base in _export_folders(directory, layout):
+        if _is_export(base, name):
+            return _zip_file(base, name)
+    return None
 
 
 def _place(items: Sequence[ExportItem]) -> list[_Placed]:
@@ -583,9 +605,9 @@ def _zip_file(base: Path, name: str) -> Path | None:
     return path if stat.S_ISREG(status.st_mode) else None
 
 
-def _exports_dir(directory: Path) -> Path:
-    """Make ``eksport/`` of a project, refused when it leads out of it."""
-    base = directory / EXPORTS_DIR
+def _exports_dir(directory: Path, layout: Layout) -> Path:
+    """Make the project's export folder, refused when it leads out of it."""
+    base = directory / folder_names(layout).exports
     try:
         base.mkdir(exist_ok=True)
     except OSError as error:
@@ -596,6 +618,28 @@ def _exports_dir(directory: Path) -> Path:
     except OSError as error:
         raise _write_failed(base, error) from error
     return base
+
+
+def _export_folders(directory: Path, layout: Layout) -> tuple[Path, ...]:
+    """Return the project's export folders that exist, its own name first (E9).
+
+    Raises
+    ------
+    PathOutsideRootError
+        A folder leads out of the project directory.
+    """
+    names = (layout, other_layout(layout))
+    found = []
+    for base in (directory / folder_names(name).exports for name in names):
+        if base.is_dir():
+            _require_inside(base, directory)
+            found.append(base)
+    return tuple(found)
+
+
+def _is_export(base: Path, name: str) -> bool:
+    """Whether ``base`` holds the export ``name``: its directory or its ZIP."""
+    return (base / name).is_dir() or _zip_file(base, name) is not None
 
 
 def _require_inside(path: Path, directory: Path) -> None:

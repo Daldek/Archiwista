@@ -7,20 +7,99 @@ whose real location leaves its store or project root, and then by
 so a link put in its place after the check cannot lead outside. Local data
 (the index, the state database, job logs, copies of area files) belongs to
 its user alone: ``private_directory`` keeps its directories closed to other
-accounts. Without web dependencies, so background job workers use it too.
+accounts. ``rename_exclusive`` moves an entry without ever replacing one
+(a snapshot's publication, a project's migration). Without web
+dependencies, so background job workers use it too.
 """
 
 import contextlib
+import ctypes
 import errno
 import os
 import stat
+import sys
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import cast
 
 from archiwista.errors import PathOutsideRootError
 from archiwista.messages import message
 
 # Owner only: read, write, enter.
 PRIVATE_DIRECTORY_MODE = 0o700
+
+# ``renameat2``'s flag that refuses to replace the target, and the
+# descriptor that stands for the current directory (Linux).
+_RENAME_NOREPLACE = 1
+_AT_FDCWD = -100
+
+
+def _load_renameat2() -> Callable[..., int] | None:
+    """Linux's ``renameat2``, which can refuse to replace its target."""
+    if not sys.platform.startswith("linux"):
+        return None
+    try:
+        function = ctypes.CDLL(None, use_errno=True).renameat2
+    except (OSError, AttributeError):
+        return None
+    function.argtypes = (
+        ctypes.c_int,
+        ctypes.c_char_p,
+        ctypes.c_int,
+        ctypes.c_char_p,
+        ctypes.c_uint,
+    )
+    function.restype = ctypes.c_int
+    return cast(Callable[..., int], function)
+
+
+_RENAMEAT2 = _load_renameat2()
+
+
+def rename_exclusive(
+    source: str | os.PathLike[str],
+    target: str | os.PathLike[str],
+    *,
+    src_dir_fd: int | None = None,
+    dst_dir_fd: int | None = None,
+) -> None:
+    """Rename a file or directory; never replace the target.
+
+    ``renameat2`` with ``RENAME_NOREPLACE`` where Linux and the file system
+    have it; else a look at ``target`` and ``rename``, which refuses a
+    directory that is not empty. ``source`` and ``target`` are relative to
+    their parents' descriptors when given, else as ``os.rename`` takes them.
+
+    Raises
+    ------
+    FileExistsError
+        ``target`` exists.
+    OSError
+        The rename failed otherwise (no permission, another file system).
+    """
+    if _RENAMEAT2 is not None:
+        old, new = os.fsencode(source), os.fsencode(target)
+        old_fd = _AT_FDCWD if src_dir_fd is None else src_dir_fd
+        new_fd = _AT_FDCWD if dst_dir_fd is None else dst_dir_fd
+        if _RENAMEAT2(old_fd, old, new_fd, new, _RENAME_NOREPLACE) == 0:
+            return
+        code = ctypes.get_errno()
+        if code == errno.EEXIST:
+            raise FileExistsError(code, os.strerror(code), os.fsdecode(target))
+        if code not in (errno.EINVAL, errno.ENOSYS):
+            raise OSError(code, os.strerror(code), os.fsdecode(source))
+    try:
+        os.stat(target, dir_fd=dst_dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        pass
+    else:
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(target))
+    try:
+        os.rename(source, target, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+    except OSError as error:
+        if error.errno in (errno.EEXIST, errno.ENOTEMPTY):
+            raise FileExistsError(error.errno, error.strerror, str(target)) from error
+        raise
 
 
 def private_directory(path: Path) -> Path:

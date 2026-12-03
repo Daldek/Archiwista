@@ -12,9 +12,17 @@ import pytest
 from archiwista.cli import main
 from archiwista.config import AppPaths, AppSettings, ConfigStore, StoreConfig
 from archiwista.doctor import is_port_available, run_doctor
+from archiwista.project_layout import ENGLISH, POLISH
+from archiwista.projects import PROJECT_FILE
+from archiwista.projects.migration import MigrationStep, migrate_project_folders
 from archiwista.shared_settings import SharedSettings
 from archiwista.sources import DefaultRoot, SourceAdapter, SourceState
 from archiwista.sources.registry import install_requirement, source_error
+from tests.fixtures.project_folders import (
+    write_export,
+    write_old_project,
+    write_project,
+)
 
 KARTOGRAF = SourceState(
     producer="kartograf",
@@ -620,3 +628,93 @@ def test_doctor_names_nogat_toml_and_where_each_value_comes_from(
         " archiwista / ([nogat] gui of nogat.toml)"
     ) in lines
     assert not data.exists()
+
+
+def test_doctor_names_each_project_by_the_names_of_its_folders(
+    tmp_path: Path,
+    paths: AppPaths,
+    store_root: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Old and new names are reported; a mixed project warns with both paths.
+
+    A project of 0.5.0, a new one, and a new one into which an older
+    Archiwista wrote an export under ``eksport/``; a file Archiwista cannot
+    read is left to the list of projects. Nothing is written.
+    """
+    projects = tmp_path / "projekty"
+    old = write_old_project(projects / "h07", name="h07").directory
+    new = projects / "kaczawa"
+    write_project(new, "en", name="kaczawa")
+    mixed = projects / "zespol" / "raba"
+    write_project(mixed, "en", name="raba")
+    write_export(mixed / POLISH.exports, "raport", zipped=True)
+    broken = projects / "zepsuty"
+    broken.mkdir()
+    (broken / PROJECT_FILE).write_text("{", encoding="utf-8")
+    configure(paths, store_root, project_dirs=(projects,))
+    before = tree(tmp_path)
+
+    # Act
+    status, out = run_cli(paths, FakeRegistry(), capsys)
+
+    # Assert
+    assert status == 0
+    assert tree(tmp_path) == before
+    lines = out.splitlines()
+    assert (
+        f"[OK] Projekt h07 ({old}): foldery w nazwach Archiwisty 0.5.0 (obszary/,"
+        " eksport/, dane/); archiwista project-migrate przenosi je na nazwy"
+        " angielskie"
+    ) in lines
+    assert (
+        f"[OK] Projekt kaczawa ({new}): foldery w nazwach angielskich (areas/,"
+        " exports/, data/), czytają go tylko Archiwista 0.5.1 lub nowsza i"
+        " Hydrograf 0.8.1 lub nowszy"
+    ) in lines
+    warning = (
+        f"[UWAGA] Projekt raba ({mixed}) ma foldery pod obiema nazwami:"
+        f" {mixed / POLISH.exports} i {mixed / ENGLISH.exports}"
+    )
+    assert warning in lines
+    assert lines[lines.index(warning) + 1].startswith(
+        "    Naprawa: Uruchom archiwista project-migrate z identyfikatorem projektu"
+    )
+    assert not any(str(broken) in line for line in lines)
+    assert sum(line.startswith("[UWAGA] Projekt") for line in lines) == 1
+
+
+@pytest.mark.parametrize("step", ["snapshots", "exports"])
+def test_doctor_names_a_migration_stopped_midway_mixed_until_run_again(
+    tmp_path: Path, paths: AppPaths, store_root: Path, step: MigrationStep
+) -> None:
+    """A run stopped before the manifest is mixed; run again, the names are new."""
+    project = write_old_project(tmp_path / "projekty" / "h07", name="h07")
+    directory = project.directory
+    configure(paths, store_root, project_dirs=(tmp_path / "projekty",))
+
+    def stop(done: MigrationStep) -> None:
+        if done == step:
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        migrate_project_folders(directory, data_dir=None, on_step=stop)
+
+    # Act
+    stopped = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+    migrate_project_folders(directory, data_dir=None)
+    completed = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+
+    # Assert
+    data = directory / (POLISH.data if step == "snapshots" else ENGLISH.data)
+    found = [check for check in stopped.checks if str(directory) in check.message]
+    assert [check.level for check in found] == ["warning"]
+    pair = f"{data / POLISH.snapshots} and {data / ENGLISH.snapshots}"
+    assert pair in found[0].message
+    exports = f"{directory / POLISH.exports} and {directory / ENGLISH.exports}"
+    assert (exports in found[0].message) == (step == "exports")
+    assert [
+        (check.level, "folders in the English names" in check.message)
+        for check in completed.checks
+        if str(directory) in check.message
+    ] == [("ok", True)]

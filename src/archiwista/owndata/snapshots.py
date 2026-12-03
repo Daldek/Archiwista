@@ -4,7 +4,9 @@
 data folder valid (decision 8), the file there, the folder writable, free
 space of at least 1.1 times the file, and whether the content the last scan
 saw is that of the last snapshot. ``make_snapshot`` makes the snapshot, in
-the worker of the ``snapshot`` job:
+the worker of the ``snapshot`` job, in the names of the project's layout
+(``OwnFolderCheck.layout``, A-ADR-062): ``.versions/`` and ``snapshot.json``,
+or ``.wersje/`` and ``migawka.json`` in a project not yet migrated:
 
 1. the plan's checks again (``SnapshotBlockedError``);
 2. a consistent copy: a SQLite file by ``Connection.backup`` from the view of
@@ -14,27 +16,28 @@ the worker of the ``snapshot`` job:
    time of each before and after the copy (at most three attempts, else
    ``inconsistent_copy``);
 3. the content identity of the copy (decision 8) and, for SQLite,
-   ``PRAGMA integrity_check``; the content of the last snapshot is the result
-   ``unchanged`` with its label, and nothing new stays in ``.wersje/``;
-4. the copy in the working directory ``.wersje/.incoming/<host>_<pid>_<token>/``
+   ``PRAGMA integrity_check``; the content of the last snapshot (under
+   either name) is the result ``unchanged`` with its label, and nothing new
+   stays in the folder of the snapshots;
+4. the copy in the working directory ``<snapshots>/.incoming/<host>_<pid>_<token>/``
    (a SQLite copy goes there as bytes), described by the reader process,
-   the sums of its files read again, ``migawka.json``, every file ``0444``
+   the sums of its files read again, the document, every file ``0444``
    and synced, the directory synced;
-5. publication: the first free label ``<YYYY-MM-DD>_<sha8>[_<n>]`` of the
-   listing and one rename of the working directory that never replaces its
-   target (``target_exists``);
+5. publication: the first label ``<YYYY-MM-DD>_<sha8>[_<n>]`` free under
+   both names and one rename of the working directory that never replaces
+   its target (``target_exists``);
 6. the snapshot directory ``0555``.
 
 A ``chmod`` or a directory sync the file system refuses (CIFS, ACLs) is a
 warning, not an error. An error or an interrupt before the rename removes
 the working directory; a killed process leaves it in ``.incoming/`` (a scan
 reports it after 24 hours), never a label. Archiwista never replaces or
-removes a snapshot. New directories of ``.wersje/`` get the permissions of
-the data folder, so whoever reads the folder reads its snapshots.
+removes a snapshot. New directories of the folder of the snapshots get the
+permissions of the data folder, so whoever reads the folder reads its
+snapshots.
 """
 
 import contextlib
-import ctypes
 import errno
 import hashlib
 import json
@@ -45,14 +48,13 @@ import secrets
 import shutil
 import sqlite3
 import stat
-import sys
 import unicodedata
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
-from typing import BinaryIO, Literal, cast, get_args
+from typing import BinaryIO, Literal, get_args
 
 from archiwista.errors import (
     InconsistentReadError,
@@ -80,8 +82,6 @@ from archiwista.owndata.document import (
     INCOMING_DIR,
     LABEL_PATTERN,
     MAX_NOTE_CHARS,
-    SNAPSHOT_FILE,
-    SNAPSHOTS_DIR,
     CopyMethod,
     InvalidSnapshotError,
     SnapshotAuthor,
@@ -101,6 +101,8 @@ from archiwista.owndata.document import (
 from archiwista.owndata.formats import fileset_members
 from archiwista.owndata.reader import OwnFileInfo, OwnReader
 from archiwista.owndata.scan import OwnFolderCheck, Wgs84Outlines
+from archiwista.paths import rename_exclusive
+from archiwista.project_layout import SNAPSHOT_FOLDERS, FolderNames, folder_names
 from archiwista.sandbox import process_owner
 from archiwista.sources.registry import APP_DISTRIBUTION
 
@@ -130,7 +132,6 @@ _REFUSED = frozenset(
     {errno.EPERM, errno.EACCES, errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP}
 )
 _NO_SPACE = frozenset({errno.ENOSPC, errno.EDQUOT})
-_RENAME_NOREPLACE = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,7 +168,8 @@ class SnapshotPlan:
         Bytes to copy now: the file with its set's members, a SQLite file with
         its ``-wal``; the indexed size when the file cannot be reached.
     destination : Path
-        Directory of the file's snapshots, ``<folder>/.wersje/<file>/``.
+        Directory of the file's snapshots, ``<folder>/.versions/<file>/``
+        (``.wersje/`` in a project not yet migrated).
     copy_method : {"sqlite_backup", "files"}
         How the copy is made.
     content_method : {"sqlite", "fileset", "bytes"}
@@ -205,11 +207,14 @@ class SnapshotResult:
     label : str
         The new snapshot's label, or the last one's.
     directory : Path
-        Its directory, ``<folder>/.wersje/<file>/<label>/``.
+        Its directory, ``<folder>/<snapshots>/<file>/<label>/``.
     document : SnapshotDocument
-        Its ``migawka.json``.
+        Its document.
     warnings : tuple[SnapshotWarning, ...]
         Refused ``chmod`` and directory syncs, a file open in an editor.
+    folder : str
+        The folder of the snapshots it lies in: ``.versions`` or ``.wersje``
+        (the last snapshot's, when ``unchanged``).
     """
 
     status: SnapshotStatus
@@ -217,6 +222,7 @@ class SnapshotResult:
     directory: Path
     document: SnapshotDocument
     warnings: tuple[SnapshotWarning, ...]
+    folder: str
 
 
 def folder_block(folder: OwnFolderCheck) -> SnapshotBlock | None:
@@ -260,8 +266,8 @@ def check_snapshot(
     Raises
     ------
     PathOutsideRootError
-        The file, a member of its set or ``.wersje/`` is a symbolic link
-        leading out of the data folder.
+        The file, a member of its set or the folder of the snapshots is a
+        symbolic link leading out of the data folder.
     """
     inspection = _inspect(folder, file, work_dir)
     working = inspection.working
@@ -269,7 +275,9 @@ def check_snapshot(
     return SnapshotPlan(
         path=file.file.path,
         size_bytes=file.file.size_bytes if working is None else working.size_bytes,
-        destination=folder.path / SNAPSHOTS_DIR / file.disk_path,
+        destination=folder.path
+        / folder_names(folder.layout).snapshots
+        / file.disk_path,
         copy_method=_copy_method(method),
         content_method=method,
         unchanged_since=file.file.last_snapshot
@@ -292,12 +300,13 @@ def make_snapshot(
     transformer: TransformerFactory | None,
     on_phase: Callable[[SnapshotPhase], None] | None = None,
 ) -> SnapshotResult:
-    """Make a snapshot of an own-data file in ``<folder>/.wersje/`` (see the module).
+    """Make a snapshot of an own-data file in the folder of its snapshots (module).
 
     Parameters
     ----------
     folder : OwnFolderCheck
-        The project's data folder checked now (``check_own_folder``).
+        The project's data folder checked now (``check_own_folder``); its
+        ``layout`` names the folder and the document written.
     file : OwnFileDetail
         The file as the index knows it (its path and its name on the disk).
     author : SnapshotAuthor
@@ -314,7 +323,7 @@ def make_snapshot(
     on_phase : Callable[[SnapshotPhase], None] or None, optional
         Called as each phase is done: ``copy`` (the copy is in the working
         directory), ``checksums`` (its files read again and equal),
-        ``document`` (``migawka.json`` written), ``rename`` (every file
+        ``document`` (the document written), ``rename`` (every file
         read-only and synced; the rename comes next) and ``published``
         (renamed to its label). The job reports progress with it; tests
         interrupt the snapshot there.
@@ -323,7 +332,7 @@ def make_snapshot(
     -------
     SnapshotResult
         ``created``, or ``unchanged`` with the last snapshot when the copy
-        has its content (nothing new in ``.wersje/``).
+        has its content (nothing new in the folder of the snapshots).
 
     Raises
     ------
@@ -334,7 +343,8 @@ def make_snapshot(
         ``inconsistent_copy``, ``checksum_mismatch``, ``integrity_failed`` or
         ``target_exists``; nothing was published.
     PathOutsideRootError
-        The file, a member of its set or ``.wersje/`` leads out of the folder.
+        The file, a member of its set or the folder of the snapshots leads
+        out of the folder.
     OwnReaderError
         The reader process cannot be started.
     ValueError
@@ -352,6 +362,7 @@ def make_snapshot(
         return _Snapshot(
             working=inspection.working,
             file=file,
+            names=folder_names(folder.layout),
             author=author,
             note=note,
             scratch=scratch,
@@ -427,7 +438,7 @@ def _inspect(
         text = message("snapshot.editing_detected", file=file.file.path)
         warnings = (SnapshotWarning("editing_detected", text),)
     free = shutil.disk_usage(working.root).free
-    versions = working.root / SNAPSHOTS_DIR
+    versions = working.root / folder_names(folder.layout).snapshots
     for directory in (versions / file.disk_path, versions / INCOMING_DIR):
         refused = _not_writable(working.root, directory)
         if refused is not None:
@@ -547,6 +558,7 @@ class _Snapshot:
 
     working: _Working
     file: OwnFileDetail
+    names: FolderNames
     author: SnapshotAuthor
     note: str
     scratch: Path
@@ -557,8 +569,8 @@ class _Snapshot:
 
     @property
     def parent(self) -> Path:
-        """``<folder>/.wersje/<file>/``: the file's snapshots."""
-        return self.working.root / SNAPSHOTS_DIR / self.file.disk_path
+        """``<folder>/<snapshots>/<file>/``: the file's snapshots, in its names."""
+        return self.working.root / self.names.snapshots / self.file.disk_path
 
     def make(self) -> SnapshotResult:
         """Copy, compare with the last snapshot, describe, write and publish."""
@@ -596,12 +608,13 @@ class _Snapshot:
                 document = self._document(copy, info)
                 with self._writes():
                     _write_new(
-                        work / SNAPSHOT_FILE,
+                        work / self.names.snapshot_file,
                         _document_bytes(document),
                         dir_fd=destination.work_fd,
                     )
                 self._reached("document")
-                for name in (*(item.name for item in copy.files), SNAPSHOT_FILE):
+                files = (*(item.name for item in copy.files), self.names.snapshot_file)
+                for name in files:
                     descriptor = os.open(
                         name,
                         os.O_RDONLY | os.O_NOFOLLOW | _O_BINARY,
@@ -627,7 +640,12 @@ class _Snapshot:
                     )
                     self._sync_directory(parent_fd, published=True)
                 return SnapshotResult(
-                    "created", document.label, target, document, self._warnings()
+                    "created",
+                    document.label,
+                    target,
+                    document,
+                    self._warnings(),
+                    folder=self.names.snapshots,
                 )
             finally:
                 if not published:
@@ -698,29 +716,47 @@ class _Snapshot:
         if not snapshot_files_match(directory, document.files):
             return None  # damaged: a new snapshot keeps the content
         return SnapshotResult(
-            "unchanged", document.label, directory, document, self._warnings()
+            "unchanged",
+            document.label,
+            directory,
+            document,
+            self._warnings(),
+            folder=directory.relative_to(self.working.root).parts[0],
         )
+
+    def _parents(self) -> tuple[Path, ...]:
+        """Return the file's snapshot directories under both names, its own first."""
+        names = (
+            self.names.snapshots,
+            *(name for name in SNAPSHOT_FOLDERS if name != self.names.snapshots),
+        )
+        return tuple(self.working.root / name / self.file.disk_path for name in names)
 
     def _last(self) -> tuple[Path, SnapshotDocument] | None:
         """Return the newest snapshot of the file with a valid document.
 
-        Newest by ``created_at``, then by label; the directory on the disk is
-        the source of truth, whatever the index knows.
+        Newest by ``created_at``, then by label, under both names of the
+        folder of the snapshots; the directory on the disk is the source of
+        truth, whatever the index knows.
         """
-        try:
-            with os.scandir(self.parent) as scanned:
-                entries = [
-                    Path(entry.path)
-                    for entry in scanned
-                    if LABEL_PATTERN.fullmatch(entry.name)
-                    and entry.is_dir(follow_symlinks=False)
-                ]
-        except (FileNotFoundError, NotADirectoryError):
-            return None
+        entries: list[Path] = []
+        for parent in self._parents():
+            try:
+                with os.scandir(parent) as scanned:
+                    entries.extend(
+                        Path(entry.path)
+                        for entry in scanned
+                        if LABEL_PATTERN.fullmatch(entry.name)
+                        and entry.is_dir(follow_symlinks=False)
+                    )
+            except (FileNotFoundError, NotADirectoryError):
+                continue
         found: list[tuple[datetime, str, Path, SnapshotDocument]] = []
         for directory in entries:
             try:
-                _, document = read_snapshot_document(directory)
+                _, document = read_snapshot_document(
+                    directory, self.names.snapshot_file
+                )
             except (InvalidSnapshotError, UnknownSnapshotSchemaError, OSError):
                 continue
             path = unicodedata.normalize("NFC", document.source.path)
@@ -740,7 +776,7 @@ class _Snapshot:
                     self.working.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
                 )
                 stack.callback(os.close, root_fd)
-                incoming = self.working.root / SNAPSHOTS_DIR / INCOMING_DIR
+                incoming = self.working.root / self.names.snapshots / INCOMING_DIR
                 incoming_fd = stack.enter_context(self._directories(incoming, root_fd))
                 work = incoming / f"{process_owner()}_{secrets.token_hex(8)}"
                 os.mkdir(work.name, mode=0o700, dir_fd=incoming_fd)
@@ -828,7 +864,7 @@ class _Snapshot:
                     raise self._mismatch(name)
 
     def _document(self, copy: _Copy, info: OwnFileInfo) -> SnapshotDocument:
-        """``migawka.json`` of the copy, labelled from the listing of ``.wersje``."""
+        """Return the copy's document, labelled from the listings of both folders."""
         created_at = datetime.now().astimezone().replace(microsecond=0)
         modified_at = datetime.fromtimestamp(
             copy.source.modified_ns / 1_000_000_000
@@ -859,12 +895,18 @@ class _Snapshot:
         )
 
     def _free_label(self, created_at: datetime, identity: ContentIdentity) -> str:
-        """``<YYYY-MM-DD>_<sha8>``, or with ``_<n>`` the first one not listed."""
+        """``<YYYY-MM-DD>_<sha8>``, or with ``_<n>`` the first one free.
+
+        Free under both names of the folder of the snapshots (A-ADR-062): a
+        label is the snapshot's ref, which holds neither name.
+        """
         base = f"{created_at:%Y-%m-%d}_{identity.sha256[:8]}"
-        try:
-            taken = set(os.listdir(self.parent))
-        except (FileNotFoundError, NotADirectoryError):
-            taken = set()
+        taken: set[str] = set()
+        for parent in self._parents():
+            try:
+                taken.update(os.listdir(parent))
+            except (FileNotFoundError, NotADirectoryError):
+                continue
         label, number = base, 2
         while label in taken:
             label, number = f"{base}_{number}", number + 1
@@ -887,7 +929,7 @@ class _Snapshot:
         """Rename the working directory under the opened snapshot parent."""
         target = self.parent / label
         try:
-            _rename_exclusive(
+            rename_exclusive(
                 destination.path.name,
                 label,
                 src_dir_fd=destination.incoming_fd,
@@ -1108,62 +1150,3 @@ def _outside(path: str) -> PathOutsideRootError:
 
 def _megabytes(size: int) -> str:
     return f"{size / 1_000_000:.1f} MB".replace(".", ",")
-
-
-def _load_renameat2() -> Callable[..., int] | None:
-    """Linux's ``renameat2``, which can refuse to replace its target."""
-    if not sys.platform.startswith("linux"):
-        return None
-    try:
-        function = ctypes.CDLL(None, use_errno=True).renameat2
-    except (OSError, AttributeError):
-        return None
-    function.argtypes = (
-        ctypes.c_int,
-        ctypes.c_char_p,
-        ctypes.c_int,
-        ctypes.c_char_p,
-        ctypes.c_uint,
-    )
-    function.restype = ctypes.c_int
-    return cast(Callable[..., int], function)
-
-
-_RENAMEAT2 = _load_renameat2()
-
-
-def _rename_exclusive(
-    source: str, target: str, *, src_dir_fd: int, dst_dir_fd: int
-) -> None:
-    """Rename a directory by its parent descriptors; never replace the target.
-
-    ``renameat2`` with ``RENAME_NOREPLACE`` where Linux and the file system
-    have it; else a look at ``target`` and ``rename``, which refuses a
-    directory that is not empty (a published snapshot never is).
-
-    Raises
-    ------
-    FileExistsError
-        ``target`` exists.
-    """
-    if _RENAMEAT2 is not None:
-        old, new = os.fsencode(source), os.fsencode(target)
-        if _RENAMEAT2(src_dir_fd, old, dst_dir_fd, new, _RENAME_NOREPLACE) == 0:
-            return
-        code = ctypes.get_errno()
-        if code == errno.EEXIST:
-            raise FileExistsError(code, os.strerror(code), target)
-        if code not in (errno.EINVAL, errno.ENOSYS):
-            raise OSError(code, os.strerror(code), source)
-    try:
-        os.stat(target, dir_fd=dst_dir_fd, follow_symlinks=False)
-    except FileNotFoundError:
-        pass
-    else:
-        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), target)
-    try:
-        os.rename(source, target, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
-    except OSError as error:
-        if error.errno in (errno.EEXIST, errno.ENOTEMPTY):
-            raise FileExistsError(error.errno, error.strerror, target) from error
-        raise

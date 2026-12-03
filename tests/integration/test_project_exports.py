@@ -2,15 +2,18 @@
 
 ``POST /projects/{project}/exports`` copies the pinned versions of the
 generated store's projects, scanned into the index, into flat category
-folders of ``eksport/<name>/`` with ``README.txt`` and the sources' lines in
+folders of ``exports/<name>/`` with ``README.txt`` and the sources' lines in
 ``ATTRIBUTION.txt`` (A-ADR-055), and with ``zip`` into
-``eksport/<name>.zip``; ``GET …/exports`` lists them and says which are older
-than the project file, ``GET …/exports/{name}/zip`` sends the ZIP.
+``exports/<name>.zip``; ``GET …/exports`` lists them and says which are older
+than the project file, ``GET …/exports/{name}/zip`` sends the ZIP. The
+generated store's projects are in 0.5.0's names (no member ``layout``), so
+their exports lie in ``eksport/`` (A-ADR-062).
 ``archiwista project-export`` and ``project-exports`` print the routes'
 models. Writing needs ``project.write``; reading, seeing the project.
 Offline.
 """
 
+import functools
 import hashlib
 import json
 import os
@@ -27,6 +30,13 @@ import pytest
 from archiwista.auth import access_key
 from archiwista.cli import main
 from archiwista.config import AppPaths
+from archiwista.project_layout import (
+    LAYOUT_EN,
+    LAYOUT_MEMBER,
+    Layout,
+    folder_names,
+    other_layout,
+)
 from archiwista.projects import PROJECT_FILE, Pin, change_project_file, pin_json
 from archiwista.sources.registry import load_registry
 from tests.fixtures.api_session import assert_problem
@@ -85,8 +95,12 @@ def _pin(entry: ExpectedEntry) -> dict[str, Any]:
     )
 
 
-def _prepare(store: StoreManifest) -> None:
-    """Pin a store not configured; add the two-year project and a `.prj`."""
+def _prepare(store: StoreManifest, layout: Layout = "pl") -> None:
+    """Pin a store not configured; add the two-year project and a `.prj`.
+
+    The two-year project is in the names of ``layout``: 0.5.0's, as the
+    store fixture's projects (no member ``layout``), or the English ones.
+    """
     directory = store.base / store.project("inny-magazyn").path
 
     def elsewhere(data: dict[str, Any]) -> None:
@@ -125,14 +139,17 @@ def _prepare(store: StoreManifest) -> None:
             },
         ],
     }
+    if layout == "en":
+        data[LAYOUT_MEMBER] = LAYOUT_EN
     target = store.projects_dir / YEARS
     target.mkdir()
     (target / PROJECT_FILE).write_text(json.dumps(data), encoding="utf-8")
 
 
 @contextmanager
-def _served(tmp_path: Path) -> Iterator[ServedStore]:
-    with served_store(tmp_path, before_scan=_prepare) as served:
+def _served(tmp_path: Path, layout: Layout = "pl") -> Iterator[ServedStore]:
+    prepare = functools.partial(_prepare, layout=layout)
+    with served_store(tmp_path, before_scan=prepare) as served:
         add_people(served.api.state)
         yield served
 
@@ -161,9 +178,16 @@ def _tree(path: Path) -> list[str]:
     )
 
 
-def test_an_export_copies_two_sets_into_flat_folders(tmp_path: Path) -> None:
-    """Copies by category, one sheet of two years told apart, README and ZIP."""
-    with _served(tmp_path) as served:
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_an_export_copies_two_sets_into_flat_folders(
+    tmp_path: Path, layout: Layout
+) -> None:
+    """Copies by category, one sheet of two years told apart, README and ZIP.
+
+    Into the project's export folder: ``exports/``, ``eksport/`` in a project
+    in 0.5.0's names; listed and its ZIP sent from there.
+    """
+    with _served(tmp_path, layout) as served:
         since = last_entry(served.api.state)
         pinned = _years(served.store)
 
@@ -177,7 +201,9 @@ def test_an_export_copies_two_sets_into_flat_folders(tmp_path: Path) -> None:
 
     # Assert
     assert written.status_code == 201, written.text
-    target = _directory(served, YEARS) / "eksport" / "raba"
+    target = _directory(served, YEARS) / folder_names(layout).exports / "raba"
+    other = folder_names(other_layout(layout)).exports
+    assert not (_directory(served, YEARS) / other).exists()
     old, new = (f"NMT/{SHEET}_{pinned[key].label}" for key in ("old", "new"))
     files = [
         "BDOT/0411.gpkg",

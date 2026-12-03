@@ -20,6 +20,7 @@ from archiwista.auth import LOCAL_OWNER, passwords
 from archiwista.cli import main
 from archiwista.config import ConfigStore
 from archiwista.jobs.reindex import reindex_main
+from archiwista.project_layout import POLISH
 from archiwista.security import CSRF_HEADER, TokenKind, issue_one_time_token
 from archiwista.sources.registry import load_registry
 from archiwista.state import StateStore
@@ -28,7 +29,7 @@ from tests.fixtures.api_store import STORE, store_settings
 from tests.fixtures.local_server import local_paths, serving
 from tests.fixtures.make_store import make_store
 from tests.fixtures.own_data import make_own_folder
-from tests.fixtures.own_data_api import DATA_DIR, FIRST, scan_own
+from tests.fixtures.own_data_api import FIRST, scan_own
 from tests.fixtures.preview_api import scanned_store
 from tests.fixtures.team_server import (
     ADMIN_ACCOUNT,
@@ -129,10 +130,11 @@ def test_agent_snapshot_flow(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Token, session, snapshot plan, snapshot job followed over SSE, the card."""
-    # Arrange: a project with a scanned data folder, served with jobs and previews.
+    # Arrange: a project with a scanned data folder, served with jobs and previews;
+    # the store fixture's project is in 0.5.0's names (its data folder ``dane/``).
     store, paths = scanned_store(tmp_path)
     project_dir = store.base / store.project(FIRST).path
-    folder = make_own_folder(project_dir / DATA_DIR, families=("tif_2180",))
+    folder = make_own_folder(project_dir / POLISH.data, families=("tif_2180",))
     scan_own(paths)
     registry = load_registry(cache_dir=paths.cache_dir)
     with serving(paths, registry=registry) as (server, _):

@@ -79,37 +79,38 @@ _WGS84 = "EPSG:4326"
 _SEGMENT_PROBLEMS = frozenset({"unknown_segment", "legacy_campaigns", "stale_incoming"})
 # The folder of a product's versions in a project's export (A-ADR-049
 # decision 13): plain upper-case names for people; another product is its
-# upper-cased id.
+# upper-cased id. The names are English (Nogat plan 2026-12-02 E3); proper
+# names and acronyms (NMT, ORTO, BDOT, ZABAGED, RCN…) are kept (E2).
 _EXPORT_FOLDERS = {
     "nmt": "NMT",
     "nmpt": "NMPT",
     "laz": "LAZ",
     "orto": "ORTO",
     "true-orto": "TRUE_ORTO",
-    "oblique-orto": "ORTO_SKOSNE",
-    "intensity": "INTENSYWNOSC",
+    "oblique-orto": "OBLIQUE_ORTO",
+    "intensity": "INTENSITY",
     "bdot10k": "BDOT",
     "bdoo": "BDOO",
     "corine": "CORINE",
     "zabaged": "ZABAGED",
     "soil": "SOILGRIDS",
     "hsg": "HSG",
-    "contours": "WARSTWICE",
-    "admin": "GRANICE",
-    "addresses": "ADRESY",
-    "special": "PRG_SPECJALNE",
-    "geomorphology": "GEOMORFOLOGIA",
-    "map": "EWIDENCJA",
+    "contours": "CONTOURS",
+    "admin": "BOUNDARIES",
+    "addresses": "ADDRESSES",
+    "special": "PRG_SPECIAL",
+    "geomorphology": "GEOMORPHOLOGY",
+    "map": "CADASTRE",
     "prices": "RCN",
-    "buildings": "BUDYNKI",
-    "mesh": "SIATKA_3D",
-    "trees": "DRZEWA",
+    "buildings": "BUILDINGS",
+    "mesh": "MESH_3D",
+    "trees": "TREES",
     "network": "HYDRO",
-    "geographic": "NAZWY",
-    "world": "NAZWY_SWIAT",
-    "topographic": "MAPY",
-    "control": "OSNOWA",
-    "geoid": "GEOIDA",
+    "geographic": "NAMES",
+    "world": "WORLD_NAMES",
+    "topographic": "MAPS",
+    "control": "GEODETIC_CONTROL",
+    "geoid": "GEOID",
 }
 
 

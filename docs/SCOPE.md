@@ -2,7 +2,7 @@
 
 2026-10-17 · @Piotr
 
-**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.5.0 · requirements:
+**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.5.1 · requirements:
 [`PRD.md`](PRD.md) · details of each version and acceptance criteria:
 [`SPEC.md`](SPEC.md) section 13 · decision on the scope: A-ADR-025
 ([`DECISIONS.md`](DECISIONS.md)). The interface is Polish; the names of views
@@ -57,9 +57,9 @@ with a difference model come **after the MVP** (v1.1 to v1.3).
   non-current versions (nothing is deleted).
 - Previews with content-addressed memory, the "Fan", the "Timeline", metadata
   comparison, the curtain.
-- Own project data (a data folder, by default `<project folder>/dane/`): a
+- Own project data (a data folder, by default `<project folder>/data/`): a
   read-only index, a preview, snapshots made by Archiwista in
-  `<data folder>/.wersje/`, detection of changes since a snapshot.
+  `<data folder>/.versions/`, detection of changes since a snapshot.
 - Availability at the source (PL and CZ elevation; PL images: orthophoto, true
   orthophoto, intensity; releases of unit products, for example BDOT10k) with
   coverage labels and the store badge.
@@ -68,12 +68,14 @@ with a difference model come **after the MVP** (v1.1 to v1.3).
   newer".
 - Projects (A-ADR-049; the author's decision of 2026-10-31, ECO-054): Archiwista's
   own project file `archiwista-project.json` with a name, a description, an area
-  (`obszary/`), the stores of its producers and groups of pinned versions; pinning
+  (`areas/`), the stores of its producers and groups of pinned versions; pinning
   what the store holds from "Stan lokalny", the "Catalog" and the file card,
   without the network, and new data from the plan window ("Dodaj do projektu");
   verification, update check, re-pinning and restoring of missing versions; the
   project's activity from the action log; exports of copies in category folders with
-  `README.txt` (`eksport/<name>/`, optionally a ZIP). The producers keep no projects.
+  `README.txt` (`exports/<name>/`, optionally a ZIP). The producers keep no projects;
+  a project of 0.5.0's Polish folder names moves to the English ones by `project-migrate`
+  (A-ADR-062).
 - Local mode with protection (`127.0.0.1` only, CSRF, DNS rebinding, paths).
 - Team mode: sign-in (local accounts or a reverse proxy), account and group management and
   the project sharing screen in the interface, TLS, an action log, a shared queue,
@@ -140,8 +142,8 @@ Full acceptance criteria: SPEC 13.
      agrees with the Kartograf read API (three live stores); the performance
      targets for 50,000 slots are met on SSD and SMB 3; a read-only store works;
      the security tests and the project visibility matrix are green. The
-     Kartograf API is released in Kartograf 0.8.0 (tag `v0.8.0`; release 0.5.0 pins
-     `v0.10.0`).
+     Kartograf API is released in Kartograf 0.8.0 (tag `v0.8.0`; release 0.5.1 pins
+     `v0.10.1`).
 3. **v0.2 "Previews", released as 0.2.0 (2026-10-20).** Previews, the "Fan",
    the "Timeline", metadata comparison and the curtain; own project data and
    snapshots.

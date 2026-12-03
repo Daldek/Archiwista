@@ -23,6 +23,7 @@ from archiwista.auth import access_key
 from archiwista.cli import main
 from archiwista.config import AppPaths, ConfigStore, StoreConfig
 from archiwista.jobs import JobSupervisor
+from archiwista.project_layout import LAYOUT_MEMBER, Layout, folder_names, other_layout
 from archiwista.projects import PROJECT_FILE, change_project_file
 from archiwista.sources.registry import load_registry
 from tests.fixtures.actions import (
@@ -223,11 +224,12 @@ def test_a_planned_download_pins_its_files_and_the_plans_held_positions(
     )
 
 
+@pytest.mark.parametrize("layout", ["en", "pl"])
 @pytest.mark.parametrize("project_area", [False, True])
 def test_a_pinned_call_names_its_area_in_the_project(
-    place: Place, project_area: bool
+    place: Place, project_area: bool, layout: Layout
 ) -> None:
-    """A call naming an area's GeoJSON names ``obszary/<area id>.geojson``.
+    """A call naming an area's GeoJSON names ``areas/<area id>.geojson``.
 
     The command lines of an availability report name the area's GeoJSON in
     Archiwista's data directory (A-ADR-035 erratum 2); the plan group names
@@ -235,13 +237,18 @@ def test_a_pinned_call_names_its_area_in_the_project(
     calls hold wherever the project lies, and a check of the project gives
     the producer that file. The id is a digest of the geometry, so the
     project's own area file of that id is the same polygon and stays as the
-    project file records it; without one, the area's GeoJSON is copied.
+    project file records it; without one, the area's GeoJSON is copied. A
+    project in 0.5.0's names (its file without the member ``layout``) keeps
+    them: the file is ``obszary/<area id>.geojson`` (A-ADR-062).
     """
     # Arrange
+    if layout == "pl":
+        change_project_file(place.directory, lambda data: data.pop(LAYOUT_MEMBER))
+    folder = folder_names(layout).areas
     area_file = place.paths.areas_dir / "0123456789abcdef.geojson"
     area_file.parent.mkdir(parents=True, exist_ok=True)
     area_file.write_bytes(b'{"type": "FeatureCollection", "features": []}\n')
-    copy = place.directory / "obszary" / area_file.name
+    copy = place.directory / folder / area_file.name
     expected = area_file.read_bytes()
     if project_area:
         copy.parent.mkdir(exist_ok=True)
@@ -270,10 +277,11 @@ def test_a_pinned_call_names_its_area_in_the_project(
     assert group["origin"]["calls"] == [
         {
             "command": "series fetch",
-            "options": {**STATION, "area": f"obszary/{area_file.name}"},
+            "options": {**STATION, "area": f"{folder}/{area_file.name}"},
         }
     ]
     assert copy.read_bytes() == expected
+    assert not (place.directory / folder_names(other_layout(layout)).areas).exists()
     (section,) = project_check["result"]["calls"]
     assert str(copy) in section["line"]
     assert str(area_file) not in section["line"]

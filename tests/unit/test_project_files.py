@@ -2,8 +2,9 @@
 
 A held lock is waited for, then refused with its owner, and never removed;
 a failed write leaves the file whole and nothing beside it; writers of two
-processes lose no change; the area file is written once per content and
-read back only with the bytes the project file records.
+processes lose no change; the area file is written once per content, in the
+folder of the project's names, and read back only with the bytes the project
+file records, under either name of the folder.
 """
 
 import json
@@ -24,6 +25,7 @@ from archiwista.errors import (
     ProjectLockedError,
 )
 from archiwista.index import AreaRecord
+from archiwista.project_layout import Layout
 from archiwista.projects import (
     LOCK_NAME,
     LOCK_OWNER,
@@ -32,6 +34,7 @@ from archiwista.projects import (
     ProjectDocument,
     change_project_file,
     make_project_directories,
+    project_area_options,
     read_project_area,
     read_project_file,
     write_area_file,
@@ -220,16 +223,16 @@ def test_project_files_change_gives_the_file_its_folders_permissions(
 
 
 @posix_only
-def test_project_files_write_area_file_gives_obszary_the_projects_permissions(
+def test_project_files_write_area_file_gives_the_area_folder_the_projects_permissions(
     tmp_path: Path,
 ) -> None:
-    """``obszary/`` and its file are readable by whom the project's folder lets."""
+    """``areas/`` and its file are readable by whom the project's folder lets."""
     os.umask(0o077)
     tmp_path.chmod(0o750)
 
-    ref = write_area_file(tmp_path, AREA)
+    ref = write_area_file(tmp_path, AREA, "en")
 
-    assert stat.S_IMODE((tmp_path / "obszary").stat().st_mode) == 0o750
+    assert stat.S_IMODE((tmp_path / "areas").stat().st_mode) == 0o750
     assert stat.S_IMODE((tmp_path / ref.path).stat().st_mode) == 0o640
 
 
@@ -318,16 +321,25 @@ def test_project_files_two_processes_adding_groups_lose_none(tmp_path: Path) -> 
     assert not (tmp_path / LOCK_NAME).exists()
 
 
-def test_project_files_write_area_file_keeps_an_identical_file(tmp_path: Path) -> None:
-    """The area is a FeatureCollection of one feature, written once per content."""
-    ref = write_area_file(tmp_path, AREA)
+@pytest.mark.parametrize(("layout", "folder"), [("en", "areas"), ("pl", "obszary")])
+def test_project_files_write_area_file_keeps_an_identical_file(
+    tmp_path: Path, layout: Layout, folder: str
+) -> None:
+    """The area is a FeatureCollection of one feature, written once per content.
+
+    It goes into the area folder of the project's names: a project not yet
+    migrated keeps its old ones (A-ADR-062).
+    """
+    ref = write_area_file(tmp_path, AREA, layout)
     written = tmp_path / ref.path
     stamp = written.stat().st_mtime_ns
     inode = written.stat().st_ino
 
-    again = write_area_file(tmp_path, AREA)
+    again = write_area_file(tmp_path, AREA, layout)
 
-    assert again == ref == AreaRef(path=f"obszary/{AREA.id}.geojson", sha256=ref.sha256)
+    assert (
+        again == ref == AreaRef(path=f"{folder}/{AREA.id}.geojson", sha256=ref.sha256)
+    )
     assert (written.stat().st_mtime_ns, written.stat().st_ino) == (stamp, inode)
     collection = json.loads(written.read_text(encoding="utf-8"))
     assert collection["type"] == "FeatureCollection"
@@ -346,8 +358,8 @@ def test_project_files_read_project_area_names_a_missing_or_changed_file(
     tmp_path: Path,
 ) -> None:
     """No file is ``missing``; other bytes are ``changed`` and not used."""
-    ref = write_area_file(tmp_path, AREA)
-    other = AreaRef(path="obszary/0000000000000000.geojson", sha256=ref.sha256)
+    ref = write_area_file(tmp_path, AREA, "en")
+    other = AreaRef(path="areas/0000000000000000.geojson", sha256=ref.sha256)
     (tmp_path / ref.path).write_text(
         (tmp_path / ref.path).read_text(encoding="utf-8").replace("19.1", "19.2"),
         encoding="utf-8",
@@ -362,14 +374,33 @@ def test_project_files_read_project_area_names_a_missing_or_changed_file(
     assert changed.value.state == "changed"
 
 
+def test_project_files_area_file_is_found_under_the_other_folder_name(
+    tmp_path: Path,
+) -> None:
+    """A migration stopped before the manifest: ``obszary/`` is ``areas/`` now.
+
+    The project file still records ``obszary/<id>.geojson``; the area and a
+    plan call naming it are read from ``areas/`` (A-ADR-062, E9).
+    """
+    ref = write_area_file(tmp_path, AREA, "pl")
+    (tmp_path / "obszary").rename(tmp_path / "areas")
+    moved = tmp_path / "areas" / f"{AREA.id}.geojson"
+
+    geometry = read_project_area(tmp_path, ref)
+    options = project_area_options({"area": ref.path, "year": 2024}, tmp_path)
+
+    assert geometry == SQUARE
+    assert options == {"area": str(moved), "year": 2024}
+
+
 def test_project_files_read_project_area_refuses_a_link_out_of_the_project(
     tmp_path: Path,
 ) -> None:
     """An area file that is a link leaving the project directory is ``invalid``."""
     project = tmp_path / "raba"
     project.mkdir()
-    ref = write_area_file(tmp_path, AREA)
-    (project / "obszary").mkdir()
+    ref = write_area_file(tmp_path, AREA, "en")
+    (project / "areas").mkdir()
     (project / ref.path).symlink_to(tmp_path / ref.path)
 
     with pytest.raises(ProjectAreaError) as raised:

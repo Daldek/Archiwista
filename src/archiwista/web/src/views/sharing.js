@@ -15,6 +15,7 @@ import { getDirectory, getProjectAccess, listOwnFiles, putDataDir, putProjectAcc
 import { useAction, useResource } from "../hooks.js";
 import { t } from "../labels/index.js";
 import { sharing as L } from "../labels/sharing.js";
+import { projectFolders } from "../project-folders.js";
 import { html, Icon, loadStylesheet, Modal, ProblemView, Spinner, useId, useState } from "../ui.js";
 
 await loadStylesheet(new URL("./sharing.css", import.meta.url));
@@ -24,11 +25,13 @@ const VISIBILITIES = ["public", "users", "group", "private"];
 /**
  * The sharing screen of a project in a modal window.
  *
- * @param {{project: string, name: string, onChanged: (what: "access"|"folder") => void,
- *   onClose: () => void}} props - `onChanged` after each saved change: who sees
- *   or owns the project, or its data folder (whose scan the server starts).
+ * @param {{project: string, name: string, layout: "en"|"pl",
+ *   onChanged: (what: "access"|"folder") => void, onClose: () => void}} props -
+ *   `layout`: the card's, whose folder names the data folder's hint gives;
+ *   `onChanged` after each saved change: who sees or owns the project, or its
+ *   data folder (whose scan the server starts).
  */
-export function SharingDialog({ project, name, onChanged, onClose }) {
+export function SharingDialog({ project, name, layout, onChanged, onClose }) {
   const access = useResource((signal) => getProjectAccess(project, { signal }), [project]);
   const directory = useResource((signal) => getDirectory({ signal }), []);
   const own = useResource((signal) => listOwnFiles(project, { limit: 1 }, { signal }), [project]);
@@ -43,8 +46,9 @@ export function SharingDialog({ project, name, onChanged, onClose }) {
             <button type="button" class="btn" onClick=${onClose}>${L.cancel}</button>
           </div>`
       : ready
-        ? html`<${SharingForm} project=${project} access=${access.data} directory=${directory.data}
-            folder=${own.data.folder} onChanged=${onChanged} onClose=${onClose} />`
+        ? html`<${SharingForm} project=${project} layout=${layout} access=${access.data}
+            directory=${directory.data} folder=${own.data.folder} onChanged=${onChanged}
+            onClose=${onClose} />`
         : html`<${Spinner} label=${L.loading} />`}
   </${Modal}>`;
 }
@@ -53,7 +57,7 @@ export function SharingDialog({ project, name, onChanged, onClose }) {
  * The owner, who sees the project and its data folder, as loaded; „Zapisz”
  * sends what differs from what is saved.
  */
-function SharingForm({ project, access, directory, folder, onChanged, onClose }) {
+function SharingForm({ project, layout, access, directory, folder, onChanged, onClose }) {
   const id = useId();
   const [saved, setSaved] = useState(access);
   const [form, setForm] = useState({
@@ -136,7 +140,8 @@ function SharingForm({ project, access, directory, folder, onChanged, onClose })
       ${fieldProblems.length
         ? html`<span class="field-error" id=${`${id}-folder-note`} role="alert">
             ${fieldProblems.map((item) => item.message).join(" ")}</span>`
-        : html`<span class="field-hint" id=${`${id}-folder-note`}>${L.folder_hint}</span>`}
+        : html`<span class="field-hint" id=${`${id}-folder-note`}>
+            ${t(L.folder_hint, projectFolders(layout))}</span>`}
       ${folderCall.problem && !fieldProblems.length
         ? html`<${ProblemView} problem=${folderCall.problem} compact />`
         : null}
@@ -198,8 +203,8 @@ function accessChange(form, saved) {
 }
 
 /**
- * The data folder to save: a path, `null` (the default `dane/` again) or
- * `undefined` when the folder stays as it is.
+ * The data folder to save: a path, `null` (the default `data/`, `dane/` in a
+ * project in 0.5.0's names, again) or `undefined` when the folder stays as it is.
  *
  * @param {string} typed - The field; empty brings back the default.
  * @param {import("../types.js").OwnFolder} folder - The folder now.

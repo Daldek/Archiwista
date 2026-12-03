@@ -2,17 +2,18 @@
 
 ``scan_own_data`` takes each project's data folder (``AppSettings.own_data_dir``)
 and first checks it (``check_own_folder``): a folder whose path lies inside
-the project's directory (the default ``dane/`` and every folder an owner who
-is no administrator sets) must still lie there after ``realpath``, so a
-folder replaced by a symbolic link out of the project is ``invalid``; and,
-by the rules of decision 8 (``own_folder_conflict``), a folder in a store,
-overlapping Archiwista's data or another project's folder is ``invalid``.
-An ``invalid`` folder is never read. A valid folder is
-walked in the order of its paths (relative, in NFC), skipping hidden files
-and directories (``.wersje/`` too), SQLite companions (``-wal``, ``-shm``,
-``-journal``), the members of a file set and symbolic links leading out of
-the folder (``path_outside_root``). Scans exceeding the file, entry,
-directory, depth or snapshot limits report ``own_folder_too_large``.
+the project's directory (the default ``data/``, ``dane/`` in a project in
+0.5.0's names, and every folder an owner who is no administrator sets) must
+still lie there after ``realpath``, so a folder replaced by a symbolic link
+out of the project is ``invalid``; and, by the rules of decision 8
+(``own_folder_conflict``), a folder in a store, overlapping Archiwista's data
+or another project's folder is ``invalid``. An ``invalid`` folder is never
+read. A valid folder is walked in the order of its paths (relative, in NFC),
+skipping hidden files and directories (``.versions/`` and ``.wersje/`` too),
+SQLite companions (``-wal``, ``-shm``, ``-journal``), the members of a file
+set and symbolic links leading out of the folder (``path_outside_root``).
+Scans exceeding the file, entry, directory, depth or snapshot limits report
+``own_folder_too_large``.
 
 A file whose size, modification time, inode and change time (with its set's
 members and SQLite ``-wal`` or ``-journal``) equal the index costs one ``stat``.
@@ -21,10 +22,11 @@ layers, CRS, extent) and its content identity is computed here
 (``content_identity``); its extent gets a WGS84 polygon (``outline_wgs84``)
 with the producer's pinned operation. A file that changed while it was read
 is unreadable until the next scan reads it again. Snapshots come from
-``.wersje/**/migawka.json`` (``SnapshotDocument``), also those published
-without an index entry; leftovers of interrupted snapshots older than 24
-hours in ``.wersje/.incoming/`` are problems. Nothing in a folder is ever
-written.
+``.versions/**/snapshot.json`` and ``.wersje/**/migawka.json``
+(``SnapshotDocument``; either document in either folder, A-ADR-062), also
+those published without an index entry, the project's names first;
+leftovers of interrupted snapshots older than 24 hours in ``.incoming/`` of
+either folder are problems. Nothing in a folder is ever written.
 """
 
 import json
@@ -72,8 +74,6 @@ from archiwista.owndata.content import (
 )
 from archiwista.owndata.document import (
     INCOMING_DIR,
-    SNAPSHOT_FILE,
-    SNAPSHOTS_DIR,
     InvalidSnapshotError,
     UnknownSnapshotSchemaError,
     read_snapshot_document,
@@ -85,6 +85,12 @@ from archiwista.owndata.formats import (
     fileset_members,
 )
 from archiwista.owndata.reader import OwnFileInfo, OwnReader
+from archiwista.project_layout import (
+    SNAPSHOT_FILES,
+    SNAPSHOT_FOLDERS,
+    Layout,
+    folder_names,
+)
 from archiwista.sandbox import process_work_dir
 from archiwista.sources import CoordinateTransformer, GeoJSONGeometry
 
@@ -276,7 +282,8 @@ def snapshot_stamp(directory: Path) -> tuple[str, int]:
     The stamp (names, sizes, modification times and available inode/change
     times of its files) tells a scan whether to check a snapshot again; the
     ``snapshot`` job records it with a snapshot it published. The byte count
-    leaves ``migawka.json`` out, like the document's ``size_bytes``.
+    leaves its document out (``snapshot.json`` or ``migawka.json``), like the
+    document's ``size_bytes``.
 
     Raises
     ------
@@ -290,7 +297,7 @@ def snapshot_stamp(directory: Path) -> tuple[str, int]:
                 found = entry.stat(follow_symlinks=False)
                 rows.append((entry.name, *_stat_stamp(found)))
     rows.sort()
-    size = sum(row[1] for row in rows if row[0] != SNAPSHOT_FILE)
+    size = sum(row[1] for row in rows if row[0] not in SNAPSHOT_FILES)
     return _dump(rows), size
 
 
@@ -403,7 +410,7 @@ class Wgs84Outlines:
     extent without area (a single point, an axis-parallel line) gets a
     margin of half a metre (or about as much of a degree) first, so the
     file still has a place on the map. Used by the scan and by snapshots
-    (``migawka.json``).
+    (the extent of a snapshot's document).
 
     Parameters
     ----------
@@ -443,18 +450,24 @@ class Wgs84Outlines:
 
 @dataclass(frozen=True, slots=True)
 class OwnFolderCheck:
-    """A project's data folder and its state now, before any file is read."""
+    """A project's data folder and its state now, before any file is read.
+
+    ``layout`` is the project's (``archiwista.project_layout``): the names
+    its snapshots are written under; both names are read.
+    """
 
     path: Path
     source: OwnFolderSource
     state: OwnFolderState
     reason: OwnFolderReason | None = None
+    layout: Layout = "pl"
 
 
 def check_own_folder(
     settings: AppSettings,
     project: str,
     *,
+    layout: Layout,
     stores: Sequence[Path],
     app_data: Sequence[Path],
     others: Sequence[Path],
@@ -464,18 +477,22 @@ def check_own_folder(
     The one check of a folder before anything in it is read or written (a
     scan, a snapshot). A folder whose path lies inside the project's
     directory must lie there after ``realpath`` too (``outside_project``):
-    the default ``dane/`` and every folder an owner who is no administrator
-    sets (``set_data_dir`` saves it as its real path), so a folder replaced
-    later by a symbolic link out of the project is not read. Only an
-    administrator's folder elsewhere lies outside the project. Then the
-    rules of decision 8 (``own_folder_conflict``).
+    the default ``data/`` (``dane/`` in the old names) and every folder an
+    owner who is no administrator sets (``set_data_dir`` saves it as its
+    real path), so a folder replaced later by a symbolic link out of the
+    project is not read. Only an administrator's folder elsewhere lies
+    outside the project. Then the rules of decision 8
+    (``own_folder_conflict``).
 
     Parameters
     ----------
     settings : AppSettings
-        ``own_data_dirs`` (the folder, or ``<project>/dane``).
+        ``own_data_dirs`` (the folder, or the default one of the project).
     project : str
         The project directory after ``realpath`` (``access_key``).
+    layout : {"en", "pl"}
+        The project's layout: its default data folder and the names its
+        snapshots are written under.
     stores : Sequence[Path]
         Producer directories of the stores (also of projects' own stores).
     app_data : Sequence[Path]
@@ -489,15 +506,15 @@ def check_own_folder(
         ``invalid`` with its reason, else ``missing``, ``unreadable`` or
         ``ok`` as the folder is on the disk.
     """
-    folder, source = settings.own_data_dir(project)
+    folder, source = settings.own_data_dir(project, layout)
     if _written_inside(folder, project) and not inside_project(folder, project):
-        return OwnFolderCheck(folder, source, "invalid", "outside_project")
+        return OwnFolderCheck(folder, source, "invalid", "outside_project", layout)
     conflict = own_folder_conflict(
         folder, stores=stores, app_data=app_data, others=others
     )
     if conflict is not None:
-        return OwnFolderCheck(folder, source, "invalid", conflict[0])
-    return OwnFolderCheck(folder, source, _folder_state(folder))
+        return OwnFolderCheck(folder, source, "invalid", conflict[0], layout)
+    return OwnFolderCheck(folder, source, _folder_state(folder), layout=layout)
 
 
 def inside_project(folder: str | os.PathLike[str], project: str) -> bool:
@@ -534,7 +551,7 @@ def folder_rules(
     A-ADR-056) and the absolute store directories the projects' files name.
     """
     folders = {
-        project.access_key: settings.own_data_dir(project.access_key)[0]
+        project.access_key: settings.own_data_dir(project.access_key, project.layout)[0]
         for project in known_projects
     }
     stores = [
@@ -575,8 +592,16 @@ def folder_check(
     known = queries.projects(visible=ALL_PROJECTS)
     stores, folders = folder_rules(settings, known)
     others = [path for key, path in folders.items() if key != project]
+    layout: Layout = next(
+        (item.layout for item in known if item.access_key == project), "pl"
+    )
     return check_own_folder(
-        settings, project, stores=stores, app_data=paths.own_dirs, others=others
+        settings,
+        project,
+        layout=layout,
+        stores=stores,
+        app_data=paths.own_dirs,
+        others=others,
     )
 
 
@@ -601,6 +626,7 @@ class _FolderScan:
         check = check_own_folder(
             self.settings,
             key,
+            layout=self.project.layout,
             stores=stores,
             app_data=self.paths.own_dirs,
             others=others,
@@ -805,30 +831,42 @@ class _FolderScan:
             return None, "transform_unavailable"
 
     def _scan_snapshots(self, root: Path, budget: _ScanBudget) -> None:
+        """Index the snapshots of both folders, the project's names first (E9).
+
+        A snapshot (its file's path and label) present under both names is
+        indexed once, the one under the project's names; ``archiwista
+        doctor`` and ``project-migrate --check`` name the other.
+        """
         key = self.project.access_key
         known = self.writer.known_own_snapshots(key)
-        versions = root / SNAPSHOTS_DIR
+        own = folder_names(self.project.layout).snapshots
         found: list[SnapshotWrite] = []
         keep: set[tuple[str, str]] = set()
         start_problems = len(self.problems)
         try:
-            listed = versions.is_dir() and not versions.is_symlink()
-        except OSError:
-            listed = False
-        try:
-            if listed:
+            for name in (own, *(other for other in SNAPSHOT_FOLDERS if other != own)):
+                versions = root / name
+                try:
+                    listed = versions.is_dir() and not versions.is_symlink()
+                except OSError:
+                    listed = False
+                if not listed:
+                    continue
+                first = keep.copy()
                 try:
                     for directory, path, label in _snapshot_dirs(versions, budget):
+                        if (path, label) in first:
+                            continue
                         keep.add((path, label))
                         snapshot = self._snapshot(
-                            directory, path, label, known.get((path, label))
+                            directory, name, path, label, known.get((path, label))
                         )
                         if snapshot is not None:
                             found.append(snapshot)
                 except OSError as error:
-                    logger.warning("Snapshots of %s not listed: %s", root, error)
+                    logger.warning("Snapshots of %s not listed: %s", versions, error)
                     keep.update(known)
-                self._stale_incoming(versions / INCOMING_DIR, budget)
+                self._stale_incoming(name, versions / INCOMING_DIR, budget)
         except _ScanLimitError:
             del self.problems[start_problems:]
             raise
@@ -837,34 +875,39 @@ class _FolderScan:
     def _snapshot(
         self,
         directory: Path,
+        folder: str,
         path: str,
         label: str,
-        known: tuple[str, str] | None,
+        known: tuple[str, str, str] | None,
     ) -> SnapshotWrite | None:
         """Check a snapshot directory; ``None``: indexed, valid and unchanged.
 
-        A snapshot is checked once, and again after its files change: its
-        document (``SnapshotDocument``, also its label and file path) and
-        the size and SHA-256 of each file it names. One that is not valid
-        is checked at every scan (and reported again).
+        A snapshot is checked once, and again after its files change or it
+        moves to the other folder of the snapshots: its document
+        (``SnapshotDocument``, also its label and file path) and the size and
+        SHA-256 of each file it names. One that is not valid is checked at
+        every scan (and reported again).
         """
-        place = f"{SNAPSHOTS_DIR}/{path}/{label}"
+        place = f"{folder}/{path}/{label}"
         stamp, size = snapshot_stamp(directory)
-        if known == (stamp, "ok"):
+        if known == (stamp, "ok", folder):
             return None
+        first = folder_names(self.project.layout).snapshot_file
         try:
-            raw, document = read_snapshot_document(directory)
+            raw, document = read_snapshot_document(directory, first)
         except UnknownSnapshotSchemaError as error:
             self.problems.append(
                 OwnProblem("unknown_snapshot_schema", path=place, reason=error.schema)
             )
-            return SnapshotWrite(path, label, "invalid", stamp, size)
+            return SnapshotWrite(path, label, "invalid", stamp, size, folder=folder)
         except (InvalidSnapshotError, OSError):
             self.problems.append(OwnProblem("invalid_snapshot", path=place))
-            return SnapshotWrite(path, label, "invalid", stamp, size)
+            return SnapshotWrite(path, label, "invalid", stamp, size, folder=folder)
         if document.label != label or _nfc(document.source.path) != path:
             self.problems.append(OwnProblem("invalid_snapshot", path=place))
-            return SnapshotWrite(path, label, "invalid", stamp, size, document=raw)
+            return SnapshotWrite(
+                path, label, "invalid", stamp, size, document=raw, folder=folder
+            )
         state: SnapshotState = "ok"
         if not snapshot_files_match(directory, document.files):
             state = "modified"
@@ -879,9 +922,10 @@ class _FolderScan:
             created_at=document.created_at,
             content_method=document.content.method,
             content_sha256=document.content.sha256,
+            folder=folder,
         )
 
-    def _stale_incoming(self, incoming: Path, budget: _ScanBudget) -> None:
+    def _stale_incoming(self, folder: str, incoming: Path, budget: _ScanBudget) -> None:
         """Report working directories of snapshots left for more than 24 hours."""
         oldest = (self.now - STALE_INCOMING).timestamp()
         try:
@@ -900,7 +944,7 @@ class _FolderScan:
         self.problems.extend(
             OwnProblem(
                 "stale_snapshot_incoming",
-                path=f"{SNAPSHOTS_DIR}/{INCOMING_DIR}/{name}",
+                path=f"{folder}/{INCOMING_DIR}/{name}",
             )
             for name in sorted(stale)
         )
@@ -1092,11 +1136,12 @@ def _stamp(stamped: Sequence[Path]) -> str:
 def _snapshot_dirs(
     versions: Path, budget: _ScanBudget
 ) -> Iterator[tuple[Path, str, str]]:
-    """Yield ``(directory, file path, label)`` of each snapshot in ``.wersje/``.
+    """Yield ``(directory, file path, label)`` of each snapshot in a snapshots folder.
 
-    A snapshot is a directory holding ``migawka.json``; its parent below
-    ``.wersje/`` is the working file's path. Hidden directories
-    (``.incoming/``) and symbolic links are not entered.
+    A snapshot is a directory holding ``snapshot.json`` or ``migawka.json``;
+    its parent below the folder (``.versions/`` or ``.wersje/``) is the
+    working file's path. Hidden directories (``.incoming/``) and symbolic
+    links are not entered.
 
     Raises
     ------
@@ -1116,7 +1161,7 @@ def _snapshot_dirs(
                 entries.append(entry)
         entries.sort(key=lambda entry: entry.name)
         if directory != versions and any(
-            entry.name == SNAPSHOT_FILE and entry.is_file(follow_symlinks=False)
+            entry.name in SNAPSHOT_FILES and entry.is_file(follow_symlinks=False)
             for entry in entries
         ):
             parts = directory.relative_to(versions).parts

@@ -18,11 +18,12 @@ of one) owns it (A-ADR-049 decision 6). Each change is logged
 ``project.store``, A-ADR-047). ``delete_project`` removes a project from
 Archiwista, never its data: what Archiwista wrote in its directory, its
 rows of the index and its access entry (``project.delete``, A-ADR-049
-decision 16). ``export_project`` writes an export
-``eksport/<name>/`` (and its zip) from the pins, a change of the project too
-(``project.export``); ``project_exports`` lists the exports and
-``project_export_zip`` finds an export's zip for whoever sees the project
-(A-ADR-049 decision 13). A new project lies where a scan
+decision 16). ``export_project`` writes an export ``exports/<name>/``
+(``eksport/`` in a project in 0.5.0's names) and its zip from the pins, a
+change of the project too (``project.export``); ``project_exports`` lists
+the exports and ``project_export_zip`` finds an export's zip for whoever
+sees the project (A-ADR-049 decision 13). A new project, in the English
+names of 0.5.1 (A-ADR-062), lies where a scan
 finds it, below a configured project directory. None of them uses the
 network or writes a store. ``project_directory`` gives a project's
 directory, refused when it or its file left the project directories.
@@ -32,7 +33,7 @@ import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path, PurePath
+from pathlib import Path, PurePath, PurePosixPath
 from typing import Any
 
 from archiwista import attribution
@@ -67,8 +68,8 @@ from archiwista.index.projects import MAX_PROJECT_DEPTH, record_project
 from archiwista.jobs import JobSupervisor
 from archiwista.messages import label, message
 from archiwista.paths import resolve_indexed_path
+from archiwista.project_layout import LAYOUT_MEMBER, layout_of
 from archiwista.projects import (
-    AREAS_DIR,
     PROJECT_FILE,
     ProjectDocument,
     area_json,
@@ -276,8 +277,10 @@ def create_project(
     its owner, with the visibility of ``default_project_visibility``; the
     local owner and their agents, who have no account, leave it without an
     entry. Either way ``project.create`` is logged. A missing directory is
-    made; the area, when given, is written into its ``obszary/``. The new
-    project names no store: its first pin of a producer adds one.
+    made; the project is in the English names, with the member ``layout:
+    "en"`` (A-ADR-062), and the area, when given, is written into its
+    ``areas/``. The new project names no store: its first pin of a producer
+    adds one.
 
     Parameters
     ----------
@@ -360,7 +363,8 @@ def create_project(
             description=description,
             created_at=datetime.now(UTC).replace(microsecond=0),
             created_by=actor.id,
-            area=None if area is None else write_area_file(directory, area),
+            area=None if area is None else write_area_file(directory, area, "en"),
+            layout="en",
         ),
     )
     project = record_changed(registry, settings, index_path, directory)
@@ -437,7 +441,7 @@ def set_area(
     actor: Principal,
     visible: ProjectVisibility,
 ) -> str:
-    """Set a project's area (written into its ``obszary/``) or clear it.
+    """Set a project's area (written into its area folder) or clear it.
 
     An area file the project held stays on the disk (A-ADR-049 decision 4).
     A closed set keeps the area it was closed for (A-ADR-049 erratum 9): while
@@ -454,7 +458,7 @@ def set_area(
         The project holds a closed set (``set_closed``, the first one in
         ``details.group``); nothing is written.
     PathOutsideRootError
-        The project's directory, file or ``obszary/`` leaves the project
+        The project's directory, file or area folder leaves the project
         directories.
     ProjectFileError, ProjectLockedError, ProjectFileWriteError
         As for every change of the file.
@@ -462,16 +466,23 @@ def set_area(
     project = changed_project(queries, authorizer, key, actor=actor, visible=visible)
     directory = project_directory(project, settings)
     area = None if area_id is None else _area(queries, area_id)
-    path = None if area is None else f"{AREAS_DIR}/{area.id}.geojson"
+    written: dict[str, str | None] = {}
 
     def change(data: dict[str, Any]) -> None:
         held = data.get("area")
-        if (held.get("path") if isinstance(held, dict) else None) != path:
+        held_path = held.get("path") if isinstance(held, dict) else None
+        held_name = (
+            PurePosixPath(held_path).name if isinstance(held_path, str) else None
+        )
+        if held_name != (None if area is None else f"{area.id}.geojson"):
             _require_no_closed_set(data)
-        ref = None if area is None else write_area_file(directory, area)
+        layout = layout_of(data.get(LAYOUT_MEMBER))
+        ref = None if area is None else write_area_file(directory, area, layout)
         data["area"] = None if ref is None else area_json(ref)
+        written["path"] = None if ref is None else ref.path
 
     change_project_file(directory, change)
+    path = written.get("path")
     authorizer.state.record(
         actor,
         "project.area",
@@ -600,16 +611,18 @@ def export_project(
     actor: Principal,
     visible: ProjectVisibility,
 ) -> ProjectExportDone:
-    """Write the export ``eksport/<name>/`` of a project from its pins.
+    """Write the export ``<name>/`` of a project from its pins.
 
-    The pinned versions of the chosen groups (every group when ``groups``
-    is ``None``), each once, copied into the folder of its category (the
-    producer's ``ExportFolderAdapter``) with ``README.txt``; with
-    ``with_zip`` also ``eksport/<name>.zip`` (A-ADR-049 decision 13 and its
-    erratum 1). A pin whose store is not configured, or whose version is not
-    present, is left out and counted. An export is a change of the project:
-    it needs ``project.write`` and is logged as ``project.export`` (its name
-    and the versions copied). The project file is not written.
+    In the project's export folder, ``exports/`` (``eksport/`` in 0.5.0's
+    names). The pinned versions of the chosen groups (every group when
+    ``groups`` is ``None``), each once, copied into the folder of its
+    category (the producer's ``ExportFolderAdapter``) with ``README.txt``;
+    with ``with_zip`` also ``<name>.zip`` beside it (A-ADR-049 decision 13
+    and its erratum 1). A pin whose store is not configured, or whose
+    version is not present, is left out and counted. An export is a change
+    of the project: it needs ``project.write`` and is logged as
+    ``project.export`` (its name and the versions copied). The project file
+    is not written.
 
     Raises
     ------
@@ -618,8 +631,8 @@ def export_project(
     PermissionDeniedError
         ``actor`` may not change the project.
     PathOutsideRootError
-        The project's directory, its file or ``eksport/`` leaves the project
-        directories.
+        The project's directory, its file or its export folder leaves the
+        project directories.
     ProjectFileError
         The project file is invalid or of a newer format.
     ProjectFileWriteError
@@ -631,11 +644,16 @@ def export_project(
     project = record.project
     authorizer.require(actor, "project.write", project.access_key)
     directory = project_directory(project, settings)
-    read_project_file(directory)
+    layout = read_project_file(directory).layout
     chosen = chosen_groups(record, groups)
     items, no_store, missing = _export_items(settings, queries, registry, chosen)
     export = write_export(
-        directory, name, items, project=project.name, with_zip=with_zip
+        directory,
+        name,
+        items,
+        project=project.name,
+        with_zip=with_zip,
+        layout=layout,
     )
     authorizer.state.record(
         actor,
@@ -660,9 +678,10 @@ def delete_project(
     """Remove a project from Archiwista, never its data; return what stayed.
 
     Under the lock, only what Archiwista wrote in the directory goes: the
-    project file, the area files of ``obszary/`` and ``eksport/``; the own
-    data (``dane/``, its ``.wersje/``) and any other file stay, and the
-    directory goes only when it is then empty (``remove_project_files``).
+    project file, the area files and the exports, under both names; the own
+    data (``data/`` or ``dane/``, with its snapshots) and any other file
+    stay, and the directory goes only when it is then empty
+    (``remove_project_files``).
     Then the project's rows of the index and its access entry go, and
     ``project.delete`` is logged (its name, path and the entries ``kept``).
     No store is touched: the pinned versions stay in it (A-ADR-049 decision
@@ -723,22 +742,24 @@ def project_exports(
 ) -> tuple[ExportListing, ...]:
     """Return a project's exports, each saying whether the project changed since.
 
-    For whoever sees the project.
+    For whoever sees the project; under both names of the export folder, its
+    own first (``list_exports``).
 
     Raises
     ------
     NotFoundError
         No project ``key`` the principal sees.
     PathOutsideRootError
-        The project's directory, its file or ``eksport/`` leaves the project
-        directories.
+        The project's directory, its file or an export folder leaves the
+        project directories.
     """
-    directory = _seen_directory(settings, queries, key, visible=visible)
+    project = _seen_project(queries, key, visible=visible)
+    directory = project_directory(project, settings)
     try:
         changed = (directory / PROJECT_FILE).stat().st_mtime
     except OSError:  # gone since the scan: nothing to compare with
         changed = 0.0
-    return list_exports(directory, changed)
+    return list_exports(directory, changed, project.layout)
 
 
 def project_export_zip(
@@ -749,35 +770,31 @@ def project_export_zip(
     *,
     visible: ProjectVisibility,
 ) -> Path:
-    """Return the file ``eksport/<name>.zip`` of a project, for whoever sees it.
+    """Return the file ``<name>.zip`` of a project's export, for whoever sees it.
 
     Raises
     ------
     NotFoundError
         No project ``key`` the principal sees, or it has no such zip.
     PathOutsideRootError
-        The project's directory, its file or ``eksport/`` leaves the project
-        directories.
+        The project's directory, its file or an export folder leaves the
+        project directories.
     """
-    directory = _seen_directory(settings, queries, key, visible=visible)
-    found = export_zip(directory, name)
+    project = _seen_project(queries, key, visible=visible)
+    found = export_zip(project_directory(project, settings), name, project.layout)
     if found is None:
         raise NotFoundError(message("export.zip_missing", name=name))
     return found
 
 
-def _seen_directory(
-    settings: AppSettings,
-    queries: IndexQueries,
-    key: str,
-    *,
-    visible: ProjectVisibility,
-) -> Path:
-    """Return the directory of a project the principal sees, else refuse it."""
+def _seen_project(
+    queries: IndexQueries, key: str, *, visible: ProjectVisibility
+) -> ProjectRef:
+    """Return a project the principal sees, else refuse it."""
     record = queries.project(key, visible=visible)
     if record is None:
         raise NotFoundError(message("project.not_found", project=key))
-    return project_directory(record.project, settings)
+    return record.project
 
 
 def _export_items(

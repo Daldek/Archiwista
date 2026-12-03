@@ -60,6 +60,7 @@ from archiwista.errors import (
 from archiwista.index import IndexQueries, IndexWriter, VersionFacts
 from archiwista.index.projects import match_store, record_project
 from archiwista.messages import label, message
+from archiwista.project_layout import LAYOUT_MEMBER, Layout, layout_of
 from archiwista.projects import (
     MAX_GROUP_CALLS,
     MAX_GROUP_NAME_CHARS,
@@ -944,9 +945,9 @@ def pin_download(
         The job's actor (``pinned_by``, ``closed_by``).
     areas : Path
         Where the areas' GeoJSON files are (``AppPaths.areas_dir``): an
-        option naming one names the project's ``obszary/<area id>.geojson``
-        in the group, relative to the project directory
-        (``copy_area_geojson``).
+        option naming one names the project's ``areas/<area id>.geojson``
+        (``obszary/`` in a project in 0.5.0's names) in the group, relative
+        to the project directory (``copy_area_geojson``).
 
     Returns
     -------
@@ -1017,13 +1018,6 @@ def pin_download(
         raise NotFoundError(message("api.store_not_configured", store=store))
     written = written_root(root, directory, relative=bool(config.path_aliases))
     moment = format_time(datetime.now(UTC).replace(microsecond=0))
-    origin_calls = [
-        {
-            "command": call.command,
-            "options": _project_options(call.options, directory, areas),
-        }
-        for call in calls
-    ]
     outcome: dict[str, object] = {}
 
     def change(data: dict[str, Any]) -> None:
@@ -1043,8 +1037,15 @@ def pin_download(
         }
         _plan_origin(target, producer)
         offset = _held_calls(target)
-        require_calls_room(offset + len(origin_calls))
-        target["origin"]["calls"].extend(origin_calls)
+        require_calls_room(offset + len(calls))
+        layout = layout_of(data.get(LAYOUT_MEMBER))
+        target["origin"]["calls"].extend(
+            {
+                "command": call.command,
+                "options": _project_options(call.options, directory, areas, layout),
+            }
+            for call in calls
+        )
         stores = _project_stores(data, directory, settings)
         for fact in candidates.values():
             _require_store(data, stores, fact, written)
@@ -1113,20 +1114,21 @@ def _plan_origin(group: dict[str, Any], producer: str) -> None:
 
 
 def _project_options(
-    options: Mapping[str, object], directory: Path, areas: Path
+    options: Mapping[str, object], directory: Path, areas: Path, layout: Layout
 ) -> dict[str, object]:
     """Return a call's options, an area's GeoJSON as the project's file.
 
     An option naming a GeoJSON of ``areas`` (``area_geojson_id``) names the
-    project's ``obszary/<area id>.geojson`` (``copy_area_geojson``), relative
-    to the project directory, so the group's calls hold wherever the project
-    lies; the other options stay as they are.
+    project's ``areas/<area id>.geojson`` (``obszary/`` in a project in
+    0.5.0's names, ``copy_area_geojson``), relative to the project
+    directory, so the group's calls hold wherever the project lies; the
+    other options stay as they are.
     """
     return {
         name: (
             value
             if area_geojson_id(value, areas) is None
-            else copy_area_geojson(directory, Path(str(value)))
+            else copy_area_geojson(directory, Path(str(value)), layout)
         )
         for name, value in options.items()
     }

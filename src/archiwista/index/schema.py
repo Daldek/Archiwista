@@ -25,8 +25,9 @@ publication history of a slot: a source served other bytes with the content
 of a version, so no version was written), ``footprints`` (R*Tree of WGS84
 boxes, versions with a footprint only), ``search`` (FTS5, one row per slot)
 and ``issues``; ``projects`` (what each ``archiwista-project.json`` says,
-with its state ``ok``, ``invalid`` or ``unsupported_schema`` and the file's
-stamp, A-ADR-049) with ``project_stores`` (the store of each producer as
+with its state ``ok``, ``invalid`` or ``unsupported_schema``, the file's
+stamp and the names of its folders, A-ADR-049, A-ADR-062) with
+``project_stores`` (the store of each producer as
 written and the configured store it matches), ``pin_groups`` (the sets with
 their origin, ``open`` or ``closed`` with the digest of their closing) and
 ``pins`` (each set's pinned versions); ``version_calls`` (the call that
@@ -43,7 +44,7 @@ stations, a series of one version per month joined over its months) and
 ``skipped_series`` (the series slots of a unit the index does not know);
 ``session_tokens``; the own data of projects: ``own_folders``,
 ``own_files``, ``own_file_states`` (observed states, at most 200 per file),
-``snapshots`` (``.wersje/`` of a folder) and ``own_problems``; and
+``snapshots`` (``.versions/`` or ``.wersje/`` of a folder) and ``own_problems``; and
 ``index_info``. Public keys are a store's configured id (``stores.key``) and
 paths relative to the store's producer directory; integer ids never leave
 the index.
@@ -270,7 +271,12 @@ CREATE TABLE projects (
     area_state TEXT CHECK (area_state IN ('ok', 'missing', 'changed', 'invalid')),
     file_mtime_ns INTEGER NOT NULL,
     file_size INTEGER NOT NULL,
-    scanned_at TEXT NOT NULL
+    scanned_at TEXT NOT NULL,
+    -- The names of the project's folders: 'en' (the file's member layout) or
+    -- 'pl' (none); NULL until the file is read again: a row written before
+    -- the addition, read again at the next scan (``project_stamps``). An
+    -- addition within version 1 (``_ADDITIONS``, A-ADR-062).
+    layout TEXT
 );
 CREATE INDEX projects_access ON projects (access_key);
 
@@ -655,6 +661,10 @@ CREATE TABLE snapshots (
     size_bytes INTEGER NOT NULL DEFAULT 0,
     stamp TEXT NOT NULL,
     document TEXT,
+    -- The folder of the snapshots it lies in: '.versions', or '.wersje' (NULL:
+    -- written before 0.5.1, which knew only '.wersje'). An addition within
+    -- version 1 (``_ADDITIONS``, A-ADR-062).
+    folder TEXT,
     UNIQUE (folder_id, path, label)
 );
 CREATE INDEX snapshots_file ON snapshots (folder_id, file_id, created_at);
@@ -702,14 +712,17 @@ class _Addition(NamedTuple):
 # Additions within version 1 (Nogat ECO-085, A-ADR-059), in the order they came:
 # the tier and publication state of a version and a groundwater object's kind
 # (Obserwator ADR-030, ADR-032), the series slots of a unit the index does not
-# know, and the units ``week`` and ``hour`` of ``series_catalogs`` with the
-# months of a series kept as one version per month (its ADR-031, ADR-032).
+# know, the units ``week`` and ``hour`` of ``series_catalogs`` with the months
+# of a series kept as one version per month (its ADR-031, ADR-032), and a
+# project's layout with the folder of each snapshot (A-ADR-062).
 _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("versions", "tier TEXT"),
     _Addition("versions", "publication TEXT"),
     _Addition("stations", "groundwater_kind TEXT"),
     _Addition("skipped_series"),
     _Addition("series_catalogs", "months TEXT", rebuilt=True),
+    _Addition("projects", "layout TEXT"),
+    _Addition("snapshots", "folder TEXT"),
 )
 # The name an old table takes while a rebuild copies its rows.
 _REBUILT_SUFFIX = "_before_completion"

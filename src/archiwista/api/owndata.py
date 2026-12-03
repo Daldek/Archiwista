@@ -10,9 +10,10 @@ Under ``/projects/{project}`` (decisions 8–10):
   has one scan waiting or running and a folder one start a minute (``429
   rate_limited``, ``scan_running``, ``scan_too_soon``);
 - ``PUT …/data-dir`` (``{"path": … | null}``): ``OwnFolder``, another data
-  folder or the default ``dane/`` again, for the project's owner or an
-  administrator (``project.write``; an owner who is no administrator only
-  inside the project's directory); its scan starts at once;
+  folder or the default ``data/`` (``dane/`` in a project in 0.5.0's names)
+  again, for the project's owner or an administrator (``project.write``; an
+  owner who is no administrator only inside the project's directory); its
+  scan starts at once;
 - ``GET …/files/{file_id}``: ``OwnFileCard``, with snapshots, history and
   preview;
 - ``GET|POST …/files/{file_id}/preview``, ``…/preview.png``,
@@ -323,7 +324,8 @@ def snapshot_plan(
     NotFoundError
         An unknown or invisible project, an unknown file.
     PathOutsideRootError
-        The file, a member of its set or ``.wersje/`` leads out of the folder.
+        The file, a member of its set or the snapshots' folder (``.versions/``,
+        ``.wersje/``) leads out of the folder.
     """
     record = visible_project(queries, project, visible=visible)
     detail = own_file(queries, project, file_id, visible=visible)
@@ -484,7 +486,7 @@ _JOB_PROBLEMS: dict[int | str, dict[str, Any]] = {
                             message(
                                 "snapshot.blocked_read_only_folder",
                                 "en",
-                                path="/mnt/nas/raba/dane/.wersje",
+                                path="/mnt/nas/raba/data/.versions",
                             ),
                             reason="snapshot_blocked",
                             details={"blocked_by": "read_only_folder"},
@@ -582,9 +584,10 @@ def put_data_dir(
     paths: _Paths,
     jobs: _OptionalJobs,
 ) -> OwnFolder:
-    """Give a project another data folder, or its default `dane/` again (`null`).
+    """Give a project another data folder, or its default one again (`null`).
 
-    The project's owner or an administrator (`403 permission_denied`
+    The default is `data/` (`dane/` in a project in 0.5.0's names). The
+    project's owner or an administrator (`403 permission_denied`
     otherwise; the folder is where snapshots are written). The folder must
     be an existing, readable directory outside every store, Archiwista's
     data and other projects' folders, and for an owner who is no
@@ -624,8 +627,9 @@ async def get_own_file(
     """Return everything known of an own file: layers, extent, snapshots, preview.
 
     `history` holds its observed states (newest first, at most 200),
-    `snapshots` its snapshots in `.wersje/` with their `ref`, and `preview`
-    the answer of `GET …/preview`.
+    `snapshots` its snapshots in `.versions/` (`.wersje/` in a project in
+    0.5.0's names) with their `ref`, and `preview` the answer of
+    `GET …/preview`.
     """
     return await own_file_card(
         queries,
@@ -744,9 +748,10 @@ def start_file_snapshot(
     response: Response,
     body: Annotated[SnapshotRequest | None, Body()] = None,
 ) -> JobDetail:
-    """Snapshot a file into `.wersje/` in the background (`snapshot` job).
+    """Snapshot a file into `.versions/` in the background (`snapshot` job).
 
-    The project's owner or an administrator only (`403 permission_denied`
+    `.wersje/` in a project in 0.5.0's names. The project's owner or an
+    administrator only (`403 permission_denied`
     otherwise). The plan is checked first (`409 snapshot_blocked` with
     `reason`); one snapshot of a file at a time (`409 conflict` naming the
     running job: follow it instead). The result: `status` (`created`, or

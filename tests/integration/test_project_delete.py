@@ -2,10 +2,12 @@
 
 ``DELETE /projects/{project}`` and ``archiwista project-delete PROJEKT --yes``
 remove under the project's lock only what Archiwista wrote in the directory
-(``archiwista-project.json``, the area files of ``obszary/``, ``eksport/``),
-keep the own data (``dane/`` with ``.wersje/``) and any other file, remove
+(``archiwista-project.json``, the area files of ``areas/``, ``exports/``),
+keep the own data (``data/`` with ``.versions/``) and any other file, remove
 the directory when it is then empty, forget the project's access entry and
-its rows of the index, log ``project.delete`` and leave the store as it was.
+its rows of the index, log ``project.delete`` and leave the store as it was;
+a project in 0.5.0's names loses ``obszary/`` and ``eksport/`` and keeps
+``dane/`` with ``.wersje/`` (A-ADR-062).
 The owner and an administrator may, the listed person may not, another
 person does not see the project; a job of the project, a file of a newer
 format and a missing ``--yes`` are refused. The world is a marked Kartograf
@@ -35,6 +37,7 @@ from archiwista.config import (
 )
 from archiwista.index import IndexWriter, initialize
 from archiwista.jobs import JobSupervisor
+from archiwista.project_layout import LAYOUT_MEMBER, FolderNames, Layout, folder_names
 from archiwista.projects import change_project_file
 from archiwista.sources.registry import load_registry
 from archiwista.state import StateStore
@@ -73,11 +76,17 @@ class World:
     store: Path
     directory: Path
     key: str
+    names: FolderNames
 
 
 @contextmanager
-def world(tmp_path: Path) -> Iterator[World]:
-    """Serve a project that pins one version, with an area, an export and own data."""
+def world(tmp_path: Path, layout: Layout = "en") -> Iterator[World]:
+    """Serve a project that pins one version, with an area, an export and own data.
+
+    The project is made over HTTP, so in the English names; ``layout="pl"``
+    makes it one of 0.5.0, its file without the member ``layout`` and its
+    folders in the old names.
+    """
     store = tmp_path / "nas" / "kartograf"
     kartograf.init_store(store)
     projects = tmp_path / "nas" / "projekty"
@@ -103,19 +112,26 @@ def world(tmp_path: Path) -> Iterator[World]:
         created = owner.request("POST", "/projects", json={"path": str(directory)})
         assert created.status_code == 201, created.text
         key = str(created.json()["project"])
-        _fill(directory, store)
+        _fill(directory, layout)
         changed = owner.request(
             "PUT", f"/projects/{key}/stores/kartograf", json={"store": STORE}
         )
         assert changed.status_code == 200, changed.text
         share(api.state, access_key(directory), "users")
-        yield World(api, jobs, paths, store, directory, key)
+        yield World(api, jobs, paths, store, directory, key, folder_names(layout))
 
 
-def _fill(directory: Path, store: Path) -> None:
-    """Give the project a pinned version, an area file, an export and own data."""
+def _fill(directory: Path, layout: Layout) -> None:
+    """Give the project a pinned version, an area file, an export and own data.
+
+    In the folders of ``layout``; in ``pl`` the file loses its member
+    ``layout``, as 0.5.0 wrote it.
+    """
+    names = folder_names(layout)
 
     def pin(data: dict[str, object]) -> None:
+        if layout == "pl":
+            del data[LAYOUT_MEMBER]
         data["groups"] = [
             {
                 "name": "NMT",
@@ -139,13 +155,13 @@ def _fill(directory: Path, store: Path) -> None:
         ]
 
     change_project_file(directory, pin)
-    (directory / "obszary").mkdir()
-    (directory / "obszary" / AREA).write_text("{}", encoding="utf-8")
-    (directory / "eksport" / "hydrograf" / "NMT").mkdir(parents=True)
-    (directory / "eksport" / "hydrograf" / "README.txt").write_text("x")
-    (directory / "eksport" / "hydrograf.zip").write_bytes(b"PK")
-    (directory / "dane" / ".wersje" / "pomiary.csv").mkdir(parents=True)
-    (directory / "dane" / "pomiary.csv").write_text("a;b\n", encoding="utf-8")
+    (directory / names.areas).mkdir()
+    (directory / names.areas / AREA).write_text("{}", encoding="utf-8")
+    (directory / names.exports / "hydrograf" / "NMT").mkdir(parents=True)
+    (directory / names.exports / "hydrograf" / "README.txt").write_text("x")
+    (directory / names.exports / "hydrograf.zip").write_bytes(b"PK")
+    (directory / names.data / names.snapshots / "pomiary.csv").mkdir(parents=True)
+    (directory / names.data / "pomiary.csv").write_text("a;b\n", encoding="utf-8")
     (directory / "kartograf-project.json").write_text("{}", encoding="utf-8")
 
 
@@ -167,14 +183,21 @@ def _index_rows(paths: AppPaths) -> dict[str, int]:
         }
 
 
+@pytest.mark.parametrize("layout", ["en", "pl"])
 def test_deleting_removes_what_archiwista_wrote_and_keeps_the_data(
-    tmp_path: Path,
+    tmp_path: Path, layout: Layout
 ) -> None:
-    """The file, obszary/ and eksport/ go; dane/, .wersje/ and other files stay."""
-    with world(tmp_path) as made:
+    """The file and the area and export folders go; the own data and other files stay.
+
+    ``areas/`` and ``exports/`` go, ``data/`` with ``.versions/`` stays; in a
+    project in 0.5.0's names ``obszary/`` and ``eksport/`` go and ``dane/``
+    with ``.wersje/`` stays.
+    """
+    with world(tmp_path, layout) as made:
+        names = made.names
         store_before = _tree(made.store)
         # The area a plan group's calls name (A-ADR-035 erratum 2).
-        (made.directory / "obszary" / "0123456789abcdef.geojson").write_bytes(b"{}")
+        (made.directory / names.areas / "0123456789abcdef.geojson").write_bytes(b"{}")
         assert all(_index_rows(made.paths).values())
         since = last_entry(made.api.state)
         owner = made.api.session(principal(made.api.state, "owner"))
@@ -185,9 +208,10 @@ def test_deleting_removes_what_archiwista_wrote_and_keeps_the_data(
         # Assert
         assert deleted.status_code == 204, deleted.text
         assert deleted.content == b""
-        assert sorted(os.listdir(made.directory)) == ["dane", "kartograf-project.json"]
-        assert (made.directory / "dane" / "pomiary.csv").read_text() == "a;b\n"
-        assert (made.directory / "dane" / ".wersje" / "pomiary.csv").is_dir()
+        kept = [names.data, "kartograf-project.json"]
+        assert sorted(os.listdir(made.directory)) == kept
+        assert (made.directory / names.data / "pomiary.csv").read_text() == "a;b\n"
+        assert (made.directory / names.data / names.snapshots / "pomiary.csv").is_dir()
         assert _tree(made.store) == store_before
         assert _index_rows(made.paths) == dict.fromkeys(INDEX_TABLES, 0)
         assert made.api.state.project_access(access_key(made.directory)) is None
@@ -203,7 +227,7 @@ def test_deleting_removes_what_archiwista_wrote_and_keeps_the_data(
         assert entries[0].details == {
             "name": "raba",
             "path": str(made.directory),
-            "kept": ["dane", "kartograf-project.json"],
+            "kept": kept,
         }
 
 
@@ -213,10 +237,10 @@ def test_an_emptied_directory_is_removed_and_the_activity_stays(
     """With nothing of its own left, the directory goes; its log entries stay."""
     with world(tmp_path) as made:
         (made.directory / "kartograf-project.json").unlink()
-        (made.directory / "dane" / "pomiary.csv").unlink()
-        (made.directory / "dane" / ".wersje" / "pomiary.csv").rmdir()
-        (made.directory / "dane" / ".wersje").rmdir()
-        (made.directory / "dane").rmdir()
+        (made.directory / "data" / "pomiary.csv").unlink()
+        (made.directory / "data" / ".versions" / "pomiary.csv").rmdir()
+        (made.directory / "data" / ".versions").rmdir()
+        (made.directory / "data").rmdir()
         target = access_key(made.directory)
         owner = made.api.session(LOCAL_OWNER)
 
@@ -239,10 +263,13 @@ def test_an_emptied_directory_is_removed_and_the_activity_stays(
         assert delete[0].details["kept"] == []
 
 
-def test_a_file_a_person_put_into_obszary_stays(tmp_path: Path) -> None:
-    """Only the area files Archiwista names go; obszary/ stays with another file."""
-    with world(tmp_path) as made:
-        (made.directory / "obszary" / "szkic.qgz").write_bytes(b"q")
+@pytest.mark.parametrize("layout", ["en", "pl"])
+def test_a_file_a_person_put_into_the_area_folder_stays(
+    tmp_path: Path, layout: Layout
+) -> None:
+    """Only the area files Archiwista names go; ``areas/`` (``obszary/``) stays."""
+    with world(tmp_path, layout) as made:
+        (made.directory / made.names.areas / "szkic.qgz").write_bytes(b"q")
 
         # Act
         deleted = made.api.session(LOCAL_OWNER).request(
@@ -251,7 +278,7 @@ def test_a_file_a_person_put_into_obszary_stays(tmp_path: Path) -> None:
 
         # Assert
         assert deleted.status_code == 204, deleted.text
-        assert os.listdir(made.directory / "obszary") == ["szkic.qgz"]
+        assert os.listdir(made.directory / made.names.areas) == ["szkic.qgz"]
 
 
 @pytest.mark.parametrize("who", WHO)
@@ -271,7 +298,7 @@ def test_who_may_delete_a_project(tmp_path: Path, who: Who) -> None:
         else:
             assert_problem(deleted, status, code, reason)
             assert (made.directory / "archiwista-project.json").is_file()
-            assert (made.directory / "eksport" / "hydrograf.zip").is_file()
+            assert (made.directory / "exports" / "hydrograf.zip").is_file()
             assert _index_rows(made.paths)["projects"] == 1
 
 
@@ -316,8 +343,8 @@ def test_a_file_of_a_newer_format_is_not_removed(tmp_path: Path) -> None:
         # Assert
         assert_problem(deleted, 409, "conflict", "unsupported_project_schema")
         assert path.is_file()
-        assert (made.directory / "obszary" / AREA).is_file()
-        assert (made.directory / "eksport" / "hydrograf.zip").is_file()
+        assert (made.directory / "areas" / AREA).is_file()
+        assert (made.directory / "exports" / "hydrograf.zip").is_file()
 
 
 def test_the_command_needs_yes_and_then_does_what_the_route_does(
@@ -348,8 +375,8 @@ def test_the_command_needs_yes_and_then_does_what_the_route_does(
         }
         assert "--yes" in refusal.err.splitlines()[0]
         assert status == 0, printed.err
-        assert "dane, kartograf-project.json" in printed.out
-        assert sorted(os.listdir(made.directory)) == ["dane", "kartograf-project.json"]
+        assert "data, kartograf-project.json" in printed.out
+        assert sorted(os.listdir(made.directory)) == ["data", "kartograf-project.json"]
         assert _index_rows(made.paths) == dict.fromkeys(INDEX_TABLES, 0)
         assert made.api.state.project_access(access_key(made.directory)) is None
         entries = [
@@ -363,7 +390,7 @@ def test_the_command_needs_yes_and_then_does_what_the_route_does(
                 {
                     "name": "raba",
                     "path": str(made.directory),
-                    "kept": ["dane", "kartograf-project.json"],
+                    "kept": ["data", "kartograf-project.json"],
                 },
             )
         ]

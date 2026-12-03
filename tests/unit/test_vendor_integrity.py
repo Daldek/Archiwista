@@ -1,8 +1,9 @@
 """Vendored and copied files match their manifests byte for byte (SPEC 10.1).
 
 Third-party files list their SHA-256 in ``vendor.json``; the copy of Nogat's GUI
-kit in ``web/nogat/`` is checked against the kit's own ``nogat-kit.json`` (Nogat
-DEV-15.6, A-ADR-054).
+kit in ``web/nogat/`` is checked against the kit's own ``nogat-kit.json``, and the
+marks and the social preview image beside it against ``nogat.json`` (Nogat
+DEV-15.6, DEV-15.18, A-ADR-054).
 """
 
 import hashlib
@@ -24,6 +25,7 @@ VENDORED_DIRS = {
 }
 KIT_DIR = PACKAGE_DIR / "web" / "nogat"
 KIT_MANIFEST = "nogat-kit.json"
+KIT_RECORD = "nogat.json"
 
 
 def vendor_problems(root: Path, own_files: frozenset[str]) -> list[str]:
@@ -114,24 +116,43 @@ def test_vendor_manifest_unlisted_file_reported(tmp_path: Path) -> None:
 
 
 def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
-    """Every kit file is byte for byte Nogat's; beside them only the GUIs' marks."""
+    """Every kit file is byte for byte Nogat's; beside them only the recorded copies.
+
+    ``nogat.json`` records the marks and the social preview image ``og-image.png``
+    (DEV-15.18) with their SHA-256, the image with the Nogat commit it came from.
+    """
     # Arrange
     manifest = json.loads((KIT_DIR / KIT_MANIFEST).read_text("utf-8"))
+    record = json.loads((KIT_DIR / KIT_RECORD).read_text("utf-8"))
     present = {
         path.relative_to(KIT_DIR).as_posix()
         for path in KIT_DIR.rglob("*")
         if path.is_file()
     }
-    marks = {name for name in present if re.fullmatch(r"marks/[a-z]+\.svg", name)}
+    expected = {
+        **manifest["files"],
+        **{name: entry["sha256"] for name, entry in record["files"].items()},
+    }
 
     # Act
     changed = [
         name
-        for name, sha256 in manifest["files"].items()
+        for name, sha256 in expected.items()
         if name not in present
         or hashlib.sha256((KIT_DIR / name).read_bytes()).hexdigest() != sha256
     ]
 
     # Assert
     assert changed == []
-    assert present - marks == {KIT_MANIFEST, *manifest["files"]}
+    assert present == {KIT_MANIFEST, KIT_RECORD, *expected}
+    assert record["kit"]["version"] == manifest["version"]
+    kit_sha256 = hashlib.sha256((KIT_DIR / KIT_MANIFEST).read_bytes()).hexdigest()
+    assert record["kit"]["sha256"] == kit_sha256
+    assert {name for name in record["files"] if "/" not in name} == {"og-image.png"}
+    image = record["files"]["og-image.png"]
+    assert image["from"] == "design/social/archiwista/og-image.png"
+    assert re.fullmatch(r"[0-9a-f]{40}", image["commit"])
+    marks = {name: entry["from"] for name, entry in record["files"].items()}
+    del marks["og-image.png"]
+    assert marks == {name: f"design/{name}" for name in marks}
+    assert all(re.fullmatch(r"marks/[a-z]+\.svg", name) for name in marks)

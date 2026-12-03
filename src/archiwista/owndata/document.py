@@ -1,13 +1,15 @@
 """The ``archiwista-snapshot/1`` document of a snapshot (plan v0.2, decision 9).
 
 A snapshot of a working file is a directory
-``<data folder>/.wersje/<file path>/<label>/`` with the copy of the file (the
-whole set of a multi-file format) and ``migawka.json``: this module's
-``SnapshotDocument``. Writing gives exactly the fields of the schema; reading
-ignores fields it does not know (``extra="ignore"``), so a snapshot written
-by a newer Archiwista with a new optional field stays valid. Another
-``schema`` is ``UnknownSnapshotSchemaError``; a document that is not valid
-JSON or misses a field is ``InvalidSnapshotError``.
+``<data folder>/.versions/<file path>/<label>/`` with the copy of the file
+(the whole set of a multi-file format) and ``snapshot.json``: this module's
+``SnapshotDocument``; a project in 0.5.0's names keeps them as
+``.wersje/<file path>/<label>/`` with ``migawka.json``, and both are read
+(``archiwista.project_layout``, A-ADR-062). Writing gives exactly the fields
+of the schema; reading ignores fields it does not know (``extra="ignore"``),
+so a snapshot written by a newer Archiwista with a new optional field stays
+valid. Another ``schema`` is ``UnknownSnapshotSchemaError``; a document that
+is not valid JSON or misses a field is ``InvalidSnapshotError``.
 """
 
 import json
@@ -21,19 +23,18 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
 from archiwista.owndata.content import ContentMethod, file_sha256
+from archiwista.project_layout import ENGLISH, SNAPSHOT_FILES
 
 type SnapshotFormat = Literal["archiwista-snapshot/1"]
 type AuthorKind = Literal["local_owner", "user", "agent"]
 type CopyMethod = Literal["sqlite_backup", "files"]
 
 SNAPSHOT_SCHEMA: SnapshotFormat = "archiwista-snapshot/1"
-# The snapshots of a data folder and the working directories of snapshots
-# being made, on the same file system as their target (SPEC 4.7.1).
-SNAPSHOTS_DIR = ".wersje"
+# The working directories of snapshots being made, in the folder of the
+# snapshots, on the same file system as their target (SPEC 4.7.1).
 INCOMING_DIR = ".incoming"
-SNAPSHOT_FILE = "migawka.json"
 MAX_NOTE_CHARS = 2000
-# A ``migawka.json`` larger than this is not a snapshot document.
+# A snapshot's document larger than this is not a snapshot document.
 MAX_DOCUMENT_BYTES = 1024**2
 # ``<YYYY-MM-DD>_<sha8>``, then ``_<n>`` for the same content the same day.
 LABEL_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9a-f]{8}(?:_[0-9]+)?")
@@ -42,7 +43,7 @@ _BBOX = tuple[float, float, float, float]
 
 
 class SnapshotError(ValueError):
-    """``migawka.json`` cannot be used as a snapshot document."""
+    """A snapshot's document cannot be used as a snapshot document."""
 
 
 class InvalidSnapshotError(SnapshotError):
@@ -138,7 +139,7 @@ class SnapshotExtent(_Part):
 
 
 class SnapshotDocument(_Part):
-    """``migawka.json``: the ``archiwista-snapshot/1`` document of a snapshot.
+    """``snapshot.json``: the ``archiwista-snapshot/1`` document of a snapshot.
 
     Field names follow the schema of decision 9; ``schema`` and ``copy`` are
     the aliases of ``format`` and ``copied`` (names Pydantic keeps for
@@ -165,7 +166,7 @@ class SnapshotDocument(_Part):
 
 
 def parse_snapshot_document(data: bytes) -> tuple[dict[str, object], SnapshotDocument]:
-    """Read ``migawka.json``.
+    """Read a snapshot's document (``snapshot.json``, ``migawka.json``).
 
     Parameters
     ----------
@@ -204,12 +205,14 @@ def parse_snapshot_document(data: bytes) -> tuple[dict[str, object], SnapshotDoc
 
 
 def read_snapshot_document(
-    directory: Path,
+    directory: Path, first: str = ENGLISH.snapshot_file
 ) -> tuple[dict[str, object], SnapshotDocument]:
-    """Read ``migawka.json`` of a snapshot directory (``parse_snapshot_document``).
+    """Read the document of a snapshot directory (``parse_snapshot_document``).
 
-    A document that is a link, not a regular file or larger than
-    ``MAX_DOCUMENT_BYTES`` is refused unread.
+    ``first`` (the name of the project's layout) when the directory holds
+    it, else the other name (``SNAPSHOT_FILES``). A document that is a link,
+    not a regular file or larger than ``MAX_DOCUMENT_BYTES`` is refused
+    unread.
 
     Raises
     ------
@@ -218,9 +221,9 @@ def read_snapshot_document(
     InvalidSnapshotError
         Not a regular file, too large, or not a valid document.
     OSError
-        The file cannot be read.
+        The file cannot be read; ``FileNotFoundError`` without a document.
     """
-    path = directory / SNAPSHOT_FILE
+    path = directory / snapshot_document_name(directory, first)
     found = path.lstat()
     if not stat.S_ISREG(found.st_mode) or found.st_size > MAX_DOCUMENT_BYTES:
         raise InvalidSnapshotError("not a snapshot document")
@@ -228,11 +231,24 @@ def read_snapshot_document(
         return parse_snapshot_document(stream.read(MAX_DOCUMENT_BYTES + 1))
 
 
+def snapshot_document_name(directory: Path, first: str = ENGLISH.snapshot_file) -> str:
+    """Return the name of a snapshot directory's document: ``first`` if present.
+
+    Else the other name of ``SNAPSHOT_FILES`` when that is present, else
+    ``first`` (which then does not exist).
+    """
+    for name in (first, *(other for other in SNAPSHOT_FILES if other != first)):
+        if os.path.lexists(directory / name):
+            return name
+    return first
+
+
 def snapshot_files_match(directory: Path, files: Sequence[SnapshotFile]) -> bool:
     """Whether a snapshot directory holds exactly its document's files.
 
     Every file the document names, with its size and SHA-256, and no other
-    besides ``migawka.json``.
+    besides its document (``snapshot.json`` or ``migawka.json``, unless the
+    document names a copied file of that name).
 
     Raises
     ------
@@ -242,7 +258,9 @@ def snapshot_files_match(directory: Path, files: Sequence[SnapshotFile]) -> bool
     expected = {item.name: item for item in files}
     with os.scandir(directory) as entries:
         present = {
-            entry.name: entry for entry in entries if entry.name != SNAPSHOT_FILE
+            entry.name: entry
+            for entry in entries
+            if entry.name in expected or entry.name not in SNAPSHOT_FILES
         }
     if present.keys() != expected.keys():
         return False

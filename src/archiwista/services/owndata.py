@@ -57,7 +57,7 @@ def set_data_dir(
     project: str,
     path: str | None,
 ) -> OwnFolderCheck:
-    """Set a project's data folder, or bring back its default ``dane/``.
+    """Set a project's data folder, or bring back its default ``data/`` (``dane/``).
 
     The folder is saved as its real path (``realpath``), so the folder a
     later scan checks is the one checked here: one inside the project's
@@ -138,7 +138,9 @@ def set_data_dir(
             )
             raise SettingsValidationError([SettingsProblem(code, field, text)])
     settings.update(changed)
-    before, after = current.own_data_dir(key), changed.own_data_dir(key)
+    layout = record.project.layout
+    before = current.own_data_dir(key, layout)
+    after = changed.own_data_dir(key, layout)
     if before != after:
         authorizer.state.record(
             principal,
@@ -148,7 +150,12 @@ def set_data_dir(
             after={"path": str(after[0]), "source": after[1]},
         )
     return check_own_folder(
-        changed, key, stores=stores, app_data=paths.own_dirs, others=folders_of_others
+        changed,
+        key,
+        layout=layout,
+        stores=stores,
+        app_data=paths.own_dirs,
+        others=folders_of_others,
     )
 
 

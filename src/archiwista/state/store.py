@@ -77,6 +77,7 @@ type ActionName = Literal[
     "project.store",
     "project.export",
     "project.delete",
+    "project.migrate",
     "project.pin",
     "project.unpin",
     "project.set_close",

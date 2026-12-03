@@ -26,7 +26,7 @@ export const shell = {
   /** After a view's name in the navigation, for screen readers: the running jobs. */
   nav_count: "trwa: {count}",
   stores_label: "Magazyny",
-  /** The top bar's link to the user guide (/instrukcja), opened in a new tab. */
+  /** The top bar's link to the user guide (/guide), opened in a new tab. */
   guide: "Instrukcja",
   guide_title: "Instrukcja obsługi Archiwisty (otwiera się w nowej karcie)",
   store_title: "Magazyn „{name}” ({id}): {status}",

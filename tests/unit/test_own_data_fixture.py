@@ -12,9 +12,9 @@ import pytest
 import rasterio
 import shapely
 
+from archiwista.project_layout import Layout, folder_names, other_layout
 from archiwista.projects import read_project_file
 from tests.fixtures.own_data import (
-    SNAPSHOT_FILE,
     SNAPSHOT_SCHEMA,
     ContentMethod,
     GpkgEditor,
@@ -190,28 +190,36 @@ def test_gpkg_editor_open_for_update_rewrites_only_derived_data(
         ("shp_full", ("fileset", "9c1e" + "0" * 60), "files"),
     ],
 )
+@pytest.mark.parametrize("layout", ["en", "pl"])
 def test_snapshot_fixture_is_a_published_snapshot(
     tmp_path: Path,
     family: OwnFamily,
     content: tuple[ContentMethod, str] | None,
     method: str,
+    layout: Layout,
 ) -> None:
-    """``.wersje/<file>/<date>_<sha8>/``: copies, ``migawka.json``, read-only."""
-    folder = make_own_folder(tmp_path / "dane", families=(family,))
+    """``<snapshots>/<file>/<date>_<sha8>/``: copies, the document, read-only.
+
+    ``.versions/`` with ``snapshot.json`` in a project in the English names,
+    ``.wersje/`` with ``migawka.json`` in one in 0.5.0's names.
+    """
+    names = folder_names(layout)
+    folder = make_own_folder(tmp_path / names.data, families=(family,))
     entry = folder.file(family)
 
     first = write_snapshot_fixture(
-        folder.root, entry.path, created_at=CREATED, content=content
+        folder.root, entry.path, created_at=CREATED, content=content, layout=layout
     )
     again = write_snapshot_fixture(
-        folder.root, entry.path, created_at=CREATED, content=content
+        folder.root, entry.path, created_at=CREATED, content=content, layout=layout
     )
 
-    document = json.loads((first.directory / SNAPSHOT_FILE).read_text("utf-8"))
+    document = json.loads((first.directory / names.snapshot_file).read_text("utf-8"))
     sha8 = document["content"]["sha256"][:8]
-    assert (
-        first.directory == folder.root / ".wersje" / entry.path / f"2026-10-18_{sha8}"
+    assert first.directory == (
+        folder.root / names.snapshots / entry.path / f"2026-10-18_{sha8}"
     )
+    assert not (folder.root / folder_names(other_layout(layout)).snapshots).exists()
     assert again.label == f"{first.label}_2"
     assert document == first.document
     assert (document["schema"], document["copy"]["method"]) == (SNAPSHOT_SCHEMA, method)

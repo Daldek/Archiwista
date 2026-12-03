@@ -134,7 +134,7 @@ export const own = {
     state: "Stan",
     snapshot_state: {
       ok: "w porządku",
-      invalid: "bez poprawnego opisu migawka.json",
+      invalid: "bez poprawnego opisu (snapshot.json albo migawka.json)",
       modified: "pliki różnią się od opisu",
     },
     snapshot_path: "Katalog migawki",
@@ -146,7 +146,9 @@ export const own = {
     file: "Plik",
     size: "Do skopiowania",
     destination: "Dokąd",
-    destination_hint: "Każda migawka dostaje tam własny katalog <data>_<sha8> z opisem migawka.json.",
+    destination_hint:
+      "Każda migawka dostaje tam własny katalog <data>_<sha8> z opisem snapshot.json " +
+      "(migawka.json w projekcie w nazwach 0.5.0).",
     copy_destination: "Kopiuj ścieżkę katalogu migawek",
     copy_method: "Kopia",
     copy_methods: {
@@ -161,7 +163,7 @@ export const own = {
     blocked: "Migawka niemożliwa:",
     warning: "Uwaga:",
     note: "Opis migawki",
-    note_hint: "Zapisywany w migawka.json, np. co się zmieniło w pliku.",
+    note_hint: "Zapisywany w snapshot.json (migawka.json w projekcie w nazwach 0.5.0), np. co się zmieniło w pliku.",
     note_count: "{count} z {max} znaków",
     cancel: "Anuluj",
     submit: "Zrób migawkę",

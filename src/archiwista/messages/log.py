@@ -172,6 +172,10 @@ MESSAGES = {
     "action_project_area": Text("project area changed", "zmiana obszaru projektu"),
     "action_project_store": Text("project store changed", "zmiana magazynu projektu"),
     "action_project_export": Text("project exported", "eksport projektu"),
+    "action_project_migrate": Text(
+        "project moved to the new folder names",
+        "przeniesienie projektu na nowe nazwy folderów",
+    ),
     "action_project_pin": Text("versions pinned", "przypięcie wersji"),
     "action_project_unpin": Text("versions unpinned", "odpięcie wersji"),
     "action_project_set_close": Text("set closed", "zamknięcie zestawu"),

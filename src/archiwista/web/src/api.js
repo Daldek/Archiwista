@@ -837,9 +837,10 @@ export function updateProject(project, body) {
 
 /**
  * Remove a project from Archiwista, never its data (`delete_project`): its
- * file, the area files of `obszary/` and the exports go; `dane/` with its
- * `.wersje/` and every other file stay, the directory goes when it is then
- * empty, and the store is not touched.
+ * file, the area files of `areas/` and the exports go; `data/` with its
+ * `.versions/` and every other file stay (`obszary/`, `dane/`, `.wersje/` in
+ * a project in 0.5.0's names), the directory goes when it is then empty, and
+ * the store is not touched.
  *
  * @param {string} project - Project id.
  * @returns {Promise<null>} No body (`204`).
@@ -990,9 +991,10 @@ export function reopenGroup(project, group) {
 }
 
 /**
- * Write a project's export `eksport/<name>/` from its pins (`export_project`):
- * the pinned versions' data copied into one folder per category (`NMT`,
- * `BDOT`, `ORTO`…) and `README.txt`; with `zip` also `eksport/<name>.zip`.
+ * Write a project's export `exports/<name>/` (`eksport/<name>/` in a project
+ * in 0.5.0's names) from its pins (`export_project`): the pinned versions'
+ * data copied into one folder per category (`NMT`, `BDOT`, `ORTO`…) and
+ * `README.txt`; with `zip` also `<name>.zip` beside it.
  *
  * @param {string} project - Project id.
  * @param {ExportRequest} body - The export's name; `groups` left out: every group.
@@ -1482,7 +1484,7 @@ export function startProjectScan(project) {
 }
 
 /**
- * Give a project another data folder, or its default `dane/` again
+ * Give a project another data folder, or its default `data/` (`dane/`) again
  * (`put_data_dir`; the project's owner or an administrator); its scan starts
  * at once.
  *
@@ -1539,12 +1541,13 @@ export function getSnapshotPlan(project, fileId, { signal } = {}) {
 }
 
 /**
- * Snapshot a file into `.wersje/` (`start_file_snapshot`): the `snapshot`
+ * Snapshot a file into `.versions/` (or `.wersje/`) (`start_file_snapshot`): the `snapshot`
  * job, for the project's owner or an administrator.
  *
  * @param {string} project
  * @param {string} fileId
- * @param {string} note - The person's note kept in `migawka.json` (≤ 2000).
+ * @param {string} note - The person's note kept in `snapshot.json` (or `migawka.json`;
+ *   ≤ 2000).
  * @returns {Promise<JobDetail>}
  * @throws {ApiError} `403 forbidden` (reason `permission_denied`), `409
  *   conflict` with the reason `snapshot_blocked` (`details.blocked_by`), or

@@ -476,7 +476,7 @@ def project_data_dir(tmp_path: Path) -> Performed:
         folder = directory / "robocze"
         folder.mkdir()
         key = access_key(directory)
-        default, source = made.settings.get().own_data_dir(key)
+        default, source = made.settings.get().own_data_dir(key, "en")
         since = last_entry(made.api.state)
         moved = made.person.request(
             "PUT", f"/projects/{project}/data-dir", json={"path": str(folder)}
@@ -524,7 +524,7 @@ def project_area(tmp_path: Path) -> Performed:
             access_key(made.directory),
             details={"area_id": area_id},
             before={"area": None},
-            after={"area": f"obszary/{area_id}.geojson"},
+            after={"area": f"areas/{area_id}.geojson"},
         )
         return Performed(made.api.state, since, expected)
 
@@ -573,6 +573,36 @@ def project_delete(tmp_path: Path) -> Performed:
         assert deleted.status_code == 204, deleted.text
         details = {"name": "raba", "path": str(made.directory), "kept": []}
         return Performed(made.api.state, since, as_owner(made, key, details=details))
+
+
+def project_migrate(tmp_path: Path) -> Performed:
+    """Migrate the project, its file and ``eksport/`` in 0.5.0's names, as the owner."""
+    with world(tmp_path) as made:
+        file = made.directory / PROJECT_FILE
+        data = json.loads(file.read_text(encoding="utf-8"))
+        del data["layout"]
+        file.write_text(json.dumps(data), encoding="utf-8")
+        (made.directory / "eksport").mkdir()
+        since = last_entry(made.api.state)
+        migrated = made.owner.request(
+            "POST", f"/projects/{made.project}/migration", json={"check": False}
+        )
+        assert migrated.status_code == 200, migrated.text
+        # No data folder, so no snapshots' folder to plan.
+        details = {
+            "folders": {"data": "unchanged", "exports": "rename", "areas": "unchanged"},
+            "snapshot_files": 0,
+            "area_path": False,
+            "call_options": 0,
+        }
+        expected = as_owner(
+            made,
+            access_key(made.directory),
+            details=details,
+            before={"layout": "pl"},
+            after={"layout": "en"},
+        )
+        return Performed(made.api.state, since, expected)
 
 
 _GONE = "nmt/pl_1992_1m_evrf2007/versions/N-34/2023-05-02_1_00000000/N-34.asc"
@@ -873,6 +903,7 @@ CASES: dict[str, Callable[[Path], Performed]] = {
     "project.store": project_store,
     "project.export": project_export,
     "project.delete": project_delete,
+    "project.migrate": project_migrate,
     "project.pin": project_pin,
     "project.unpin": project_unpin,
     "project.set_close": project_set_close,

@@ -31,11 +31,22 @@ from archiwista.index import (
     OwnSnapshotRef,
     SnapshotRecord,
 )
-from archiwista.owndata.document import MAX_NOTE_CHARS, SNAPSHOTS_DIR
+from archiwista.owndata.document import MAX_NOTE_CHARS
 from archiwista.owndata.scan import OwnFolderCheck
 from archiwista.owndata.snapshots import SnapshotPlan as PlannedSnapshot
+from archiwista.project_layout import ENGLISH, POLISH
 from archiwista.refs import FileRef, SnapshotRef, format_ref, snapshot_files
 from archiwista.services.problems import Problem
+
+# A project's folders as static texts name them: the English name, with the
+# one of a project in 0.5.0's names (``archiwista.project_layout``).
+_DATA = (
+    f"`<project>/{ENGLISH.data}` (`<project>/{POLISH.data}` in a project in"
+    " 0.5.0's names)"
+)
+_SNAPSHOTS = (
+    f"`{ENGLISH.snapshots}/` (`{POLISH.snapshots}/` in a project in 0.5.0's names)"
+)
 
 
 def copy_path(settings: AppSettings, preferences: Preferences, path: Path) -> CopyPath:
@@ -84,14 +95,14 @@ class DataDirRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
-            "examples": [{"path": "/mnt/nas/raba/dane"}, {"path": None}]
+            "examples": [{"path": f"/mnt/nas/raba/{ENGLISH.data}"}, {"path": None}]
         },
     )
 
     path: str | None = Field(
         description=(
             "Absolute folder on the server's computer; `null` brings back the"
-            " default `<project directory>/dane`."
+            f" default {_DATA}."
         )
     )
 
@@ -107,21 +118,24 @@ class SnapshotRequest(BaseModel):
     note: str = Field(
         default="",
         max_length=MAX_NOTE_CHARS,
-        description="The person's note kept in `migawka.json`.",
+        description=(
+            f"The person's note kept in `{ENGLISH.snapshot_file}`"
+            f" (`{POLISH.snapshot_file}` in a project in 0.5.0's names)."
+        ),
     )
 
 
 class OwnFolder(BaseModel):
     """A project's data folder as its last scan found it."""
 
-    path: CopyPath = Field(description="The folder (setting or `<project>/dane`).")
+    path: CopyPath = Field(description=f"The folder (setting or {_DATA}).")
     source: Literal["default", "setting"]
     state: Literal["ok", "missing", "unreadable", "invalid"] = Field(
         description="`invalid`: refused by the rules (problem `own_folder_invalid`)."
     )
     files: int = Field(description="Files present.")
     size_bytes: int
-    snapshots_bytes: int = Field(description="Bytes of the snapshots in `.wersje/`.")
+    snapshots_bytes: int = Field(description=f"Bytes of the snapshots in {_SNAPSHOTS}.")
     scanned_at: datetime | None = Field(
         description=(
             "When it was last scanned; `null`: not yet (its state is now's;"
@@ -223,7 +237,7 @@ class _OwnFileFields(BaseModel):
 class OwnFileItem(_OwnFileFields):
     """A file of a data folder, with its change since its last snapshot."""
 
-    snapshots: int = Field(description="Its snapshots in `.wersje/`.")
+    snapshots: int = Field(description=f"Its snapshots in {_SNAPSHOTS}.")
     outline: dict[str, Any] | None = Field(
         description=(
             "WGS84 polygon of its extent (GeoJSON) when `location.kind` is"
@@ -298,7 +312,10 @@ class Observation(BaseModel):
 
 
 class SnapshotItem(BaseModel):
-    """A snapshot of a file in `.wersje/` (`archiwista-snapshot/1`)."""
+    """A snapshot of a file in `.versions/` (`archiwista-snapshot/1`).
+
+    `.wersje/` in a project in 0.5.0's names.
+    """
 
     label: str
     ref: str = Field(description="`snapshot:<project>:<label>:<path>`.")
@@ -335,7 +352,7 @@ class SnapshotItem(BaseModel):
             content = Content.model_validate(
                 {"method": item.content_method, "sha256": item.content_sha256}
             )
-        directory = folder / SNAPSHOTS_DIR / item.path / item.label
+        directory = folder / item.folder / item.path / item.label
         return cls(
             label=item.label,
             ref=format_ref(SnapshotRef(project, item.label, item.path)),
@@ -461,9 +478,15 @@ class SnapshotPlan(BaseModel):
                     "file": "sieci/kanalizacja.gpkg",
                     "size_bytes": 192512,
                     "destination": {
-                        "local": "/mnt/nas/raba/dane/.wersje/sieci/kanalizacja.gpkg",
+                        "local": (
+                            f"/mnt/nas/raba/{ENGLISH.data}/{ENGLISH.snapshots}"
+                            "/sieci/kanalizacja.gpkg"
+                        ),
                         "aliases": [],
-                        "personal": "Y:\\raba\\dane\\.wersje\\sieci\\kanalizacja.gpkg",
+                        "personal": (
+                            f"Y:\\raba\\{ENGLISH.data}\\{ENGLISH.snapshots}"
+                            "\\sieci\\kanalizacja.gpkg"
+                        ),
                     },
                     "copy_method": "sqlite_backup",
                     "content_method": "sqlite",
@@ -481,7 +504,7 @@ class SnapshotPlan(BaseModel):
         description="Bytes to copy: the file with its set, a SQLite `-wal` too."
     )
     destination: CopyPath = Field(
-        description="Directory of the file's snapshots, `.wersje/<file>/`."
+        description=f"Directory of the file's snapshots, `<file>/` in {_SNAPSHOTS}."
     )
     copy_method: Literal["sqlite_backup", "files"]
     content_method: Literal["sqlite", "fileset", "bytes"]
