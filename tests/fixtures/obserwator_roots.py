@@ -3,10 +3,11 @@
 Obserwator keeps a store in two directories: the raw root
 (``obserwator-store.json``) of the archives and station sources that its
 ``store sync`` downloads, and the data root (``obserwator-data.json``) of the
-series, station catalogs and analyses it builds from them. A fixture store of
-the tests is one directory that holds both, ``raw/`` and ``data/``, so that a
-test copies it whole; its settings name each root in its own field. A path of
-the store lies in the root of its first part, as Archiwista indexes it.
+series, station catalogs, analyses, catchments and profiles it builds from
+them. A fixture store of the tests is one directory that holds both, ``raw/``
+and ``data/``, so that a test copies it whole; its settings name each root in
+its own field. A path of the store lies in the root of its first part, as
+Archiwista indexes it.
 """
 
 from pathlib import Path, PurePath
@@ -14,8 +15,9 @@ from typing import TypedDict
 
 RAW = "raw"
 DATA = "data"
-# The trees of the data root (Obserwator ADR-017 D6); every other path is raw.
-DATA_TREES = frozenset({"series", "stations", "analyses"})
+# The trees of the data root (Obserwator ADR-017 D6, catchments/ of its ADR-037,
+# profiles/ of its ADR-047); every other path is raw.
+DATA_TREES = frozenset({"series", "stations", "analyses", "catchments", "profiles"})
 
 
 class StoreFields(TypedDict):
@@ -57,8 +59,8 @@ def root_of(store: Path, path: str | PurePath) -> Path:
     Returns
     -------
     Path
-        The data root for ``series/``, ``stations/`` and ``analyses/``, else the
-        raw root.
+        The data root for ``series/``, ``stations/``, ``analyses/``,
+        ``catchments/`` and ``profiles/``, else the raw root.
     """
     first = PurePath(path).parts[0]
     return data_root(store) if first in DATA_TREES else raw_root(store)
