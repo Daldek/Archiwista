@@ -805,6 +805,16 @@ Rules common to all producers and products:
   are recorded in `skipped_series` with the version refused, and the scan gives one
   warning notice `series_skipped` per dataset when the version of one of its slots is not
   the one recorded, and on every full scan.
+- **The trees of Obserwator's data root** (0.6.0, A-ADR-063): `series/`, `stations/`,
+  `analyses/`, `catchments/` and `profiles/`. The CAMELS-PL catchments are the versions of
+  one slot (`catchments:pl.imgw.catchments`); the profiles of Copernicus Marine are the
+  versions of a slot per dataset and month (`profiles:<dataset key>:<YYYY-MM>`), like the
+  months of an hourly series, and nothing in them is read (no coverage, no station). An
+  Obserwator that does not know a tree reports it as its problem `unknown_entry` (the
+  pinned 3.5.1 so reports `profiles/`). A slot a directory lists in a tree the path rule
+  places in the other directory (5.5) is left out of the pass, never asked about, and the
+  scan gives one warning notice `unknown_tree` per directory and tree, at every pass that
+  leaves such slots out (Nogat ECO-085): never a failure.
 - **Triggers:** application start (incremental, if the last one is older than
   15 min), interval (by default 15 min for a share, 5 min for a local
   disk), the "Odśwież" (Refresh) button (store, segment, view), end of a background
@@ -1842,9 +1852,12 @@ versions before the Obserwator source, works unchanged. The field `obserwator` h
 its meaning since the Obserwator source: the directory of `obserwator-store.json`, which
 Obserwator's ADR-017 calls the raw root; `obserwator_data` was added with it (A-ADR-056).
 One producer, `obserwator`, owns both directories: a scan reads them in one pass, and
-every indexed path lies in the root of its first part (`series/`, `stations/` and
-`analyses/` in the data root, the rest in the raw root), so the paths are those of the
-combined store written before ADR-017 and project pins keep matching. Such a combined
+every indexed path lies in the root of its first part (`series/`, `stations/`,
+`analyses/`, `catchments/` and `profiles/` in the data root, the rest in the raw root), so
+the paths are those of the combined store written before ADR-017 and project pins keep
+matching. A slot that one directory lists in a tree the rule places in the other, such as
+a tree a later Obserwator adds to its data root, is left out of the index with the scan's
+warning `unknown_tree`, never a failure (A-ADR-063). Such a combined
 store entered as `obserwator` is read as a raw root (its `series/` and `stations/` are
 `unknown_entry` problems) and entered as `obserwator_data` is refused (`wrong_root`); it is
 split once as Obserwator's `docs/USAGE.md` "Splitting a store" says. A store with only
@@ -1981,10 +1994,11 @@ proxy_autocreate = false                        # create a missing account on it
   and events), retained for 90 days or 1 GB (the last job of each
   kind in a store is kept). Routine scans — incremental scans of an entire
   store from the scheduler, finished successfully and with no changes in the index, with no
-  messages other than `footprints_failed` (footprints that failed are retried by
-  every scan; this is not a change either, likewise re-reading the
-  project files of projects without a store) — disappear with their history and log after
-  48 h, except the newest in a store; full scans stay. Pruning
+  messages other than `footprints_failed`, `source_skipped` and `unknown_tree` (footprints
+  that failed are retried by every scan, and an unavailable source and a tree Archiwista
+  does not place are said so by every scan; this is not a change either, likewise
+  re-reading the project files of projects without a store) — disappear with their
+  history and log after 48 h, except the newest in a store; full scans stay. Pruning
   runs at server start and every hour.
 - **Kartograf metadata cache:** worker processes get a local
   `MetadataCache` in Archiwista's cache directory (`<cache_dir>/kartograf/`, the plugin's
@@ -5066,6 +5080,11 @@ so the index and project pins keep them (A-ADR-056). A root of the other kind is
     e.g. series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/stations/149190310.parquet
   analyses/versions/<pl.imgw|cz.chmu>/<label>_<sha8>/analyses.json + analyses.json.meta.json
                                    Hydrolog's analyses of the stations (Obserwator's ADR-016)
+  catchments/versions/imgw_catchments/<label>_<sha8>/catchments.json + catchments.json.meta.json
+                                   CAMELS-PL catchments of IMGW-PIB's gauges (Obserwator's ADR-037)
+  profiles/versions/<dataset slug>/<YYYY-MM>/<label>_<sha8>/profiles.json + profiles.json.meta.json
+                                   Copernicus Marine's profiles of a month (Obserwator's ADR-047;
+                                   listed as versions, never read, A-ADR-063)
   .incoming/<host>_<pid>_<token>/  working directories (cleaned up after 24 h)
 ```
 

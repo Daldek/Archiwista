@@ -41,3 +41,5 @@ A root of the other kind is refused by Obserwator with `details.reason="wrong_ro
 - A store with only `obserwator_data` is valid: Archiwista reads its series, catalogs and stations; `store sync` of it is refused, as for any store without the producer's store root (`store_without_producer`).
 - The deployed team server (one store with an empty raw root) needs no change.
 - The tests' fixture builds both roots (Obserwator's `build_fixture_store(root, *, data_root)`, ADR-017 D9) and configures both fields.
+
+**Erratum 1 (2026-12-06, A-ADR-063; Obserwator ADR-037 and ADR-047):** decision 2's trees of the data root are `series/`, `stations/`, `analyses/`, `catchments/` (Obserwator 3.4.0's CAMELS-PL catchments, which Archiwista 0.5.0 and 0.5.1 placed in the raw root, so a data root holding them abandoned every pass) and `profiles/` (Copernicus Marine's profiles of Obserwator's branch `feature/cmems`). A slot that a directory lists in a tree the path rule places in the other directory is left out of the pass, with one warning `unknown_tree` per directory and tree in the scan's report; it never fails the pass.

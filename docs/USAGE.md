@@ -69,7 +69,7 @@ directories, and a store names each in a field of its own:
 | Field (Settings label) | Directory | Who writes it |
 |---|---|---|
 | `obserwator` („Katalog surowy Obserwatora”) | the raw root: `obserwator-store.json`, `archives/`, `pmaxtp/` | Obserwator's `store sync`, which Archiwista runs from „Polecenia producenta”, the map's step „U źródła” and the project card |
-| `obserwator_data` („Katalog danych Obserwatora”) | the data root: `obserwator-data.json`, `series/`, `stations/`, `analyses/` | Obserwator alone, offline; Archiwista only reads it |
+| `obserwator_data` („Katalog danych Obserwatora”) | the data root: `obserwator-data.json`, `series/`, `stations/`, `analyses/`, `catchments/`, `profiles/` | Obserwator alone, offline; Archiwista only reads it |
 
 Either field may be empty, but a store keeps at least one directory. A store with only the
 data root shows its stations and series; a download into it is refused, since it has no
@@ -88,9 +88,17 @@ kind = "share"
 
 Archiwista reads both directories as one source, `obserwator`, in one scan. A file's path
 in Archiwista (the Katalog, the file card, a project's pins) is relative to the root its
-first part names: `series/`, `stations/` and `analyses/` in the data root, the rest in the
-raw root. These are the paths the single Obserwator store had, so pins made before stay
-valid. Archiwista no longer offers `series build` or `store catalog`: Obserwator builds the
+first part names: `series/`, `stations/`, `analyses/`, `catchments/` and `profiles/` in the
+data root, the rest in the raw root. These are the paths the single Obserwator store had, so
+pins made before stay valid. The CAMELS-PL catchments (`catchments/`) are one slot, and the
+profiles of Copernicus Marine (`profiles/`) a slot per dataset and month whose versions are
+listed but never read; the Obserwator installed with Archiwista 0.6.0 (3.5.1) does not know
+`profiles/` and reports it as the store's problem `unknown_entry` (A-ADR-063). When a
+directory lists files in a tree that Archiwista does not place there, for example one a
+newer Obserwator added to its data root, the scan leaves them out of the index, goes on and
+says so in the job's notices with the warning `unknown_tree` (the directory, the tree and
+the number of entries left out), at every scan until Archiwista knows the tree.
+Archiwista no longer offers `series build` or `store catalog`: Obserwator builds the
 data root itself, for example
 
 ```sh
