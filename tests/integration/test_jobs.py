@@ -1066,7 +1066,8 @@ def test_prune_forgets_routine_scans_after_48_hours_but_newest(env: JobsEnv) -> 
             (noticed.id, now.isoformat()),
         )
         # Outlines failing again are retried by every scan, and an unavailable source
-        # is said so at every scan: no change, no alert.
+        # and a tree Archiwista does not place are said so at every scan: no change,
+        # no alert.
         db.execute(
             "UPDATE jobs SET summary = json_set(summary, '$.footprints_failed', 2)"
             " WHERE id = ?",
@@ -1078,6 +1079,7 @@ def test_prune_forgets_routine_scans_after_48_hours_but_newest(env: JobsEnv) -> 
             [
                 (oldest.id, 1000, '{"code": "footprints_failed"}', now.isoformat()),
                 (oldest.id, 1001, '{"code": "source_skipped"}', now.isoformat()),
+                (oldest.id, 1002, '{"code": "unknown_tree"}', now.isoformat()),
             ],
         )
     db.close()
