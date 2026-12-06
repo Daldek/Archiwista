@@ -21,7 +21,7 @@ Archiwista is a local web application for browsing the spatial-data stores that 
 
 ## Run
 
-Requirements: Linux (checked on Debian 13), Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Archiwista 0.5.1 needs Kartograf 0.10 (`>=0.10.0,<0.11`) with its public read API of the store (KA-1 to KA-6) and its commands, and, for the optional extra `obserwator`, Obserwator 3.2 to 3.5 (`>=3.2.0,<4`; 0.3.3 needs Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.10.1` and `v3.5.1`, and `uv.lock` pins every package with its SHA-256 sum.
+Requirements: Linux (checked on Debian 13), Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Archiwista 0.6.0 needs Kartograf 0.10 (`>=0.10.0,<0.11`) with its public read API of the store (KA-1 to KA-6) and its commands, and, for the optional extra `obserwator`, Obserwator 3.2 to 3.5 (`>=3.2.0,<4`; 0.3.3 needs Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.10.1` and `v3.5.1`, and `uv.lock` pins every package with its SHA-256 sum.
 
 ```bash
 uv sync --locked                      # the environment in .venv, from uv.lock
@@ -148,7 +148,7 @@ Archiwista holds no data of its own besides the project files it writes on a per
 | Document | Content |
 |---|---|
 | [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md) | changes by release |
-| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide of 0.5.1: the views, projects and own data, jobs, the action log, IMGW and ČHMÚ stations, the team server |
+| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide of 0.6.0: the views, projects and own data, jobs, the action log, IMGW and ČHMÚ stations, the team server |
 | [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md) | the HTTP API and the CLI with `--json` for scripts and AI agents |
 | [PRD.md](https://github.com/Daldek/Archiwista/blob/main/docs/PRD.md) | product requirements: problem, users, requirements, success measures, open decisions |
 | [SCOPE.md](https://github.com/Daldek/Archiwista/blob/main/docs/SCOPE.md) | scope: the MVP, what is out of it, stages with gates, dependencies on the producers, risks |
@@ -173,6 +173,8 @@ scripts/gate.sh    # ruff format, ruff check, mypy, pytest with coverage, the co
 The gate (DEV-7.6) runs from a git working directory and applies `uv sync --locked --all-extras`. By default `pytest` leaves out the tests marked `live`, `perf` and `smb` (real stores, the store of 50,000 slots, an SMB 3 share), runs the interface tests in Chromium (those that depend on the engine also in Firefox) and requires 80% coverage. The measurements and their method are in the reports of [v0.1](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.1-measurements.md), [v0.2](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.2-measurements.md) and [v0.3](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.3-measurements.md).
 
 ## Status, licence, author
+
+Release **0.6.0** (tag `v0.6.0`), a minor from `develop`, with Kartograf 0.10.1 (tag `v0.10.1`) and Obserwator 3.5.1 (tag `v3.5.1`) as in 0.5.1: Obserwator's data root is read with its trees `catchments/` (a store holding them was no longer scanned by 0.5.0 and 0.5.1) and `profiles/` (Copernicus Marine's profiles, listed as versions per dataset and month once Archiwista's Obserwator lists them), and a tree Archiwista does not place is left out of a scan with the warning `unknown_tree` instead of failing it (A-ADR-063; [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)).
 
 Release **0.5.1** (tag `v0.5.1`), a patch from `v0.5.0`, Archiwista's part of Nogat's release set v0.7.1 (candidate-20), with Kartograf 0.10.1 (tag `v0.10.1`) and Obserwator 3.5.1 (tag `v3.5.1`) and Nogat's kit 1.4.2: a project's folders in English within `archiwista-project/1` (`areas/`, `exports/`, `data/`, `.versions/`) with the marker `layout` and `archiwista project-migrate` for a project of the old names (A-ADR-062), the guide at `/guide`, the start page's social preview tags and the kit mark as the favicon. A project in the new names cannot be read by Archiwista 0.5.0 or older nor by Hydrograf 0.8.0 or older ([CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)).
 

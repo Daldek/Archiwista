@@ -7,19 +7,21 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `hotfix/english-identifiers` (from the tag `v0.5.0`): release 0.5.1,
-Archiwista's part of Nogat's release set v0.7.1 (candidate-20, approved by the author on
-2026-12-03), not merged into `main` yet. It holds step A1 of Nogat's plan
-`2026-12-02-english-identifiers.md` (A-ADR-062: a project's folders in English within
-`archiwista-project/1`, the marker `layout`, `project-migrate` and its route, `doctor`'s
-report of each project's layout, the English export categories, the guide at `/guide`);
-Nogat's kit 1.4.2 (A-ADR-054 erratum 10); step A1s of Nogat's plan
-`2026-12-02-social-preview-images.md` (the start page's Open Graph tags, the kit mark as the
-favicon, A-ADR-054 erratum 11); the CI fix `9e04bcf` of `develop`; and the set's tags,
-Kartograf `v0.10.1` and Obserwator `v3.5.1` (A-ADR-024 erratum 8). Nogat's visual identity,
-step 5 (`tokens.css`, the dark theme), is left to the author: it needs an Archiwista plan he
-approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
-Release 0.5.0 (`chore/release-0.5.0`, candidate-19) is tagged on `main` and merged into `develop`.
+The working branch is `chore/release-0.6.0` (from `develop` `1e1567a`, the merge of
+`feature/obserwator-profiles`): release 0.6.0, a minor by REL-2.1, step A1 of decision 5 of
+`fable-pending-2026-12-06.md` (action S14), approved by the author's delegation to Fable on
+2026-12-06 („Wszystkie pytania rozwiaz wg rekomendacji Fable.”), decisions
+`fable-pending-2026-12-06.md`; not merged into `main` yet. It holds A-ADR-063: the trees
+`catchments/` and `profiles/` of Obserwator's data root (a data root holding `catchments/`
+abandoned every scan of 0.5.0 and 0.5.1), the profiles listed as versions of a slot per
+dataset and month, and a slot listed in a tree placed in the other root left out with the
+scan's warning `unknown_tree`, never a failure. The pins stay Kartograf `v0.10.1` and
+Obserwator `v3.5.1`. Production runs 0.6.0 before Obserwator 3.7.0 writes `profiles/`
+(ECO-085; the coordinator's deployment). Nogat's visual identity, step 5 (`tokens.css`, the
+dark theme), is left to the author: it needs an Archiwista plan he approves (Next 11); so
+are the author's items of A-ADR-061 (Next 20).
+Release 0.5.1 (`hotfix/english-identifiers`, candidate-20) is tagged on `main` and merged into
+`develop`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
 A-ADR-059), a minor release with Nogat's standard 1.1 (1.2 is open on Nogat's `develop`, not
@@ -240,8 +242,13 @@ of Firefox's page errors on leaving a page.
     `og:image` from the `archiwista` entry of `[nogat.gui]`, the image `og-image.png` of
     Nogat `843f8dc` with the new record `web/nogat/nogat.json`, and the kit mark as the
     favicon (`web/favicon.svg` deleted). archiwista-test stays behind Cloudflare Access (the
-    author's decision 2 of that plan), so its tags are checked on a local port. Next: CI on
-    the pull request into `main`, merge, tag `v0.5.1`, merge back into `develop`.
+    author's decision 2 of that plan), so its tags are checked on a local port. Tagged
+    `v0.5.1` and merged back into `develop`.
+22. Release 0.6.0 (`feature/obserwator-profiles`, merged into `develop` `1e1567a`;
+    `chore/release-0.6.0`; A-ADR-063, Fable's decision 5, action S14): Obserwator's
+    `catchments/` and `profiles/` in the data root and the scan's warning `unknown_tree`.
+    Next: the gate, merge into `main`, tag `v0.6.0`, merge back into `develop`; the
+    deployment before the first byte of `profiles/` is the coordinator's.
 
 ## Open questions
 

@@ -5,13 +5,14 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-06
 
-Changes since 0.5.1, step A1 of decision 5 of `fable-pending-2026-12-06.md` (action S14,
-approved by the author's delegation to Fable on 2026-12-06; Nogat ECO-085): Archiwista reads
-the trees `catchments/` and `profiles/` of Obserwator's data root, and a tree it does not
+Changes since 0.5.1: release 0.6.0, a minor from `develop` (REL-2.1), step A1 of decision 5 of
+`fable-pending-2026-12-06.md` (action S14), approved by the author's delegation to Fable on
+2026-12-06 („Wszystkie pytania rozwiaz wg rekomendacji Fable.”; Nogat ECO-085): Archiwista
+reads the trees `catchments/` and `profiles/` of Obserwator's data root, and a tree it does not
 place no longer fails a scan (A-ADR-063). Obserwator stays at `v3.5.1` and Kartograf at
-`v0.10.1`.
+`v0.10.1`. Deploy it before Obserwator 3.7.0 writes `profiles/` into a shared store.
 
 ### Added
 
