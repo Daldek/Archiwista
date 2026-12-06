@@ -44,7 +44,7 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.1:
   an explicit directory; documents write data paths as `<data-dir>`.
 - Python only from `.venv`, through `uv` (DEV-6.2). `uv.lock` is committed; install
   with `uv sync --locked --all-extras` (DEV-6.3; the extra `obserwator` is the Obserwator
-  source). Kartograf and Obserwator are pinned by tag in `pyproject.toml` (0.5.1: `v0.10.1`,
+  source). Kartograf and Obserwator are pinned by tag in `pyproject.toml` (0.6.0: `v0.10.1`,
   `v3.5.1`); while a producer's release is pending, by its commit (REL-5.3, REL-5.6).
 - Code, identifiers, comments, docstrings, logs, commit messages, ADRs, plans and
   documents are English (DEV-2.1). Every text for a person has an English and a Polish

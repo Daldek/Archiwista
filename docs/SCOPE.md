@@ -2,7 +2,7 @@
 
 2026-10-17 · @Piotr
 
-**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.5.1 · requirements:
+**Status:** MVP scope approved; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.6.0 · requirements:
 [`PRD.md`](PRD.md) · details of each version and acceptance criteria:
 [`SPEC.md`](SPEC.md) section 13 · decision on the scope: A-ADR-025
 ([`DECISIONS.md`](DECISIONS.md)). The interface is Polish; the names of views
@@ -142,7 +142,7 @@ Full acceptance criteria: SPEC 13.
      agrees with the Kartograf read API (three live stores); the performance
      targets for 50,000 slots are met on SSD and SMB 3; a read-only store works;
      the security tests and the project visibility matrix are green. The
-     Kartograf API is released in Kartograf 0.8.0 (tag `v0.8.0`; release 0.5.1 pins
+     Kartograf API is released in Kartograf 0.8.0 (tag `v0.8.0`; release 0.6.0 pins
      `v0.10.1`).
 3. **v0.2 "Previews", released as 0.2.0 (2026-10-20).** Previews, the "Fan",
    the "Timeline", metadata comparison and the curtain; own project data and

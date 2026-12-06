@@ -1,12 +1,14 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.5.1, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+a browser: release 0.6.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
 series; A-ADR-059), Nogat's shared base maps (0.5.0: `basemaps` as ids,
-`basemap_mirrors`, `basemap_extra`, the preference `basemap` an id; A-ADR-061) and a
-project's English folder names (0.5.1: `layout`, `project-migrate`; A-ADR-062). It covers
+`basemap_mirrors`, `basemap_extra`, the preference `basemap` an id; A-ADR-061), a
+project's English folder names (0.5.1: `layout`, `project-migrate`; A-ADR-062) and the
+data root's `catchments/` and `profiles/` with the scan notice `unknown_tree` (0.6.0;
+A-ADR-063). It covers
 reading the catalog,
 previews, layers, comparison, own data and project snapshots, areas, producer
 commands, plans and downloads, projects and jobs. Team mode adds sign-in, agent
