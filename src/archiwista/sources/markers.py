@@ -9,11 +9,13 @@ DEV §19.
 
 Obserwator keeps what it builds in a data root of its own beside its store
 root, the raw root (Obserwator ADR-017): the marker ``obserwator-data.json``
-(``obserwator-data/1``) and the trees ``series/``, ``stations/`` and
-``analyses/``. A path of such a producer lies in its data root when its first
-part is one of those trees (Obserwator ADR-017 D6), else in its store root;
-the settings name the data root in the field ``<producer>_data`` of a store
-(A-ADR-056).
+(``obserwator-data/1``) and the trees ``series/``, ``stations/``,
+``analyses/``, ``catchments/`` (its ADR-037) and ``profiles/`` (its ADR-047).
+A path of such a producer lies in its data root when its first part is one of
+those trees (Obserwator ADR-017 D6), else in its store root; the settings name
+the data root in the field ``<producer>_data`` of a store (A-ADR-056). A scan
+leaves out the slots a data root lists in any other tree, with a warning
+(A-ADR-063).
 """
 
 import os
@@ -35,7 +37,11 @@ DATA_MARKERS: Mapping[str, str] = MappingProxyType(
 """Marker file name of the data root by producer id, for a producer with one."""
 
 DATA_TREES: Mapping[str, frozenset[str]] = MappingProxyType(
-    {"obserwator": frozenset({"series", "stations", "analyses"})}
+    {
+        "obserwator": frozenset(
+            {"series", "stations", "analyses", "catchments", "profiles"}
+        )
+    }
 )
 """The first parts of the paths that lie in a producer's data root."""
 

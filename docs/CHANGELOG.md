@@ -5,6 +5,44 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+Changes since 0.5.1, step A1 of decision 5 of `fable-pending-2026-12-06.md` (action S14,
+approved by the author's delegation to Fable on 2026-12-06; Nogat ECO-085): Archiwista reads
+the trees `catchments/` and `profiles/` of Obserwator's data root, and a tree it does not
+place no longer fails a scan (A-ADR-063). Obserwator stays at `v3.5.1` and Kartograf at
+`v0.10.1`.
+
+### Added
+
+- **Copernicus Marine's profiles in the data root's `profiles/`** (Obserwator's ADR-047, its
+  branch `feature/cmems`; A-ADR-063 decision 3): with an Obserwator that lists them, each
+  profile dataset and month is a slot (`profiles/versions/<slug>/<YYYY-MM>`, key
+  `profiles:<dataset>:<YYYY-MM>`, the dataset its segment) whose versions are listed, its
+  current version the one Obserwator names in the data root, like the months of an hourly
+  series; no coverage and no station are read from them. The Obserwator installed with
+  Archiwista (3.5.1) does not know the tree: it reports `profiles/` as the store's problem
+  `unknown_entry`, and the scan completes.
+- **The scan's warning `unknown_tree`** (A-ADR-063 decision 4, Nogat ECO-085): a slot that a
+  store's directory lists in a tree Archiwista places in the other directory, such as a tree
+  a later Obserwator adds to its data root, is left out of the index and never asked about,
+  and the scan goes on. Its job gives one warning per directory and tree („Katalog … zawiera
+  drzewo …/, którego ta wersja Archiwisty w nim nie czyta; wpisów pominiętych w indeksie:
+  …”), at every scan until Archiwista knows the tree; a scheduled scan whose only notices are
+  such warnings is still forgotten after 48 hours as a routine one. What Obserwator itself
+  reports as a directory it does not know (`unknown_entry`) stays a problem of the store.
+
+### Fixed
+
+- **A store whose Obserwator data root holds `catchments/` is scanned again** (A-ADR-063
+  decision 2). Obserwator 3.4.0 and newer build the CAMELS-PL catchments of IMGW-PIB's gauges
+  there (its ADR-037); Archiwista 0.5.0 and 0.5.1 took that tree for one of the raw root,
+  asked the raw root for the catchments' current version and abandoned every scan of the
+  store when Obserwator refused it (`store_unavailable`, the marker of a raw root). The
+  catchments are one slot of the data root (`catchments/versions/imgw_catchments`, key
+  `catchments:pl.imgw.catchments`; its segment `pl.imgw.catchments` is no dataset of the
+  registry and keeps its key as its name); nothing in a version is read.
+
 ## [0.5.1] - 2026-12-03
 
 Changes since 0.5.0: release 0.5.1, a patch from the tag `v0.5.0` (REL-2.4), Archiwista's part

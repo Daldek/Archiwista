@@ -3,18 +3,22 @@
 Only names of ``obserwator.__all__`` are used. An Obserwator store is two roots
 (Obserwator ADR-017, A-ADR-056): the raw root (``obserwator-store.json``) holds
 the archives Archiwista downloads and the PMAXTP cells, the data root
-(``obserwator-data.json``) the series, station catalogs and analyses
-Obserwator builds from them. ``probe`` judges a raw root and ``probe_data`` a
-data root (``DataRootAdapter``); every other method takes the root its path
-lies in, which Archiwista tells by the path's first part
+(``obserwator-data.json``) the series, station catalogs, analyses, catchments
+(Obserwator ADR-037) and profiles (its ADR-047) Obserwator builds from them.
+``probe`` judges a raw root and ``probe_data`` a data root
+(``DataRootAdapter``); every other method takes the root its path lies in,
+which Archiwista tells by the path's first part
 (``archiwista.sources.markers.DATA_TREES``). A scan maps the entries of
 ``iter_store`` of each root to ``SourceEntry`` values: archives, series,
-station catalogs, analyses and PMAXTP cells are ``version`` entries, a version
-or an observation the producer cannot read is a ``problem`` with the
-producer's own problem code, and the observation register of an archive slot
-(a source that republished the same content under a new signal) is
-``observation`` entries, never versions. The producer's own record rides along
-as the entry's handle.
+station catalogs, analyses, catchments, profiles and PMAXTP cells are
+``version`` entries, a version or an observation the producer cannot read is a
+``problem`` with the producer's own problem code, and the observation register
+of an archive slot (a source that republished the same content under a new
+signal) is ``observation`` entries, never versions. The producer's own record
+rides along as the entry's handle. The profiles of a dataset are listed as the
+versions of one slot per calendar month (``profiles:<key>:<YYYY-MM>``), like
+the months of a sub-daily series, and nothing in them is read: they are no
+series (A-ADR-063).
 
 Obserwator has no links and cannot scan one segment alone: a slot is the
 directory that holds its versions (``<slot>/<label>_<sha8>/<file>``), named
@@ -134,7 +138,8 @@ _NOT_REBUILDABLE = "command_not_rebuildable"
 _ROOT = "root"
 # The trees whose presence is the layout of a root of each kind, and the state
 # file the server keeps in a default root: Obserwator's own rules
-# (``init_store``). A contract test compares them with its verdicts.
+# (``init_store``; the data root's trees include ``profiles/`` of its ADR-047).
+# A contract test compares them with its verdicts.
 _LAYOUTS: Mapping[bool, frozenset[str]] = MappingProxyType(
     {False: frozenset({"archives", "pmaxtp"}), True: DATA_TREES[PRODUCER]}
 )
@@ -147,8 +152,12 @@ _MARKER_REFUSED = frozenset(
 )
 # A directory beside the versions of an archive slot: its observation register.
 _REGISTER = "observations"
-# Kinds of a slot ``<kind>:<dataset>[:<selector>]`` (Obserwator spec 13.7).
-_SLOT_KINDS = frozenset({"archive", "series", "catalog", "analyses", "pmaxtp"})
+# Kinds of a slot ``<kind>:<dataset>[:<selector>]`` (Obserwator spec 13.7): the
+# catchments (``catchments:pl.imgw.catchments``, Obserwator ADR-037) and the
+# profiles of a month (``profiles:<key>:<YYYY-MM>``, its ADR-047) among them.
+_SLOT_KINDS = frozenset(
+    {"archive", "series", "catalog", "analyses", "catchments", "profiles", "pmaxtp"}
+)
 # The last part of the key of a provider's station catalog (``pl.imgw.stations``)
 # and of its stored analyses (``pl.imgw.analyses``): slots of the data root that
 # are no datasets of the registry.
@@ -443,9 +452,10 @@ class ObserwatorAdapter:
         Parameters
         ----------
         root : Path
-            The root of the slot: the data root for a series, a catalog or
-            analyses, else the raw root (a root of the other kind is
-            Obserwator's ``store_unavailable``, ``wrong_root``).
+            The root of the slot: the data root for a series, a catalog,
+            analyses, catchments or the profiles of a month, else the raw root
+            (a root of the other kind is Obserwator's ``store_unavailable``,
+            ``wrong_root``).
         slot_key : str
             The producer's own key of the slot (``SourceEntry.slot_key``), e.g.
             ``archive:pl.imgw.hydro_daily:2024/codz_2024.zip``.
@@ -951,9 +961,10 @@ class ObserwatorAdapter:
         Obserwator rebuilds it offline from the version's sidecar and the
         root's layout; its root (``options["root"]``) is no option of the
         producer-neutral call, whose caller names the configured store. A
-        version of the data root (a series, a station catalog, analyses) is
-        built by Obserwator from the raw root, never downloaded: Archiwista
-        runs no call of it (A-ADR-056).
+        version of the data root (a series, a station catalog, analyses,
+        catchments, profiles) is built by Obserwator from the raw root or from
+        Kartograf's store, never downloaded: Archiwista runs no call of it
+        (A-ADR-056).
 
         Parameters
         ----------
@@ -1180,8 +1191,9 @@ def _slot_name(slot: str | None) -> str | None:
     An archive is named by its file (its directory has no extension), a
     station catalog and a provider's stored analyses by their key (their
     directories are named after the provider: ``imgw_stations``,
-    ``chmu_stations``, ``pl.imgw``, ``cz.chmu``); a series and a PMAXTP cell
-    keep the name of their directory (``None``).
+    ``chmu_stations``, ``pl.imgw``, ``cz.chmu``); a series, the catchments
+    (``imgw_catchments``), the profiles of a month (``2026-11``) and a PMAXTP
+    cell keep the name of their directory (``None``).
     """
     kind, _, rest = (slot or "").partition(":")
     if kind == "archive":

@@ -27,7 +27,11 @@ dataset's series (``SeriesIndexAdapter``) are read again when the current
 version of the catalog or the series changed. A producer that keeps a data
 root beside its store root (``DataRootAdapter``, A-ADR-056) has both of a
 store's directories read in one pass, each probed by its kind; a path is
-relative to the directory it lies in (``StoreConfig.root_of``).
+relative to the directory it lies in (``StoreConfig.root_of``). An entry of a
+slot that a directory lists in a tree the path rule places in the other
+directory (a tree this Archiwista does not know, e.g. one a newer producer
+added to its data root) is left out of the pass and never asked about; the
+scan warns of each such tree (``unknown_tree``, A-ADR-063), never fails on it.
 
 Every complete pass without units marks unseen versions missing (with the
 date); a full pass removes the versions an earlier pass already marked. A
@@ -244,7 +248,9 @@ def scan_store(
     (``StationCatalogAdapter``) has the stations of each provider's current
     catalog read after a pass over the whole store, when that version changed,
     and one with series of stations (``SeriesIndexAdapter``) the coverage of
-    each dataset's current series version likewise.
+    each dataset's current series version likewise. The entries of a slot a
+    directory lists in a tree the path rule places elsewhere are left out,
+    with one warning ``unknown_tree`` per directory and tree (A-ADR-063).
 
     Parameters
     ----------
@@ -324,7 +330,9 @@ def scan_store(
             known = {name: writer.known_versions(name) for name in segments}
             calls = _calls(adapter, target, known, full=full)
             emit(ScanProgress(segment=None, current=0, total=len(segments), entries=0))
-            readers = _Readers(adapter, calls, target.reading_threads)
+            readers = _Readers(
+                adapter, calls, target.reading_threads, placed=_placement(target)
+            )
             try:
                 scopes = [scope for _, scope in calls]
                 _stream(writer, readers, footprints, totals, emit, scopes)
@@ -388,6 +396,9 @@ def scan_store(
             "scan.footprints_failed", count=footprints.failed, detail=footprints.failure
         )
         emit(ScanNotice("warning", "footprints_failed", text))
+    for (root, tree), count in sorted(totals.left_out.items()):
+        text = message("scan.unknown_tree", path=root, tree=tree, count=count)
+        emit(ScanNotice("warning", "unknown_tree", text))
     return ScanSummary(
         store=store,
         producer=adapter.producer,
@@ -501,7 +512,9 @@ def refresh_view(
             for directory in target.directories
             for batch in _unit_batches(wanted, target.reading_threads)
         ]
-        readers = _Readers(adapter, calls, target.reading_threads)
+        readers = _Readers(
+            adapter, calls, target.reading_threads, placed=_placement(target)
+        )
         try:
             entries = _collect(readers, deadline, timeout_s)
         finally:
@@ -601,8 +614,11 @@ class _Totals:
     segments: list[SegmentScan] = field(default_factory=list)
     # Segments the entries named: for a producer that lists none.
     segments_seen: set[str] = field(default_factory=set)
-    # Entries the finished calls read, by directory.
+    # Entries the finished calls read, by directory, the left-out ones included.
     read: Counter[Path] = field(default_factory=Counter)
+    # Entries left out of the pass (their slot lies in another directory by the
+    # path rule, A-ADR-063), by the directory read and the tree of their path.
+    left_out: Counter[tuple[Path, str]] = field(default_factory=Counter)
 
     def add(self, result: BatchResult) -> None:
         self.versions_written += result.versions_written
@@ -612,12 +628,18 @@ class _Totals:
 
 @dataclass(frozen=True, slots=True)
 class _ReadDone:
-    """A reading thread finished its ``iter_entries`` call in a directory."""
+    """A reading thread finished its ``iter_entries`` call in a directory.
+
+    ``entries`` counts every entry the call read; ``left_out`` those it did not
+    hand over, by the first part of their slot's path: slots the path rule
+    places in another of the producer's directories (A-ADR-063).
+    """
 
     root: Path
     segment: str | None
     entries: int
     seconds: float
+    left_out: Mapping[str, int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -636,7 +658,9 @@ class _Readers:
     Each call, a directory with a scope, runs in one thread, from the first
     entry to the last. The writing thread takes chunks of entries with
     ``get``; ``close`` stops the calls (each at its next entry) and waits for
-    the threads.
+    the threads. ``placed`` holds the test of each directory for the slot
+    paths that lie in it (``_placement``): an entry of a slot that lies
+    elsewhere is left out and counted by its tree.
     """
 
     def __init__(
@@ -644,8 +668,11 @@ class _Readers:
         adapter: SourceAdapter,
         calls: Sequence[tuple[Path, ScanScope]],
         threads: int,
+        *,
+        placed: Mapping[Path, Callable[[str], bool]] | None = None,
     ) -> None:
         self._adapter = adapter
+        self._placed = placed or {}
         workers = max(1, min(threads, len(calls)))
         self._queue: queue.Queue[_QueueItem] = queue.Queue(
             maxsize=_QUEUE_CHUNKS_PER_THREAD * workers
@@ -684,6 +711,8 @@ class _Readers:
     def _read(self, root: Path, scope: ScanScope) -> None:
         started = time.perf_counter()
         count = 0
+        left_out: Counter[str] = Counter()
+        within = self._placed.get(root)
         chunk: list[SourceEntry] = []
         entries = None
         try:
@@ -691,6 +720,10 @@ class _Readers:
             for entry in entries:
                 if self._stop.is_set():
                     return
+                tree = None if within is None else _elsewhere(entry, within)
+                if tree is not None:
+                    left_out[tree] += 1
+                    continue
                 chunk.append(entry)
                 if len(chunk) == _READ_CHUNK:
                     count += len(chunk)
@@ -701,7 +734,8 @@ class _Readers:
             if chunk and not self._put(chunk):
                 return
             seconds = time.perf_counter() - started
-            self._put(_ReadDone(root, scope.segment, count, seconds))
+            read = count + left_out.total()
+            self._put(_ReadDone(root, scope.segment, read, seconds, dict(left_out)))
         except Exception as error:  # handed to the writing thread
             self._put(_ReadFailed(error))
         finally:
@@ -865,6 +899,9 @@ def _stream(
         if isinstance(item, _ReadDone):
             segment = item.segment
             totals.read[item.root] += item.entries
+            for tree, count in item.left_out.items():
+                totals.left_out[item.root, tree] += count
+                totals.entries += count
             entries[segment] += item.entries
             seconds[segment] += item.seconds
             remaining[segment] -= 1
@@ -962,6 +999,20 @@ def _slot_key(entry: SourceEntry) -> str | None:
     if entry.kind == "problem" and entry.slot_path is None:
         return None
     return (entry.slot_path or entry.relative_path).as_posix()
+
+
+def _elsewhere(entry: SourceEntry, within: Callable[[str], bool]) -> str | None:
+    """Return the tree of an entry's slot when the slot lies in another directory.
+
+    ``within`` is the test of the directory the entry was read from
+    (``_within``). ``None`` for a slot that lies in it, and for a problem of no
+    slot: the producer's own word on what it does not know, which reads no
+    file of a root and stays a problem of the store.
+    """
+    key = _slot_key(entry)
+    if key is None or within(key):
+        return None
+    return key.partition("/")[0]
 
 
 def _slot_versions(
@@ -1071,6 +1122,18 @@ def _within(target: _Target, directory: StoreDirectory) -> Callable[[str], bool]
         return None
     producer, field = target.producer, directory.field
     return lambda path: directory_field(producer, path) == field
+
+
+def _placement(target: _Target) -> dict[Path, Callable[[str], bool]]:
+    """Return the test of each of the producer's directories (``_within``).
+
+    Empty for a producer with one directory, where every path lies.
+    """
+    return {
+        directory.path: within
+        for directory in target.directories
+        if (within := _within(target, directory)) is not None
+    }
 
 
 def _in_directory(

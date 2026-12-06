@@ -43,6 +43,7 @@ collect_ignore = (
         "integration/test_obserwator_stations.py",
         "integration/test_obserwator_subset.py",
         "integration/test_obserwator_tiers.py",
+        "integration/test_obserwator_trees.py",
         "integration/test_series_labels.py",
         "integration/test_station_compare_api.py",
         "integration/test_station_datasets_api.py",
@@ -195,3 +196,20 @@ def tiers_store(
 
     root = tmp_path_factory.mktemp("obserwator-tiers") / "store"
     return build_tiers_store(root, obserwator_store("groundwater"))
+
+
+@pytest.fixture(scope="session")
+def trees_store(
+    obserwator_store: Callable[[str], Path], tmp_path_factory: pytest.TempPathFactory
+) -> Path:
+    """Return ``complete`` with catchments and profiles in its data root (A-ADR-063).
+
+    Obserwator's catchments built from Kartograf's CAMELS-PL fixture store and a
+    month of Copernicus Marine's profiles as Obserwator's ADR-047 writes them
+    (``tests/fixtures/obserwator_trees.py``), offline. Tests share the store
+    read-only and copy it to change it.
+    """
+    from tests.fixtures.obserwator_trees import build_trees_store
+
+    root = tmp_path_factory.mktemp("obserwator-trees") / "store"
+    return build_trees_store(root, obserwator_store("complete"))

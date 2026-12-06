@@ -52,4 +52,16 @@ MESSAGES = {
         "The coverage of the stations of {dataset} is not indexed ({path}): {detail}",
         "Pokrycia stacji {dataset} nie ma w indeksie ({path}): {detail}",
     ),
+    # Slots a directory lists in a tree the path rule places elsewhere, e.g. one a
+    # newer producer added to its data root (A-ADR-063): left out, never a failure.
+    "unknown_tree": Text(
+        (
+            "The directory {path} holds the tree {tree}/, which this version of"
+            " Archiwista does not read in it; entries left out of the index: {count}"
+        ),
+        (
+            "Katalog {path} zawiera drzewo {tree}/, którego ta wersja Archiwisty w nim"
+            " nie czyta; wpisów pominiętych w indeksie: {count}"
+        ),
+    ),
 }
