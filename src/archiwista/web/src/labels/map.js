@@ -19,6 +19,7 @@ export const map = {
     zoom_in: "Przybliż",
     zoom_out: "Oddal",
     reset_bearing: "Obróć mapę na północ",
+    extent: "Pokaż cały zasięg danych",
     failed: "Mapa nie działa w tej przeglądarce: {message}",
     basemap_failed:
       "Podkład nie odpowiada — sprawdź połączenie " +

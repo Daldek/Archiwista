@@ -562,8 +562,10 @@ def test_store_50k_map_5000_outlines_frame_rate(run: _Run) -> None:
         renderer = webgl_renderer(page)
         zoom, view = 9.0, dict[str, Any]()
         for _ in range(16):
+            # A link naming the store keeps its position (a position alone frames all).
             position = f"center={lon:.5f},{lat:.5f}&zoom={zoom:.2f}"
-            view = _open_map(page, f"{run.base}/?view=map&{position}", answers)
+            shared = f"store={STORE}&{position}"
+            view = _open_map(page, f"{run.base}/?view=map&{shared}", answers)
             if view["aggregated"]:
                 zoom += 0.25
             elif view["total"] < MAP_LIMIT - 500:

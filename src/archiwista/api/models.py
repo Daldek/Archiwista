@@ -313,12 +313,12 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.10.0",
-    "supported_versions": ">=0.10.0,<0.11",
+    "package_version": "0.11.0",
+    "supported_versions": ">=0.11.0,<0.12",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.10.0 (wspierane >=0.10.0,<0.11;"
+        "Wtyczka kartograf: wersja 0.11.0 (wspierane >=0.11.0,<0.12;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
@@ -1768,6 +1768,7 @@ class MapView(IndexAnswer):
             "items": [_FOOTPRINT_EXAMPLE],
             "cells": [],
             "groups": {"footprint": 412, "country": 3, "none": 27},
+            "extent": [19.6875, 49.875, 19.75, 49.90625],
             **_FRESH,
         }
     )
@@ -1782,6 +1783,16 @@ class MapView(IndexAnswer):
             " 'files without outline' counter leading to the catalog."
         )
     )
+    extent: list[float] | None = Field(
+        description=(
+            "`[min_lon, min_lat, max_lon, max_lat]` (WGS84) of every footprint"
+            " counted in `total`, whole where it reaches out of the view; `null`"
+            " without any. With the world as the view, what a map frames to show"
+            " all the data the filters match (A-ADR-064)."
+        ),
+        min_length=4,
+        max_length=4,
+    )
 
     @classmethod
     def of(cls, page: FootprintPage, freshness: dict[str, Any]) -> Self:
@@ -1792,6 +1803,7 @@ class MapView(IndexAnswer):
             items=[Footprint.of(item) for item in page.items],
             cells=[Cell.of(cell) for cell in page.cells],
             groups=LocationGroups.of(page.groups),
+            extent=None if page.extent is None else list(page.extent),
             **freshness,
         )
 

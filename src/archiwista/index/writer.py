@@ -35,7 +35,7 @@ from typing import Self
 
 from archiwista.auth import access_key
 from archiwista.config import OwnFolderReason, OwnFolderSource
-from archiwista.index.geometry import is_box, polygon_bounds
+from archiwista.index.geometry import display_outline, is_box, polygon_bounds
 from archiwista.index.schema import connect, initialize
 from archiwista.index.series import SeriesYear, series_years
 from archiwista.index.types import (
@@ -166,12 +166,14 @@ ON CONFLICT (store_id, path) DO NOTHING
 _UPDATE_LOCATION = """
 UPDATE versions SET
     location = ?, location_reason = ?, location_source = ?, native_crs = ?,
-    min_lon = ?, min_lat = ?, max_lon = ?, max_lat = ?, is_box = ?
+    min_lon = ?, min_lat = ?, max_lon = ?, max_lat = ?, is_box = ?,
+    outline_pending = ?
 WHERE id = ?
 """
 _UPSERT_SHAPE = """
-INSERT INTO version_shapes (version_id, wgs84, native) VALUES (?, ?, ?)
-ON CONFLICT (version_id) DO UPDATE SET wgs84 = excluded.wgs84, native = excluded.native
+INSERT INTO version_shapes (version_id, wgs84, native, display) VALUES (?, ?, ?, ?)
+ON CONFLICT (version_id) DO UPDATE SET
+    wgs84 = excluded.wgs84, native = excluded.native, display = excluded.display
 """
 # A code met again in one catalog keeps its first row.
 _INSERT_STATION = """
@@ -372,6 +374,7 @@ class _KnownVersion:
     digest: int | None
     location: str
     reason: str | None
+    outline_pending: bool = False
 
 
 @dataclass(slots=True)
@@ -694,12 +697,19 @@ class IndexWriter:
         }
         versions = {
             str(path): _KnownVersion(
-                int(vid), int(slot_id), int(seg_id), state, digest, location, reason
+                int(vid),
+                int(slot_id),
+                int(seg),
+                state,
+                digest,
+                location,
+                reason,
+                bool(pending),
             )
-            for path, vid, slot_id, seg_id, state, digest, location, reason in (
+            for path, vid, slot_id, seg, state, digest, location, reason, pending in (
                 connection.execute(
                     "SELECT v.path, v.id, v.slot_id, v.segment_id, v.state, v.digest,"
-                    " v.location, v.location_reason FROM versions v"
+                    " v.location, v.location_reason, v.outline_pending FROM versions v"
                     f" JOIN slots s ON s.id = v.slot_id WHERE {where}",
                     params,
                 ).fetchall()
@@ -1015,7 +1025,9 @@ class IndexWriter:
         """Record computed locations of versions that have none yet.
 
         An existing footprint or country location is never replaced
-        (versions do not change); a ``none`` location is.
+        (versions do not change); a ``none`` location is, and so is a
+        footprint waiting for its unit's boundary (``outline_pending``) by
+        one that no longer waits (A-ADR-064).
 
         Parameters
         ----------
@@ -1031,59 +1043,89 @@ class IndexWriter:
         -------
         int
             Number of versions whose location was written; an unchanged
-            ``none`` (same reason) is not rewritten.
+            ``none`` (same reason) and a footprint that still waits are not
+            rewritten.
         """
         pairs = [(entry.relative_path.as_posix(), found) for entry, found in items]
         store_id = self._store_id(store)
         state = self._pass if self._pass and self._pass.store_id == store_id else None
-        known: dict[str, tuple[int, str, str | None]] = {}
+        known: dict[str, tuple[int, str, str | None, bool]] = {}
         unknown: list[str] = []
         for path, _ in pairs:
             version = state.versions.get(path) if state else None
             if version is None:
                 unknown.append(path)
             else:
-                known[path] = (version.id, version.location, version.reason)
+                known[path] = (
+                    version.id,
+                    version.location,
+                    version.reason,
+                    version.outline_pending,
+                )
         if unknown:
-            for path, version_id, location, reason in self._connection.execute(
-                "SELECT path, id, location, location_reason FROM versions"
-                f" WHERE store_id = ? AND path IN ({_IDS})",
+            for path, version_id, location, reason, pending in self._connection.execute(
+                "SELECT path, id, location, location_reason, outline_pending"
+                f" FROM versions WHERE store_id = ? AND path IN ({_IDS})",
                 (store_id, json.dumps(unknown)),
             ).fetchall():
-                known[str(path)] = (int(version_id), str(location), reason)
+                known[str(path)] = (
+                    int(version_id),
+                    str(location),
+                    reason,
+                    bool(pending),
+                )
         locations: list[tuple[object, ...]] = []
         shapes: list[tuple[object, ...]] = []
+        cleared: list[tuple[int]] = []
         boxes: list[tuple[object, ...]] = []
-        written: dict[str, tuple[str, str | None]] = {}
+        written: dict[str, tuple[str, str | None, bool]] = {}
         for path, found in pairs:
             target = known.get(path)
-            if target is None or target[1] != "none" or path in written:
+            if target is None or path in written:
                 continue
-            if found.location == "none" and (found.reason or "no_source") == target[2]:
+            version_id, location_kind, reason, pending = target
+            replacing = pending and location_kind == "footprint"
+            if replacing and (found.location != "footprint" or found.outline_pending):
+                # Only an outline that no longer waits replaces the envelope.
                 continue
-            version_id = target[0]
+            if not replacing and location_kind != "none":
+                continue
+            if found.location == "none" and (found.reason or "no_source") == reason:
+                continue
             location, shape, box = _location_rows(version_id, found)
+            if replacing and location[0] != "footprint":
+                continue
             locations.append(location)
             if shape is not None:
                 shapes.append(shape)
+            elif replacing:
+                cleared.append((version_id,))
             if box is not None:
                 boxes.append(box)
-            written[path] = (str(location[0]), _optional_text(location[1]))
+            written[path] = (
+                str(location[0]),
+                _optional_text(location[1]),
+                location[0] == "footprint" and found.outline_pending,
+            )
         if not locations:
             return 0
         with self._transaction() as connection:
             connection.executemany(_UPDATE_LOCATION, locations)
             connection.executemany(_UPSERT_SHAPE, shapes)
             connection.executemany(
+                "DELETE FROM version_shapes WHERE version_id = ?", cleared
+            )
+            connection.executemany(
                 "INSERT OR REPLACE INTO footprints"
                 " (id, min_lon, max_lon, min_lat, max_lat) VALUES (?, ?, ?, ?, ?)",
                 boxes,
             )
         if state is not None:
-            for path, (location_kind, reason) in written.items():
+            for path, (location_kind, reason, pending) in written.items():
                 version = state.versions.get(path)
                 if version is not None:
                     version.location, version.reason = location_kind, reason
+                    version.outline_pending = pending
         return len(locations)
 
     # Stations of the producers' station catalogs.
@@ -2383,7 +2425,7 @@ class IndexWriter:
         if (
             known is None
             or (known.location == "none" and known.reason == "pending")
-            or (state.info.full and known.location == "none")
+            or (state.info.full and (known.location == "none" or known.outline_pending))
         ):
             batch.needs_footprint.append(entry)
 
@@ -2476,12 +2518,19 @@ class IndexWriter:
             if touched:
                 for row in connection.execute(
                     "SELECT path, id, slot_id, segment_id, state, digest, location,"
-                    " location_reason FROM versions"
+                    " location_reason, outline_pending FROM versions"
                     f" WHERE store_id = ? AND path IN ({_IDS})",
                     (store_id, json.dumps(touched)),
                 ).fetchall():
                     fresh_versions[str(row[0])] = _KnownVersion(
-                        int(row[1]), int(row[2]), int(row[3]), *row[4:]
+                        int(row[1]),
+                        int(row[2]),
+                        int(row[3]),
+                        row[4],
+                        row[5],
+                        row[6],
+                        row[7],
+                        bool(row[8]),
                     )
             connection.executemany(
                 _UPSERT_SIDECAR,
@@ -2865,7 +2914,11 @@ def _optional_text(value: object) -> str | None:
 def _location_rows(
     version_id: int, found: Footprint
 ) -> tuple[tuple[object, ...], tuple[object, ...] | None, tuple[object, ...] | None]:
-    """Rows of ``versions`` location columns, ``version_shapes`` and the R*Tree."""
+    """Rows of ``versions`` location columns, ``version_shapes`` and the R*Tree.
+
+    A detailed outline (a unit's boundary) gets the map's simplified copy
+    (``display_outline``) beside it.
+    """
     if found.location == "footprint":
         bounds = polygon_bounds(found.wgs84)
         if found.wgs84 is not None and bounds is not None:
@@ -2881,28 +2934,31 @@ def _location_rows(
                 max_lon,
                 max_lat,
                 int(box),
+                int(found.outline_pending),
                 version_id,
             )
             wgs84 = None if box else _geojson(found.wgs84)
             native = None if found.native is None else _geojson(found.native)
+            simple = None if box else display_outline(found.wgs84)
+            display = None if simple is None else _geojson(simple)
             shape = (
                 None
                 if wgs84 is None and native is None
-                else (version_id, wgs84, native)
+                else (version_id, wgs84, native, display)
             )
             return location, shape, (version_id, min_lon, max_lon, min_lat, max_lat)
         # An outline without usable coordinates locates nothing.
         return (
-            ("none", "no_source", None, None, None, None, None, None, 0, version_id),
+            ("none", "no_source", None, None, None, None, None, None, 0, 0, version_id),
             None,
             None,
         )
     if found.location == "country":
-        row = ("country", None, found.source, None, None, None, None, None, 0)
+        row = ("country", None, found.source, None, None, None, None, None, 0, 0)
         return (*row, version_id), None, None
     reason = found.reason or "no_source"
     return (
-        ("none", reason, None, None, None, None, None, None, 0, version_id),
+        ("none", reason, None, None, None, None, None, None, 0, 0, version_id),
         None,
         None,
     )

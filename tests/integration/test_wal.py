@@ -29,14 +29,14 @@ for path in sys.argv[1:]:
     sys.stdin.readline()
     open_database(Path(path))
 """
-# Kartograf's unit cache creates its file when it stores the first outline.
+# Kartograf's unit cache creates its file when it stores the first extent.
 UNIT_CACHE = """
-from kartograf import BBox
-from archiwista.adapter.kartograf.unit_cache import UnitBBoxCache
+from kartograf import BBox, UnitExtent
+from archiwista.adapter.kartograf.unit_cache import UnitExtentCache
 
 def open_database(path):
-    outline = BBox(560_000.0, 240_000.0, 580_000.0, 260_000.0, "EPSG:2180")
-    UnitBBoxCache(path)[("teryt", "1465")] = outline
+    bbox = BBox(560_000.0, 240_000.0, 580_000.0, 260_000.0, "EPSG:2180")
+    UnitExtentCache(path)[("teryt", "1465")] = UnitExtent(bbox)
 """
 
 
@@ -45,7 +45,7 @@ def open_database(path):
     [
         ("from archiwista.index import initialize as open_database", "index.sqlite"),
         ("from archiwista.state import initialize as open_database", "state.sqlite"),
-        (UNIT_CACHE, "unit_bboxes.sqlite"),
+        (UNIT_CACHE, "unit_extents.sqlite"),
     ],
     ids=["index", "state", "unit_cache"],
 )

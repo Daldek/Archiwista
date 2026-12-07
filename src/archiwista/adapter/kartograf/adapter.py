@@ -40,7 +40,11 @@ from kartograf import (
 )
 
 from archiwista.adapter.kartograf import PACKAGE, PRODUCER, SCHEMAS, actions
-from archiwista.adapter.kartograf.unit_cache import UnitBBoxCache
+from archiwista.adapter.kartograf.unit_cache import (
+    UNIT_CACHE_FILE,
+    UnitExtentCache,
+    remove_former_cache,
+)
 from archiwista.errors import ProducerError, SourceUnavailableError
 from archiwista.messages import current_language, message, with_detail
 from archiwista.sources import (
@@ -69,8 +73,6 @@ from archiwista.sources import (
 )
 from archiwista.sources.markers import STORE_MARKERS
 from archiwista.values import as_date, as_datetime, as_mapping, as_text
-
-UNIT_CACHE_FILE = "unit_bboxes.sqlite"
 
 _MARKER = STORE_MARKERS[PRODUCER]
 
@@ -120,8 +122,8 @@ class KartografAdapter:
     Parameters
     ----------
     context : SourceContext
-        ``cache_dir`` holds the local memory of unit outlines
-        (``unit_bboxes.sqlite``), created when the first outline is stored,
+        ``cache_dir`` holds the local memory of unit extents
+        (``unit_extents.sqlite``), created when the first extent is stored,
         and Archiwista's own metadata cache of Kartograf (``metadata.db``).
     supported_versions : str
         Kartograf versions Archiwista supports, e.g. ``"<0.9,>=0.8.0"``.
@@ -146,7 +148,8 @@ class KartografAdapter:
     def __init__(self, context: SourceContext, *, supported_versions: str) -> None:
         self.supported_versions = supported_versions
         self._cache_dir = context.cache_dir
-        self._unit_bboxes = UnitBBoxCache(context.cache_dir / UNIT_CACHE_FILE)
+        remove_former_cache(context.cache_dir)
+        self._unit_extents = UnitExtentCache(context.cache_dir / UNIT_CACHE_FILE)
 
     def probe(self, root: Path) -> SourceState:
         """Report whether ``root`` is a Kartograf store Archiwista reads.
@@ -313,6 +316,12 @@ class KartografAdapter:
     def footprint(self, entry: SourceEntry, *, network: bool = False) -> Footprint:
         """Outline a file with ``file_footprint`` and the local unit memory.
 
+        A file of one TERYT unit or KU is outlined by its unit's boundary
+        when Kartograf knows it (the local memory, the store's PRG or RUIAN
+        package, with network the unit index; A-ADR-064): the footprint's
+        source is then ``unit`` and it has no native outline. Until then the
+        file's envelope stands in for it, marked ``outline_pending``.
+
         Parameters
         ----------
         entry : SourceEntry
@@ -320,14 +329,15 @@ class KartografAdapter:
             rebuilt from the index (its sidecar is read once).
         network : bool, default False
             Allow queries of the unit indexes (PRG, RUIAN, CUZK SM5) for
-            outlines missing from the local memory; found ones are kept.
+            extents missing from the local memory; found ones are kept.
 
         Returns
         -------
         Footprint
-            ``footprint`` with the WGS84 and native outlines; ``country``
-            for a file of a whole country; otherwise ``none`` with reason
-            ``no_source`` or ``unreadable`` (no readable sidecar).
+            ``footprint`` with the WGS84 outline (the unit's boundary, or the
+            envelope with its native rectangle); ``country`` for a file of a
+            whole country; otherwise ``none`` with reason ``no_source`` or
+            ``unreadable`` (no readable sidecar).
 
         Raises
         ------
@@ -342,10 +352,12 @@ class KartografAdapter:
             return Footprint(location="none", reason="unreadable")
         try:
             found = file_footprint(
-                store_entry, network=network, cache=self._unit_bboxes
+                store_entry, network=network, cache=self._unit_extents
             )
         except KartografError as error:
             raise _producer_error(error) from error
+        if found is not None and found.outline is not None:
+            return Footprint(location="footprint", wgs84=found.outline, source="unit")
         if found is not None:
             return Footprint(
                 location="footprint",
@@ -353,6 +365,7 @@ class KartografAdapter:
                 native=_polygon(found.native),
                 source=str(found.source),
                 native_crs=str(found.native.crs),
+                outline_pending=found.unit is not None,
             )
         sidecar = store_entry.sidecar or _readable_sidecar(store_entry.path)
         if sidecar is None:

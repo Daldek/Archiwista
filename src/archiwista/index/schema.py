@@ -17,10 +17,13 @@ rebuilt with its rows), and keeps everything it holds.
 Tables (version 1): ``stores``, ``segments``, ``slots`` (with ``slot_key``,
 the producer's own name of a slot), ``versions`` (with ``provider``, the
 organisation that publishes the data, ``content_sha256``, the producer's
-canonical content, and the ``tier`` and ``publication`` its sidecar records)
+canonical content, the ``tier`` and ``publication`` its sidecar records, and
+``outline_pending``, a footprint that waits for its unit's boundary)
 with the 1:1 ``version_sidecars`` (raw sidecar) and
-``version_shapes`` (outlines that are not plain boxes, native outlines; a
-WGS84 outline is the polygon of the native rectangle), ``observations`` (the
+``version_shapes`` (outlines that are not plain boxes, native outlines, and
+the map's simplified copy of a detailed outline; a WGS84 outline is the
+polygon of the native rectangle or the boundary of the file's unit,
+A-ADR-064), ``observations`` (the
 publication history of a slot: a source served other bytes with the content
 of a version, so no version was written), ``footprints`` (R*Tree of WGS84
 boxes, versions with a footprint only), ``search`` (FTS5, one row per slot)
@@ -183,6 +186,10 @@ CREATE TABLE versions (
     -- for none. Additions within version 1, last as ``_ADDITIONS`` adds them.
     tier TEXT,
     publication TEXT,
+    -- 1: a footprint the producer can draw closer once it has the boundary of
+    -- the file's unit (A-ADR-064); the next full scan and the ``footprints``
+    -- job ask again. An addition within version 1.
+    outline_pending INTEGER NOT NULL DEFAULT 0,
     UNIQUE (store_id, path)
 );
 CREATE INDEX versions_slot ON versions (slot_id, path);
@@ -222,10 +229,13 @@ CREATE TABLE version_sidecars (
     raw TEXT NOT NULL
 );
 
+-- ``display``: the WGS84 outline simplified for the map (A-ADR-064), when
+-- that saves much; ``wgs84`` stays the outline of the area tests and the card.
 CREATE TABLE version_shapes (
     version_id INTEGER PRIMARY KEY REFERENCES versions(id) ON DELETE CASCADE,
     wgs84 TEXT,
-    native TEXT
+    native TEXT,
+    display TEXT
 );
 
 CREATE VIRTUAL TABLE footprints USING rtree (
@@ -701,20 +711,27 @@ class _Addition(NamedTuple):
     a whole table (``column`` ``None``: its statement of ``_TABLES``); or, with
     ``rebuilt``, a table that gets a constraint ``ALTER TABLE`` cannot change
     beside its new last ``column``: renamed, created again by its statement of
-    ``_TABLES`` and given the rows of the old one, which is dropped.
+    ``_TABLES`` and given the rows of the old one, which is dropped. ``then``
+    are statements run once, right after the addition, on the rows an index
+    written before it holds (a new index has none to change).
     """
 
     table: str
     column: str | None = None
     rebuilt: bool = False
+    then: tuple[str, ...] = ()
 
 
 # Additions within version 1 (Nogat ECO-085, A-ADR-059), in the order they came:
 # the tier and publication state of a version and a groundwater object's kind
 # (Obserwator ADR-030, ADR-032), the series slots of a unit the index does not
 # know, the units ``week`` and ``hour`` of ``series_catalogs`` with the months
-# of a series kept as one version per month (its ADR-031, ADR-032), and a
-# project's layout with the folder of each snapshot (A-ADR-062).
+# of a series kept as one version per month (its ADR-031, ADR-032), a
+# project's layout with the folder of each snapshot (A-ADR-062), and the
+# footprints a unit's boundary may outline with the map's simplified outlines
+# (A-ADR-064): a footprint taken from a file's header or its unit's envelope
+# before them is asked again once, so a file of one unit gets its unit's
+# boundary.
 _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("versions", "tier TEXT"),
     _Addition("versions", "publication TEXT"),
@@ -723,6 +740,15 @@ _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("series_catalogs", "months TEXT", rebuilt=True),
     _Addition("projects", "layout TEXT"),
     _Addition("snapshots", "folder TEXT"),
+    _Addition(
+        "versions",
+        "outline_pending INTEGER NOT NULL DEFAULT 0",
+        then=(
+            "UPDATE versions SET outline_pending = 1 WHERE location = 'footprint'"
+            " AND location_source IN ('header', 'unit')",
+        ),
+    ),
+    _Addition("version_shapes", "display TEXT"),
 )
 # The name an old table takes while a rebuild copies its rows.
 _REBUILT_SUFFIX = "_before_completion"
@@ -870,10 +896,10 @@ def _lacking(connection: sqlite3.Connection) -> list[str]:
         )
     }
     found: list[str] = []
-    for table, column, rebuilt in _ADDITIONS:
+    for table, column, rebuilt, then in _ADDITIONS:
         if column is None:
             if table not in tables:
-                found.append(_table_statement(table))
+                found += [_table_statement(table), *then]
             continue
         columns = [
             str(row[1]) for row in connection.execute(f'PRAGMA table_info("{table}")')
@@ -881,7 +907,7 @@ def _lacking(connection: sqlite3.Connection) -> list[str]:
         if column.partition(" ")[0] in columns:
             continue
         if not rebuilt:
-            found.append(f'ALTER TABLE "{table}" ADD COLUMN {column}')
+            found += [f'ALTER TABLE "{table}" ADD COLUMN {column}', *then]
             continue
         # No index, trigger or view names a rebuilt table, and no foreign key
         # refers to it: renaming it moves nothing else.
@@ -892,6 +918,7 @@ def _lacking(connection: sqlite3.Connection) -> list[str]:
             _table_statement(table),
             f'INSERT INTO "{table}" ({kept}) SELECT {kept} FROM "{old}"',
             f'DROP TABLE "{old}"',
+            *then,
         ]
     return found
 

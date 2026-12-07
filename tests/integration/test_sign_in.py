@@ -204,7 +204,11 @@ def test_sign_in_answers_a_session_with_the_team_cookie(team: Team) -> None:
     assert (body["team"], body["password_change_required"]) == (True, False)
     assert session.session_id not in (body["csrf_token"], body["label"])
     assert state.status_code == 200, state.text
-    assert state.json() == {key: body[key] for key in state.json()}
+    # The request to /session extends the session: a second later it ends later.
+    read = state.json()
+    extended = read.pop("expires_at")
+    assert read == {key: body[key] for key in read}
+    assert extended >= body["expires_at"]
     assert methods.json() == {"mode": "team", "password": True, "proxy": False}
     assert team.hasher.verified == 1
 

@@ -454,8 +454,9 @@ def test_cancel_reaches_a_job_another_process_supervises(
         owner.stdin.close()
         owner.wait(timeout=WAIT_S)
 
-    # Assert
-    assert answered.state == "running"
+    # Assert: the answer is the job right after the request; under load the other
+    # supervisor may have stopped it before the answer reads it again.
+    assert answered.state in ("running", "cancelled")
     assert record is not None and record.state == "cancelled"
     assert record.error is not None and record.error.detail == message("job.cancelled")
     assert took < STOP_TIMEOUT_S
@@ -498,8 +499,10 @@ def test_commands_print_the_models_of_the_routes(
     route_log = served.owner.request("GET", f"/jobs/{scanned}/log").json()
     route_retried = served.owner.request("GET", f"/jobs/{retried['id']}").json()
 
-    # Assert
-    assert (cancelled["id"], cancelled["state"]) == (running, "running")
+    # Assert: the answer is the job right after the request; under load the
+    # server's supervisor may have stopped it before the answer reads it again.
+    assert cancelled["id"] == running
+    assert cancelled["state"] in ("running", "cancelled")
     assert ended.state == "cancelled"
     assert retried == route_retried
     assert (retried["state"], retried["params"]) == ("succeeded", FULL)

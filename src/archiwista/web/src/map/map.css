@@ -38,6 +38,8 @@
 .map-canvas > .map-gl { position: absolute; inset: 0; }
 .map-canvas .maplibregl-canvas-container.pointing { cursor: pointer; }
 .map-canvas .maplibregl-canvas-container.drawing { cursor: crosshair; }
+/* „Pokaż cały zasięg danych” above the zoom buttons (canvas.js extentControl). */
+.map-canvas .maplibregl-ctrl-group button.map-extent { display: grid; place-items: center; color: #333; }
 /* No backdrop blur: a blurred card over the WebGL canvas re-composites the map under the
    pointer on every hover. */
 .map-canvas .map-tooltip { transform: none; max-width: 340px; backdrop-filter: none; }

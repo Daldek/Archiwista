@@ -7,21 +7,28 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `chore/release-0.6.0` (from `develop` `1e1567a`, the merge of
-`feature/obserwator-profiles`): release 0.6.0, a minor by REL-2.1, step A1 of decision 5 of
-`fable-pending-2026-12-06.md` (action S14), approved by the author's delegation to Fable on
-2026-12-06 („Wszystkie pytania rozwiaz wg rekomendacji Fable.”), decisions
-`fable-pending-2026-12-06.md`; not merged into `main` yet. It holds A-ADR-063: the trees
-`catchments/` and `profiles/` of Obserwator's data root (a data root holding `catchments/`
-abandoned every scan of 0.5.0 and 0.5.1), the profiles listed as versions of a slot per
-dataset and month, and a slot listed in a tree placed in the other root left out with the
-scan's warning `unknown_tree`, never a failure. The pins stay Kartograf `v0.10.1` and
-Obserwator `v3.5.1`. Production runs 0.6.0 before Obserwator 3.7.0 writes `profiles/`
-(ECO-085; the coordinator's deployment). Nogat's visual identity, step 5 (`tokens.css`, the
-dark theme), is left to the author: it needs an Archiwista plan he approves (Next 11); so
-are the author's items of A-ADR-061 (Next 20).
-Release 0.5.1 (`hotfix/english-identifiers`, candidate-20) is tagged on `main` and merged into
-`develop`.
+The working branch is `chore/release-0.7.0` (from `develop` `05d5595`, the merge of
+`feature/map-extent-and-footprints`): release 0.7.0, a minor by REL-2.1, requested by the
+author on 2026-12-06, merge and release approved by the author on 2026-12-06 (Archiwista map
+fixes: merge and release) and by the author's delegation to Fable on 2026-12-06 („Wszystkie
+pytania rozwiaz wg rekomendacji Fable.”); not merged into `main` yet. It holds A-ADR-064 (plan
+`2026-12-06-map-extent-and-footprints.md`): the map opens on the whole extent of the data
+(`extent` in `GET /map/footprints` and `GET /map/stations`; only a person's move writes the
+position; a page opened anew at an address holding nothing but a position frames the data;
+the button „Pokaż cały zasięg danych”), and a file of one administrative unit (a BDOT10k
+county) is drawn as its unit's boundary from Kartograf 0.11.0 (its ADR-065), with the map's
+simplified copy (`version_shapes.display`) and the mark of a footprint still waiting for its
+boundary (`versions.outline_pending`). The pins are Kartograf `v0.11.0` (`>=0.11.0,<0.12`)
+and Obserwator `v3.7.0` (A-ADR-024 erratum 10: its `profiles/` listed, A-ADR-063 erratum 1);
+the e2e helper `pan_and_zoom` of `test_plan_window.py` no longer needs the drag alone to
+write the position (develop's CI flake of 2026-12-07). On production after the deployment
+(the coordinator's): the first start completes the index in place (0.52 s on a copy of its
+index), the next full scan (923 s there) outlines all 56 BDOT10k counties from the store's
+PRG package, and the author opens the bare address once. Nogat's visual identity, step 5
+(`tokens.css`, the dark theme), is left to the author: it needs an Archiwista plan he
+approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
+Release 0.6.0 (A-ADR-063: Obserwator's `catchments/` and `profiles/` in the data root and the
+scan's warning `unknown_tree`) is tagged `v0.6.0` on `main` and merged into `develop`.
 
 **Release 0.4.0** is Archiwista's part A1 of Obserwator 3.2.0 (Nogat ECO-084, ECO-085;
 A-ADR-059), a minor release with Nogat's standard 1.1 (1.2 is open on Nogat's `develop`, not
@@ -60,8 +67,8 @@ of Firefox's page errors on leaving a page.
 | Nogat's GUI kit (A-ADR-054 and its errata 1 to 7) | done, in 0.3.3 | kit 1.1.0 of Nogat `4d755ee` in `web/nogat/` (byte for byte, checked against `nogat-kit.json`): the menu „Aplikacje”, the hand-off (saved as `archiwista_handoff_<subject>.json`, ECO-083), the strip `<nogat-sources>` (one line with „więcej” on a phone, Nogat ECO-080, ECO-081), the regulamin's block `chmu` (ECO-082), „Zgłoszenia” on `<nogat-admin-feedback>`; `error_registry.json` of the standard 1.1 (Nogat `975136e`, unchanged in `4d755ee`). |
 | User guide `/guide` (A-ADR-048) | done | 13 Polish slides served without a session, „Instrukcja” in the top bar; no link on the sign-in page; its pictures need taking again when the views they show change; from 0.5.1 at `/guide`, `/instrukcja` a permanent `308` (A-ADR-048 erratum 2) |
 | Nogat standard 1.1 | done | 1.0: structure and tooling (uv, `src/` layout, `scripts/gate.sh`, CI, Dependabot), English documentation, error registry (A-ADR-030); 1.1, in 0.3.3: the providers' identifiers by their national acronyms (DEV-2.5), the files Archiwista names (DEV-19.21), the strip folded on a phone (DEV-20.5), kit 1.1.0 and the error registry of 1.1; 0.4.0 follows 1.1 (1.2 is open on Nogat's `develop`, not released); the items that need the author: Open questions |
-| Test server :8090 | done | https://archiwista-test.debever.pl, user unit `archiwista-public.service`, its checkout `<data-dir>/archiwista-public/app` is at `v0.3.1` (`0b66beb`; it ran `7a11c76` of `develop` from 2026-11-15). One store, `agent-tmp` („Magazyn agent-tmp”, kind share), the author's single place for downloaded data (2026-11-15): `kartograf` = `<share>/agent-tmp/hydroni/kartograf` and `obserwator` = `<share>/agent-tmp/obserwator` on the NAS (CIFS), `obserwator_data` = `<data-dir>/obserwator-target/data` on the local disk (processed, served fast). Projects `h07` (4 sets, 2909 pins) and `kaczawa` (Hydrograf :8080's Kaczawa, set `2026-1`, 205 pins) use `agent-tmp`, 0 missing; one known problem (`missing_sidecar` of an `.aux.xml`). State schema 1 and index schema 1 since `1c18fb3`. Backups in `<data-dir>/archiwista-public/backup-2026-11-14-v1/`, rollback steps in `<data-dir>/archiwista-public/backup-2026-11-13/ROLLBACK.txt` |
-| Producers' pins | done, in 0.5.1 | release 0.5.1 (`hotfix/english-identifiers`, 2026-12-03; REL-5.6, REL-6.4, A-ADR-024 erratum 8): Kartograf `v0.10.1` (`>=0.10.0,<0.11`) and Obserwator `v3.5.1` (extra `obserwator`, `>=3.2.0,<4`) in `pyproject.toml` and `uv.lock`. Release 0.5.0 pinned Kartograf `v0.10.0` and Obserwator `v3.5.0` (A-ADR-024 erratum 7); releases 0.4.1 to 0.4.4 Kartograf `v0.9.0` (`>=0.9.0,<0.10`) and Obserwator `v3.2.1`, `v3.3.0`, `v3.3.1`, `v3.3.2`; release 0.4.0 `v0.8.2` (`>=0.8.0,<0.9`) and `v3.2.0` |
+| Test server :8090 | done | https://archiwista-test.debever.pl, user unit `archiwista-public.service`, its checkout `<data-dir>/archiwista-public/app` is at `v0.6.0` (`37993cb`). One store, `agent-tmp` („Magazyn agent-tmp”, kind share), the author's single place for downloaded data (2026-11-15): `kartograf` = `<share>/agent-tmp/kartograf` and `obserwator` = `<share>/agent-tmp/obserwator` on the NAS (CIFS), `obserwator_data` = `<data-dir>/obserwator-target/data` on the local disk (processed, served fast). Projects `h07` (4 sets, 2909 pins) and `kaczawa` (Hydrograf :8080's Kaczawa, set `2026-1`, 205 pins) use `agent-tmp`, 0 missing; one known problem (`missing_sidecar` of an `.aux.xml`). State schema 1 and index schema 1 since `1c18fb3`. Backups in `<data-dir>/archiwista-public/backup-2026-11-14-v1/`, rollback steps in `<data-dir>/archiwista-public/backup-2026-11-13/ROLLBACK.txt` |
+| Producers' pins | done, for 0.7.0 | `feature/map-extent-and-footprints` (A-ADR-064, A-ADR-024 erratum 9): Kartograf `v0.11.0` (`>=0.11.0,<0.12`); `chore/release-0.7.0` (A-ADR-024 erratum 10, A-ADR-063 erratum 1): Obserwator `v3.7.0` (extra `obserwator`, `>=3.2.0,<4`), which lists `profiles/`; both in `pyproject.toml` and `uv.lock`. Releases 0.5.1 and 0.6.0 pinned Kartograf `v0.10.1` (`>=0.10.0,<0.11`) and Obserwator `v3.5.1` (A-ADR-024 erratum 8); release 0.5.0 Kartograf `v0.10.0` and Obserwator `v3.5.0` (A-ADR-024 erratum 7); releases 0.4.1 to 0.4.4 Kartograf `v0.9.0` (`>=0.9.0,<0.10`) and Obserwator `v3.2.1`, `v3.3.0`, `v3.3.1`, `v3.3.2`; release 0.4.0 `v0.8.2` (`>=0.8.0,<0.9`) and `v3.2.0` |
 | Obserwator 3.1.0 for Nogat's release round of 2026-11-21 | done, in 0.3.3 | `chore/obserwator-3.1.0`, merged (`58f4c5c`); Obserwator 3.1.0, Kartograf `v0.8.2`; a series version of chosen stations and years (Obserwator ADR-026) is read as any version (`tests/integration/test_obserwator_subset.py`, SPEC 4.8.4), ČHMÚ's snow files and variables (SPEC 4.8.6); Nogat's `handoff-1.schema.json` of `263e83c` (Nogat plan `2026-11-19-hydrolog-0.9.0-consumers.md`, step 6). Full gate passed on `4d42cf7` (3,049 passed, 93.32 %, 3,249 s) |
 | Obserwator 3.2.0, Archiwista's A1 (Nogat ECO-084, ECO-085; A-ADR-059) | done, in 0.4.0 | `feature/obserwator-3.2.0`, merged (`24a43d6`): tier and publication of a version (`Version.tier`, `Version.publication`, the CLI's version lines, the badges of the „Katalog” and the file card; downloads unchanged, signed-in people download private versions); ČHMÚ's groundwater stations (`groundwater_kind`, the diamond, the kind filter, the location sources and the variables `H_asl`, `spring_yield`); weekly and hourly series indexed with their coverage (`index/series.py`: the week of its Monday, UTC hours; `join_months` of the monthly slots, `months` in the station and dataset answers, „Miesiące szeregu”); no hourly or weekly chart (`400 no_chart`); `skipped_series` and `series_skipped` for an unknown unit; the index completed in place at schema 1 (`initialize` gives `completed`). Tests: `tests/e2e/test_version_tiers.py`, `tests/e2e/test_groundwater_stations.py`, the fixture store `tests/fixtures/obserwator_tiers.py` (`tiers_store`) |
 | Providers' national names and the files Archiwista names (Nogat ECO-082, ECO-083, DEV-2.5, DEV-19.21; A-ADR-032 errata 3 and 4, A-ADR-055 erratum 5) | done, in 0.3.3 | merged into `develop` (`bfd42c8`): the providers `IMGW` and `CHMU`, the keys `cz.chmu.*`, each provider's slugs and store directories `imgw_*` and `chmu_*` (`stations/versions/imgw_stations` beside `chmu_stations`; PMAXTP's product `imgw_pmaxtp`), a station's `location_source` the key of its dataset; old names are neither read nor translated, the index is rebuilt from a data root Obserwator 3.1.0 built; the files Archiwista names for a person are `archiwista_<content>_<qualifiers>.<extension>` (`file_names.py`) |
@@ -247,13 +254,31 @@ of Firefox's page errors on leaving a page.
 22. Release 0.6.0 (`feature/obserwator-profiles`, merged into `develop` `1e1567a`;
     `chore/release-0.6.0`; A-ADR-063, Fable's decision 5, action S14): Obserwator's
     `catchments/` and `profiles/` in the data root and the scan's warning `unknown_tree`.
-    Next: the gate, merge into `main`, tag `v0.6.0`, merge back into `develop`; the
-    deployment before the first byte of `profiles/` is the coordinator's.
+    Tagged `v0.6.0` and merged back into `develop` (`8000041`); the deployment before the
+    first byte of `profiles/` is the coordinator's.
+23. `feature/map-extent-and-footprints` (A-ADR-064): the full gate passed on `82d11bb`
+    (2026-12-07: 3,315 passed, 93.44 %, 6,574 s) and the branch is merged into `develop`
+    (`05d5595`). The screenshots before and after are taken on the same fixture stores, and
+    the migration is measured on a copy of the production index: the first start 0.52 s,
+    the full scan 923 s, all 56 BDOT10k counties outlined by their unit from the store's PRG
+    package, none left waiting. Production's configuration already names the Kartograf
+    store's path `<share>/agent-tmp/kartograf`.
+24. Release 0.7.0 (`chore/release-0.7.0` from `develop` `05d5595`; A-ADR-064, A-ADR-024
+    erratum 10): the map fixes, Kartograf `v0.11.0` and Obserwator `v3.7.0`, and the e2e
+    helper `pan_and_zoom` made robust. Next: the gate, merge into `main`, tag `v0.7.0`,
+    merge back into `develop`; the deployment is the coordinator's: after it the first start
+    completes the index, the next full scan (about 15 min) outlines the BDOT10k counties
+    from the store's PRG package, and the author opens the bare address once.
 
 ## Open questions
 
 Decisions awaiting the author:
 
+- The map's opening rule (A-ADR-064, chosen under the author's delegation to Fable): a link
+  that holds nothing but a position, sent to someone, opens on the whole extent too, and
+  Archiwista keeps no saved map view per person (a place to keep is an area, „Widok
+  mapy”). Whether a shared plain position should keep its place, or a person's last view be
+  remembered, is the author's call; either needs a plan.
 - The providers' lines (A-ADR-055), choices made by the agents: the guide gained a slide
   (13, not 12) because a card could not hold the terms notice then (it no longer quotes N,
   ECO-065); the Katalog's paged station list merges its lines in the browser, so their

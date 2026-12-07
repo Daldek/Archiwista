@@ -854,6 +854,9 @@
  * @property {Cell[]} cells
  * @property {LocationGroups} groups - Catalog counts of the same filters without the
  *   view: `none` is the 'files without outline' counter leading to the catalog.
+ * @property {number[]|null} extent - `[min_lon, min_lat, max_lon, max_lat]` of every
+ *   footprint counted in `total`, whole where it reaches out of the view; `null`
+ *   without any. With the world as the view (`limit=1`), what the map frames.
  */
 
 /**
@@ -1008,6 +1011,8 @@
  * @property {StationPoint[]} items
  * @property {Cell[]} cells
  * @property {StationCounts} counts
+ * @property {number[]|null} extent - `[min_lon, min_lat, max_lon, max_lat]` of the
+ *   stations counted in `total`; `null` without any (A-ADR-064).
  * @property {string[]} attribution - The lines of the stations of the view, their
  *   positions too (`ProviderLines`).
  * @property {string[]} terms_notice

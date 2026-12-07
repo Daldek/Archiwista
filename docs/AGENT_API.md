@@ -1,14 +1,14 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.6.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+a browser: release 0.7.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
 series; A-ADR-059), Nogat's shared base maps (0.5.0: `basemaps` as ids,
 `basemap_mirrors`, `basemap_extra`, the preference `basemap` an id; A-ADR-061), a
-project's English folder names (0.5.1: `layout`, `project-migrate`; A-ADR-062) and the
+project's English folder names (0.5.1: `layout`, `project-migrate`; A-ADR-062), the
 data root's `catchments/` and `profiles/` with the scan notice `unknown_tree` (0.6.0;
-A-ADR-063). It covers
+A-ADR-063) and `extent` in the map's answers (0.7.0; A-ADR-064). It covers
 reading the catalog,
 previews, layers, comparison, own data and project snapshots, areas, producer
 commands, plans and downloads, projects and jobs. Team mode adds sign-in, agent
@@ -352,6 +352,25 @@ The answer (`CatalogPage`, abridged):
 `groups` counts the location groups in the **whole** result (all pages),
 whatever `location` is chosen. Rows without a location have no outline and do
 not appear on the map (`GET /map/footprints`), but they are in the catalog.
+
+**The whole extent of a query** (from 0.7.0, A-ADR-064). `GET /map/footprints` and
+`GET /map/stations` answer, beside the outlines or points of the view (or the grid above
+`limit`), `extent`: `[min_lon, min_lat, max_lon, max_lat]` in WGS84 of everything counted in
+`total`, whole where it reaches out of the view, `null` when nothing matches. Asked with the
+world as the view and `limit=1`, `grid_columns=1`, it is the box of everything the filters
+match without any outline in the answer; the map frames the union of the two with the
+project's own files:
+
+```sh
+curl -sf -b "$JAR" -H "$H" "$BASE/map/footprints?product=bdot10k&bbox=-180,-85,180,85&limit=1&grid_columns=1"
+# the answer: "total", "aggregated" (true above limit=1), "cells", and "extent": [min_lon, min_lat, max_lon, max_lat]
+```
+
+A file of one TERYT unit or KU is outlined by its unit's boundary (source `unit`, in a
+catalog row `location.source`); `GET /map/footprints` gives it simplified within about 50 m, the file card
+(`GET /stores/{store}/versions/{version}`) and the area filter use it within 10 m. Until the
+boundary is known such a file keeps its envelope, which the next full scan or the
+`footprints` job replaces.
 
 ## 4. Paging
 
@@ -863,7 +882,8 @@ coverage filter hid). `GET /stations/{code}` is a station's card, `GET
 /stations/{code}/coverage` its variables year by year (`variable` repeatable; each
 year's `cell` is `full`, `fraction`, `none` or `unknown`, and an unknown year is
 never a gap) and `GET /map/stations?bbox=…` the located stations of a view, with
-each variable's state and label when `dataset` is given, or a grid above `limit`. A
+each variable's state and label when `dataset` is given, or a grid above `limit`, and
+`extent`, the box of every station counted (section 3, "The whole extent of a query"). A
 code that several stations share answers `400` with `details.reason`
 `ambiguous_station` and the stations in `details.stations`: ask again with `store`
 and `provider`. Without Obserwator every station route answers `503
@@ -1346,7 +1366,7 @@ Long operations return `202 Accepted` with a job (`JobDetail`) and the header
 | Request | Body | Notes |
 |---|---|---|
 | `POST /stores/{store}/scan` | optionally `{"mode": "incremental"}` (default) or `"full"`, optionally `"segment"` | scan of a store into the index, an administrator's (v0.4, `store.scan`); a `segment` is scanned by the data source that owns it, and a source that reads only its whole directory (Obserwator: a segment is a dataset) ends the job as `unsupported` |
-| `POST /stores/{store}/footprints` | none | unit outlines (TERYT, KU) from the network, an administrator's (v0.4); offline → `409 conflict` (`offline_mode`) |
+| `POST /stores/{store}/footprints` | none | unit outlines (TERYT, KU) from the network, an administrator's (v0.4): for versions without a footprint and, from 0.7.0, for those whose footprint is still the file's envelope while it waits for its unit's boundary (A-ADR-064); offline → `409 conflict` (`offline_mode`) |
 | `POST /stores/{store}/link-check` | `{"slot": "…"}` | confirmation of the target of a slot's link, an administrator's (v0.4); an unknown slot → `404` |
 | `POST /projects/{project}/scan` | none | scan of the project's folder, open to those who see the project; a waiting scan of the folder is joined; otherwise (v0.4) a person, with their agents, has one such scan waiting or running (`429 rate_limited`, `scan_running`) and a folder is asked for once a minute (`scan_too_soon`), with `Retry-After`; the computer's owner is not limited |
 | `POST /projects/{project}/files/{file_id}/snapshots` | `{"note":"…"}` or none | a snapshot, needs `project.write` |

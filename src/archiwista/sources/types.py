@@ -484,7 +484,10 @@ class Footprint:
     """Carry WGS84 geometry or explicitly explain missing location.
 
     ``native`` is the same outline in ``native_crs``, the CRS of the file
-    or of the source that gave the outline.
+    or of the source that gave the outline. ``outline_pending`` marks a
+    footprint the producer can draw closer once it has what it lacks (the
+    boundary of the file's unit, A-ADR-064): ``wgs84`` is then the file's
+    envelope, and the next full scan and the ``footprints`` job ask again.
     """
 
     location: LocationKind
@@ -493,6 +496,7 @@ class Footprint:
     source: str | None = None
     reason: str | None = None
     native_crs: str | None = None
+    outline_pending: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -198,6 +198,41 @@ def test_queries_map_lists_5000_footprints_then_aggregates(index: Index) -> None
     assert gridded.groups.footprint == 5001
 
 
+def test_queries_map_extent_is_the_box_of_every_footprint_counted(index: Index) -> None:
+    """``extent`` frames what a view counts, drawn or gridded (A-ADR-064).
+
+    Above 5000 footprints it is the box of the footprints themselves, not of
+    the grid's cells, and it holds every footprint whole where it reaches
+    out of the view.
+    """
+    # Arrange
+    writer, queries = index
+    _write_grid(writer, 5001)
+    world = (-180.0, -85.0, 180.0, 85.0)
+
+    # Act
+    gridded = queries.footprints(
+        MapQuery(bbox=world, grid_columns=10), visible=ALL_PROJECTS
+    )
+    framing = queries.footprints(
+        MapQuery(bbox=world, limit=1, grid_columns=1), visible=ALL_PROJECTS
+    )
+    corner = queries.footprints(
+        MapQuery(bbox=(14.02, 49.02, 14.06, 49.06)), visible=ALL_PROJECTS
+    )
+    sea = queries.footprints(MapQuery(bbox=(0.0, 0.0, 1.0, 1.0)), visible=ALL_PROJECTS)
+
+    # Assert
+    whole = (14.0, 49.0, 14.0 + 99 * 0.05 + 0.04, 49.0 + 50 * 0.05 + 0.04)
+    assert (gridded.total, gridded.aggregated) == (5001, True)
+    assert gridded.extent == pytest.approx(whole)
+    assert (framing.total, framing.aggregated, len(framing.cells)) == (5001, True, 1)
+    assert framing.extent == pytest.approx(whole)
+    assert (corner.total, corner.aggregated) == (4, False)
+    assert corner.extent == pytest.approx((14.0, 49.0, 14.09, 49.09))
+    assert (sea.total, sea.extent) == (0, None)
+
+
 def test_queries_map_json_keeps_outlines_and_refreshes_group_counts(
     index: Index,
 ) -> None:

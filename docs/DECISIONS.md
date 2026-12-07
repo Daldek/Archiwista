@@ -27,7 +27,7 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 
 | ADR | Title | Date | Status |
 |---|---|---|---|
-| [ADR-001](#adr-001-separate-project-kartograf-as-a-dependency) | Separate project, Kartograf as a dependency | 2026-10-17 | accepted (amended by ADR-024; erratum 2: `kartograf>=0.8.0,<0.9`; erratum 3: a GitHub remote, no `kartograf-project/1`, the range until Kartograf's release; erratum 4: Kartograf 0.9, ADR-024 erratum 3; erratum 5: Kartograf 0.10, ADR-024 erratum 7) |
+| [ADR-001](#adr-001-separate-project-kartograf-as-a-dependency) | Separate project, Kartograf as a dependency | 2026-10-17 | accepted (amended by ADR-024; erratum 2: `kartograf>=0.8.0,<0.9`; erratum 3: a GitHub remote, no `kartograf-project/1`, the range until Kartograf's release; erratum 4: Kartograf 0.9, ADR-024 erratum 3; erratum 5: Kartograf 0.10, ADR-024 erratum 7; erratum 6: Kartograf 0.11, ADR-024 erratum 9) |
 | [ADR-002](#adr-002-source-of-truth-on-disk-local-index-as-a-cache) | Source of truth on disk, local index as a cache | 2026-10-17 | accepted, amended by ADR-029 (separate local database for state that is not rebuildable); erratum 2: additions within the index's version 1 made in place, ADR-059 |
 | [ADR-003](#adr-003-read-only-store-writes-only-through-kartograf) | Read-only store, writes only through Kartograf | 2026-10-17 | accepted, partly superseded by ADR-019; erratum 3: Archiwista's writes are a project's file, areas and exports (ADR-049) and own-data snapshots (ADR-027) |
 | [ADR-004](#adr-004-python-server-with-fastapi) | Python server with FastAPI | 2026-10-17 | accepted (erratum 2: confirmed after the architecture review, 2026-10-18) |
@@ -40,7 +40,7 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-011](#adr-011-server-side-assistant-with-human-confirmation) | Server-side assistant with human confirmation | 2026-10-17 | accepted |
 | [ADR-012](#adr-012-protecting-local-mode) | Local mode protection | 2026-10-17 | accepted (erratum 1: token in the fragment, separate CSRF token, `Origin` rule, CSP with basemaps; erratum 2: CSRF token in every request instead of a cookie, agent sessions limited; erratum 3: team mode by ADR-046, file links by ADR-047; erratum 4: a project's files take the permissions of their folder, ADR-058; erratum 5: the CSP names the origins of the base maps the map offers, Nogat's catalogue and the deployment's own, ADR-061) |
 | [ADR-013](#adr-013-team-mode-as-a-single-server-on-the-local-network) | Team mode as a single server on a local network | 2026-10-17 | accepted, amended by ADR-029 (roles and permissions model from v0.1; user decision 2026-10-18; SPEC 15: P1), ADR-046 and ADR-047 (erratum 3: v0.4) |
-| [ADR-014](#adr-014-knowledge-of-the-store-format-only-in-kartograf) | Knowledge of the store format only in Kartograf | 2026-10-17 | accepted, amended by ADR-019 (erratum 2: KA in Kartograf 0.8.0, `skip_versions`, `list_segments`, KA-5 on request) and ADR-031 (erratum 3: the marker is judged by file name; erratum 4: Kartograf's `store_state` judges it) |
+| [ADR-014](#adr-014-knowledge-of-the-store-format-only-in-kartograf) | Knowledge of the store format only in Kartograf | 2026-10-17 | accepted, amended by ADR-019 (erratum 2: KA in Kartograf 0.8.0, `skip_versions`, `list_segments`, KA-5 on request), ADR-031 (erratum 3: the marker is judged by file name; erratum 4: Kartograf's `store_state` judges it) and ADR-064 (erratum 5: the KA-4 cache holds `UnitExtent`) |
 | [ADR-015](#adr-015-packaging-and-running) | Packaging and running | 2026-10-17 | accepted (erratum 2: confirmed 2026-10-18, no Node.js) |
 | [ADR-016](#adr-016-date-format-in-the-interface-and-the-map-basemap) | Date format in the interface and map basemap | 2026-10-17 | accepted (SPEC 15: P6; mockup: M9; erratum 2: OpenFreeMap vector basemap instead of BKG TopPlusOpen; erratum 3: the base maps of Nogat's shared catalogue, ADR-061) |
 | [ADR-017](#adr-017-grouped-variants-without-file-format) | Grouped variants without file format | 2026-10-17 | accepted (amends ADR-010) |
@@ -50,7 +50,7 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-021](#adr-021-coverage-labels-of-imgw-series) | Coverage labels of IMGW series | 2026-10-17 | accepted (P14, P15 — erratum 1; P16 — erratum 2; erratum 3: units known per ČHMÚ station; erratum 4: appearance, M11, user decision 2026-10-26; erratum 5: the units week and hour, ADR-059) |
 | [ADR-022](#adr-022-data-without-location-catalog-instead-of-the-map) | Data without location: Catalog instead of a map | 2026-10-17 | accepted (SPEC 15: P13) |
 | [ADR-023](#adr-023-imgw-data-in-projects-the-imgwtools-manifest) | IMGW data in projects: IMGWTools manifest | 2026-10-17 | accepted, partly superseded by ADR-049 (the IMGWTools manifest `imgw-project.json` and the producer's project functions; IMGW versions stay pinnable in projects, as pins of `archiwista-project/1`); IMGW data in a project in v1.0: SPEC 15, P18; erratum 2: shape of `imgw-project/1` from IMGWTools 3.0.0; erratum 3: ADR-049; erratum 4: archive pins checked, re-pinned and restored (ADR-050), series and catalog pins `not_checkable` (ADR-056) |
-| [ADR-024](#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) | Data sources as plugins: Kartograf required, IMGWTools optional | 2026-10-17 | accepted (amends ADR-001 and ADR-019; erratum 1: `kartograf>=0.8.0,<0.9`; amended by ADR-032 and ADR-050; erratum 2: the schemas read and the adapters' version ranges; erratum 3: Kartograf `>=0.9.0.dev0,<0.10` by commit, candidate-13; erratum 7: Kartograf `>=0.10.0,<0.11` and Obserwator `v3.5.0` by tag, candidate-19) |
+| [ADR-024](#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) | Data sources as plugins: Kartograf required, IMGWTools optional | 2026-10-17 | accepted (amends ADR-001 and ADR-019; erratum 1: `kartograf>=0.8.0,<0.9`; amended by ADR-032 and ADR-050; erratum 2: the schemas read and the adapters' version ranges; erratum 3: Kartograf `>=0.9.0.dev0,<0.10` by commit, candidate-13; erratum 7: Kartograf `>=0.10.0,<0.11` and Obserwator `v3.5.0` by tag, candidate-19; erratum 8: Kartograf `v0.10.1` and Obserwator `v3.5.1`, candidate-20; erratum 9: Kartograf `v0.11.0` with `>=0.11.0,<0.12`, ADR-064; erratum 10: Obserwator `v3.7.0`, release 0.7.0) |
 | [ADR-025](#adr-025-mvp-scope-and-release-order) | MVP scope and release order | 2026-10-17 | accepted (user decision; erratum 3: "PL + CZ" as v0.6 in the MVP, with ČHMÚ stations; erratum 4: IMGW-14 withdrawn, ČHMÚ in Obserwator's package) |
 | [ADR-026](#adr-026-mit-license-and-contributions-with-a-cla) | MIT license and contributions with a CLA | 2026-10-17 | accepted (MIT; CLA — erratum 1, user decision 2026-10-18) |
 | [ADR-027](#adr-027-own-data-in-the-project-directory-and-archiwista-snapshots) | Own data in the project directory and Archiwista snapshots | 2026-10-18 | accepted (user decision; erratum 1: in a team the snapshot is made by the project owner or an administrator, ADR-029) |
@@ -89,7 +89,8 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md) | The charts are Nogat's kit chart module | 2026-11-30 | accepted (Nogat plan `2026-11-24-unified-charts.md`, step 4, approved 2026-11-24; DEV-15.16, ECO-090); amends ADR-045 decisions 11 and 13 (the chart's drawing and gestures, the comparison's panels) and ADR-051 (how the monthly and annual charts are drawn); keeps ADR-016 (dates `RRRR.MM.DD`) |
 | [ADR-061](decisions/0061-nogat-shared-base-maps.md) | The map's base maps are Nogat's shared catalogue | 2026-11-30 | accepted (Nogat plan `2026-11-24-shared-base-maps.md`, step 3, approved 2026-11-24 with its amendments; DEV-15.15, ECO-089); amends ADR-016 erratum 2 (the default base map and its drawing), ADR-012 erratum 1 (the CSP's base maps) and ADR-047 decision 6 (the preference `basemap` is an id, in team mode) |
 | [ADR-062](decisions/0062-english-project-folders.md) | A project's folders in English within `archiwista-project/1`, the marker `layout` and `project-migrate` | 2026-12-02 | accepted (Nogat plan `2026-12-02-english-identifiers.md`, E7 to E11 and E15, step A1, approved by the author on 2026-12-02; ECO-101, its bounded exception to ECO-085, DEV-2.6; release 0.5.1); amends ADR-049 (decisions 1, 4 and 13, errata 2, 3 and 8) and SPEC 4.7.1 (the default data folder, the snapshots' folder and document); a migrated or new project is unreadable to Archiwista 0.5.0 or older and Hydrograf 0.8.0 or older |
-| [ADR-063](decisions/0063-obserwator-catchments-and-profiles.md) | Obserwator's `catchments/` and `profiles/` in the data root, and a tree Archiwista does not place is a warning | 2026-12-06 | accepted (decision 5 of `fable-pending-2026-12-06.md`, action S14, approved by the author's delegation to Fable on 2026-12-06; Nogat ECO-085, REL-2.1; release 0.6.0); amends ADR-056 decision 2 (the trees of the data root) |
+| [ADR-063](decisions/0063-obserwator-catchments-and-profiles.md) | Obserwator's `catchments/` and `profiles/` in the data root, and a tree Archiwista does not place is a warning | 2026-12-06 | accepted (decision 5 of `fable-pending-2026-12-06.md`, action S14, approved by the author's delegation to Fable on 2026-12-06; Nogat ECO-085, REL-2.1; release 0.6.0); amends ADR-056 decision 2 (the trees of the data root); erratum 1: Obserwator 3.7.0 pinned in release 0.7.0, its profiles and CMEMS's versions listed |
+| [ADR-064](decisions/0064-map-extent-and-unit-outlines.md) | The map opens on the whole extent of the data, and a file of one unit is outlined by its unit | 2026-12-06 | accepted (requested by the author on 2026-12-06; merge and release approved by the author on 2026-12-06, and by the author's delegation to Fable on 2026-12-06; plan `2026-12-06-map-extent-and-footprints.md`; Kartograf's ADR-065; Nogat ECO-085, REL-5.6); amends ADR-014 erratum 2 (the KA-4 cache holds `UnitExtent`), ADR-024 (erratum 9: Kartograf `v0.11.0`) and SPEC 6.1 (the state in the URL) |
 
 ---
 
@@ -147,6 +148,9 @@ erratum 2's.
 
 **Erratum 5 (2026-12-01, Nogat's candidate-19):** the range of erratum 2 is Kartograf 0.10:
 release 0.5.0 pins the tag `v0.10.0` with `>=0.10.0,<0.11` (ADR-024 erratum 7).
+
+**Erratum 6 (2026-12-06, ADR-064):** the range of erratum 2 is Kartograf 0.11: `develop` pins the
+tag `v0.11.0` with `>=0.11.0,<0.12` (ADR-024 erratum 9).
 
 ---
 
@@ -679,7 +683,7 @@ come from Archiwista only; groups from LDAP/AD are deferred (ADR-046 decision 9)
 ## ADR-014: Knowledge of the store format only in Kartograf
 
 **Date:** 2026-10-17
-**Status:** accepted, amended by ADR-019 (second producer: IMGWTools) and ADR-031 (the store marker)
+**Status:** accepted, amended by ADR-019 (second producer: IMGWTools), ADR-031 (the store marker) and ADR-064 (the KA-4 cache of `UnitExtent`)
 
 **Context:** The layout of `data/` (rules 1-10, `versions/`, `full_sheet/`, `bbox/`, link
 sidecars, old sidecars, keys from development versions) is described
@@ -732,6 +736,14 @@ request); a contract test against the producer's own writers (`kartograf.testing
 is gone: Kartograf offers `store_state(root)`, and the adapter asks it whether a directory is
 a store (`adapter/kartograf/adapter.py`); no file name or schema of the marker is judged in
 Archiwista.
+
+**Erratum 5 (2026-12-06, ADR-064; Kartograf's ADR-065):** the KA-4 `cache` of erratum 2 maps
+`(kind, code)` to Kartograf 0.11's `UnitExtent`, a unit's envelope and, of a TERYT unit or a
+KU, its boundary, instead of a `BBox`; Archiwista keeps it in `unit_extents.sqlite`
+(`UnitExtentCache`) and deletes the envelopes-only `unit_bboxes.sqlite`. The boundary also
+comes from the store's own PRG or RUIAN country package, without the network, so a full scan
+outlines a file of one unit by its unit, and the `footprints` job asks the unit index for the
+rest.
 
 ---
 
@@ -1430,6 +1442,22 @@ Nogat's plan `2026-12-02-english-identifiers.md`):** release 0.5.1, a patch from
 `v3.5.1` (REL-6.4: every consumer pins the set's exact producer). Both patches change their GUIs
 only (English addresses, Nogat's kit 1.4.2, the social preview tags) and nothing the adapters
 call, so the ranges stay: Kartograf `>=0.10.0,<0.11` and Obserwator `>=3.2.0,<4` admit them.
+
+**Erratum 9 (2026-12-06, ADR-064; approved by the author on 2026-12-06, and by the author's
+delegation to Fable on 2026-12-06):** `develop`, for release 0.7.0, pins Kartograf 0.11.0 by its
+tag `v0.11.0`, and Kartograf's `SUPPORTED_VERSIONS` is `>=0.11.0,<0.12` (REL-5.6; was
+`>=0.10.0,<0.11` in releases 0.5.0 to 0.6.0). Kartograf 0.11.0 adds `UnitExtent` and a footprint's
+`unit` and `outline` (its ADR-065) and changes the values of `file_footprint`'s `cache` from
+`BBox` to `UnitExtent`, which the adapter needs, so a Kartograf 0.10 is `incompatible`.
+Obserwator stays `v3.5.1` with `>=3.2.0,<4`.
+
+**Erratum 10 (2026-12-07, ADR-063; release approved by the author on 2026-12-06, and by the
+author's delegation to Fable on 2026-12-06):** release 0.7.0 pins Obserwator 3.7.0 by its tag
+`v3.7.0` (was `v3.5.1` in releases 0.5.1 and 0.6.0). Obserwator 3.6.0 and 3.7.0 add servers,
+analyses and Copernicus Marine's provider `CMEMS` with the data root's `profiles/` (its ADR-047)
+and change nothing the adapter calls, so the range stays `>=3.2.0,<4`, which admits it. The
+scan lists the profiles as ADR-063 decision 3 says, and CMEMS's archives, series and station
+catalogs as versions of the raw root and the data root (ADR-063 erratum 1).
 
 ---
 

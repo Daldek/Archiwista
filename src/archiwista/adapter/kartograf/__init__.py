@@ -15,7 +15,9 @@ PACKAGE = "kartograf"
 # requirement on Kartograf is a tag (REL-5.1) or a commit (REL-5.3), so it cannot
 # hold the range; the range starts at the release Archiwista pins, or at the
 # development versions of the pending release while it pins a commit (REL-5.6).
-SUPPORTED_VERSIONS = ">=0.10.0,<0.11"
+# From 0.11.0: `UnitExtent` and a footprint's `unit` and `outline` (Kartograf
+# ADR-065, A-ADR-064), so a 0.10 without them is `incompatible`.
+SUPPORTED_VERSIONS = ">=0.11.0,<0.12"
 SCHEMAS = ("kartograf-meta/1", "kartograf-store/1")
 
 
@@ -25,7 +27,7 @@ def load(context: SourceContext) -> SourceAdapter:
     Parameters
     ----------
     context : SourceContext
-        ``cache_dir`` keeps the local memory of unit outlines.
+        ``cache_dir`` keeps the local memory of unit extents.
 
     Returns
     -------

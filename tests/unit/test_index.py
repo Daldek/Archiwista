@@ -1,5 +1,7 @@
 """Local index: writing passes and reading the catalog (plan v0.1, step 5)."""
 
+import json
+import math
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass, field, replace
@@ -16,6 +18,8 @@ from archiwista.index import (
     AreaRecord,
     IndexQueries,
     IndexWriter,
+    LocationRef,
+    MapQuery,
     ProjectStamp,
     ProjectWrite,
     SlotQuery,
@@ -613,6 +617,93 @@ def test_index_asks_footprints_of_new_and_pending_versions(
     ]
 
 
+def _boundary(centre: tuple[float, float]) -> dict[str, object]:
+    """Return a county's boundary: 600 positions round a centre, teeth of 0.0002°."""
+    positions = 600
+    ring = [
+        [
+            centre[0] + (0.15 + (0.0002 if step % 2 else -0.0002)) * math.cos(angle),
+            centre[1] + (0.15 + (0.0002 if step % 2 else -0.0002)) * math.sin(angle),
+        ]
+        for step, angle in (
+            (step, 2 * math.pi * step / positions) for step in range(positions)
+        )
+    ]
+    return {"type": "Polygon", "coordinates": [[*ring, ring[0]]]}
+
+
+def test_index_footprint_waiting_for_its_units_boundary_is_replaced_by_it(
+    index: tuple[IndexWriter, IndexQueries],
+) -> None:
+    """A unit file's envelope waits for its unit's boundary (A-ADR-064).
+
+    A full pass asks for it again: an answer still waiting keeps it, the
+    boundary replaces it (the map draws its simplified copy), and the
+    replaced footprint is asked for no more.
+    """
+    # Arrange
+    writer, queries = index
+    county = version(f"{BDOT}/teryt/1465.gpkg", "2020", 1, unit="1465")
+    other = version(f"{BDOT}/teryt/1261.gpkg", "2020", 2, unit="1261")
+    entries = [
+        county,
+        link(f"{BDOT}/teryt/1465.gpkg", county),
+        other,
+        link(f"{BDOT}/teryt/1261.gpkg", other),
+    ]
+    waiting = replace(
+        box(20.85, 52.05, 21.15, 52.35, source="header"), outline_pending=True
+    )
+    write_pass(
+        writer,
+        entries,
+        footprints={
+            county.relative_path.as_posix(): waiting,
+            other.relative_path.as_posix(): waiting,
+        },
+        full=True,
+    )
+    boundary = Footprint("footprint", wgs84=_boundary((21.0, 52.2)), source="unit")
+    incremental = [county, other]
+
+    # Act
+    writer.begin_pass(STORE, PRODUCER)
+    unasked = writer.write_entries([skipped(entry) for entry in incremental])
+    writer.finish_pass()
+    writer.begin_pass(STORE, PRODUCER, full=True)
+    asked = writer.write_entries(entries).needs_footprint
+    written = writer.write_footprints(STORE, [(county, boundary), (other, waiting)])
+    writer.finish_pass()
+    writer.begin_pass(STORE, PRODUCER, full=True)
+    again = writer.write_entries(entries).needs_footprint
+    writer.abandon_pass()
+
+    # Assert
+    assert unasked.needs_footprint == ()
+    assert {entry.relative_path for entry in asked} == {
+        entry.relative_path for entry in incremental
+    }
+    assert written == 1
+    assert [entry.relative_path for entry in again] == [other.relative_path]
+    card = queries.version(STORE, county.relative_path.as_posix(), visible=ALL_PROJECTS)
+    kept = queries.version(STORE, other.relative_path.as_posix(), visible=ALL_PROJECTS)
+    assert card is not None and kept is not None
+    assert card.summary.location == LocationRef("footprint", None, "unit")
+    assert card.footprint == boundary.wgs84
+    assert kept.summary.location == LocationRef("footprint", None, "header")
+    assert kept.footprint == waiting.wgs84
+    _, drawn = queries.footprints_json(
+        MapQuery(bbox=(20.0, 51.0, 22.0, 53.0)), visible=ALL_PROJECTS
+    )
+    geometries = {item["version"]: item["geometry"] for item in json.loads(drawn)}
+    simple = geometries[county.relative_path.as_posix()]["coordinates"][0]
+    assert 4 < len(simple) < 601 / 5
+    assert geometries[other.relative_path.as_posix()] == waiting.wgs84
+    assert [
+        entry.relative_path for entry in queries.entries_without_footprint(STORE)
+    ] == [other.relative_path]
+
+
 def test_index_link_moved_to_new_version_changes_current(
     index: tuple[IndexWriter, IndexQueries],
 ) -> None:
@@ -892,6 +983,67 @@ def test_index_of_0_3_3_is_completed_in_place_keeping_its_rows(
     assert columns["stations"][-1] == "groundwater_kind"
     assert columns["skipped_series"][:2] == ["store_id", "slot_path"]
     assert tiers == [(None, None)]
+
+
+def test_index_of_0_6_0_asks_again_for_footprints_a_unit_may_outline(
+    tmp_path: Path,
+) -> None:
+    """Archiwista 0.6.0's index gets the additions of unit outlines (A-ADR-064).
+
+    Its footprints taken from a file's header or from its unit's envelope
+    wait for their unit's boundary, so the next full pass asks for them
+    again; those of a sheet code or a request stay settled.
+    """
+    # Arrange
+    path = tmp_path / "index.sqlite"
+    sheet = version(SHEET_A, "2025-04-26_82710", 1)
+    county = version(f"{BDOT}/teryt/1465.gpkg", "2020", 2, unit="1465")
+    package = version(f"{BDOT}/teryt/1261.gpkg", "2021", 3, unit="1261")
+    clip = version(slot_path(NMT, "obszar"), "2025-05-01", 4)
+    entries = [link(SHEET_A, sheet), sheet, county, package, clip]
+    sources = [
+        (sheet, "sheet"),
+        (county, "header"),
+        (package, "unit"),
+        (clip, "request"),
+    ]
+    with IndexWriter(path) as writer:
+        writer.sync_stores({STORE: {"kartograf": ROOT}})
+        write_pass(
+            writer,
+            entries,
+            footprints={
+                entry.relative_path.as_posix(): box(19.5, 49.0, 19.6, 49.1, source=kind)
+                for entry, kind in sources
+            },
+        )
+    with closing(sqlite3.connect(path, isolation_level=None)) as old:
+        old.execute("ALTER TABLE versions DROP COLUMN outline_pending")
+        old.execute("ALTER TABLE version_shapes DROP COLUMN display")
+
+    # Act
+    state = initialize(path)
+    again = initialize(path)
+    with IndexWriter(path) as writer:
+        writer.begin_pass(STORE, PRODUCER, full=True)
+        asked = writer.write_entries(entries).needs_footprint
+        writer.abandon_pass()
+
+    # Assert
+    assert (state, again) == ("completed", "current")
+    with closing(sqlite3.connect(path)) as connection:
+        pending = dict(
+            connection.execute("SELECT location_source, outline_pending FROM versions")
+        )
+        shapes = [
+            row[1] for row in connection.execute("PRAGMA table_info(version_shapes)")
+        ]
+    assert pending == {"sheet": 0, "header": 1, "unit": 1, "request": 0}
+    assert shapes[-1] == "display"
+    assert {entry.relative_path for entry in asked} == {
+        county.relative_path,
+        package.relative_path,
+    }
 
 
 def test_index_producer_without_links_or_segments(
