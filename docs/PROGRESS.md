@@ -7,22 +7,26 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `feature/map-extent-and-footprints` (from `develop` `8000041`, the
-merge of release 0.6.0): the author's two map fixes of 2026-12-06 (plan
-`2026-12-06-map-extent-and-footprints.md`, A-ADR-064), requested by the author on 2026-12-06,
-merge and release approved by the author on 2026-12-06 and by the author's delegation to
-Fable on 2026-12-06 („Wszystkie pytania rozwiaz wg rekomendacji Fable.”). The map opens on
-the whole extent of the data (`extent` in `GET /map/footprints` and `GET /map/stations`; only
-a person's move writes the position; a page opened anew at an address holding nothing but a
-position frames the data; the button „Pokaż cały zasięg danych”), and a file of one
-administrative unit (a BDOT10k county) is drawn as its unit's boundary from Kartograf 0.11.0
-(its ADR-065), with the map's simplified copy (`version_shapes.display`) and the mark of a
-footprint still waiting for its boundary (`versions.outline_pending`). Kartograf is pinned at
-`v0.11.0` (`>=0.11.0,<0.12`), Obserwator stays `v3.5.1`. Its full gate passed on `82d11bb`
-(2026-12-07: 3,315 passed, 93.44 %, 6,574 s) and the branch is merged into `develop`;
-release 0.7.0 follows (Next 23). Nogat's visual
-identity, step 5 (`tokens.css`, the dark theme), is left to the author: it needs an
-Archiwista plan he approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
+The working branch is `chore/release-0.7.0` (from `develop` `05d5595`, the merge of
+`feature/map-extent-and-footprints`): release 0.7.0, a minor by REL-2.1, requested by the
+author on 2026-12-06, merge and release approved by the author on 2026-12-06 (Archiwista map
+fixes: merge and release) and by the author's delegation to Fable on 2026-12-06 („Wszystkie
+pytania rozwiaz wg rekomendacji Fable.”); not merged into `main` yet. It holds A-ADR-064 (plan
+`2026-12-06-map-extent-and-footprints.md`): the map opens on the whole extent of the data
+(`extent` in `GET /map/footprints` and `GET /map/stations`; only a person's move writes the
+position; a page opened anew at an address holding nothing but a position frames the data;
+the button „Pokaż cały zasięg danych”), and a file of one administrative unit (a BDOT10k
+county) is drawn as its unit's boundary from Kartograf 0.11.0 (its ADR-065), with the map's
+simplified copy (`version_shapes.display`) and the mark of a footprint still waiting for its
+boundary (`versions.outline_pending`). The pins are Kartograf `v0.11.0` (`>=0.11.0,<0.12`)
+and Obserwator `v3.7.0` (A-ADR-024 erratum 10: its `profiles/` listed, A-ADR-063 erratum 1);
+the e2e helper `pan_and_zoom` of `test_plan_window.py` no longer needs the drag alone to
+write the position (develop's CI flake of 2026-12-07). On production after the deployment
+(the coordinator's): the first start completes the index in place (0.52 s on a copy of its
+index), the next full scan (923 s there) outlines all 56 BDOT10k counties from the store's
+PRG package, and the author opens the bare address once. Nogat's visual identity, step 5
+(`tokens.css`, the dark theme), is left to the author: it needs an Archiwista plan he
+approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
 Release 0.6.0 (A-ADR-063: Obserwator's `catchments/` and `profiles/` in the data root and the
 scan's warning `unknown_tree`) is tagged `v0.6.0` on `main` and merged into `develop`.
 
@@ -253,14 +257,18 @@ of Firefox's page errors on leaving a page.
     Tagged `v0.6.0` and merged back into `develop` (`8000041`); the deployment before the
     first byte of `profiles/` is the coordinator's.
 23. `feature/map-extent-and-footprints` (A-ADR-064): the full gate passed on `82d11bb`
-    (2026-12-07: 3,315 passed, 93.44 %, 6,574 s) and the branch is merged into `develop`.
-    Next: take the screenshots after (the same fixture stores as those before), measure the
-    migration on a copy of the production index (`archiwista reindex`: its wall time and how
-    many BDOT10k versions get their county), then release 0.7.0 (approved by the author on
-    2026-12-06). On production after the deployment: the first start marks the header- and
-    unit-sourced footprints, the next full scan outlines the BDOT10k counties from the store's
-    PRG package, and the author opens the bare address once. Production's configuration
-    already names the Kartograf store's path `<share>/agent-tmp/kartograf`.
+    (2026-12-07: 3,315 passed, 93.44 %, 6,574 s) and the branch is merged into `develop`
+    (`05d5595`). The screenshots before and after are taken on the same fixture stores, and
+    the migration is measured on a copy of the production index: the first start 0.52 s,
+    the full scan 923 s, all 56 BDOT10k counties outlined by their unit from the store's PRG
+    package, none left waiting. Production's configuration already names the Kartograf
+    store's path `<share>/agent-tmp/kartograf`.
+24. Release 0.7.0 (`chore/release-0.7.0` from `develop` `05d5595`; A-ADR-064, A-ADR-024
+    erratum 10): the map fixes, Kartograf `v0.11.0` and Obserwator `v3.7.0`, and the e2e
+    helper `pan_and_zoom` made robust. Next: the gate, merge into `main`, tag `v0.7.0`,
+    merge back into `develop`; the deployment is the coordinator's: after it the first start
+    completes the index, the next full scan (about 15 min) outlines the BDOT10k counties
+    from the store's PRG package, and the author opens the bare address once.
 
 ## Open questions
 

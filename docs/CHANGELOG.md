@@ -5,13 +5,16 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-07
 
-Changes since 0.6.0, requested by the author on 2026-12-06, merge and release approved by the
-author on 2026-12-06 and by the author's delegation to Fable on 2026-12-06 („Wszystkie pytania
-rozwiaz wg rekomendacji Fable.”; plan `2026-12-06-map-extent-and-footprints.md`): the map opens
-on the whole extent of the data, and a file of one administrative unit is drawn as its unit
-(A-ADR-064). Kartograf is pinned at `v0.11.0` and Obserwator at `v3.7.0`.
+Changes since 0.6.0: release 0.7.0, a minor from `develop` (REL-2.1), requested by the author
+on 2026-12-06, merge and release approved by the author on 2026-12-06 (Archiwista map fixes:
+merge and release) and by the author's delegation to Fable on 2026-12-06 („Wszystkie pytania
+rozwiaz wg rekomendacji Fable.”; plan `2026-12-06-map-extent-and-footprints.md`): the map
+opens on the whole extent of the data, and a file of one administrative unit is drawn as its
+unit (A-ADR-064). Kartograf is pinned at `v0.11.0` and Obserwator at `v3.7.0`. On a copy of
+the test server's index the first start completed the index in 0.52 s and the next full scan
+took 923 s and outlined all 56 BDOT10k counties from the store's PRG package.
 
 ### Added
 
