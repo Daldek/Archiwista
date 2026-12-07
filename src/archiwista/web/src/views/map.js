@@ -19,8 +19,15 @@
  * The address holds the state — filters under the `/slots` names,
  * `area_id`, the chosen layer (`layer`, `group`), the version previewed
  * (`preview` and `preview_style`), the centre (`mode`) and the position as
- * `center=lon,lat` and `zoom`; without a position the map frames the
- * preview, else what the filters match. A download that ends (downloads.js,
+ * `center=lon,lat` and `zoom`, which only a person's move writes: the map's
+ * own framings take it out (docs/SPEC.md 6.1). Without a position the map
+ * frames the area, else the preview, else everything the filters match —
+ * the boxes `extent` of `/map/footprints` and `/map/stations` with the
+ * project's own files (A-ADR-064) — as „Pokaż cały zasięg danych” over the
+ * zoom buttons does at any time. A page opened anew at an address naming
+ * nothing but a position (a bookmark, a history entry) frames them too and
+ * drops the position; a reload, Back and Forward, the interface's own
+ * changes and a link naming more keep it. A download that ends (downloads.js,
  * also one started in another view) reads the outlines and the layers again.
  *
  * A product of the station producer (plan I8.1, ADR-045) shows its stations
@@ -60,6 +67,7 @@ import {
   bboxPolygon,
   bboxText,
   geometryBounds,
+  HOME_BOUNDS,
   readPosition,
   unionBounds,
   widenBounds,
@@ -103,7 +111,7 @@ import {
 import { entryOf, openingBasemap, preferenceOf } from "../map/style.js";
 import { ViewLayout } from "../panels.js";
 import { SourcesStrip, useProviderLines } from "../provider-lines.js";
-import { Link, setParams } from "../router.js";
+import { Link, openedAnew, setParams } from "../router.js";
 import {
   html,
   Icon,
@@ -134,8 +142,11 @@ const FRAME_MIN_DEGREES = 0.003;
 const FOOTPRINT_LIMIT = 5000;
 /** Width of a grid cell on the screen, px. */
 const CELL_PX = 56;
-/** Grid columns of the query framing the data at the start. */
-const FRAME_COLUMNS = 512;
+/** The parameters of the map position in the address. */
+const POSITION = ["center", "zoom"];
+const NO_POSITION = { center: null, zoom: null };
+/** The query of a box of everything a map query matches (`extent`), no outline drawn. */
+const WHOLE = { bbox: bboxText(WORLD_BOUNDS), limit: 1, grid_columns: 1 };
 const MOVE_DEBOUNCE_MS = 150;
 const NO_SHEETS = { items: [], status: null, problem: null, loading: false };
 const NO_VIEW = { data: undefined, error: undefined, loading: false };
@@ -157,7 +168,11 @@ export default function MapScreen({ route, embedded = false }) {
   const filtersKey = FILTERS.map((name) => params[name] ?? "").join("\n");
   const filters = useMemo(() => readFilters(params), [filtersKey]);
   const areaId = params.area_id || null;
-  const [start] = useState(() => readPosition(params));
+  // An address naming nothing but a position, opened anew (a bookmark, a
+  // history entry), is no shared view: the map frames the data instead and
+  // the address loses the position (docs/SPEC.md 6.1).
+  const [stale] = useState(() => !embedded && openedAnew() && onlyPosition(params));
+  const [start] = useState(() => (stale ? null : readPosition(params)));
   const [mapApi, setMapApi] = useState(null);
   const [leftOpen, setLeftOpen] = useState(() => !window.matchMedia(NARROW).matches);
   const [tool, setTool] = useState(null);
@@ -297,7 +312,7 @@ export default function MapScreen({ route, embedded = false }) {
   useEffect(() => {
     if (!mapApi || !currentArea || framedArea.current === currentArea.id) return;
     framedArea.current = currentArea.id;
-    mapApi.fit(currentArea.bbox);
+    mapApi.fit(currentArea.bbox, { framing: true });
   }, [mapApi, currentArea?.id]);
 
   // Frame the version previewed — not the one of a shared link with a position.
@@ -307,37 +322,64 @@ export default function MapScreen({ route, embedded = false }) {
     if (!mapApi || !preview.info || framedPreview.current === previewRef) return;
     framedPreview.current = previewRef;
     const extent = preview.info.bounds ?? (preview.outline ? geometryBounds(preview.outline) : null);
-    if (extent) mapApi.fit(widenBounds(extent, FRAME_MIN_DEGREES));
+    if (extent) mapApi.fit(widenBounds(extent, FRAME_MIN_DEGREES), { framing: true });
   }, [mapApi, preview.info, previewRef]);
+
+  // A stale position leaves the address at once, also when nothing is framed
+  // yet (an index before its first scan).
+  useEffect(() => {
+    if (stale) setParams(NO_POSITION, { replace: true });
+  }, []);
+
+  // Everything the filters match as the map shows it, to frame (A-ADR-064):
+  // the box of the outlines, that of the stations of a station product or of
+  // „Wszystkie produkty” beside them, and the project's own files — asked
+  // once the products tell which kind the product is.
+  const productsKnown = Boolean(products.data || products.error);
+  const matched =
+    productsKnown && !own.loading && (!stationMode || stationQuery)
+      ? { outlines: stationMode ? null : filters, stations: stationQuery, own: own.extent }
+      : null;
+  const matchedKey = JSON.stringify(matched);
 
   // Without a position, an area or a preview, frame what the filters match;
   // an index still being built is framed once its first scan ends.
   const framedData = useRef(Boolean(start || areaId || previewRef));
   useEffect(() => {
-    if (!mapApi || framedData.current || userMoved.current || own.loading) return undefined;
+    if (!mapApi || !matched || framedData.current || userMoved.current) return undefined;
     const controller = new AbortController();
-    listFootprints(
-      { ...filters, bbox: bboxText(WORLD_BOUNDS), limit: FOOTPRINT_LIMIT, grid_columns: FRAME_COLUMNS },
-      { signal: controller.signal },
-    ).then(
-      (answer) => {
-        // A project's own data is framed with the outlines of its pins.
-        const extent = unionBounds([dataExtent(answer), own.extent]);
-        if (!extent || userMoved.current) return;
+    matchedExtent(matched, controller.signal).then(
+      (extent) => {
+        if (!extent || userMoved.current || controller.signal.aborted) return;
         framedData.current = true;
-        mapApi.fit(widenBounds(extent, FRAME_MIN_DEGREES), { animate: false });
+        mapApi.fit(widenBounds(extent, FRAME_MIN_DEGREES), { animate: false, framing: true });
       },
       () => {
         // The view's own query shows the problem.
       },
     );
     return () => controller.abort();
-  }, [mapApi, indexKey, own.loading]);
+  }, [mapApi, indexKey, matchedKey]);
 
+  // „Pokaż cały zasięg danych”: everything the filters match, else the home view.
+  const frameMatched = () => {
+    if (!mapApi || !matched) return;
+    matchedExtent(matched).then(
+      (extent) => mapApi.fit(extent ? widenBounds(extent, FRAME_MIN_DEGREES) : HOME_BOUNDS, { framing: true }),
+      () => {
+        // The view's own query shows the problem.
+      },
+    );
+  };
+
+  // The address keeps only a person's position: the map's first view and a
+  // resize of its box write nothing and its framings take the position out
+  // (docs/SPEC.md 6.1).
   const onMove = (next) => {
     if (next.byUser) userMoved.current = true;
     setMove(next);
-    setParams(next.position, { replace: true });
+    if (next.first || next.resize) return;
+    setParams(next.framing ? NO_POSITION : next.position, { replace: true });
   };
 
   const settle = (made) => {
@@ -536,7 +578,7 @@ export default function MapScreen({ route, embedded = false }) {
             [PREVIEW_STYLE_PARAM]: null,
           })}
           sheets=${grid.on ? sheets.items : []} tool=${tool} describe=${describe}
-          onReady=${setMapApi} onMove=${onMove}
+          onReady=${setMapApi} onMove=${onMove} onExtent=${frameMatched}
           onDrawn=${(geometry, kind) => {
             setTool(null);
             save(() => createArea({ geometry, name: L.area.names[kind], source: "drawn" }));
@@ -787,6 +829,12 @@ function readFilters(params) {
   return Object.fromEntries(FILTERS.filter((name) => params[name]).map((name) => [name, params[name]]));
 }
 
+/** Whether an address names a map position and nothing else (`view` aside). */
+function onlyPosition(params) {
+  const names = Object.keys(params);
+  return names.some((name) => POSITION.includes(name)) && names.every((name) => POSITION.includes(name));
+}
+
 function columns(width) {
   return Math.min(512, Math.max(4, Math.round(width / CELL_PX)));
 }
@@ -876,12 +924,23 @@ function readArea(id, signal) {
   return areas.has(id) ? Promise.resolve(areas.get(id)) : getArea(id, { signal });
 }
 
-/** The extent of what a framing query found, or `null`. */
-function dataExtent(answer) {
-  if (answer.aggregated) {
-    return unionBounds(answer.cells.map((cell) => [cell.min_lon, cell.min_lat, cell.max_lon, cell.max_lat]));
-  }
-  return unionBounds(answer.items.map((item) => geometryBounds(item.geometry)));
+/**
+ * The box of everything a map shows for its queries (A-ADR-064): the
+ * `extent` of the outlines and of the stations, with the project's own
+ * files; `null` when nothing is located.
+ *
+ * @param {{outlines: object|null, stations: object|null, own: number[]|null}} matched -
+ *   The filters of `/map/footprints` and the query of `/map/stations`, each
+ *   `null` when the map does not show them, and the own files' box.
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<number[]|null>}
+ */
+async function matchedExtent({ outlines, stations, own }, signal) {
+  const [footprints, points] = await Promise.all([
+    outlines ? listFootprints({ ...outlines, ...WHOLE }, { signal }) : null,
+    stations ? listMapStations({ ...stations, ...WHOLE }, { signal }) : null,
+  ]);
+  return unionBounds([footprints?.extent ?? null, points?.extent ?? null, own]);
 }
 
 /**

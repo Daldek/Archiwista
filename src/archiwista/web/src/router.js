@@ -7,7 +7,9 @@
  * The server answers every `/?…` with the interface, so the query string is
  * the state; the fragment only ever carries the one-time token, which
  * `api.js` removes before anything else. Parameter values are strings; a
- * view encodes lists itself (e.g. `years=2020-2023`, `bbox=…`).
+ * view encodes lists itself (e.g. `years=2020-2023`, `bbox=…`). The address
+ * a page was opened with is kept until the interface changes it or the
+ * browser walks the history (`openedAnew`).
  */
 
 import { useEffect, useState } from "../vendor/preact/hooks.mjs";
@@ -22,8 +24,28 @@ import { html } from "./ui.js";
 const VIEW = "view";
 /** @type {Set<(route: Route) => void>} */
 const listeners = new Set();
+// The address the page opened with, until the interface's first change of it
+// (`go`) or a step back or forward (`popstate`).
+let opening = location.pathname + location.search;
 
-window.addEventListener("popstate", notify);
+window.addEventListener("popstate", () => {
+  opening = null;
+  notify();
+});
+
+/**
+ * Whether the page was opened anew at the address it still shows: a link, a
+ * bookmark, a history entry or a typed address (navigation type `navigate`),
+ * not a reload or a step back or forward, and the interface has changed
+ * nothing in it since (docs/SPEC.md 6.1: the map frames the data then).
+ *
+ * @returns {boolean}
+ */
+export function openedAnew() {
+  if (opening !== location.pathname + location.search) return false;
+  const [entry] = performance.getEntriesByType("navigation");
+  return entry?.type === "navigate";
+}
 
 /**
  * The route of an address.
@@ -115,6 +137,7 @@ export function Link({ view, params, replace, children, ...rest }) {
 
 function go(address, replace) {
   if (address === location.pathname + location.search) return;
+  opening = null;
   history[replace ? "replaceState" : "pushState"](null, "", address);
   notify();
 }

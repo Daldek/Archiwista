@@ -45,6 +45,7 @@ from tests.e2e.test_map import (
     WORLD,
     api_get,
     counter,
+    drag,
     map_box,
     open_map,
     query_of,
@@ -84,7 +85,6 @@ GLYPHS = "/static/vendor/glyphs/noto-sans-regular/"
 # Latin Extended-A („ń”, „ł”), Cyrillic, Georgian (not packaged).
 POLISH, CYRILLIC, GEORGIAN = "256-511", "1024-1279", "4096-4351"
 WAIT_S = 30
-POLAND = "center=19.0,52.0&zoom=6"
 PHONE: ViewportSize = {"width": 390, "height": 844}
 # The deployment's own base maps: a raster one and a vector one without a TileJSON.
 OWN, OWN_CREDIT = "Kafle testowe", "© Kafle testowe"
@@ -221,15 +221,6 @@ def position(page: Page) -> tuple[str, str]:
     return query["center"], query["zoom"]
 
 
-def drag(page: Page, start: tuple[float, float]) -> None:
-    """Drag the map from a point by a short way, as a person moves it."""
-    x, y = start
-    page.mouse.move(x, y)
-    page.mouse.down()
-    page.mouse.move(x + 90, y + 60, steps=8)
-    page.mouse.up()
-
-
 def wait_asked(server: TileServer, what: str) -> None:
     """Wait until a tile server has been asked for tiles."""
     deadline = time.monotonic() + WAIT_S
@@ -245,7 +236,7 @@ def test_basemap_switcher_lists_the_catalogue_then_own_then_none(
     with copies() as tiles:
         served = serve(online(tiles))
         page = open_session(engine_tab, served)
-        document = page.goto(f"{served.base}/?view=map&{POLAND}")
+        document = page.goto(f"{served.base}/?view=map")
         expect(page.locator(".legend-basemaps")).to_have_text(
             re.compile(rf"^{re.escape(GROUP)}\s*{re.escape(OPENFREEMAP)}")
         )
@@ -278,7 +269,7 @@ def test_basemap_default_drawn_within_the_csp_with_the_catalogues_credit(
             return f"{served.base}{GLYPHS}{part}.pbf"
 
         page = open_session(tab, served)
-        page.goto(f"{served.base}/?view=map&{POLAND}")
+        page.goto(f"{served.base}/?view=map")
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         deadline = time.monotonic() + WAIT_S
         while not {glyphs(POLISH), glyphs(GEORGIAN)} <= set(tab.requests):
@@ -330,7 +321,9 @@ def test_basemap_switch_draws_under_the_data_and_none_asks_nothing(
         page = open_map(tab, served)
         lon, lat = outline_middle(page)
         tab.settle()
-        page.goto(f"{served.base}/?view=map&center={lon:.5f},{lat:.5f}&zoom=12")
+        # A link naming the store keeps its position: the map stays on the outline.
+        centred = f"store=zespol&center={lon:.5f},{lat:.5f}&zoom=12"
+        page.goto(f"{served.base}/?view=map&{centred}")
         expect(counter(page)).to_have_text(LOADED)
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         wait_still(page)
@@ -378,7 +371,7 @@ def test_basemap_choice_is_kept_in_the_browser_across_a_reload(
     with copies() as tiles:
         served = serve(online(tiles))
         page = open_session(engine_tab, served)
-        page.goto(f"{served.base}/?view=map&{POLAND}")
+        page.goto(f"{served.base}/?view=map")
         expect(radio(page, OPENFREEMAP)).to_be_checked()
 
         radio(page, GUGIK_ORTHO).check()
@@ -413,7 +406,7 @@ def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
         settings = online(tiles, stores=(zespol(store.root),))
         served = serve(settings)
         page = open_session(engine_tab, served)
-        page.goto(f"{served.base}/?view=map&{POLAND}")
+        page.goto(f"{served.base}/?view=map")
         radio(page, GUGIK_ORTHO).check()
         expect(radio(page, GUGIK_ORTHO)).to_be_checked()
         engine_tab.settle()
@@ -433,7 +426,7 @@ def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
         saved = served.settings()
         engine_tab.settle()
 
-        document = page.goto(f"{served.base}/?view=map&{POLAND}")
+        document = page.goto(f"{served.base}/?view=map")
         narrowed = [OPENFREEMAP, GUGIK_OSM, OWN, BROKEN, NO_BASEMAP]
         expect(labels(page)).to_have_text(narrowed)
         expect(radio(page, OPENFREEMAP)).to_be_checked()
@@ -456,7 +449,7 @@ def test_basemap_offline_has_no_switcher_and_asks_nothing(
     with copies() as tiles:
         served = serve(online(tiles).model_copy(update={"offline": True}))
         page = open_session(engine_tab, served)
-        document = page.goto(f"{served.base}/?view=map&{POLAND}")
+        document = page.goto(f"{served.base}/?view=map")
         expect(page.get_by_text("Tryb offline: bez podkładu")).to_be_visible()
         page.wait_for_timeout(1000)
         engine_tab.settle()
@@ -479,7 +472,7 @@ def test_basemap_that_does_not_answer_is_marked_and_another_can_be_chosen(
     store = make_store(tmp_path / "store", slots=24, seed=7)
     with copies() as tiles:
         served = serve(online(tiles, stores=(zespol(store.root),)))
-        page = open_map(tab, served, f"&{POLAND}")
+        page = open_map(tab, served)
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         outlines = counter(page).inner_text()
 
@@ -528,7 +521,7 @@ def test_basemap_tilejson_with_tiles_elsewhere_is_refused_before_any_tile(
             ),
         )
         open_session(tab, served)
-        page.goto(f"{served.base}/?view=map&{POLAND}")
+        page.goto(f"{served.base}/?view=map")
         expect(page.locator(".map-note")).to_have_text(NOTE)
         expect(entry_row(page, OPENFREEMAP)).to_contain_text(FAILED)
         expect(entry_row(page, OPENFREEMAP).get_by_role("radio")).to_be_checked()
@@ -547,7 +540,7 @@ def test_basemap_switcher_and_credit_on_a_phone(serve: Serve, tab: Tab) -> None:
         page = tab.page
         page.set_viewport_size(PHONE)
         open_session(tab, served)
-        page.goto(f"{served.base}/?view=map&{POLAND}")
+        page.goto(f"{served.base}/?view=map")
         control = page.locator(".maplibregl-ctrl-attrib")
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         expect(control).to_have_class(re.compile(r"\bmaplibregl-compact-show\b"))

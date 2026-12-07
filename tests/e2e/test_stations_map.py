@@ -37,6 +37,7 @@ from tests.fixtures.provider_lines import (
 )
 from tests.fixtures.station_browser import (
     SOURCES,
+    STORE,
     WORLD,
     address,
     api,
@@ -136,9 +137,9 @@ def test_all_products_draw_the_stations_of_every_kind_without_a_fill(
     (gauge,) = api(page, query)["items"]
     centre = f"{gauge['lon']},{gauge['lat']}"
 
-    # Act
+    # Act: a link naming the store keeps its position (a position alone frames all).
     with page.expect_response(lambda response: bool(STATIONS.search(response.url))):
-        page.goto(address(served, view="map", center=centre, zoom="9"))
+        page.goto(address(served, view="map", store=STORE, center=centre, zoom="9"))
     hover_until(page, screen_point(page, gauge["lon"], gauge["lat"]), tooltip(page))
 
     # Assert
@@ -163,7 +164,7 @@ def test_far_stations_at_a_low_zoom_form_a_cluster_that_zooms_in(
     hover_until(page, screen_point(page, lon, lat), tooltip(page))
     shown = tooltip(page).inner_text()
     page.mouse.click(*screen_point(page, lon, lat))
-    expect(page).not_to_have_url(re.compile(r"[?&]zoom=2\.00(&|$)"))
+    expect(page).not_to_have_url(re.compile(r"[?&]zoom=2(\.00)?(&|$)"))
     wait_still(page)
 
     # Assert
@@ -214,7 +215,7 @@ def test_stations_at_one_position_spread_around_their_cluster(
     assert "2 stacje w skupisku" in clustered
     assert any(item["name"] in spread for item in (first, second))
     expect(tooltip(page)).to_have_count(0)
-    assert query_of(page)["zoom"] == "9.00"
+    assert float(query_of(page)["zoom"]) == 9
     tab.assert_clean()
 
 

@@ -189,6 +189,29 @@ base map and allows none. A saved change of these settings or of offline mode re
 page. A file Archiwista saved names the base maps it offers, so one that a later version of
 the catalogue adds appears once it is ticked in „Tryb pracy”.
 
+### Updating to 0.7.0 (unit outlines and Kartograf 0.11)
+
+Archiwista 0.7.0 draws a file of one administrative unit, such as a BDOT10k GeoPackage of a
+county, by its unit's boundary, which Kartograf 0.11 gives (A-ADR-064), and reads only
+Kartograf 0.11 (`>=0.11.0,<0.12`). As administrator:
+
+1. Install it with `uv sync --locked --all-extras`, which installs Kartograf `v0.11.0`; a
+   Kartograf 0.10 left beside it is reported `incompatible` by `archiwista doctor`.
+2. Start it as before. The first start completes the index in place (nothing is rebuilt or
+   lost) and marks every footprint taken from a file's header or its unit's envelope as
+   waiting for its unit's boundary; the local memory of units starts again
+   (`unit_extents.sqlite` replaces `unit_bboxes.sqlite`, which is deleted).
+3. The next full scan outlines those files without the network from the store's own PRG
+   package (`boundaries/pl_prg_shp/country/pl.zip`) or RUIAN package
+   (`boundaries/cz_ruian_shp/country/cz.zip`): the scheduler's, once a day by default, or
+   „Pełny skan” in „Magazyn”, or `archiwista reindex --store <store>`. Until then a county is
+   drawn as a rectangle, as before.
+4. For units the store's packages do not hold, „Uzupełnij obrysy jednostek” in „Magazyn”
+   asks PRG or RUIAN over the network, once per unit.
+
+An address the browser remembers with nothing but a map position (`?center=…&zoom=…`) now
+opens on the whole extent of the data, once, and loses the position.
+
 ### Updating to 0.5.0 (Nogat's shared base maps)
 
 Archiwista 0.5.0 takes its base maps from Nogat's catalogue (above), adds „Ortofotomapa
@@ -335,7 +358,10 @@ values; see the CHANGELOG of 0.3.3.
 - **Panels** are widened by dragging their edge (or with the arrow keys; a
   double click restores the default width) and can be collapsed.
 - **The page address** keeps the view, the filters and the open file card, so
-  it can be bookmarked or sent.
+  it can be bookmarked or sent. It keeps the map's position only once you moved the map
+  yourself; an address that holds nothing but a position, opened anew from a bookmark or
+  the browser's history, opens on the whole extent of the data instead ("Map"). To keep a
+  place, make it an area („Widok mapy”).
 
 ## Map
 
@@ -439,6 +465,17 @@ The panel "Wybór" (selection) leads through four steps:
    only the box around the area. "Dodaj do projektu" starts at the area's project
    when you may change it.
 
+The map opens on the whole extent of what the filters match: the file footprints, the
+stations and the project's own files together (without data yet, on Poland and Czechia; it
+frames the data once the first scan ends). An area or a version previewed is framed
+instead. A position goes into the address only when you move the map yourself, and a
+reload, Back and Forward keep it, as does a link that names a product, filters, an area, a
+preview or a station beside it. An address with nothing but a position (`?center=…&zoom=…`,
+a bookmark or an entry of the browser's history), opened anew, opens on the whole extent and
+drops the position, so an old bookmark cannot hide the data; a place to keep is an area
+(„Widok mapy”). „Pokaż cały zasięg danych”, the button right above the zoom buttons, frames
+everything the filters match at any time.
+
 File footprints are visible at once; with more than 5,000 footprints in view
 the map shows a density grid, and clicking a cell zooms in. Clicking a
 footprint opens the file card (when several files lie in one place, their list
@@ -466,7 +503,13 @@ on. Without a mouse the arrow keys pan the map, plus and minus zoom.
 
 ![File card with the reason a preview is missing](reports/v0.2-screenshots/02-karta-pliku-powod.webp)
 
-Sheet footprints are WGS84 polygons, not rectangular envelopes. The preview of
+Sheet footprints are WGS84 polygons, not rectangular envelopes. A file of one administrative
+unit, such as a BDOT10k GeoPackage of a county, another package of a TERYT unit or a ČÚZK
+file of a cadastral territory (KU), is drawn as the boundary of its unit (from 0.7.0,
+A-ADR-064), which Kartograf reads from the store's PRG or RUIAN package or, with „Uzupełnij
+obrysy jednostek”, from the network; until it has the boundary the file is drawn as its
+rectangle. The map draws the boundary simplified to about 50 m; the area filter, "Stan
+lokalny" and the file card use it within 10 m. The preview of
 a file appears on the map after its tiles are prepared; larger rasters may
 need the button "Zbuduj podgląd" (build the preview). Tiles, thumbnails and
 the preview of a whole year are kept in the local content-addressed memory
@@ -902,8 +945,10 @@ between their words (`NMT · 2020` as `nmt-2020`, Nogat DEV-19.21).
   index.
 - **Buttons:** "Odśwież" (refresh) is an incremental scan (changes only);
   "Pełny skan" (full scan) covers the whole store, also files removed or added
-  by hand in known version folders; "Uzupełnij obrysy jednostek" (complete
-  unit footprints) fetches TERYT and KU boundaries from the network
+  by hand in known version folders, and gives a file of one unit drawn as a rectangle its
+  unit's boundary from the store's PRG or RUIAN package; "Uzupełnij obrysy jednostek"
+  (complete unit footprints) fetches the TERYT and KU boundaries the store does not hold from
+  the network, for files without a footprint and for those still drawn as a rectangle
   (unavailable in offline mode). The progress of the job shows in this view
   and in the status bar. The three are an administrator's: others see them
   disabled with the reason, and the server scans by itself on its schedule.

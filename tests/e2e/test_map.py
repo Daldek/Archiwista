@@ -6,7 +6,11 @@ store changed, more than 5000 outlines shown as their grid, the counter of
 files without outline leading to the catalog, an own base map from a tile
 server on another origin within the CSP, offline mode without a single
 external request, keyboard and ARIA, the layout at 1440 and 390 px, and in
-Chromium and Firefox the panel scrolled by the wheel to its last step.
+Chromium and Firefox the panel scrolled by the wheel to its last step. The
+map's position (A-ADR-064): an address of nothing but a position, opened
+anew, frames every outline and loses the position, as „Pokaż cały zasięg
+danych” does; a person's move writes it and a reload keeps it. A county file
+is drawn as its county, not as its envelope.
 """
 
 import json
@@ -31,6 +35,7 @@ from tests.fixtures.basemap_pages import (
     remembered,
 )
 from tests.fixtures.browser import Served, Tab
+from tests.fixtures.county_store import county_store
 from tests.fixtures.make_store import (
     BUILDINGS,
     BUILDINGS_LOD2,
@@ -39,6 +44,7 @@ from tests.fixtures.make_store import (
     StoreManifest,
     make_store,
 )
+from tests.fixtures.station_browser import hover_until, screen_point
 from tests.fixtures.store_edits import sidecar_path
 from tests.fixtures.tile_server import tile_server
 
@@ -84,6 +90,8 @@ HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
 """
 # A laptop's window: the panel's steps reach below its fold.
 SMALL: ViewportSize = {"width": 1280, "height": 600}
+# The button over the zoom buttons that frames everything the filters match.
+EXTENT = "Pokaż cały zasięg danych"
 
 
 def zespol(root: Path) -> StoreConfig:
@@ -159,6 +167,41 @@ def map_box(page: Page) -> FloatRect:
     box = page.locator(".map-gl").bounding_box()
     assert box is not None
     return box
+
+
+def outlines_in_view(total: int) -> re.Pattern[str]:
+    """Return the counter's text for ``total`` outlines in the view."""
+    return re.compile(rf"^{total} obrys\S* w widoku$")
+
+
+def shown(page: Page) -> int:
+    """Return how many outlines the counter counts in the view."""
+    text = counter(page).inner_text()
+    found = re.match(r"(\d+) obrys", text)
+    assert found is not None, text
+    return int(found.group(1))
+
+
+def outline_centre(page: Page) -> str:
+    """Return the middle of a polygon outline of the stores as ``center``."""
+    items = api_get(page, f"/map/footprints?bbox={WORLD}&limit=5000")["items"]
+    ring = next(
+        item["geometry"]["coordinates"][0]
+        for item in items
+        if item["geometry"]["type"] == "Polygon"
+    )
+    lons = [point[0] for point in ring]
+    lats = [point[1] for point in ring]
+    return f"{(min(lons) + max(lons)) / 2:.5f},{(min(lats) + max(lats)) / 2:.5f}"
+
+
+def drag(page: Page, start: tuple[float, float]) -> None:
+    """Drag the map from a point by a short way, as a person moves it."""
+    x, y = start
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 90, y + 60, steps=8)
+    page.mouse.up()
 
 
 def nmt_sheets(store: StoreManifest) -> list[ExpectedEntry]:
@@ -414,8 +457,10 @@ def test_more_than_5000_footprints_aggregate_to_grid(
 
     expect(counter(page)).to_contain_text("siatka zagęszczenia")
     expect(page.get_by_text("Siatka zagęszczenia: liczba obrysów")).to_be_visible()
+    # A link naming the store keeps its position: a position alone frames all.
+    closer_in = f"store=zespol&center={lon:.5f},{lat:.5f}&zoom=11"
     with page.expect_response(re.compile("/api/v1/map/footprints")) as answered:
-        page.goto(f"{served.base}/?view=map&center={lon:.5f},{lat:.5f}&zoom=11")
+        page.goto(f"{served.base}/?view=map&{closer_in}")
     closer = answered.value.json()
     expect(counter(page)).to_have_text(re.compile(r"^\d+ obrys\S* w widoku$"))
 
@@ -509,7 +554,9 @@ def test_online_basemap_from_local_tile_server_without_csp_violations(
         page = tab.page
         page.goto(served.token_url())
         expect(page.get_by_role("navigation", name="Widoki")).to_be_visible()
-        document = page.goto(f"{served.base}/?view=map&center=19.0,52.0&zoom=6")
+        # A link naming the store keeps its position: the map stays still.
+        poland = "store=zespol&center=19.0,52.0&zoom=6"
+        document = page.goto(f"{served.base}/?view=map&{poland}")
         expect(labels(page)).to_have_text(["Kafle testowe", NO_BASEMAP])
         expect(radio(page, NO_BASEMAP)).to_be_checked()
         wait_still(page)
@@ -599,10 +646,11 @@ def test_map_keyboard_and_aria(serve: Serve, tab: Tab, tmp_path: Path) -> None:
     expect(legend).to_have_attribute("aria-expanded", "true")
     legend.click()
     expect(legend).to_have_attribute("aria-expanded", "false")
-    start = query_of(page)
+    framed = query_of(page)
     page.get_by_role("region", name=re.compile("Mapa magazynu")).focus()
     page.keyboard.press("ArrowRight")
     wait_still(page)
+    panned = query_of(page)
     page.keyboard.press("Equal")
     wait_still(page)
     moved = query_of(page)
@@ -618,8 +666,97 @@ def test_map_keyboard_and_aria(serve: Serve, tab: Tab, tmp_path: Path) -> None:
     page.keyboard.press("Escape")
     expect(files).to_have_count(0)
 
-    assert moved["center"] != start["center"]
-    assert float(moved["zoom"]) > float(start["zoom"])
+    # The framing and the panel's folding wrote no position; the keys' moves did.
+    assert not {"center", "zoom"} & set(framed)
+    assert {"center", "zoom"} <= set(panned)
+    assert float(moved["zoom"]) > float(panned["zoom"])
+    tab.assert_clean()
+
+
+def test_a_bookmarked_position_and_the_extent_button_frame_every_outline(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """A position alone, opened anew, frames all and leaves; a link naming more stays.
+
+    An address of nothing but ``center`` and ``zoom`` opened anew (a bookmark,
+    a history entry) is no shared view: the map shows every outline and the
+    address loses the position. The same position in a link naming the store
+    is kept, closer in, until „Pokaż cały zasięg danych” frames everything.
+    """
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    served = serve(offline_settings(store))
+    page = open_map(tab, served)
+    total = api_get(page, f"/map/footprints?bbox={WORLD}&limit=5000")["total"]
+    position = f"center={outline_centre(page)}&zoom=12"
+
+    page.goto(f"{served.base}/?view=map&{position}")
+    expect(counter(page)).to_have_text(outlines_in_view(total))
+    wait_still(page)
+    bookmarked = query_of(page)
+    page.goto(f"{served.base}/?view=map&store=zespol&{position}")
+    wait_still(page)
+    shared = query_of(page)
+    closer = shown(page)
+    page.get_by_role("button", name=EXTENT).click()
+    expect(counter(page)).to_have_text(outlines_in_view(total))
+    wait_still(page)
+
+    assert bookmarked == {"view": "map"}
+    assert shared == {"view": "map", "store": "zespol", **dict(parse_qsl(position))}
+    assert closer < total
+    assert query_of(page) == {"view": "map", "store": "zespol"}
+    tab.assert_clean()
+
+
+def test_a_persons_move_writes_the_position_and_a_reload_keeps_it(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """The framing of the data writes no position; a drag does and a reload keeps it."""
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    served = serve(offline_settings(store))
+    page = open_map(tab, served)
+    wait_still(page)
+    framed = query_of(page)
+    box = map_box(page)
+
+    drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2))
+    wait_still(page)
+    moved = query_of(page)
+    page.reload()
+    expect(counter(page)).to_have_text(LOADED)
+    wait_still(page)
+
+    assert framed == {"view": "map"}
+    assert set(moved) == {"view", "center", "zoom"}
+    assert query_of(page) == moved
+    tab.assert_clean()
+
+
+def test_a_county_file_is_drawn_as_its_county(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """A BDOT10k county lies on the map as its PRG boundary, not its envelope.
+
+    The store holds the county's GeoPackage and the PRG package, so the scan
+    outlines the file by its county (A-ADR-064): the pointer over the round
+    county finds the file, and in a corner of its envelope nothing.
+    """
+    county = county_store(tmp_path / "store")
+    served = serve(AppSettings(offline=True, stores=(zespol(county.root),)))
+    shape = county.wgs84
+    middle = shape.centroid
+    west, south, _, _ = shape.bounds
+    # A tenth of the way from the envelope's corner in: outside the county.
+    corner = (west + (middle.x - west) / 10, south + (middle.y - south) / 10)
+    centre = f"{middle.x:.5f},{middle.y:.5f}"
+    page = open_map(tab, served, f"&product=bdot10k&center={centre}&zoom=10")
+    expect(counter(page)).to_have_text(outlines_in_view(1))
+    tooltip = page.locator(".map-tooltip")
+
+    hover_until(page, screen_point(page, middle.x, middle.y), tooltip)
+    page.mouse.move(*screen_point(page, *corner))
+
+    expect(tooltip).to_have_count(0)
     tab.assert_clean()
 
 

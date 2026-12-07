@@ -143,7 +143,7 @@ Full acceptance criteria: SPEC 13.
      targets for 50,000 slots are met on SSD and SMB 3; a read-only store works;
      the security tests and the project visibility matrix are green. The
      Kartograf API is released in Kartograf 0.8.0 (tag `v0.8.0`; release 0.6.0 pins
-     `v0.10.1`).
+     `v0.10.1`, `develop` `v0.11.0`).
 3. **v0.2 "Previews", released as 0.2.0 (2026-10-20).** Previews, the "Fan",
    the "Timeline", metadata comparison and the curtain; own project data and
    snapshots.

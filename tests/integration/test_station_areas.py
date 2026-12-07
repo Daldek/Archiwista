@@ -519,3 +519,34 @@ def test_the_map_draws_the_located_stations_of_the_view_or_their_grid(
     assert plain.coverage == ()
     with pytest.raises(IndexQueryError):
         index.station_map(StationQuery(), limit=10, grid_columns=4)
+
+
+def test_the_map_gives_the_box_of_the_stations_it_counts(index: IndexQueries) -> None:
+    """``extent`` frames the stations a view counts, drawn or gridded (A-ADR-064).
+
+    The filters and the area choose them as the map does; the unlocated are
+    never in it.
+    """
+    # Arrange
+    world = (-180.0, -85.0, 180.0, 85.0)
+    inside = StationQuery(bbox=world, area=AREA.geometry, boundary=False)
+
+    # Act
+    every = index.station_map(StationQuery(bbox=world), limit=10, grid_columns=4)
+    gridded = index.station_map(StationQuery(bbox=world), limit=1, grid_columns=1)
+    in_area = index.station_map(inside, limit=10, grid_columns=4)
+    none = index.station_map(
+        StationQuery(bbox=(0.0, 0.0, 1.0, 1.0)), limit=10, grid_columns=4
+    )
+
+    # Assert
+    assert (every.total, every.aggregated) == (7, False)
+    assert every.extent == (20.1, 50.1, 20.5, 50.1)
+    assert (gridded.total, gridded.aggregated, gridded.extent) == (
+        7,
+        True,
+        every.extent,
+    )
+    assert {row.code for row in in_area.items} == {INSIDE, ON_EDGE}
+    assert in_area.extent == (20.1, 50.1, 20.2, 50.1)
+    assert (none.total, none.extent) == (0, None)
