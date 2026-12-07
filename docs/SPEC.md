@@ -819,9 +819,10 @@ Rules common to all producers and products:
   `analyses/`, `catchments/` and `profiles/`. The CAMELS-PL catchments are the versions of
   one slot (`catchments:pl.imgw.catchments`); the profiles of Copernicus Marine are the
   versions of a slot per dataset and month (`profiles:<dataset key>:<YYYY-MM>`), like the
-  months of an hourly series, and nothing in them is read (no coverage, no station). An
-  Obserwator that does not know a tree reports it as its problem `unknown_entry` (the
-  pinned 3.5.1 so reports `profiles/`). A slot a directory lists in a tree the path rule
+  months of an hourly series, and nothing in them is read (no coverage, no station); the
+  Obserwator release 0.7.0 pins (3.7.0) lists them. An Obserwator that does not know a
+  tree reports it as its problem `unknown_entry` (3.5.1, pinned by 0.5.1 and 0.6.0, so
+  reports `profiles/`). A slot a directory lists in a tree the path rule
   places in the other directory (5.5) is left out of the pass, never asked about, and the
   scan gives one warning notice `unknown_tree` per directory and tree, at every pass that
   leaves such slots out (Nogat ECO-085): never a failure.
@@ -2129,14 +2130,14 @@ producers as HTTP services (cost).
 REL-5.3; release 0.4.1 pins Kartograf `v0.9.0` and Obserwator `v3.2.1`, release 0.4.2
 Obserwator `v3.3.0`, release 0.4.3 Obserwator `v3.3.1`, release 0.4.4 Obserwator `v3.3.2`,
 release 0.5.0 Kartograf `v0.10.0` and Obserwator `v3.5.0`, release 0.5.1 Kartograf `v0.10.1`
-and Obserwator `v3.5.1`, release 0.6.0 as 0.5.1, and `develop`, for release 0.7.0, Kartograf
-`v0.11.0` and Obserwator `v3.5.1`;
+and Obserwator `v3.5.1`, release 0.6.0 as 0.5.1, release 0.7.0 Kartograf `v0.11.0` and
+Obserwator `v3.7.0`;
 the adapters read Kartograf `>=0.11.0,<0.12` (Kartograf 0.11.0's `UnitExtent` and a
 footprint's `unit` and `outline`, A-ADR-064) and Obserwator `>=3.2.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
 REL-5.6 (releases 0.5.0 to 0.6.0 read `>=0.10.0,<0.11`, releases 0.4.1 to 0.4.4
 `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`) — the public store reading KA-1..KA-6
-arrives in Kartograf 0.8.0; A-ADR-024 errata 1, 3, 7, 8 and 9), Obserwator is an extra:
+arrives in Kartograf 0.8.0; A-ADR-024 errata 1, 3, 7, 8, 9 and 10), Obserwator is an extra:
 
 ```bash
 pip install archiwista                # Kartograf; Obserwator source unavailable

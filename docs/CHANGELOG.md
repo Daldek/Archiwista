@@ -11,7 +11,7 @@ Changes since 0.6.0, requested by the author on 2026-12-06, merge and release ap
 author on 2026-12-06 and by the author's delegation to Fable on 2026-12-06 („Wszystkie pytania
 rozwiaz wg rekomendacji Fable.”; plan `2026-12-06-map-extent-and-footprints.md`): the map opens
 on the whole extent of the data, and a file of one administrative unit is drawn as its unit
-(A-ADR-064). Kartograf is pinned at `v0.11.0`; Obserwator stays at `v3.5.1`.
+(A-ADR-064). Kartograf is pinned at `v0.11.0` and Obserwator at `v3.7.0`.
 
 ### Added
 
@@ -49,12 +49,19 @@ on the whole extent of the data, and a file of one administrative unit is drawn 
   the map's own framings (the data, the area, the version previewed, „Pokaż cały zasięg
   danych”) write no `center` and `zoom` and remove any, and a resize of the map (a panel
   folded, the window) writes none, so opening `/` no longer becomes `/?center=…&zoom=…`.
-- **Migration:** `uv sync --locked --all-extras` installs Kartograf `v0.11.0`. The first start
-  completes the index in place (`versions.outline_pending`, `version_shapes.display`) and
-  marks every footprint taken from a file's header or its unit's envelope; the next full scan
-  (the scheduler's, daily by default, „Pełny skan” or `archiwista reindex`) gives such files
-  their units' boundaries from the store's packages, and „Uzupełnij obrysy jednostek” fetches
-  the boundaries of units the store's packages lack (USAGE, "Updating to 0.7.0").
+- **Obserwator (extra `obserwator`) is re-pinned from the tag `v3.5.1` to `v3.7.0`** (REL-6.4;
+  A-ADR-024 erratum 10, A-ADR-063 erratum 1). It lists its data root's `profiles/`, so the
+  scan lists Copernicus Marine's profiles as versions of a slot per dataset and month instead
+  of the store's problem `unknown_entry` (`profiles`), and Copernicus Marine's archives, series
+  and station catalog as versions; these have no data origin in Archiwista, so an export of
+  one carries no provider's line. Its range stays `>=3.2.0,<4`, which admits it.
+- **Migration:** `uv sync --locked --all-extras` installs Kartograf `v0.11.0` and Obserwator
+  `v3.7.0`. The first start completes the index in place (`versions.outline_pending`,
+  `version_shapes.display`) and marks every footprint taken from a file's header or its unit's
+  envelope; the next full scan (the scheduler's, daily by default, „Pełny skan” or
+  `archiwista reindex`) gives such files their units' boundaries from the store's packages,
+  and „Uzupełnij obrysy jednostek” fetches the boundaries of units the store's packages lack
+  (USAGE, "Updating to 0.7.0").
 
 ### Fixed
 

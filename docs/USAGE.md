@@ -93,8 +93,9 @@ first part names: `series/`, `stations/`, `analyses/`, `catchments/` and `profil
 data root, the rest in the raw root. These are the paths the single Obserwator store had, so
 pins made before stay valid. The CAMELS-PL catchments (`catchments/`) are one slot, and the
 profiles of Copernicus Marine (`profiles/`) a slot per dataset and month whose versions are
-listed but never read; the Obserwator installed with Archiwista 0.6.0 (3.5.1) does not know
-`profiles/` and reports it as the store's problem `unknown_entry` (A-ADR-063). When a
+listed but never read; the Obserwator installed with Archiwista 0.7.0 (3.7.0) lists them, and
+the one installed with 0.6.0 (3.5.1) does not know `profiles/` and reports it as the store's
+problem `unknown_entry` (A-ADR-063). When a
 directory lists files in a tree that Archiwista does not place there, for example one a
 newer Obserwator added to its data root, the scan leaves them out of the index, goes on and
 says so in the job's notices with the warning `unknown_tree` (the directory, the tree and
@@ -195,8 +196,10 @@ Archiwista 0.7.0 draws a file of one administrative unit, such as a BDOT10k GeoP
 county, by its unit's boundary, which Kartograf 0.11 gives (A-ADR-064), and reads only
 Kartograf 0.11 (`>=0.11.0,<0.12`). As administrator:
 
-1. Install it with `uv sync --locked --all-extras`, which installs Kartograf `v0.11.0`; a
-   Kartograf 0.10 left beside it is reported `incompatible` by `archiwista doctor`.
+1. Install it with `uv sync --locked --all-extras`, which installs Kartograf `v0.11.0` and,
+   with the extra `obserwator`, Obserwator `v3.7.0`; a Kartograf 0.10 left beside it is
+   reported `incompatible` by `archiwista doctor`. With Obserwator 3.7.0 the scan lists the
+   data root's `profiles/` instead of reporting it as a problem `unknown_entry`.
 2. Start it as before. The first start completes the index in place (nothing is rebuilt or
    lost) and marks every footprint taken from a file's header or its unit's envelope as
    waiting for its unit's boundary; the local memory of units starts again
