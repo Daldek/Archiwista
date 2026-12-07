@@ -5,6 +5,48 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+Changes since 0.6.0, requested by the author on 2026-12-06, merge and release approved by the
+author on 2026-12-06 and by the author's delegation to Fable on 2026-12-06 („Wszystkie pytania
+rozwiaz wg rekomendacji Fable.”; plan `2026-12-06-map-extent-and-footprints.md`): the map opens
+on the whole extent of the data, and a file of one administrative unit is drawn as its unit
+(A-ADR-064). Kartograf is pinned at `v0.11.0`; Obserwator stays at `v3.5.1`.
+
+### Added
+
+- **`extent` in `GET /map/footprints` and `GET /map/stations`** (decision 1):
+  `[min_lon, min_lat, max_lon, max_lat]` of everything counted in `total`, whole where it
+  reaches out of the view, `null` without any; asked with the world as `bbox`, `limit=1` and
+  `grid_columns=1` it is the box of everything the filters match. For plugins,
+  `archiwista.sources.Footprint` gains `outline_pending` (default `False`).
+
+### Changed
+
+- **A file of one administrative unit is drawn as its unit, not as a rectangle** (decisions 6
+  to 8; Kartograf's ADR-065): a BDOT10k GeoPackage of a county, another package of a TERYT
+  unit (a county or a voivodeship) or a ČÚZK file of a cadastral territory (KU) is outlined by
+  the boundary of its unit, which Kartograf reads from the store's PRG or RUIAN country
+  package (`boundaries/pl_prg_shp/country/pl.zip`, `boundaries/cz_ruian_shp/country/cz.zip`)
+  without the network, or which „Uzupełnij obrysy jednostek” fetches. The map draws it
+  simplified within about 50 m; the area filter, the local coverage („lokalnie N% obszaru”)
+  and the file card use it within 10 m, so a unit file no longer counts for an area that only
+  its rectangle's corner reaches. Its location's source is `unit`. Until the boundary is known
+  the file keeps its rectangle, and every full scan and „Uzupełnij obrysy jednostek” ask
+  again.
+- **Breaking: Kartograf is re-pinned from the tag `v0.10.1` to `v0.11.0`, and Archiwista reads
+  only Kartograf 0.11: `SUPPORTED_VERSIONS` is `>=0.11.0,<0.12`** (was `>=0.10.0,<0.11`;
+  A-ADR-024 erratum 9), so a Kartograf 0.10 installed beside Archiwista is reported
+  incompatible by `archiwista doctor` and `GET /sources` (`source_incompatible`). The local
+  memory of units is `unit_extents.sqlite` (`UnitExtentCache`), with each unit's boundary;
+  the `unit_bboxes.sqlite` of 0.6.0 and older is deleted when the Kartograf source starts.
+- **Migration:** `uv sync --locked --all-extras` installs Kartograf `v0.11.0`. The first start
+  completes the index in place (`versions.outline_pending`, `version_shapes.display`) and
+  marks every footprint taken from a file's header or its unit's envelope; the next full scan
+  (the scheduler's, daily by default, „Pełny skan” or `archiwista reindex`) gives such files
+  their units' boundaries from the store's packages, and „Uzupełnij obrysy jednostek” fetches
+  the boundaries of units the store's packages lack (USAGE, "Updating to 0.7.0").
+
 ## [0.6.0] - 2026-12-06
 
 Changes since 0.5.1: release 0.6.0, a minor from `develop` (REL-2.1), step A1 of decision 5 of

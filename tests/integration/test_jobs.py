@@ -15,13 +15,14 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from kartograf import BBox
+from kartograf import BBox, UnitExtent
 
-from archiwista.adapter.kartograf.unit_cache import UnitBBoxCache
+from archiwista.adapter.kartograf.unit_cache import UNIT_CACHE_FILE, UnitExtentCache
 from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER, SCHEDULER, Principal
 from archiwista.config import AppPaths, ConfigStore, SettingsService, StoreConfig
 from archiwista.errors import (
@@ -413,7 +414,11 @@ def test_jobs_record_actor(env: JobsEnv) -> None:
 def test_footprints_job_assigns_cached_unit_outlines(
     env: JobsEnv, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Unit outlines put in the local memory after a scan reach their versions."""
+    """Unit extents put in the local memory after a scan reach their versions.
+
+    Each version is outlined by its unit's boundary (A-ADR-064): one without
+    an outline, and one whose header envelope waited for the boundary.
+    """
     # Arrange
     network = tmp_path / "network.log"
     monkeypatch.setenv(NO_NETWORK_ENV, str(network))
@@ -426,9 +431,10 @@ def test_footprints_job_assigns_cached_unit_outlines(
             for item in env.queries.entries_without_footprint(STORE)
         )
     }
-    cache = UnitBBoxCache(env.paths.cache_dir / "kartograf" / "unit_bboxes.sqlite")
-    for kind, code in set(keys.values()):
-        cache[(kind, code)] = _unit_box(kind)
+    waiting = {path for path in keys if _location(env, path) == ("footprint", "header")}
+    cache = UnitExtentCache(env.paths.cache_dir / "kartograf" / UNIT_CACHE_FILE)
+    for path, key in keys.items():
+        cache[key] = _unit_extent(env.store.root, path, key[0])
     cache.close()
 
     # Act
@@ -436,17 +442,14 @@ def test_footprints_job_assigns_cached_unit_outlines(
 
     # Assert
     assert {kind for kind, _ in keys.values()} == {"teryt", "ku"}
+    assert waiting and waiting < set(keys)
     assert record.state == "succeeded" and record.result is not None
     assert {name: record.result[name] for name in ("total", "written", "failed")} == {
         "total": len(keys),
         "written": len(keys),
         "failed": 0,
     }
-    for path in keys:
-        version = env.queries.version(STORE, path, visible=ALL_PROJECTS)
-        assert version is not None
-        location = version.summary.location
-        assert (location.kind, location.source) == ("footprint", "unit")
+    assert {_location(env, path) for path in keys} == {("footprint", "unit")}
     assert env.queries.entries_without_footprint(STORE) == ()
     assert not network.exists()
 
@@ -1256,13 +1259,14 @@ def test_preview_builds_at_most_n_children(
 
 @pytest.mark.live
 def test_footprints_job_fetches_teryt_unit_live(env: JobsEnv) -> None:
-    """With the network, a TERYT unit outline comes from PRG and is kept."""
+    """With the network, a TERYT unit's boundary comes from PRG and is kept."""
     # Arrange
     env.scan("full")
     path = next(
         item.relative_path.as_posix()
         for item in env.queries.entries_without_footprint(STORE)
         if "/teryt/" in item.relative_path.as_posix()
+        and item.relative_path.suffix == ".zip"
     )
     sidecar = sidecar_path(env.store.root, path)
     content = json.loads(sidecar.read_text(encoding="utf-8"))
@@ -1282,8 +1286,9 @@ def test_footprints_job_fetches_teryt_unit_live(env: JobsEnv) -> None:
     latitudes = [point[1] for point in ring]
     assert min(longitudes) < 21.0 < max(longitudes)
     assert min(latitudes) < 52.2 < max(latitudes)
-    cache = UnitBBoxCache(env.paths.cache_dir / "kartograf" / "unit_bboxes.sqlite")
-    assert ("teryt", "1465") in cache
+    assert len(ring) > 5
+    cache = UnitExtentCache(env.paths.cache_dir / "kartograf" / UNIT_CACHE_FILE)
+    assert cache[("teryt", "1465")].outline is not None
     cache.close()
 
 
@@ -1308,11 +1313,40 @@ def _unit_key(entry: ExpectedEntry) -> tuple[str, str]:
     return entry.hierarchy.split("/", 1)[0], entry.unit
 
 
-def _unit_box(kind: str) -> BBox:
-    """Return a native box of a unit: in CS92 for TERYT, in Křovák for KU."""
-    if kind == "teryt":
-        return BBox(500_000.0, 400_000.0, 520_000.0, 420_000.0, "EPSG:2180")
-    return BBox(-600_000.0, -1_100_000.0, -590_000.0, -1_090_000.0, "EPSG:5514")
+def _location(env: JobsEnv, path: str) -> tuple[str, str | None]:
+    """Return the kind of a version's location and its source."""
+    version = env.queries.version(STORE, path, visible=ALL_PROJECTS)
+    assert version is not None, path
+    return version.summary.location.kind, version.summary.location.source
+
+
+def _unit_extent(root: Path, path: str, kind: str) -> UnitExtent:
+    """Return a unit's extent whose boundary, a diamond, fills its envelope.
+
+    The unit of a GeoPackage lies where the file's header places it (CS92),
+    so its boundary fits the file; any other unit gets a fixed box: in CS92
+    for TERYT, in Křovák for KU.
+    """
+    if path.endswith(".gpkg"):
+        address = f"{(root / path).as_uri()}?mode=ro"
+        with closing(sqlite3.connect(address, uri=True)) as connection:
+            min_x, min_y, max_x, max_y = connection.execute(
+                "SELECT min_x, min_y, max_x, max_y FROM gpkg_contents"
+            ).fetchone()
+        bbox = BBox(min_x, min_y, max_x, max_y, "EPSG:2180")
+    elif kind == "teryt":
+        bbox = BBox(500_000.0, 400_000.0, 520_000.0, 420_000.0, "EPSG:2180")
+    else:
+        bbox = BBox(-600_000.0, -1_100_000.0, -590_000.0, -1_090_000.0, "EPSG:5514")
+    x, y = (bbox.min_x + bbox.max_x) / 2, (bbox.min_y + bbox.max_y) / 2
+    ring = [
+        [x, bbox.min_y],
+        [bbox.max_x, y],
+        [x, bbox.max_y],
+        [bbox.min_x, y],
+        [x, bbox.min_y],
+    ]
+    return UnitExtent(bbox, {"type": "Polygon", "coordinates": [ring]})
 
 
 def _worker_pid(paths: AppPaths, job_id: str) -> int:

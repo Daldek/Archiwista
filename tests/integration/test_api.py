@@ -170,6 +170,7 @@ def test_api_map_outlines_match_index_and_keep_response_contract(
         models.Footprint.of(item).model_dump() for item in page.items
     ]
     assert actual.groups == models.LocationGroups.of(page.groups)
+    assert page.extent is not None and actual.extent == list(page.extent)
 
 
 def test_api_slots_filters_limit_and_cursor(served: ServedStore) -> None:

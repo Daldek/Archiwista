@@ -16,6 +16,7 @@ v0.2 plan, KA-6), its edges densified first.
 its boundary when they are closer to it than their location uncertainty.
 """
 
+import json
 import math
 from collections.abc import Sequence
 from typing import Any, Literal
@@ -49,6 +50,13 @@ _WITHIN_DEGREES = 1e-5
 _CIRCLE_SIDES = 64
 # Metres of a degree of latitude at the equator, the shortest one.
 _SHORTEST_DEGREE_M = 110_574.0
+# The map's copy of a detailed outline (A-ADR-064): within about 50 m (0.0005° of
+# latitude, about 34 m of longitude at 52° N) of the outline - under a pixel up to
+# zoom 11, a few pixels at zoom 14 - for one with more positions than this.
+DISPLAY_TOLERANCE_DEGREES = 0.0005
+DISPLAY_MIN_POSITIONS = 200
+# Decimal places of its coordinates (about 0.1 m).
+DISPLAY_DIGITS = 6
 
 
 def polygon_bounds(geometry: GeoJSONGeometry | None) -> BBox | None:
@@ -217,6 +225,46 @@ def box_within(bounds: BBox, polygon: GeoJSONGeometry) -> bool:
     margin = min(_WITHIN_DEGREES, (max_x - min_x) / 4, (max_y - min_y) / 4)
     inner = shapely.box(min_x + margin, min_y + margin, max_x - margin, max_y - margin)
     return bool(shapely.covers(shape(polygon), inner))
+
+
+def display_outline(geometry: GeoJSONGeometry) -> GeoJSONGeometry | None:
+    """Return the map's simplified copy of a detailed WGS84 outline (A-ADR-064).
+
+    The boundary of a county or a cadastral territory has hundreds to
+    thousands of positions; the map draws every outline of a view, so it
+    gets one simplified within ``DISPLAY_TOLERANCE_DEGREES`` (topology kept,
+    coordinates to ``DISPLAY_DIGITS`` places), while the area tests and the
+    file card keep the outline itself.
+
+    Parameters
+    ----------
+    geometry : GeoJSONGeometry
+        A WGS84 ``Polygon`` or ``MultiPolygon``.
+
+    Returns
+    -------
+    GeoJSONGeometry or None
+        The simplified outline; ``None`` when the outline has at most
+        ``DISPLAY_MIN_POSITIONS`` positions (it is drawn as it is) or does
+        not simplify into a polygon.
+    """
+    rings = _rings(geometry)
+    if rings is None or sum(len(ring) for ring in rings) <= DISPLAY_MIN_POSITIONS:
+        return None
+    try:
+        outline = shape(geometry)
+    except (TypeError, ValueError, AttributeError, shapely.errors.GEOSException):
+        return None
+    simple = shapely.set_precision(
+        shapely.simplify(outline, DISPLAY_TOLERANCE_DEGREES, preserve_topology=True),
+        10.0**-DISPLAY_DIGITS,
+    )
+    if simple.is_empty or simple.geom_type not in ("Polygon", "MultiPolygon"):
+        return None
+    mapped: GeoJSONGeometry = json.loads(
+        shapely.to_geojson(shapely.orient_polygons(simple))
+    )
+    return mapped
 
 
 def require_wgs84_area(geometry: GeoJSONGeometry) -> BBox:

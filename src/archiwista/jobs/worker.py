@@ -10,8 +10,9 @@ job's ``log_dir`` (``archiwista.logs.log_to_server``, A-ADR-057). Kinds:
   projects follow a pass over the whole store); a ``segment`` is scanned only
   by the producers that own it (ADR 0032, decision 9);
 - ``footprints``: unit outlines with the network (``footprint(entry,
-  network=True)``) for versions still without an outline, with the
-  producer's local memory of unit outlines (decision 4);
+  network=True)``) for versions still without an outline, and the
+  boundaries of the units whose files wait for them (A-ADR-064), with the
+  producer's local memory of unit extents (decision 4);
 - ``link_check``: ``confirm_link`` of a slot's standard path (KA-5); a link
   that does not hold the version its sidecar names is a ``link_mismatch``
   problem until a later check confirms it;
@@ -374,7 +375,9 @@ def run_footprints(spec: JobSpec, emit: Emitter) -> JsonObject:
     A version keeps no outline (``no_source``) when no source gives one; one
     whose sidecar cannot be read now keeps its earlier reason, since a share
     may have gone meanwhile. Outlines get the WGS84 polygon of their native
-    rectangle, as in a scan (``outline_footprints``).
+    rectangle, as in a scan (``outline_footprints``). A footprint that waits
+    for its unit's boundary (``outline_pending``) is replaced once the
+    boundary comes, else kept (A-ADR-064).
     """
     if spec.settings.offline:
         raise OfflineModeError(message("job.offline_mode"))

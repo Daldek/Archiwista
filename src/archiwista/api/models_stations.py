@@ -1752,6 +1752,7 @@ class StationMapView(IndexAnswer):
             "items": [_POINT_EXAMPLE],
             "cells": [],
             "counts": _COUNTS_EXAMPLE,
+            "extent": [19.9442, 49.7012, 19.9442, 49.7012],
             **_STATIONS_LINES,
             **_FRESH,
         }
@@ -1766,6 +1767,15 @@ class StationMapView(IndexAnswer):
             "Counts of the same filters as a list: `unlocated` is the 'stations"
             " without location' counter leading to the Catalog."
         )
+    )
+    extent: list[float] | None = Field(
+        description=(
+            "`[min_lon, min_lat, max_lon, max_lat]` (WGS84) of the stations counted"
+            " in `total`; `null` without any. With the world as the view, what a"
+            " map frames to show every station the filters match (A-ADR-064)."
+        ),
+        min_length=4,
+        max_length=4,
     )
     attribution: AttributionLines
     terms_notice: TermsNotice
@@ -1782,6 +1792,7 @@ class StationMapView(IndexAnswer):
             ],
             cells=[Cell.of(cell) for cell in found.cells],
             counts=StationCountsItem.of(found.counts),
+            extent=None if found.extent is None else list(found.extent),
             **attribution.merge(
                 attribution.station(provider, catalog, positions=True)
                 for provider, catalog in found.catalogs

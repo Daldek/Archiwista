@@ -434,6 +434,30 @@ def _grid(view: BBox, columns: int) -> _Grid:
     return _Grid(min_lon, min_lat, columns, rows, width, (max_lat - min_lat) / rows)
 
 
+def _cells_extent(cells: Sequence[sqlite3.Row]) -> BBox | None:
+    """Return the box of the boxes of grid rows (``west``, ``south``, …), if any."""
+    if not cells:
+        return None
+    return (
+        min(float(cell["west"]) for cell in cells),
+        min(float(cell["south"]) for cell in cells),
+        max(float(cell["east"]) for cell in cells),
+        max(float(cell["north"]) for cell in cells),
+    )
+
+
+def _points_extent(points: Iterable[tuple[float, float]]) -> BBox | None:
+    """Return the box of ``(lon, lat)`` points, if any."""
+    lons: list[float] = []
+    lats: list[float] = []
+    for lon, lat in points:
+        lons.append(float(lon))
+        lats.append(float(lat))
+    if not lons:
+        return None
+    return (min(lons), min(lats), max(lons), max(lats))
+
+
 @dataclass(frozen=True, slots=True)
 class _Area:
     """An area turned into SQL: which rows it admits and how they group."""
@@ -821,7 +845,9 @@ class IndexQueries:
             cells = connection.execute(
                 "SELECT max(0, min(?, CAST(((f.min_lon + f.max_lon) / 2 - ?) / ?"
                 " AS INTEGER))) AS col, max(0, min(?, CAST(((f.min_lat + f.max_lat)"
-                " / 2 - ?) / ? AS INTEGER))) AS row, count(*) AS n"
+                " / 2 - ?) / ? AS INTEGER))) AS row, count(*) AS n,"
+                " min(v.min_lon) AS west, min(v.min_lat) AS south,"
+                " max(v.max_lon) AS east, max(v.max_lat) AS north"
                 f" FROM {_MAP_SOURCE} WHERE {view.sql()} GROUP BY col, row",
                 [
                     grid_shape.columns - 1,
@@ -834,16 +860,20 @@ class IndexQueries:
                 ],
             ).fetchall()
             total = sum(int(cell["n"]) for cell in cells)
+            extent = _cells_extent(cells)
             if total > query.limit:
                 grid = tuple(
                     grid_shape.cell(cell["col"], cell["row"], int(cell["n"]))
                     for cell in sorted(cells, key=lambda c: (c["row"], c["col"]))
                 )
-                return FootprintPage(total, True, (), grid, groups), "[]"
+                return FootprintPage(total, True, (), grid, groups, extent), "[]"
+            # The map draws a detailed outline (a unit's boundary) by its
+            # simplified copy (A-ADR-064).
             rows = connection.execute(
                 "SELECT s.store_id, s.path, v.path, g.segment, s.product, v.label,"
                 " v.data_year, v.location_source, v.is_box, v.min_lon, v.min_lat,"
-                f" v.max_lon, v.max_lat, sh.wgs84 FROM {_MAP_SOURCE}"
+                " v.max_lon, v.max_lat, coalesce(sh.display, sh.wgs84)"
+                f" FROM {_MAP_SOURCE}"
                 " LEFT JOIN version_shapes sh ON sh.version_id = v.id AND v.is_box = 0"
                 f" WHERE {view.sql()} ORDER BY v.id",
                 view.params,
@@ -854,7 +884,7 @@ class IndexQueries:
                 + ",".join(_map_item_json(row, stores[row[0]]) for row in rows)
                 + "]"
             )
-            return FootprintPage(total, False, (), (), groups), items_json
+            return FootprintPage(total, False, (), (), groups, extent), items_json
         items = tuple(
             MapFootprint(
                 store=stores[row[0]],
@@ -871,7 +901,7 @@ class IndexQueries:
             )
             for row in rows
         )
-        return FootprintPage(total, False, items, (), groups), "[]"
+        return FootprintPage(total, False, items, (), groups, extent), "[]"
 
     def slots_in_bbox(
         self,
@@ -1084,7 +1114,9 @@ class IndexQueries:
 
         The ``footprints`` job passes them to ``SourceAdapter.footprint``
         with the network allowed; versions without a readable sidecar are
-        left out. Each entry's ``store`` is the directory recorded by
+        left out. Besides versions without a location, those whose footprint
+        waits for its unit's boundary (``outline_pending``, A-ADR-064). Each
+        entry's ``store`` is the directory recorded by
         ``IndexWriter.sync_stores`` that its path lies in: the producer's
         store root, or its data root (``directory_field``, A-ADR-056).
         """
@@ -1097,8 +1129,11 @@ class IndexQueries:
             roots = {} if roots_row is None else json.loads(roots_row["roots"])
             where = _Where()
             where.add("v.store_id = ?", store_id)
-            where.add("v.location = 'none'")
-            where.add("v.location_reason IN ('no_source', 'pending')")
+            where.add(
+                "((v.location = 'none'"
+                " AND v.location_reason IN ('no_source', 'pending'))"
+                " OR (v.location = 'footprint' AND v.outline_pending = 1))"
+            )
             where.add("v.state = 'present'")
             if segment is not None:
                 where.add("g.segment = ?", segment)
@@ -1430,11 +1465,18 @@ class IndexQueries:
                     (str(row["provider"]), row["catalog_attribution"]) for row in rows
                 )
             )
+            extent = _points_extent((row["lon"], row["lat"]) for row in rows)
             if len(rows) > limit:
                 points = [(row["lon"], row["lat"]) for row in rows]
                 cells = grid.count(points)
                 return StationMap(
-                    len(rows), True, (), cells, found.counts, catalogs=catalogs
+                    len(rows),
+                    True,
+                    (),
+                    cells,
+                    found.counts,
+                    catalogs=catalogs,
+                    extent=extent,
                 )
             coverage = (
                 _stations_coverage(connection, stores, rows, query)
@@ -1449,6 +1491,7 @@ class IndexQueries:
             counts=found.counts,
             coverage=coverage,
             catalogs=catalogs,
+            extent=extent,
         )
 
     def station(self, store: str, provider: str, code: str) -> StationRow | None:

@@ -551,7 +551,10 @@ class FootprintPage:
 
     ``total`` counts the footprints in the view. ``groups`` are the catalog
     counts of the same filters without the view: ``groups.none`` is the
-    "files without outline" counter that leads to the catalog.
+    "files without outline" counter that leads to the catalog. ``extent``
+    is the WGS84 box of every footprint counted, whole even where it reaches
+    out of the view (``None`` without any): what a map frames to show them
+    all (A-ADR-064).
     """
 
     total: int
@@ -559,6 +562,7 @@ class FootprintPage:
     items: tuple[MapFootprint, ...]
     cells: tuple[GridCell, ...]
     groups: LocationCounts
+    extent: BBox | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -881,7 +885,8 @@ class BatchResult:
 
     ``needs_footprint`` are the version entries (and plain files at a
     standard path) whose location is still to be computed: new ones, ones
-    still pending, and in a full pass ones without a footprint.
+    still pending, and in a full pass ones without a footprint or with one
+    that waits for its unit's boundary (``outline_pending``, A-ADR-064).
     """
 
     needs_footprint: tuple[SourceEntry, ...] = ()
@@ -1236,7 +1241,9 @@ class StationMap:
     ``coverage`` that of ``items`` when the query asked for labels.
     ``catalogs`` are the providers of the stations drawn, items or cells, each
     with the attribution of its catalog version, in the order of their first
-    station (the lines their terms require).
+    station (the lines their terms require). ``extent`` is the WGS84 box of
+    the stations counted (``None`` without any), what a map frames to show
+    them all (A-ADR-064).
     """
 
     total: int
@@ -1246,6 +1253,7 @@ class StationMap:
     counts: StationCounts
     coverage: tuple[StationCoverage, ...] = ()
     catalogs: tuple[tuple[str, str | None], ...] = ()
+    extent: BBox | None = None
 
 
 @dataclass(frozen=True, slots=True)

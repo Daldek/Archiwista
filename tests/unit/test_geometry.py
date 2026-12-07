@@ -15,11 +15,14 @@ import numpy as np
 import pyproj
 import pytest
 import shapely
+from shapely.geometry import shape
 
 from archiwista.errors import ProducerError
 from archiwista.index.geometry import (
+    DISPLAY_TOLERANCE_DEGREES,
     BBox,
     box_geometry,
+    display_outline,
     is_box,
     outline_wgs84,
     polygon_bounds,
@@ -298,3 +301,65 @@ def test_outline_footprints_without_operations_keeps_producer_outlines() -> None
     items = [(_entry(1), found)]
 
     assert outline_footprints(cast(SourceAdapter, object()), items) == (items, [])
+
+
+def _county(
+    centre: tuple[float, float] = (21.0, 52.2), positions: int = 800
+) -> list[list[list[float]]]:
+    """Return the rings of a round county 0.15° across with teeth of 0.0002°."""
+    angles = np.linspace(0.0, 2 * math.pi, positions, endpoint=False)
+    radii = 0.15 + np.where(np.arange(positions) % 2 == 0, 0.0002, -0.0002)
+    ring = [
+        [centre[0] + radius * math.cos(angle), centre[1] + radius * math.sin(angle)]
+        for radius, angle in zip(radii, angles, strict=True)
+    ]
+    return [[*ring, ring[0]]]
+
+
+def test_display_outline_draws_a_boundary_within_its_tolerance() -> None:
+    """The map's copy of a county's boundary keeps its shape (A-ADR-064).
+
+    A valid polygon of far fewer positions, counter-clockwise, never farther
+    from the boundary than the tolerance.
+    """
+    county: GeoJSONGeometry = {"type": "Polygon", "coordinates": _county()}
+
+    simple = display_outline(county)
+
+    assert simple is not None and simple["type"] == "Polygon"
+    drawn = shape(simple)
+    detailed = shape(county)
+    assert len(drawn.exterior.coords) < 801 / 10
+    assert drawn.is_valid and shapely.is_ccw(drawn.exterior)
+    assert shapely.hausdorff_distance(detailed, drawn) <= DISPLAY_TOLERANCE_DEGREES
+
+
+def test_display_outline_of_parts_keeps_each_part() -> None:
+    """A boundary of two parts is drawn as two simplified parts."""
+    county: GeoJSONGeometry = {
+        "type": "MultiPolygon",
+        "coordinates": [_county(), _county((21.5, 52.2))],
+    }
+
+    simple = display_outline(county)
+
+    assert simple is not None and simple["type"] == "MultiPolygon"
+    parts = cast(list[list[list[list[float]]]], simple["coordinates"])
+    assert [len(part[0]) < 801 / 10 for part in parts] == [True, True]
+
+
+@pytest.mark.parametrize(
+    "geometry",
+    [
+        pytest.param(
+            {"type": "Polygon", "coordinates": _county(positions=199)}, id="200"
+        ),
+        pytest.param(box_geometry((19.0, 50.0, 19.1, 50.1)), id="box"),
+        pytest.param({"type": "Point", "coordinates": [21.0, 52.2]}, id="point"),
+    ],
+)
+def test_display_outline_none_for_an_outline_drawn_as_it_is(
+    geometry: GeoJSONGeometry,
+) -> None:
+    """At most 200 positions, or no polygon, the map draws the outline itself."""
+    assert display_outline(geometry) is None

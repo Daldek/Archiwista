@@ -1,9 +1,12 @@
-"""Local memory of unit outlines (TERYT, KU, SM5) for Kartograf's footprints.
+"""Local memory of unit extents (TERYT, KU, SM5) for Kartograf's footprints.
 
-``file_footprint`` reads a unit outline from the caller's mapping even
-without network and adds the outlines it fetches with network. This mapping
-keeps them in a local SQLite file (never on a share), so a scan without
-network outlines new versions of units seen before.
+``file_footprint`` reads a unit's extent - its envelope and, of a TERYT unit
+or a KU, its boundary (A-ADR-064) - from the caller's mapping even without
+network, and adds the extents it reads from the store's boundary packages
+or fetches with network. This mapping keeps them in a local SQLite file
+(never on a share), so a scan without network outlines new versions of
+units seen before. It replaced the envelopes-only ``unit_bboxes.sqlite`` of
+Archiwista 0.6.0 and older, which ``remove_former_cache`` deletes.
 """
 
 import json
@@ -14,87 +17,114 @@ from collections.abc import Iterator, MutableMapping
 from pathlib import Path
 from typing import Any
 
-from kartograf import BBox
+from kartograf import BBox, UnitExtent
 
 from archiwista.wal import use_wal
 
 type UnitKey = tuple[str, str]
 
+# The file of the extents, in the plugin's local cache directory.
+UNIT_CACHE_FILE = "unit_extents.sqlite"
+# The envelopes-only file of Archiwista 0.6.0 and older.
+_FORMER_FILE = "unit_bboxes.sqlite"
 _BUSY_TIMEOUT_MS = 30_000
 _SCHEMA = """
-CREATE TABLE IF NOT EXISTS unit_bboxes (
+CREATE TABLE IF NOT EXISTS unit_extents (
     kind TEXT NOT NULL,
     code TEXT NOT NULL,
     bbox TEXT NOT NULL,
+    outline TEXT,
     PRIMARY KEY (kind, code)
 )
 """
 
 
-class UnitBBoxCache(MutableMapping[UnitKey, BBox]):
-    """Persistent ``(kind, code) -> BBox`` mapping for ``file_footprint``.
+def remove_former_cache(directory: Path) -> None:
+    """Delete the envelopes-only memory of Archiwista 0.6.0 and older, if any.
+
+    Its envelopes lack the boundaries a unit's files are outlined by now;
+    the extents are read again from the store's boundary packages or, by the
+    ``footprints`` job, from the unit indexes.
+    """
+    for suffix in ("", "-wal", "-shm"):
+        (directory / f"{_FORMER_FILE}{suffix}").unlink(missing_ok=True)
+
+
+class UnitExtentCache(MutableMapping[UnitKey, UnitExtent]):
+    """Persistent ``(kind, code) -> UnitExtent`` mapping for ``file_footprint``.
 
     Parameters
     ----------
     path : Path
         SQLite file in the plugin's local cache directory. Nothing is created
-        until the first outline is stored; a missing file reads as empty.
+        until the first extent is stored; a missing file reads as empty.
 
     Notes
     -----
-    A ``BBox`` is stored as the JSON list of its five values
-    ``[min_x, min_y, max_x, max_y, crs]``. One connection serves all threads
-    under a lock; other processes share the file through SQLite locking.
+    The envelope is stored as the JSON list of its five values ``[min_x,
+    min_y, max_x, max_y, crs]``, the boundary as its GeoJSON text (``NULL``
+    for an SM5 sheet). One connection serves all threads under a lock; other
+    processes share the file through SQLite locking.
     """
 
     def __init__(self, path: Path) -> None:
         self.path = path
         self._lock = threading.Lock()
         self._connection: sqlite3.Connection | None = None
-        self._finalizer: weakref.finalize[[], UnitBBoxCache] | None = None
+        self._finalizer: weakref.finalize[[], UnitExtentCache] | None = None
 
-    def __getitem__(self, key: UnitKey) -> BBox:
-        """Return the stored outline of a unit."""
+    def __getitem__(self, key: UnitKey) -> UnitExtent:
+        """Return the stored extent of a unit."""
         rows = self._read(
-            "SELECT bbox FROM unit_bboxes WHERE kind = ? AND code = ?", key
+            "SELECT bbox, outline FROM unit_extents WHERE kind = ? AND code = ?", key
         )
         if not rows:
             raise KeyError(key)
-        min_x, min_y, max_x, max_y, crs = json.loads(rows[0][0])
-        return BBox(min_x, min_y, max_x, max_y, crs)
+        bbox, outline = rows[0]
+        min_x, min_y, max_x, max_y, crs = json.loads(bbox)
+        return UnitExtent(
+            BBox(min_x, min_y, max_x, max_y, crs),
+            None if outline is None else json.loads(outline),
+        )
 
-    def __setitem__(self, key: UnitKey, value: BBox) -> None:
-        """Store or replace the outline of a unit."""
+    def __setitem__(self, key: UnitKey, value: UnitExtent) -> None:
+        """Store or replace the extent of a unit."""
+        box = value.bbox
         bbox = [
-            float(value.min_x),
-            float(value.min_y),
-            float(value.max_x),
-            float(value.max_y),
-            str(value.crs),
+            float(box.min_x),
+            float(box.min_y),
+            float(box.max_x),
+            float(box.max_y),
+            str(box.crs),
         ]
+        outline = (
+            None
+            if value.outline is None
+            else json.dumps(value.outline, separators=(",", ":"))
+        )
         with self._lock, self._open() as connection:
             connection.execute(
-                "INSERT OR REPLACE INTO unit_bboxes (kind, code, bbox)"
-                " VALUES (?, ?, ?)",
-                (*key, json.dumps(bbox)),
+                "INSERT OR REPLACE INTO unit_extents (kind, code, bbox, outline)"
+                " VALUES (?, ?, ?, ?)",
+                (*key, json.dumps(bbox), outline),
             )
 
     def __delitem__(self, key: UnitKey) -> None:
-        """Forget the outline of a unit."""
+        """Forget the extent of a unit."""
         rows = self._read(
-            "DELETE FROM unit_bboxes WHERE kind = ? AND code = ? RETURNING code", key
+            "DELETE FROM unit_extents WHERE kind = ? AND code = ? RETURNING code", key
         )
         if not rows:
             raise KeyError(key)
 
     def __iter__(self) -> Iterator[UnitKey]:
         """Iterate over the stored unit keys."""
-        rows = self._read("SELECT kind, code FROM unit_bboxes ORDER BY kind, code")
+        rows = self._read("SELECT kind, code FROM unit_extents ORDER BY kind, code")
         return iter([(str(kind), str(code)) for kind, code in rows])
 
     def __len__(self) -> int:
-        """Return the number of stored outlines."""
-        rows = self._read("SELECT COUNT(*) FROM unit_bboxes")
+        """Return the number of stored extents."""
+        rows = self._read("SELECT COUNT(*) FROM unit_extents")
         return int(rows[0][0]) if rows else 0
 
     def close(self) -> None:

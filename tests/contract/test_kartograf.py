@@ -26,8 +26,8 @@ from packaging.version import Version
 
 import archiwista.adapter.kartograf.adapter as adapter_module
 from archiwista.adapter.kartograf import SUPPORTED_VERSIONS, load
-from archiwista.adapter.kartograf.adapter import UNIT_CACHE_FILE, KartografAdapter
-from archiwista.adapter.kartograf.unit_cache import UnitBBoxCache
+from archiwista.adapter.kartograf.adapter import KartografAdapter
+from archiwista.adapter.kartograf.unit_cache import UNIT_CACHE_FILE, UnitExtentCache
 from archiwista.errors import ProducerError, SourceUnavailableError
 from archiwista.sources import (
     Footprint,
@@ -122,10 +122,26 @@ STORE_RECORDS: dict[str, set[str]] = {
         "raw",
     },
     "SegmentInfo": {"segment", "product", "country", "dataset_key", "name", "known"},
-    "Footprint": {"native", "wgs84", "source"},
+    # The unit of a unit file and its boundary (Kartograf ADR-065, A-ADR-064).
+    "Footprint": {"native", "wgs84", "source", "unit", "outline"},
+    "UnitExtent": {"bbox", "outline"},
 }
 PRAGUE_SJTSK = (-743_000.0, -1_043_000.0)
 PRAGUE_WGS84 = (14.4185946, 50.0873465)
+# A unit near Kraków in CS92: its envelope, and its boundary inside, a diamond.
+UNIT_BOX = kartograf.BBox(560_000.0, 240_000.0, 580_000.0, 260_000.0, "EPSG:2180")
+UNIT_BOUNDARY = {
+    "type": "Polygon",
+    "coordinates": [
+        [
+            [570_000.0, 240_000.0],
+            [580_000.0, 250_000.0],
+            [570_000.0, 260_000.0],
+            [560_000.0, 250_000.0],
+            [570_000.0, 240_000.0],
+        ]
+    ],
+}
 
 type Key = tuple[str, str | None, Path, Path | None, str | None, bool]
 
@@ -280,18 +296,19 @@ def test_installed_kartograf_within_supported_range() -> None:
     assert supported.contains(Version(kartograf.__version__), prereleases=True)
 
 
-def test_the_supported_range_is_kartograf_0_10() -> None:
-    """Kartograf 0.10.x is inside the range; 0.9.x and 0.10's dev versions are not.
+def test_the_supported_range_is_kartograf_0_11() -> None:
+    """Kartograf 0.11.x is inside the range; 0.10.x and 0.11's dev versions are not.
 
-    ``pyproject.toml`` pins the tag ``v0.10.0``, so the range starts at the release
-    (REL-5.6).
+    Kartograf 0.10 has no ``UnitExtent`` and no footprint ``unit`` and ``outline``
+    (A-ADR-064); ``pyproject.toml`` pins the tag ``v0.11.0``, so the range starts
+    at the release (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("0.9.0"), prereleases=True)
-    assert not supported.contains(Version("0.10.0.dev0"), prereleases=True)
-    assert supported.contains(Version("0.10.0"), prereleases=True)
+    assert not supported.contains(Version("0.10.1"), prereleases=True)
     assert not supported.contains(Version("0.11.0.dev0"), prereleases=True)
+    assert supported.contains(Version("0.11.0"), prereleases=True)
+    assert not supported.contains(Version("0.12.0.dev0"), prereleases=True)
 
 
 def test_adapter_entries_match_iter_store(
@@ -503,33 +520,48 @@ def test_unit_scope_reads_only_the_unit_slots(
     assert {e.slot_path for e in entries} == {Path(teryt.path)}
 
 
+def _unit_file(
+    store: StoreManifest, adapter: KartografAdapter
+) -> tuple[ExpectedEntry, SourceEntry]:
+    """Return a regular TERYT package version: a file of one unit, no header."""
+    teryt = next(
+        e
+        for e in store.by_family("zip_teryt")
+        if e.kind == "version" and e.case == "regular" and e.unit
+    )
+    return teryt, _entry(adapter.iter_entries(store.root), teryt)
+
+
+def _remember(tmp_path: Path, code: str, extent: kartograf.UnitExtent) -> None:
+    """Put a unit's extent in the adapter's local memory, as a job leaves it."""
+    cache = UnitExtentCache(tmp_path / "cache" / "kartograf" / UNIT_CACHE_FILE)
+    cache[("teryt", code)] = extent
+    cache.close()
+
+
 def test_unit_footprint_from_local_cache_offline(
     store: StoreManifest,
     adapter: KartografAdapter,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A unit outline kept locally outlines new versions without network."""
+    """A unit's envelope kept locally places new versions without network.
+
+    Without the unit's boundary the footprint waits for it (A-ADR-064).
+    """
     monkeypatch.setattr(socket.socket, "connect", _forbidden("network used"))
-    teryt = next(
-        e
-        for e in store.by_family("zip_teryt")
-        if e.kind == "version" and e.case == "regular" and e.unit
-    )
-    entry = _entry(adapter.iter_entries(store.root), teryt)
+    teryt, entry = _unit_file(store, adapter)
     before = adapter.footprint(entry)
-    outline = kartograf.BBox(560_000.0, 240_000.0, 580_000.0, 260_000.0, "EPSG:2180")
-    cache = UnitBBoxCache(tmp_path / "cache" / "kartograf" / UNIT_CACHE_FILE)
-    cache[("teryt", str(teryt.unit))] = outline
-    cache.close()
+    _remember(tmp_path, str(teryt.unit), kartograf.UnitExtent(UNIT_BOX))
 
     found = adapter.footprint(entry, network=False)
 
     assert before == Footprint(location="none", reason="no_source")
-    assert (found.location, found.source, found.native_crs) == (
+    assert (found.location, found.source, found.native_crs, found.outline_pending) == (
         "footprint",
         "unit",
         "EPSG:2180",
+        True,
     )
     assert found.native == {
         "type": "Polygon",
@@ -546,6 +578,41 @@ def test_unit_footprint_from_local_cache_offline(
     assert found.wgs84 is not None
     assert _contains(found.wgs84, 19.98, 50.11)
     assert adapter.footprint(replace(entry, handle=None)) == found
+
+
+def test_unit_boundary_from_local_cache_outlines_its_file_offline(
+    store: StoreManifest,
+    adapter: KartografAdapter,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A unit's boundary kept locally is the footprint of its file (A-ADR-064).
+
+    The boundary in WGS84, without a native outline, so the corner of the
+    unit's envelope outside the boundary is outside the file.
+    """
+    monkeypatch.setattr(socket.socket, "connect", _forbidden("network used"))
+    teryt, entry = _unit_file(store, adapter)
+    _remember(tmp_path, str(teryt.unit), kartograf.UnitExtent(UNIT_BOX, UNIT_BOUNDARY))
+    corner = kartograf.pinned_transform("EPSG:2180", "EPSG:4326").transform(
+        560_500.0, 240_500.0
+    )
+
+    found = adapter.footprint(entry, network=False)
+
+    assert (found.location, found.source, found.native, found.native_crs) == (
+        "footprint",
+        "unit",
+        None,
+        None,
+    )
+    assert found.outline_pending is False
+    assert len(_ring(found.wgs84)) == 5
+    west, south, east, north = _bounds(found.wgs84)
+    lon, lat = float(corner[0]), float(corner[1])
+    assert west < lon < east and south < lat < north
+    assert not _contains(found.wgs84, lon, lat)
+    assert _contains(found.wgs84, 19.98, 50.11)
 
 
 def test_footprint_locations_of_sheet_country_and_unreadable_files(
