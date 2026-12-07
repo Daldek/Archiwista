@@ -63,7 +63,7 @@ commands, `list_commands`, `command_schema`, `parse_command`, `validate_command`
 (section 2.2). The rest of the application knows only the source interface
 `src/archiwista/sources/`. A missing Kartograf function is a requirement on
 Kartograf (SPEC 12), not a workaround in Archiwista. The adapter reads Kartograf
-`>=0.11.0,<0.12` with KA-1..KA-6 and Kartograf 0.11.0's `UnitExtent` (`SUPPORTED_VERSIONS`; `develop` pins the tag `v0.11.0`, A-ADR-064; releases 0.5.0 to 0.6.0 read `>=0.10.0,<0.11`, 0.5.0 pinning `v0.10.0`, 0.5.1 and 0.6.0 `v0.10.1`; while a
+`>=0.11.0,<0.12` with KA-1..KA-6 and Kartograf 0.11.0's `UnitExtent` (`SUPPORTED_VERSIONS`; release 0.7.0 pins the tag `v0.11.0`, A-ADR-064; releases 0.5.0 to 0.6.0 read `>=0.10.0,<0.11`, 0.5.0 pinning `v0.10.0`, 0.5.1 and 0.6.0 `v0.10.1`; while a
 commit is pinned the range starts at the development version, REL-5.6; releases 0.4.1 to 0.4.4 read `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`), and the Obserwator adapter Obserwator `>=3.2.0,<4` (release 0.7.0 pins the tag `v3.7.0`, 0.5.1 and 0.6.0 `v3.5.1`).
 
 **Release boundaries:** Archiwista does not download data itself: a download is the

@@ -1,9 +1,11 @@
-# User guide: Archiwista 0.6.0
+# User guide: Archiwista 0.7.0
 
-Archiwista 0.6.0 (v0.3 "Actions", v0.4 "Team" and the projects, released together as 0.3.0,
+Archiwista 0.7.0 (v0.3 "Actions", v0.4 "Team" and the projects, released together as 0.3.0,
 with Obserwator 3.1.0 since 0.3.3, Obserwator 3.2.0 since 0.4.0, Nogat's shared base maps
-and kit charts since 0.5.0, a project's English folder names since 0.5.1, and Obserwator's
-`catchments/` and `profiles/` with the scan's warning `unknown_tree` since 0.6.0) shows a
+and kit charts since 0.5.0, a project's English folder names since 0.5.1, Obserwator's
+`catchments/` and `profiles/` with the scan's warning `unknown_tree` since 0.6.0, and the
+map opening on the whole extent of the data with unit files outlined by their units since
+0.7.0) shows a
 Kartograf store, and the files of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
 Timeline and comparison; projects have a folder of own data and snapshots. It
