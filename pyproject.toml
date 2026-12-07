@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archiwista"
-version = "0.6.0"
+version = "0.7.0"
 description = "Local web application for browsing the spatial-data stores that Kartograf writes: catalog, map, file previews, projects with snapshots. Web interface, HTTP API and CLI; never writes to a store."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -58,8 +58,8 @@ dependencies = [
 [project.optional-dependencies]
 # The IMGW-PIB and ČHMÚ source (plan 2026-10-25, I1): archives, series and station
 # catalogs of an Obserwator store (the tool IMGWTools renamed, Nogat ECO-057).
-# Obserwator 3.5.1, the tag v3.5.1 in Nogat's release set candidate-20 (0.5.0 pinned
-# the tag v3.5.0), keeps a store in two roots,
+# Obserwator 3.7.0, the tag v3.7.0 (0.5.1 to 0.6.0 pinned the tag v3.5.1, 0.5.0
+# v3.5.0), keeps a store in two roots,
 # the raw root `store sync` downloads into and the data root of the series, catalogs
 # and analyses it builds
 # offline (its ADR-015, ADR-017; A-ADR-056), with the default root of each
@@ -68,11 +68,12 @@ dependencies = [
 # 3.2.0 adds, within version 1 of its formats (Nogat ECO-085), the tiers and captures
 # of its ADR-030, the hourly series of one version per month of its ADR-031 and ČHMÚ's
 # groundwater of its ADR-032 (A-ADR-059); 3.3.0 adds Gdańskie Wody and PIG-PIB, whose
-# datasets the adapter lists as datasets of Poland. `[store]` brings `pyarrow` for the Parquet
-# series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
+# datasets the adapter lists as datasets of Poland; 3.4.0 the data root's `catchments/`
+# and 3.7.0 its `profiles/`, which it lists (A-ADR-063). `[store]` brings `pyarrow` for the
+# Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
 # `archiwista.adapter.obserwator` (REL-5.6), `>=3.2.0,<4`.
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.5.1",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.7.0",
 ]
 
 [dependency-groups]

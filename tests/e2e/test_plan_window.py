@@ -193,8 +193,13 @@ def downloads(page: Page) -> Locator:
 def pan_and_zoom(page: Page) -> None:
     """Drag the map and zoom it in with the wheel; wait for the address to follow.
 
-    The area's framing wrote no position: the drag writes the map's.
+    The area's framing wrote no position: a person's first move writes the map's.
+    The drag waits for the outlines of the view and the longest framing (600 ms),
+    but a move of the map's own may still take the drag's end, so the first
+    wheel's move counts as well; a second wheel must zoom the address in.
     """
+    expect(page.locator(".map-counts .loading")).to_have_count(0)
+    page.wait_for_timeout(700)
     box = page.locator(".maplibregl-canvas").bounding_box()
     assert box is not None
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -202,10 +207,11 @@ def pan_and_zoom(page: Page) -> None:
     page.mouse.down()
     page.mouse.move(x + 120, y + 60, steps=8)
     page.mouse.up()
-    page.wait_for_function("() => new URLSearchParams(location.search).has('center')")
-    dragged = float(parse_qs(urlsplit(page.url).query)["zoom"][0])
     page.mouse.wheel(0, -600)
-    page.wait_for_function(ZOOMED_IN, arg=dragged)
+    page.wait_for_function("() => new URLSearchParams(location.search).has('center')")
+    moved = float(parse_qs(urlsplit(page.url).query)["zoom"][0])
+    page.mouse.wheel(0, -600)
+    page.wait_for_function(ZOOMED_IN, arg=moved)
 
 
 def sheet_report(checked_at: datetime) -> AvailabilityReport:
