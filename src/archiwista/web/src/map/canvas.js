@@ -10,7 +10,12 @@
  * cells of their own layers (map/stations.js) over the area.
  *
  * The view owns the data and passes it in; the map reports moves, drawn
- * shapes and choices. Layers change through `setData` and hover through
+ * shapes and choices. Each move says whether it is the map's first, at its
+ * load, a resize of its box (a panel, the window) or a framing of the
+ * view's (`fit` with `framing`), so the view keeps only a person's moves in
+ * the address (docs/SPEC.md 6.1). The button „Pokaż cały zasięg danych”
+ * above the zoom buttons asks the view to frame everything its filters
+ * match (`onExtent`). Layers change through `setData` and hover through
  * feature state, so thousands of outlines never pass through Preact; a
  * feature carries only its index into the answer the view gave. Requests of
  * MapLibre to this server's API (preview tiles) carry the session's CSRF
@@ -24,7 +29,7 @@ import { T, t } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
 import { own as O } from "../labels/own.js";
 import { GLYPH_FONT, loadMapLibre } from "../maplibre.js";
-import { html, Icon, useEffect, useLayoutEffect, useRef, useState } from "../ui.js";
+import { html, Icon, render, useEffect, useLayoutEffect, useRef, useState } from "../ui.js";
 import { startDrawing } from "./draw.js";
 import { centerBounds, HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
 import { changeText } from "./own.js";
@@ -249,7 +254,9 @@ function addDataLayers(map) {
  * The imperative side of the map the view uses.
  *
  * @typedef {object} MapApi
- * @property {(bbox: number[], options?: {animate?: boolean}) => void} fit - Frame a box.
+ * @property {(bbox: number[], options?: {animate?: boolean, framing?: boolean}) => void} fit -
+ *   Frame a box; `framing`: one of the view's own framings (the data, the
+ *   area, the version previewed), whose move is reported as such.
  * @property {(zoom: number, bounds?: number[]|null) => void} zoomTo - Zoom in or
  *   out; outside `bounds` (WGS84) also move to their centre.
  * @property {() => number[]} bounds - The visible box (WGS84).
@@ -266,6 +273,12 @@ function addDataLayers(map) {
  * @property {{center?: string, zoom?: string}} position - For the address; none
  *   for a map that cannot be drawn.
  * @property {boolean} byUser - Moved by a person, not by framing.
+ * @property {boolean} first - The map's first view, once it loaded (or found
+ *   it cannot be drawn): the address's position or the home view.
+ * @property {boolean} framing - Moved by a framing of the view (`fit` with
+ *   `framing`), unless a person's move ended it.
+ * @property {boolean} resize - The map's box changed its size (a panel, the
+ *   window, a bar wrapping): the same centre and zoom, chosen by nobody.
  */
 
 /**
@@ -312,6 +325,8 @@ function addDataLayers(map) {
  *   variable: the state of a point's image (none: unknown).
  * @param {(item: import("../types.js").StationPoint) => void} [props.onStation] -
  *   A station's point chosen: open its card.
+ * @param {() => void} [props.onExtent] - „Pokaż cały zasięg danych” chosen:
+ *   the view frames everything its filters match (no button without it).
  * @param {*} [props.children] - Overlays of the view over the map.
  */
 export function MapCanvas({
@@ -339,6 +354,7 @@ export function MapCanvas({
   stations = undefined,
   stationColor = null,
   onStation = null,
+  onExtent = null,
   children,
 }) {
   const box = useRef(null);
@@ -367,6 +383,7 @@ export function MapCanvas({
     stationColor,
     onStation,
     onBasemapFailed,
+    onExtent,
     gridOn: sheets.length > 0,
   };
   const basemapKey = basemap ? JSON.stringify(basemap) : "";
@@ -409,6 +426,11 @@ export function MapCanvas({
         created.touchZoomRotate.disableRotation();
         created.keyboard.disableRotation();
         created.addControl(new maplibre.NavigationControl({ showCompass: false }), "bottom-right");
+        // A bottom corner stacks each control above the one before: the button
+        // stands right above the zoom buttons, the scale above it.
+        if (props.current.onExtent) {
+          created.addControl(extentControl(() => props.current.onExtent?.()), "bottom-right");
+        }
         created.addControl(new maplibre.ScaleControl({ unit: "metric" }), "bottom-right");
         created.on("error", (event) => {
           // Without a listener MapLibre logs to the console. The kit watches
@@ -434,12 +456,12 @@ export function MapCanvas({
           bindMoves(created, props);
           setMap(created);
           onReady?.({
-            fit: (bbox, { animate = true } = {}) => fit(created, bbox, animate),
+            fit: (bbox, { animate = true, framing = false } = {}) => fit(created, bbox, animate, framing),
             zoomTo: (zoom, bounds = null) => zoomTo(created, zoom, bounds),
             bounds: () => viewBounds(created),
             width: () => created.getContainer().clientWidth,
           });
-          props.current.onMove?.(move(created, false));
+          props.current.onMove?.(move(created, { first: true }));
         });
       })
       // A browser that cannot draw the map (no WebGL2) throws while it is
@@ -603,13 +625,16 @@ export function MapCanvas({
   </div>`;
 }
 
-function move(map, byUser) {
+function move(map, { byUser = false, first = false, framing = false, resize = false } = {}) {
   return {
     bbox: viewBounds(map),
     width: map.getContainer().clientWidth,
     zoom: map.getZoom(),
     position: positionParams(map),
     byUser,
+    first,
+    framing,
+    resize,
   };
 }
 
@@ -621,7 +646,28 @@ function stillMove(container, start) {
   const width = container.clientWidth;
   const height = container.clientHeight;
   const bbox = start && width && height ? centerBounds(start.center, start.zoom, width, height) : HOME_BOUNDS;
-  return { bbox, width, zoom: start?.zoom ?? 0, position: {}, byUser: false };
+  return { bbox, width, zoom: start?.zoom ?? 0, position: {}, byUser: false, first: true, framing: false, resize: false };
+}
+
+/**
+ * „Pokaż cały zasięg danych”: a MapLibre control of one button in the look
+ * of the zoom buttons.
+ *
+ * @param {() => void} onClick
+ * @returns {{onAdd: () => HTMLElement, onRemove: () => void}}
+ */
+function extentControl(onClick) {
+  const group = document.createElement("div");
+  group.className = "maplibregl-ctrl maplibregl-ctrl-group";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "map-extent";
+  button.title = L.canvas.extent;
+  button.setAttribute("aria-label", L.canvas.extent);
+  button.addEventListener("click", onClick);
+  render(html`<${Icon} name="extent" size=${17} />`, button);
+  group.append(button);
+  return { onAdd: () => group, onRemove: () => group.remove() };
 }
 
 /**
@@ -650,16 +696,30 @@ function zoomTo(map, zoom, bounds) {
 
 function bindMoves(map, props) {
   let byUser = false;
+  // MapLibre's resize fires its own `moveend` right after `resize`, within one
+  // call; one during another move fires none, and the flag is gone by then.
+  let resized = false;
   map.on("movestart", (event) => {
     byUser = Boolean(event.originalEvent);
   });
+  map.on("resize", () => {
+    resized = true;
+    queueMicrotask(() => {
+      resized = false;
+    });
+  });
   map.on("moveend", (event) => {
-    props.current.onMove?.(move(map, byUser || Boolean(event.originalEvent)));
+    // A framing's events carry `framing` (`fit`); one a person's move cut
+    // short ends with that move.
+    const byPerson = byUser || Boolean(event.originalEvent);
+    props.current.onMove?.(
+      move(map, { byUser: byPerson, framing: !byPerson && Boolean(event.framing), resize: !byPerson && resized }),
+    );
     byUser = false;
   });
 }
 
-function fit(map, bbox, animate) {
+function fit(map, bbox, animate, framing) {
   const narrow = map.getContainer().clientWidth < 600;
   const padding = narrow
     ? { top: 56, bottom: 72, left: 20, right: 20 }
@@ -670,6 +730,7 @@ function fit(map, bbox, animate) {
       [bbox[2], bbox[3]],
     ],
     { padding, maxZoom: FIT_MAX_ZOOM, duration: animate ? 600 : 0 },
+    framing ? { framing: true } : undefined,
   );
 }
 

@@ -83,10 +83,10 @@ API = """async ([method, path, body]) => {
 OTHER_LINE = "series fetch --station 150160180 --kind hydro"
 # The stations of the three lines of 2022's variant.
 ROW_STATIONS = ("150160200", "150160210", "150160220")
-# The address follows the map: its centre moved and it zoomed in.
-MOVED = """([center, zoom]) => {
+# The address follows the map: a wheel's move zoomed it in.
+ZOOMED_IN = """(zoom) => {
   const query = new URLSearchParams(location.search);
-  return query.get("center") !== center && Number(query.get("zoom")) > zoom;
+  return Number(query.get("zoom")) > zoom;
 }"""
 # A set whose download is one line per sheet, as Kartograf gives it when the
 # grid of the area holds sheets without data (the sea around an island): more
@@ -191,9 +191,10 @@ def downloads(page: Page) -> Locator:
 
 
 def pan_and_zoom(page: Page) -> None:
-    """Drag the map and zoom it in with the wheel; wait for the address to follow."""
-    page.wait_for_function("() => new URLSearchParams(location.search).has('zoom')")
-    before = parse_qs(urlsplit(page.url).query)
+    """Drag the map and zoom it in with the wheel; wait for the address to follow.
+
+    The area's framing wrote no position: the drag writes the map's.
+    """
     box = page.locator(".maplibregl-canvas").bounding_box()
     assert box is not None
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -201,8 +202,10 @@ def pan_and_zoom(page: Page) -> None:
     page.mouse.down()
     page.mouse.move(x + 120, y + 60, steps=8)
     page.mouse.up()
+    page.wait_for_function("() => new URLSearchParams(location.search).has('center')")
+    dragged = float(parse_qs(urlsplit(page.url).query)["zoom"][0])
     page.mouse.wheel(0, -600)
-    page.wait_for_function(MOVED, arg=[before["center"][0], float(before["zoom"][0])])
+    page.wait_for_function(ZOOMED_IN, arg=dragged)
 
 
 def sheet_report(checked_at: datetime) -> AvailabilityReport:

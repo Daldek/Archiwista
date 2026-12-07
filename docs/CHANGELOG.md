@@ -15,6 +15,9 @@ on the whole extent of the data, and a file of one administrative unit is drawn 
 
 ### Added
 
+- **„Pokaż cały zasięg danych”** (A-ADR-064 decision 5): a button of the map right above the
+  zoom buttons frames everything the filters match, the file footprints, the stations and the
+  project's own files, at any time; Poland and Czechia when nothing matches.
 - **`extent` in `GET /map/footprints` and `GET /map/stations`** (decision 1):
   `[min_lon, min_lat, max_lon, max_lat]` of everything counted in `total`, whole where it
   reaches out of the view, `null` without any; asked with the world as `bbox`, `limit=1` and
@@ -40,12 +43,29 @@ on the whole extent of the data, and a file of one administrative unit is drawn 
   incompatible by `archiwista doctor` and `GET /sources` (`source_incompatible`). The local
   memory of units is `unit_extents.sqlite` (`UnitExtentCache`), with each unit's boundary;
   the `unit_bboxes.sqlite` of 0.6.0 and older is deleted when the Kartograf source starts.
+- **The map's framing asks for `extent`** (decision 2) instead of downloading every outline of
+  the world, and frames the stations too.
+- **Only a person's move writes the map's position into the address** (decisions 3 and 4):
+  the map's own framings (the data, the area, the version previewed, „Pokaż cały zasięg
+  danych”) write no `center` and `zoom` and remove any, and a resize of the map (a panel
+  folded, the window) writes none, so opening `/` no longer becomes `/?center=…&zoom=…`.
 - **Migration:** `uv sync --locked --all-extras` installs Kartograf `v0.11.0`. The first start
   completes the index in place (`versions.outline_pending`, `version_shapes.display`) and
   marks every footprint taken from a file's header or its unit's envelope; the next full scan
   (the scheduler's, daily by default, „Pełny skan” or `archiwista reindex`) gives such files
   their units' boundaries from the store's packages, and „Uzupełnij obrysy jednostek” fetches
   the boundaries of units the store's packages lack (USAGE, "Updating to 0.7.0").
+
+### Fixed
+
+- **The map opens on the data, also from an old bookmark** (decision 4). An address holding
+  nothing but a position (`/?center=16.59447,52.53980&zoom=12.19` in the author's bookmark),
+  opened anew from a bookmark, the browser's history or a typed address, froze the map on that
+  view, a patch of about 0.44° × 0.1°, whatever the data; it now frames the whole extent of
+  the data and drops the position at once. A reload, Back and Forward and a link that names a
+  product, filters, an area, a preview or a station keep the position.
+- **Above 5,000 footprints the map framed the grid cells holding the footprints' centres**,
+  not the footprints, and left the stations out; it frames the whole extent of both.
 
 ## [0.6.0] - 2026-12-06
 

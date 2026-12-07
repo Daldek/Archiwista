@@ -189,22 +189,34 @@ def wait_still(page: Page) -> None:
     expect(counter(page)).to_have_text(LOADED)
 
 
-def wait_framed(page: Page, bbox: list[float]) -> None:
-    """Wait until the map has framed ``bbox``: the address's centre lies in it.
+def view_box(seen: list[Seen]) -> list[float] | None:
+    """Return the box of the map's last query of the outlines of its view."""
+    for request in reversed(seen):
+        if "/api/v1/map/footprints?" not in request.url:
+            continue
+        query = dict(parse_qsl(urlsplit(request.url).query))
+        # The view's own query, not a framing's (``limit=1``) or the test's.
+        if query.get("limit") == "5000":
+            return [float(value) for value in query["bbox"].split(",")]
+    return None
+
+
+def wait_framed(page: Page, seen: list[Seen], bbox: list[float]) -> None:
+    """Wait until the map has framed ``bbox``: its view's centre lies in it.
 
     Without a position in the address the map opens on its home view and
     frames the area of the address once both the map and the area's answer
     are there; when that answer comes late, the home view stands still with
-    the count of its own outlines first. The address takes the map's
-    position when a move ends.
+    the count of its own outlines first. A framing writes no position into
+    the address: the map's next query of the outlines tells its view.
     """
     west, south, east, north = bbox
 
     def framed() -> bool:
-        center = query_of(page).get("center")
-        if center is None:
+        view = view_box(seen)
+        if view is None:
             return False
-        lon, lat = (float(value) for value in center.split(","))
+        lon, lat = (view[0] + view[2]) / 2, (view[1] + view[3]) / 2
         return west <= lon <= east and south <= lat <= north
 
     deadline = time.monotonic() + 30
@@ -381,11 +393,12 @@ def test_version_tiles_on_map_with_csrf_header(map_store: MapStore, tab: Tab) ->
     wait_for(
         page, lambda: [r for r in seen if r.url.startswith(prefix)], "version tiles"
     )
-    wait_still(page)
-    # The map frames the version and asks only for its tiles in its zooms.
-    lon, lat = (float(value) for value in query_of(page)["center"].split(","))
+    # The map frames the version, writes no position for it and asks only for
+    # its tiles in its zooms.
     bounds = info["bounds"]
-    assert bounds[0] <= lon <= bounds[2] and bounds[1] <= lat <= bounds[3]
+    wait_framed(page, seen, bounds)
+    wait_still(page)
+    assert not {"center", "zoom"} & set(query_of(page))
     tiles = [r for r in seen if r.url.startswith(prefix)]
     for request in tiles:
         assert request.csrf == token
@@ -449,9 +462,11 @@ def test_year_buttons_select_layer_and_tiles(map_store: MapStore, tab: Tab) -> N
     titles = [text.split("\n")[0] for text in buttons.all_inner_texts()]
     assert titles == [layer["title"] for layer in layers]
     expect(strip(page).locator("[aria-pressed=true]")).to_have_count(0)
-    # Every outline of the framed area, not of the home view the map opens on.
-    wait_framed(page, bbox)
+    # Every outline of the framed area, not of the home view the map opens on;
+    # the area's framing writes no position.
+    wait_framed(page, seen, bbox)
     wait_still(page)
+    assert not {"center", "zoom"} & set(query_of(page))
     every = counter(page).inner_text()
 
     button = strip(page).get_by_role("button", name=first["title"], exact=True)
@@ -557,7 +572,7 @@ def test_below_layer_minzoom_outlines_and_hint(map_store: MapStore, tab: Tab) ->
     expect(hint).to_be_visible()
     wait_still(page)
     assert layer_tiles(seen, served) == []
-    assert query_of(page)["zoom"] == f"{minzoom - 3:.2f}"
+    assert float(query_of(page)["zoom"]) == minzoom - 3
 
     hint.get_by_role("button", name="Przybliż").click()
     tiles = wait_for(
@@ -647,10 +662,21 @@ def test_no_csp_violations_map_previews(map_store: MapStore, tab: Tab) -> None:
     )
     wait_still(page)
 
-    # A vector: the features of the view, simplified to the map's zoom.
+    # A vector: the features of the view, simplified to the map's zoom. The
+    # version's framing writes no position: a key's move puts the map's own in
+    # the address and asks for the features of its view.
     version = show_on_map(page, served, map_store.store, "gpkg_layers")
     prefix = f"{served.base}/api/v1/stores/{STORE}/versions/{version}/features?"
     wait_for(page, lambda: [r for r in seen if r.url.startswith(prefix)], "features")
+    wait_still(page)
+    asked = len([r for r in seen if r.url.startswith(prefix)])
+    page.get_by_role("region", name=re.compile("Mapa magazynu")).focus()
+    page.keyboard.press("ArrowRight")
+    wait_for(
+        page,
+        lambda: [r for r in seen if r.url.startswith(prefix)][asked:],
+        "features of the moved view",
+    )
     wait_still(page)
     section = legend(page).get_by_role("region", name="Podgląd pliku")
     expect(section).to_contain_text("Obiekty pliku w widoku")

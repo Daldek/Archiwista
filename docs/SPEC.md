@@ -1749,6 +1749,14 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
 - Display in EPSG:3857; footprints in WGS84 from the index; data in their
   own coordinate systems is converted for display only (Kartograf's pinned
   transformation, KA-6).
+- **Where the map opens** (A-ADR-064). Without a position in the address, an area or a version
+  previewed, the map frames everything its filters match: the union of the `extent` of
+  `GET /map/footprints` and of `GET /map/stations` (9.2; asked for the whole world with
+  `limit=1` and `grid_columns=1`, so no outline crosses the network) with the project's own
+  files, widened to at least 0.003°. An index before its first scan shows PL + CZ
+  (12.0–24.2° E, 48.5–55.0° N) and is framed once the scan ends. The button „Pokaż cały
+  zasięg danych”, right above the zoom buttons, frames the same at any time (PL + CZ when
+  nothing matches). Which position of the address the map keeps: 6.1, "State in the URL".
 - **Unit outlines** (A-ADR-064). A file of one TERYT unit or KU is drawn by its unit's
   boundary (4.3), by the copy simplified within 0.0005° (about 50 m) that the index keeps for
   an outline of more than 200 positions (`version_shapes.display`): a county's has a median
@@ -2248,7 +2256,17 @@ and the mockup.
 - **One search field** (command palette, `Ctrl+K`): sheet code, TERYT,
   product, project, version label or action ("Sprawdź aktualność" (Check currency)).
 - **State in the URL:** area, product, filters, view and map position —
-  the link opens the same view (useful in a team).
+  the link opens the same view (useful in a team). The position (`center`, `zoom`) is written
+  only by a person's move of the map; the map's own framings (the data, the area, the version
+  previewed, „Pokaż cały zasięg danych”) write none and remove one that is there, and its
+  first view and a resize of the map (a panel folded, the window) write nothing. A
+  page opened anew (a link, a bookmark, a history entry or a typed address; not a reload,
+  Back or Forward) at an address that names nothing but a position frames the whole extent of
+  the data instead (5.4) and removes the position from the address at once, so a bookmark
+  cannot freeze an old view; a reload, Back and Forward, the interface's own navigation and a
+  link naming anything more (a product, filters, an area, a preview, a station) keep the
+  position. Archiwista keeps no saved map view: a place to keep or share is an area
+  ("Widok mapy", `area_id`; A-ADR-064).
 - **Plan before action:** every action involving the network or a write opens
   the "Okno planu" (Plan window) (6.5 h, l) with the number of files, what is already local,
   the size, the write location and the producer command (`kartograf …` or

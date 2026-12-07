@@ -209,6 +209,9 @@ Kartograf 0.11 (`>=0.11.0,<0.12`). As administrator:
 4. For units the store's packages do not hold, „Uzupełnij obrysy jednostek” in „Magazyn”
    asks PRG or RUIAN over the network, once per unit.
 
+An address the browser remembers with nothing but a map position (`?center=…&zoom=…`) now
+opens on the whole extent of the data, once, and loses the position.
+
 ### Updating to 0.5.0 (Nogat's shared base maps)
 
 Archiwista 0.5.0 takes its base maps from Nogat's catalogue (above), adds „Ortofotomapa
@@ -355,7 +358,10 @@ values; see the CHANGELOG of 0.3.3.
 - **Panels** are widened by dragging their edge (or with the arrow keys; a
   double click restores the default width) and can be collapsed.
 - **The page address** keeps the view, the filters and the open file card, so
-  it can be bookmarked or sent.
+  it can be bookmarked or sent. It keeps the map's position only once you moved the map
+  yourself; an address that holds nothing but a position, opened anew from a bookmark or
+  the browser's history, opens on the whole extent of the data instead ("Map"). To keep a
+  place, make it an area („Widok mapy”).
 
 ## Map
 
@@ -458,6 +464,17 @@ The panel "Wybór" (selection) leads through four steps:
    "prostokąt obejmujący obszar" with a warning would mean that the command took
    only the box around the area. "Dodaj do projektu" starts at the area's project
    when you may change it.
+
+The map opens on the whole extent of what the filters match: the file footprints, the
+stations and the project's own files together (without data yet, on Poland and Czechia; it
+frames the data once the first scan ends). An area or a version previewed is framed
+instead. A position goes into the address only when you move the map yourself, and a
+reload, Back and Forward keep it, as does a link that names a product, filters, an area, a
+preview or a station beside it. An address with nothing but a position (`?center=…&zoom=…`,
+a bookmark or an entry of the browser's history), opened anew, opens on the whole extent and
+drops the position, so an old bookmark cannot hide the data; a place to keep is an area
+(„Widok mapy”). „Pokaż cały zasięg danych”, the button right above the zoom buttons, frames
+everything the filters match at any time.
 
 File footprints are visible at once; with more than 5,000 footprints in view
 the map shows a density grid, and clicking a cell zooms in. Clicking a
