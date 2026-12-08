@@ -21,7 +21,7 @@ Archiwista is a local web application for browsing the spatial-data stores that 
 
 ## Run
 
-Requirements: Linux (checked on Debian 13), Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Archiwista 0.7.0 needs Kartograf 0.11 (`>=0.11.0,<0.12`; 0.5.0 to 0.6.0 need Kartograf 0.10) with its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints (`UnitExtent`, A-ADR-064) and its commands, and, for the optional extra `obserwator`, Obserwator 3.2 to 3.7 (`>=3.2.0,<4`; 0.3.3 needs Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.11.0` and `v3.7.0`, and `uv.lock` pins every package with its SHA-256 sum.
+Requirements: Linux (checked on Debian 13), Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Archiwista 0.7.1 needs Kartograf 0.11 (`>=0.11.0,<0.12`; 0.5.0 to 0.6.0 need Kartograf 0.10) with its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints (`UnitExtent`, A-ADR-064) and its commands, and, for the optional extra `obserwator`, Obserwator 3.9 or newer (`>=3.9.0,<4`; 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.11.0` and `v3.9.0`, and `uv.lock` pins every package with its SHA-256 sum.
 
 ```bash
 uv sync --locked                      # the environment in .venv, from uv.lock

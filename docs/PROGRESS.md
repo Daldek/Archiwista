@@ -7,7 +7,7 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-Release 0.7.0 (from `develop` `05d5595`, the merge of `feature/map-extent-and-footprints`;
+Release 0.7.1 (2026-12-08, a patch from `develop`, the merge of `fix/national-providers`; approved by the author on 2026-12-08: „Poprawke do Archiwisty wdroz przed Obserwatorem”): every provider's attribution lines and name from Obserwator 3.9.0's registry (SMHI, Syke and FMI, and the lines PIG-PIB, CAMELS-PL and Copernicus Marine lacked), export folders by provider, Obserwator `v3.9.0` (`>=3.9.0,<4`). Before it, release 0.7.0 (from `develop` `05d5595`, the merge of `feature/map-extent-and-footprints`;
 tag `v0.7.0` on `main` `a3be3f1`, deployed on 2026-12-07 20:20): a minor by REL-2.1, requested by the
 author on 2026-12-06, merge and release approved by the author on 2026-12-06 (Archiwista map
 fixes: merge and release) and by the author's delegation to Fable on 2026-12-06 („Wszystkie

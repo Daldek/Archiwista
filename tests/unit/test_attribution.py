@@ -1,12 +1,15 @@
 """The lines a product carries by the origins of its data (A-ADR-055).
 
 Nogat's DEV §20 fixes the lines byte for byte and their order: the
-attribution S, P, PS, PP, M, C, CP, G, Z (DEV-20.4), then the terms RD, RH, RK
-(DEV-20.7), each line once whatever order the parts come in. A file as
-published carries S alone; a version whose producer names no origin carries
-its sidecar's attribution. G and Z come from a station catalog's sidecar as
-the producer wrote them, recognised by their fixed text as Nogat's kit
-recognises them. An older CP, which named what was done, is CP (ECO-071).
+attribution S, P, PS, PP, M, C, CP, …, CM, H, HP, Y, YP, F, FP, G, Z
+(DEV-20.4), then the terms RD, RH, RK, …, RW (DEV-20.7), each line once
+whatever order the parts come in. Obserwator's plugin declares them
+(``archiwista.providers``), so every test runs with its catalog declared. A
+file as published carries S alone; a version whose producer names no origin
+carries its sidecar's attribution. G and Z come from a station catalog's
+sidecar as the producer wrote them, recognised by their fixed text as Nogat's
+kit recognises them, and so does a filled W of PIG-PIB. An older CP, which
+named what was done, is CP (ECO-071).
 """
 
 import json
@@ -15,23 +18,36 @@ from pathlib import Path
 
 import pytest
 
-from archiwista import attribution
+from archiwista import attribution, providers
 from archiwista.attribution import Attribution
 from archiwista.sources import DataOrigin
+from archiwista.sources.registry import load_registry
 from tests.fixtures.provider_lines import (
     CHMU_PROCESSED,
     CHMU_PROCESSED_OLD,
     CHMU_SOURCE,
+    CMEMS_SOURCE,
     CUZK_RUIAN,
+    FMI_PROCESSED,
+    FMI_SOURCE,
     GUGIK_PRG,
     IMGW_PROCESSED,
     IMGW_SOURCE,
     IMGW_TERMS_HYDRO,
     IMGW_TERMS_PMAXTP,
     IMGW_TERMS_PUBLIC_DATA,
+    PIG_NOTICE,
+    PIG_PROCESSED,
+    PIG_SOURCE,
+    PIG_SOURCE_TEMPLATE,
+    PIG_TERMS,
     PMAXTP_MONOGRAPH,
     PMAXTP_PROCESSED,
     PMAXTP_SOURCE,
+    SMHI_PROCESSED,
+    SMHI_SOURCE,
+    SYKE_PROCESSED,
+    SYKE_SOURCE,
 )
 
 GUGIK = "Główny Urząd Geodezji i Kartografii"
@@ -43,6 +59,13 @@ GUGIK_RANGES = (
 )
 # Nogat's kit, whose `LINES` quote DEV §20 with `<name>` for each value.
 KIT_SOURCES = Path(attribution.__file__).parent / "web" / "nogat" / "nogat-sources.js"
+
+
+@pytest.fixture(autouse=True)
+def declared(tmp_path: Path) -> None:
+    """Load Obserwator's plugin, which declares its providers and lines."""
+    pytest.importorskip("obserwator")
+    load_registry(cache_dir=tmp_path).adapter("obserwator")
 
 
 @pytest.mark.parametrize(
@@ -61,7 +84,7 @@ KIT_SOURCES = Path(attribution.__file__).parent / "web" / "nogat" / "nogat-sourc
             ),
         ),
         (
-            "pmaxtp",
+            "pmaxtp_processed",
             Attribution(
                 (PMAXTP_SOURCE, PMAXTP_PROCESSED, PMAXTP_MONOGRAPH),
                 (IMGW_TERMS_PMAXTP,),
@@ -84,13 +107,13 @@ def test_attribution_of_many_origins_gives_each_line_once_in_order() -> None:
     lines = attribution.of(
         [
             "chmu_processed",
-            "pmaxtp",
+            "pmaxtp_processed",
             None,
             "imgw_stations",
             "imgw_file",
             "chmu_file",
             "imgw_processed",
-            "pmaxtp",
+            "pmaxtp_processed",
         ]
     )
 
@@ -298,3 +321,91 @@ def test_attribution_merge_puts_g_and_z_after_the_fixed_lines() -> None:
         ),
         PUBLIC_DATA_TERMS,
     )
+
+
+@pytest.mark.parametrize(
+    ("provider", "lines"),
+    [
+        pytest.param("SMHI", Attribution((SMHI_SOURCE, SMHI_PROCESSED)), id="smhi"),
+        pytest.param("SYKE", Attribution((SYKE_SOURCE, SYKE_PROCESSED)), id="syke"),
+        pytest.param("FMI", Attribution((FMI_SOURCE, FMI_PROCESSED)), id="fmi"),
+        pytest.param("CMEMS", Attribution((CMEMS_SOURCE,)), id="cmems"),
+        pytest.param(
+            "PIG",
+            Attribution((PIG_SOURCE_TEMPLATE, PIG_PROCESSED, PIG_NOTICE), (PIG_TERMS,)),
+            id="pig",
+        ),
+    ],
+)
+def test_attribution_of_a_providers_stations_gives_its_lines(
+    provider: str, lines: Attribution
+) -> None:
+    """Every provider of Obserwator's registry is credited, positions or not."""
+    for positions in (True, False):
+        origin = attribution.station_origin(provider, positions=positions)
+        assert attribution.of([origin]) == lines
+    assert attribution.of([attribution.series_origin(provider)]) == lines
+
+
+def test_attribution_station_takes_pig_pibs_filled_w_from_its_catalog() -> None:
+    """The catalog's W with its period and date replaces W with placeholders."""
+    # Arrange
+    catalog = f"{PIG_SOURCE}. {PIG_PROCESSED}. {GUGIK_PRG}"
+
+    # Act
+    lines = attribution.station("PIG", catalog, positions=True)
+
+    # Assert
+    assert lines == Attribution(
+        (PIG_SOURCE, PIG_PROCESSED, PIG_NOTICE, GUGIK_PRG), (PIG_TERMS,)
+    )
+
+
+def test_attribution_merge_of_every_provider_keeps_the_standards_order() -> None:
+    """S, P, C, CP, W, WP, CM, H, HP, Y, YP, F, FP, then G, Z; RD before RW."""
+    # Act
+    merged = attribution.merge(
+        [
+            attribution.station("FMI", GUGIK_PRG, positions=True),
+            attribution.station("SYKE", None, positions=True),
+            attribution.station("SMHI", None, positions=False),
+            attribution.station("CMEMS", None, positions=True),
+            attribution.station("PIG", PIG_SOURCE, positions=False),
+            attribution.station("CHMU", CUZK_RUIAN, positions=True),
+            attribution.station("IMGW", None, positions=False),
+        ]
+    )
+
+    # Assert
+    assert merged == Attribution(
+        (
+            IMGW_SOURCE,
+            IMGW_PROCESSED,
+            CHMU_SOURCE,
+            CHMU_PROCESSED,
+            PIG_SOURCE,
+            PIG_PROCESSED,
+            PIG_NOTICE,
+            CMEMS_SOURCE,
+            SMHI_SOURCE,
+            SMHI_PROCESSED,
+            SYKE_SOURCE,
+            SYKE_PROCESSED,
+            FMI_SOURCE,
+            FMI_PROCESSED,
+            GUGIK_PRG,
+            CUZK_RUIAN,
+        ),
+        (IMGW_TERMS_PUBLIC_DATA, PIG_TERMS),
+    )
+
+
+@pytest.mark.parametrize(
+    ("provider", "name"),
+    [("IMGW", "IMGW-PIB"), ("CHMU", "ČHMÚ"), ("SYKE", "Syke"), ("XX", "XX")],
+)
+def test_providers_name_is_the_registrys_short_name_else_the_id(
+    provider: str, name: str
+) -> None:
+    """A person reads the provider's name; an unknown id is shown as it is."""
+    assert providers.name(provider) == name

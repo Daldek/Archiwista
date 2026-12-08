@@ -45,6 +45,7 @@ import tempfile
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import date, datetime
+from functools import cache
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import cast
@@ -61,11 +62,14 @@ from obserwator import (
     StoreEntry,
     StoreInfo,
     __version__,
+    attribution,
     command_for_version,
+    dataset_origins,
     datasets,
     get_dataset,
     get_provider,
     iter_store,
+    provider_origin,
     providers,
     read_catalog,
     read_series,
@@ -101,6 +105,8 @@ from archiwista.sources import (
     Extreme,
     Footprint,
     GeoJSONGeometry,
+    OriginLines,
+    ProviderCatalog,
     ScanScope,
     SeriesListing,
     SeriesValues,
@@ -201,24 +207,33 @@ _NO_DATES: Mapping[str, tuple[datetime | None, datetime | None]] = MappingProxyT
 _NO_COUNTS: Mapping[str, int] = MappingProxyType({})
 # Trees whose files cover a whole country; the others have no place.
 _COUNTRY_TREES = frozenset({"archives", "series"})
-# The origin of the data of each tree of each provider, for the lines their
-# terms require (A-ADR-055): an archive is the provider's file as published, a
-# series and a station catalog are Obserwator's processed forms (the IMGW-PIB
-# catalog with the positions of the hydrological service), and a PMAXTP cell,
-# whatever its provider, is PMAXTP's.
-_ORIGINS: Mapping[tuple[str, str], DataOrigin] = MappingProxyType(
+# The form of the data of each tree, for the lines their terms require
+# (A-ADR-055): an archive is the provider's file as published, a series and an
+# analysis are Obserwator's processed forms, a station catalog a processed form
+# with its stations' positions. Their lines are Obserwator's (`_catalog`).
+_FILE = "file"
+_PROCESSED = "processed"
+_POSITIONS = "stations"
+_FORMS: Mapping[str, str] = MappingProxyType(
     {
-        ("archives", "IMGW"): "imgw_file",
-        ("series", "IMGW"): "imgw_processed",
-        ("stations", "IMGW"): "imgw_stations",
-        ("analyses", "IMGW"): "imgw_processed",
-        ("archives", "CHMU"): "chmu_file",
-        ("series", "CHMU"): "chmu_processed",
-        ("stations", "CHMU"): "chmu_processed",
-        ("analyses", "CHMU"): "chmu_processed",
+        "archives": _FILE,
+        "series": _PROCESSED,
+        "analyses": _PROCESSED,
+        "stations": _POSITIONS,
     }
 )
+# The origins whose lines a provider's station positions add to its own: the
+# IMGW-PIB catalog takes them from the hydrological service hydro.imgw.pl
+# (Obserwator's origin ``imgw_hydro``, A-ADR-055).
+_POSITION_ORIGINS: Mapping[str, tuple[str, ...]] = MappingProxyType(
+    {"IMGW": ("imgw_hydro",)}
+)
+# The state borders Obserwator checks station positions against (GUGiK's PRG,
+# ČÚZK's RÚIAN): their lines G and Z hold their place in the order of the lines.
+_BORDER_ORIGINS = ("gugik", "cuzk")
 _PMAXTP_TREE = "pmaxtp"
+# The dataset of a PMAXTP cell, whatever its provider.
+_PMAXTP_DATASET = "pl.imgw.pmaxtp"
 # The codes of an Obserwator error that say a slot has no current version, not that
 # the store is unusable: a version of the slot is broken (``data_error``) or the
 # producer cannot read the slot (``validation_error``: a link in its path, a key it
@@ -829,31 +844,42 @@ class ObserwatorAdapter:
         reason = "unreadable" if entry.kind == "problem" else "no_source"
         return Footprint(location="none", reason=reason)
 
-    def export_folder(self, product: str | None, dataset_key: str | None) -> str:
-        """Return the export folder of every IMGW version: ``IMGW``."""
-        return "IMGW"
+    def export_folder(self, product: str | None, dataset_key: str | None) -> str | None:
+        """Return the export folder of a version: its provider's id.
+
+        The provider of the dataset key's prefix (``pl.imgw.hydro_daily`` is
+        ``IMGW``, ``se.smhi.hydro_daily`` ``SMHI``); a version of no known
+        dataset leaves the default.
+        """
+        return _provider_of(dataset_key)
 
     def data_origin(self, path: str, segment: str | None) -> DataOrigin | None:
-        """Return the origin of a version by its tree and its dataset's provider.
+        """Return the origin of a version by its tree and its dataset.
 
-        ``segment`` is the version's dataset, whose key names its provider
-        (``pl.imgw.hydro_daily``); a path outside the trees, or a dataset of
-        no provider, has none.
+        ``segment`` is the version's dataset (``pl.imgw.hydro_daily``): an
+        archive holds the data of its dataset's origins as published, a series
+        or an analysis processed, a station catalog processed with its
+        provider's positions, a PMAXTP cell PMAXTP's processed; a dataset
+        Obserwator does not list has its provider's origin. A path outside
+        these trees, or a dataset of no provider, has none.
         """
         tree = PurePosixPath(path).parts[:1]
         if tree == (_PMAXTP_TREE,):
-            return "pmaxtp"
-        provider = next(
-            (
-                str(item.id)
-                for item in providers()
-                if segment is not None and segment.startswith(f"{item.key_prefix}.")
-            ),
-            None,
-        )
-        if not tree or provider is None:
+            return _origin_key(dataset_origins(_PMAXTP_DATASET), _PROCESSED)
+        form = _FORMS.get(tree[0]) if tree else None
+        provider = _provider_of(segment)
+        if form is None or segment is None or provider is None:
             return None
-        return _ORIGINS.get((tree[0], provider))
+        own = (provider_origin(provider),)
+        if form == _POSITIONS:
+            return _origin_key(own, _POSITIONS)
+        if segment in _dataset_keys():
+            return _origin_key(dataset_origins(segment), form)
+        return _origin_key(own, form)
+
+    def provider_catalog(self) -> ProviderCatalog:
+        """Return Obserwator's providers and the lines of their data (A-ADR-055)."""
+        return _catalog()
 
     def commands(self) -> tuple[CommandInfo, ...]:
         """Return the commands that write the store (``command_schema``)."""
@@ -1540,6 +1566,73 @@ def _series_unit(dataset: DatasetDescriptor) -> TimeUnit:
             details={"dataset": dataset.key, "unit": dataset.time_unit},
         )
     return unit
+
+
+def _provider_of(dataset_key: str | None) -> str | None:
+    """Return the id of the provider whose key prefix the dataset key has."""
+    if dataset_key is None:
+        return None
+    return next(
+        (
+            str(item.id)
+            for item in providers()
+            if dataset_key.startswith(f"{item.key_prefix}.")
+        ),
+        None,
+    )
+
+
+@cache
+def _dataset_keys() -> frozenset[str]:
+    """Return the keys of every dataset of Obserwator's registry."""
+    return frozenset(item.key for item in datasets())
+
+
+def _origin_key(origins: Sequence[str], form: str) -> DataOrigin:
+    """Return the name of Obserwator's origins in a form: ``imgw_processed``."""
+    return f"{'+'.join(origins)}_{form}"
+
+
+@cache
+def _catalog() -> ProviderCatalog:
+    """Return the providers of Obserwator's registry and the lines of their data.
+
+    Every line is ``obserwator.attribution``'s: each provider's own origin and
+    each dataset's origins as published and processed, each provider's
+    station catalog with the origins of its positions, every line in the
+    order of the standard (the borders' G and Z in their place).
+    """
+    origins: dict[DataOrigin, OriginLines] = {}
+    stations: dict[str, DataOrigin] = {}
+    series: dict[str, DataOrigin] = {}
+
+    def add(own: tuple[str, ...], form: str, *extra: str) -> DataOrigin:
+        found = attribution(*own, *extra, processed=form != _FILE)
+        key = _origin_key(own, form)
+        origins[key] = OriginLines(found.attribution, found.terms_notice)
+        return key
+
+    every: list[tuple[str, ...]] = [dataset_origins(item.key) for item in datasets()]
+    for provider in providers():
+        own: tuple[str, ...] = (provider_origin(provider.id),)
+        every.append(own)
+        series[provider.id] = _origin_key(own, _PROCESSED)
+        stations[provider.id] = add(
+            own, _POSITIONS, *_POSITION_ORIGINS.get(provider.id, ())
+        )
+    for found in every:
+        add(found, _FILE)
+        add(found, _PROCESSED)
+    known = tuple(dict.fromkeys(origin for found in every for origin in found))
+    lines = attribution(*known, *_BORDER_ORIGINS)
+    return ProviderCatalog(
+        names=MappingProxyType({str(item.id): item.short_name for item in providers()}),
+        origins=MappingProxyType(origins),
+        stations=MappingProxyType(stations),
+        series=MappingProxyType(series),
+        order=lines.attribution,
+        terms_order=lines.terms_notice,
+    )
 
 
 def _source_files(value: object) -> tuple[str, ...]:

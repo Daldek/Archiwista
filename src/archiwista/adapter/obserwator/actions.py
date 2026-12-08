@@ -57,6 +57,7 @@ from obserwator import (
     check_command,
     command_schema,
     data_commands,
+    datasets,
     format_command,
     parse_command,
     run_command,
@@ -483,16 +484,37 @@ def _option(option: Mapping[str, Any]) -> CommandOption:
         type=cast(OptionType, option["type"]),
         required=bool(option.get("required", False)),
         description=str(option.get("description") or ""),
-        choices=tuple(
-            CommandChoice(choice["value"], str(choice.get("meaning") or ""))
-            for choice in _mappings(option.get("enum"))
-        ),
+        choices=_choices(option),
         default=option.get("default"),
         minimum=option.get("min"),
         maximum=option.get("max"),
         items=_items(option.get("items")),
         group=option.get("one_of"),
         path_role=cast(PathRole, role) if role in _PATH_ROLES else None,
+    )
+
+
+def _choices(option: Mapping[str, Any]) -> tuple[CommandChoice, ...]:
+    """Return the values an option allows, each with its meaning.
+
+    The option's ``enum`` gives both; a list whose values only its ``items``
+    enumerate (the datasets of ``store sync`` from Obserwator 3.9.0, which
+    names their titles in ``datasets list``) has the title of the dataset of
+    each value from the registry as its meaning.
+    """
+    if "enum" in option:
+        return tuple(
+            CommandChoice(choice["value"], str(choice.get("meaning") or ""))
+            for choice in _mappings(option.get("enum"))
+        )
+    items = option.get("items")
+    values = items.get("enum") if isinstance(items, Mapping) else None
+    if not isinstance(values, list):
+        return ()
+    titles = {item.key: item.title for item in datasets()}
+    return tuple(
+        CommandChoice(str(value), _text(titles[value]) if value in titles else "")
+        for value in values
     )
 
 
