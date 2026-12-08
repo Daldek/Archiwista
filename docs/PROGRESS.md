@@ -7,11 +7,11 @@ are in git (`docs/PROGRESS.md` before the commit that introduced this file).
 
 ## Status
 
-The working branch is `chore/release-0.7.0` (from `develop` `05d5595`, the merge of
-`feature/map-extent-and-footprints`): release 0.7.0, a minor by REL-2.1, requested by the
+Release 0.7.1 (2026-12-08, a patch from `develop`, the merge of `fix/national-providers`; approved by the author on 2026-12-08: „Poprawke do Archiwisty wdroz przed Obserwatorem”): every provider's attribution lines and name from Obserwator 3.9.0's registry (SMHI, Syke and FMI, and the lines PIG-PIB, CAMELS-PL and Copernicus Marine lacked), export folders by provider, Obserwator `v3.9.0` (`>=3.9.0,<4`). Before it, release 0.7.0 (from `develop` `05d5595`, the merge of `feature/map-extent-and-footprints`;
+tag `v0.7.0` on `main` `a3be3f1`, deployed on 2026-12-07 20:20): a minor by REL-2.1, requested by the
 author on 2026-12-06, merge and release approved by the author on 2026-12-06 (Archiwista map
 fixes: merge and release) and by the author's delegation to Fable on 2026-12-06 („Wszystkie
-pytania rozwiaz wg rekomendacji Fable.”); not merged into `main` yet. It holds A-ADR-064 (plan
+pytania rozwiaz wg rekomendacji Fable.”). It holds A-ADR-064 (plan
 `2026-12-06-map-extent-and-footprints.md`): the map opens on the whole extent of the data
 (`extent` in `GET /map/footprints` and `GET /map/stations`; only a person's move writes the
 position; a page opened anew at an address holding nothing but a position frames the data;
@@ -21,10 +21,10 @@ simplified copy (`version_shapes.display`) and the mark of a footprint still wai
 boundary (`versions.outline_pending`). The pins are Kartograf `v0.11.0` (`>=0.11.0,<0.12`)
 and Obserwator `v3.7.0` (A-ADR-024 erratum 10: its `profiles/` listed, A-ADR-063 erratum 1);
 the e2e helper `pan_and_zoom` of `test_plan_window.py` no longer needs the drag alone to
-write the position (develop's CI flake of 2026-12-07). On production after the deployment
-(the coordinator's): the first start completes the index in place (0.52 s on a copy of its
-index), the next full scan (923 s there) outlines all 56 BDOT10k counties from the store's
-PRG package, and the author opens the bare address once. Nogat's visual identity, step 5
+write the position (develop's CI flake of 2026-12-07). On production (2026-12-07): the first
+start completed the index in place; the full scan (20:20–20:48, 1.6 GB peak) wrote 80,369
+entries, 0 new problems, and left no footprint pending: all 56 BDOT10k counties are drawn as
+their PRG boundaries (rollback `~/data/deploy-2026-12-07-archiwista-070/ROLLBACK.md`). Nogat's visual identity, step 5
 (`tokens.css`, the dark theme), is left to the author: it needs an Archiwista plan he
 approves (Next 11); so are the author's items of A-ADR-061 (Next 20).
 Release 0.6.0 (A-ADR-063: Obserwator's `catchments/` and `profiles/` in the data root and the

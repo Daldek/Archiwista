@@ -1,9 +1,9 @@
 """The lines of the providers' terms, byte for byte as Nogat's DEV §20 words them.
 
 Tests compare what a product carries with these constants, never with
-Archiwista's own catalog (``archiwista.messages.legal``): a line merges with
+the producer's declared lines (``archiwista.providers``): a line merges with
 the same line of another tool only when equal byte for byte, so a change of
-the wording in the code must fail. The names follow the standard's marks:
+the wording must fail. The names follow the standard's marks:
 the IMGW-PIB source (S) and the mark of processing (P); PMAXTP's source, mark
 and monograph (PS, PP, M); the ČHMÚ credit (C), its short form on a GUI's
 strip only (CK), and the mark of processing of its data (CP), which never says
@@ -11,7 +11,10 @@ how (ECO-071), with the form an older product carried; GUGiK's (G) and
 ČÚZK's (Z) lines with the products and days a producer fills, here those of
 the state borders of PRG and RÚIAN; the terms of each service (RD, RH, RK),
 links naming whose terms they are rather than their restatement (DEV §20,
-ECO-065, ECO-068).
+ECO-065, ECO-068). PIG-PIB's W with its placeholders and filled, its WP, its
+notice of a provider that is no hydro-meteorological service and its terms
+(RW); Copernicus Marine's CM; SMHI's H and HP, Syke's Y and YP, FMI's F and FP
+(ECO-104, ECO-109).
 """
 
 IMGW_SOURCE = (
@@ -62,3 +65,41 @@ CUZK_RUIAN = (
     " 2026-11-13), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/);"
     " dane przetworzone"
 )
+PIG_SOURCE_TEMPLATE = (
+    "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy"
+    " (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej"
+    " (wytworzono <period>, pozyskano <date>), licencja CC BY 4.0"
+    " (https://creativecommons.org/licenses/by/4.0/)"
+)
+PIG_SOURCE = PIG_SOURCE_TEMPLATE.replace("<period>", "2026").replace(
+    "<date>", "2026-12-01"
+)
+PIG_PROCESSED = "Dane PIG-PIB zostały przetworzone"
+PIG_NOTICE = (
+    "Dane pochodzą z monitoringu wód podziemnych państwowej służby geologicznej"
+    " (PIG-PIB), nie od państwowej służby hydrologiczno-meteorologicznej"
+)
+PIG_TERMS = (
+    "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych"
+    "-geologicznych/zasady-korzystania-z-isp.html"
+)
+CMEMS_SOURCE = (
+    "Generated using E.U. Copernicus Marine Service Information;"
+    " https://doi.org/10.48670/moi-00032"
+)
+SMHI_SOURCE = (
+    "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI),"
+    " https://opendata.smhi.se, licencja CC BY 4.0"
+    " (https://creativecommons.org/licenses/by/4.0/)"
+)
+SMHI_PROCESSED = "Dane SMHI zostały przetworzone"
+SYKE_SOURCE = (
+    "Źródło danych: Suomen ympäristökeskus (Syke), Hydrologiarajapinta, licencja"
+    " CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
+SYKE_PROCESSED = "Dane Syke zostały przetworzone"
+FMI_SOURCE = (
+    "Źródło danych: Ilmatieteen laitos (FMI), https://opendata.fmi.fi, licencja"
+    " CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+)
+FMI_PROCESSED = "Dane FMI zostały przetworzone"

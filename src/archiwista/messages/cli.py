@@ -2654,8 +2654,8 @@ MESSAGES = {
         "identyfikator magazynu",
     ),
     "stations_provider_help": Text(
-        "provider of the stations: IMGW or CHMU",
-        "dostawca stacji: IMGW albo CHMU",
+        "provider of the stations, its id in Obserwator's registry, e.g. IMGW, SMHI",
+        "dostawca stacji, jego identyfikator w rejestrze Obserwatora, np. IMGW, SMHI",
     ),
     "stations_dataset_help": Text(
         (

@@ -31,7 +31,7 @@ from typing import TextIO, cast, get_origin
 
 from pydantic import BaseModel, ValidationError
 
-from archiwista import attribution
+from archiwista import attribution, providers
 from archiwista.api.models import IndexAnswer, Preferences
 from archiwista.api.models_handoff import StationHandoffQuery
 from archiwista.api.models_stations import (
@@ -88,7 +88,6 @@ from archiwista.index import IndexQueries, IndexUnsupportedError
 from archiwista.messages import (
     label,
     language,
-    lookup,
     message,
     plural_form,
     with_detail,
@@ -843,8 +842,8 @@ def _value(value: object) -> str:
 
 
 def _provider(provider: str) -> str:
-    # A person reads the institute's name (IMGW-PIB, ČHMÚ), the API the id.
-    return lookup(f"common.provider_{provider.lower()}", provider)
+    # A person reads the provider's name (IMGW-PIB, ČHMÚ, Syke), the API the id.
+    return providers.name(provider)
 
 
 def _time(value: datetime | None) -> str:

@@ -35,7 +35,10 @@ class StationHandoffQuery(BaseModel):
     )
     provider: str | None = Field(
         default=None,
-        description="Provider of the stations: `IMGW` or `CHMU` (ČHMÚ).",
+        description=(
+            "Provider of the stations, its id in Obserwator's registry:"
+            " `IMGW`, `CHMU`, `SMHI`, `SYKE`, `FMI`, …"
+        ),
         examples=["IMGW"],
     )
     dataset: str | None = Field(

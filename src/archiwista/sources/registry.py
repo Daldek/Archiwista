@@ -22,6 +22,7 @@ from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
+from archiwista import providers
 from archiwista.config import AppPaths
 from archiwista.errors import (
     SourceIncompatibleError,
@@ -33,6 +34,7 @@ from archiwista.sources.protocol import (
     ActionAdapter,
     DataRootAdapter,
     DefaultRootAdapter,
+    ProviderCatalogAdapter,
     SourceAdapter,
 )
 from archiwista.sources.types import (
@@ -464,7 +466,13 @@ class SourceRegistry:
             return _Plugin(SourceState(producer, "not_installed", detail=detail))
         except Exception as error:  # a faulty plugin must not stop the process
             return _Plugin(SourceState(producer, "error", detail=_describe(error)))
-        return _checked(producer, adapter)
+        plugin = _checked(producer, adapter)
+        if isinstance(plugin.adapter, ProviderCatalogAdapter):
+            try:
+                providers.declare(plugin.adapter.provider_catalog())
+            except Exception as error:  # a faulty plugin must not stop the process
+                return _Plugin(SourceState(producer, "error", detail=_describe(error)))
+        return plugin
 
 
 def load_registry(*, cache_dir: Path | None = None) -> SourceRegistry:

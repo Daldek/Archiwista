@@ -45,17 +45,10 @@ type DateRange = tuple[date, date]
 type AreaWay = Literal["geometry", "bbox"]
 # Where the data of a version come from and in what form, for the lines the
 # providers' terms require with every product of them (Nogat DEV §20, A-ADR-055):
-# a file of IMGW-PIB (danepubliczne.imgw.pl) as published, its data processed,
-# its station catalog (positions of hydro.imgw.pl), PMAXTP, a file of ČHMÚ as
-# published, and its data processed.
-type DataOrigin = Literal[
-    "imgw_file",
-    "imgw_processed",
-    "imgw_stations",
-    "pmaxtp",
-    "chmu_file",
-    "chmu_processed",
-]
+# a name the producer gives in its ``ProviderCatalog.origins`` (Obserwator's
+# ``imgw_file`` for a file of IMGW-PIB as published, ``imgw_processed`` for its
+# data processed, ``smhi_processed`` for SMHI's, …).
+type DataOrigin = str
 
 # The statuses of a plan's positions in the order the producers define them.
 PLAN_STATUSES: tuple[PlanStatus, ...] = (
@@ -339,6 +332,57 @@ class Station:
     river_km: float | None = None
     elevation_m: float | None = None
     groundwater_kind: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class OriginLines:
+    """The lines the providers' terms require with data of one origin (DEV §20).
+
+    Parameters
+    ----------
+    attribution : tuple of str
+        The attribution lines in the order of DEV-20.4.
+    terms_notice : tuple of str
+        The links to the terms that apply, in the order of DEV-20.7.
+    """
+
+    attribution: tuple[str, ...] = ()
+    terms_notice: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderCatalog:
+    """A producer's station providers and the lines of its data (A-ADR-055).
+
+    The producer's own registry and attribution give every value, so a
+    provider it adds needs no change of Archiwista. A line may hold
+    placeholders in angle brackets (``<period>``): each product fills them,
+    and a filled line takes the place of the line in the order.
+
+    Parameters
+    ----------
+    names : Mapping[str, str]
+        A provider's name for a person by its id (``IMGW`` is ``IMGW-PIB``).
+    origins : Mapping[DataOrigin, OriginLines]
+        The lines of each origin ``DataOriginAdapter.data_origin`` names.
+    stations : Mapping[str, DataOrigin]
+        By provider id, the origin of a product that gives its stations with
+        their positions.
+    series : Mapping[str, DataOrigin]
+        By provider id, the origin of a product of its stations' data
+        without positions: tables, charts, series handed off.
+    order : tuple of str
+        Every attribution line in the order of DEV-20.4.
+    terms_order : tuple of str
+        Every terms line in the order of DEV-20.7.
+    """
+
+    names: Mapping[str, str]
+    origins: Mapping[DataOrigin, OriginLines]
+    stations: Mapping[str, DataOrigin]
+    series: Mapping[str, DataOrigin]
+    order: tuple[str, ...]
+    terms_order: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
