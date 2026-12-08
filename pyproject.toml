@@ -75,7 +75,7 @@ dependencies = [
 # TEMPORARY: the head of Obserwator's `feature/national-services` (3.9.0: SMHI, Syke,
 # FMI) until its tag `v3.9.0` (REL-5.3); the pin returns to the tag at its release.
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@2b103a2dd5e88d7f1c2b3246420d0050bfef834e",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@6909a3ab15f522feef331905281c3a02383c15e9",
 ]
 
 [dependency-groups]
