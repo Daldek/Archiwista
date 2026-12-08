@@ -38,6 +38,13 @@ pinned at the head of its `feature/national-services` until its tag `v3.9.0`.
 - **The export folder of Obserwator's data is its provider's id**: `IMGW` for IMGW-PIB's data
   and PMAXTP as before, `CHMU` for ČHMÚ's (`IMGW` before), `SMHI`, `SYKE`, `FMI`, `CMEMS`, ….
 
+### Fixed
+
+- **The datasets of `store sync` keep their choices with Obserwator 3.9.0**, whose command
+  description lists them in the option's `items` alone, without their titles: Archiwista reads
+  the keys there and names each by its dataset's title in Obserwator's registry, so „Okno
+  planu” offers every dataset, SMHI's, Syke's and FMI's included.
+
 ## [0.7.0] - 2026-12-07
 
 Changes since 0.6.0: release 0.7.0, a minor from `develop` (REL-2.1), requested by the author
