@@ -228,18 +228,18 @@ def test_installed_obserwator_within_supported_range() -> None:
     )
 
 
-def test_the_supported_range_starts_at_obserwator_3_2() -> None:
-    """Obserwator 3.1.x is outside the range: the adapter reads what 3.2.0 writes.
+def test_the_supported_range_starts_at_obserwator_3_9() -> None:
+    """Obserwator 3.8.x is outside the range: the adapter imports 3.9.0's attribution.
 
-    The sidecar's ``tier`` and ``publication``, the captures, the hourly series of one
-    version per month and ČHMÚ's groundwater came with 3.2.0 (A-ADR-059); the range
-    starts at the release, its development versions outside it (REL-5.6).
+    `attribution`, `provider_origin` and `dataset_origins`, the lines of every provider
+    (A-ADR-055 erratum 6), are public since 3.9.0; the range starts at the release, its
+    development versions outside it (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("3.1.0"), prereleases=True)
-    assert not supported.contains(Version("3.2.0.dev0"), prereleases=True)
-    assert supported.contains(Version("3.2.0"), prereleases=True)
+    assert not supported.contains(Version("3.8.2"), prereleases=True)
+    assert not supported.contains(Version("3.9.0.dev0"), prereleases=True)
+    assert supported.contains(Version("3.9.0"), prereleases=True)
     assert not supported.contains(Version("4.0.0"), prereleases=True)
 
 

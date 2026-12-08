@@ -5,12 +5,13 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.7.1] - 2026-12-08
 
-Changes for 0.7.1, a patch from `develop` approved by the author on 2026-12-08 („Poprawke do
-Archiwisty wdroz przed Obserwatorem”): Archiwista understands the providers Obserwator 3.9.0
-adds, SMHI (Sweden), Syke and FMI (Finland), before Obserwator 3.9.0 is deployed. Obserwator is
-pinned at the head of its `feature/national-services` until its tag `v3.9.0`.
+A patch from `develop`, approved by the author on 2026-12-08 („Poprawke do Archiwisty wdroz
+przed Obserwatorem”): Archiwista understands the providers Obserwator 3.9.0 adds, SMHI
+(Sweden), Syke and FMI (Finland), before Obserwator 3.9.0 is deployed. Obserwator is pinned by
+its tag `v3.9.0`, and the adapter's range is `>=3.9.0,<4` (was `>=3.2.0,<4`): it imports the
+attribution API Obserwator made public in 3.9.0.
 
 ### Added
 

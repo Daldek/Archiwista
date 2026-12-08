@@ -2138,7 +2138,7 @@ release 0.5.0 Kartograf `v0.10.0` and Obserwator `v3.5.0`, release 0.5.1 Kartogr
 and Obserwator `v3.5.1`, release 0.6.0 as 0.5.1, release 0.7.0 Kartograf `v0.11.0` and
 Obserwator `v3.7.0`;
 the adapters read Kartograf `>=0.11.0,<0.12` (Kartograf 0.11.0's `UnitExtent` and a
-footprint's `unit` and `outline`, A-ADR-064) and Obserwator `>=3.2.0,<4`,
+footprint's `unit` and `outline`, A-ADR-064) and Obserwator `>=3.9.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
 REL-5.6 (releases 0.5.0 to 0.6.0 read `>=0.10.0,<0.11`, releases 0.4.1 to 0.4.4
 `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`) — the public store reading KA-1..KA-6
@@ -4134,7 +4134,7 @@ answer the same):
   "details": {
     "reason": "source_unavailable",
     "source": {"id": "obserwator", "state": "not_installed", "package_version": null,
-               "supported_versions": ">=3.2.0,<4", "requirement": "archiwista[obserwator]"}
+               "supported_versions": ">=3.9.0,<4", "requirement": "archiwista[obserwator]"}
   }
 }
 ```

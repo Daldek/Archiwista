@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archiwista"
-version = "0.7.0"
+version = "0.7.1"
 description = "Local web application for browsing the spatial-data stores that Kartograf writes: catalog, map, file previews, projects with snapshots. Web interface, HTTP API and CLI; never writes to a store."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -69,13 +69,12 @@ dependencies = [
 # of its ADR-030, the hourly series of one version per month of its ADR-031 and ČHMÚ's
 # groundwater of its ADR-032 (A-ADR-059); 3.3.0 adds Gdańskie Wody and PIG-PIB, whose
 # datasets the adapter lists as datasets of Poland; 3.4.0 the data root's `catchments/`
-# and 3.7.0 its `profiles/`, which it lists (A-ADR-063). `[store]` brings `pyarrow` for the
+# and 3.7.0 its `profiles/`, which it lists (A-ADR-063); 3.9.0 the attribution lines of
+# every provider in its public API (SMHI, Syke, FMI). `[store]` brings `pyarrow` for the
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
-# `archiwista.adapter.obserwator` (REL-5.6), `>=3.2.0,<4`.
-# TEMPORARY: the head of Obserwator's `feature/national-services` (3.9.0: SMHI, Syke,
-# FMI) until its tag `v3.9.0` (REL-5.3); the pin returns to the tag at its release.
+# `archiwista.adapter.obserwator` (REL-5.6), `>=3.9.0,<4` (was `>=3.2.0,<4`: the adapter imports the attribution API of 3.9.0).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@6909a3ab15f522feef331905281c3a02383c15e9",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.9.0",
 ]
 
 [dependency-groups]
