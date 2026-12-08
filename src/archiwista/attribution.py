@@ -1,34 +1,39 @@
 """The lines the data providers' terms require with every product (A-ADR-055).
 
-Nogat's standard (DEV §20, ECO-060, ECO-065) lists them: the source of
-IMGW-PIB's data (S) and, once they were processed in any way, the mark of
-processing (P); PMAXTP's source, mark and monograph (PS, PP, M); ČHMÚ's credit
-with its licence (C) and the mark of processing (CP), which never says how
-(ECO-071); GUGiK's (G) and ČÚZK's (Z) with the products and days of their
-data; and the links to the IMGW-PIB terms that
-apply (RD, RH for station positions of the hydrological service, RK), never a
-summary of them. A product names the origins of its data and ``of`` gives
-their lines in the standard's order, each once: ``attribution`` (DEV-20.4) and
-``terms_notice`` (DEV-20.7). The texts are the ``legal`` area of the catalog
-(``archiwista.messages.legal``), the one place that holds them.
+Nogat's standard (DEV §20, ECO-060, ECO-065) lists them: each provider's
+source line and, once its data were processed in any way, its mark of
+processing; the lines of the products it is built on (PMAXTP's monograph,
+CAMELS-PL's citation, GUGiK's and ČÚZK's borders); and the links to the
+terms that apply, never a summary of them. The producer gives them: its
+plugin declares the lines of each origin of its data and their order
+(``archiwista.providers``, ``ProviderCatalog``), taken from its own registry
+and attribution, so every provider it has (IMGW-PIB, ČHMÚ, PIG-PIB,
+CAMELS-PL, Copernicus Marine, SMHI, Syke, FMI, …) is credited as the
+producer credits it. A product names the origins of its data and ``of``
+gives their lines in the standard's order, each once: ``attribution``
+(DEV-20.4) and ``terms_notice`` (DEV-20.7).
 
-G and Z are the station catalog's own (DEV-20.9, DEV-20.11): Obserwator checks
-every position of its catalogs against the state borders it packages, PRG of
-GUGiK and RÚIAN of ČÚZK, and names them in the attribution of the catalog's
-sidecar with the products and days of those files. ``catalog`` finds each by
-its fixed text and carries it as written, so a product that gives a station's
-place, a position or the reason it has none, carries the lines of the catalog
-it comes from (``station``), and a version whose sidecar names them carries
-them too (``version``); Archiwista never writes a product or a day itself.
+A line may have values each product fills: G and Z (DEV-20.9, DEV-20.11),
+which name the products and days of the state borders Obserwator checks
+every position of its station catalogs against, and the lines the producer
+declares with placeholders in angle brackets (PIG-PIB's W with ``<period>``
+and ``<date>``, CAMELS-PL's L with its release). ``filled`` finds each in
+the attribution of a version's sidecar by its fixed text and carries it as
+written, in the place of its line in the order, and a filled line replaces
+the line with placeholders. So a product that gives a station's place
+carries the lines of the catalog it comes from (``station``), and a version
+whose sidecar names them carries them too (``version``); Archiwista never
+fills a value itself. G and Z are Archiwista's templates (the ``legal`` area
+of the catalog), as Nogat's kit recognises them.
 
 Archiwista shows a stored file as it is (a file of IMGW-PIB as published
 carries S alone) and processes everything else: Obserwator's series and
 station catalogs are processed forms, and Archiwista's labels, tables, charts,
 annual extremes and hand-offs process them further.
 
-A line of an older product „Dane ČHMÚ zostały przetworzone (…)”, whatever its
-words in parentheses, is CP (DEV-20.4): ``merge`` and ``version`` carry the
-canonical line instead, once.
+A mark of processing of an older product with words in parentheses after it
+(„Dane ČHMÚ zostały przetworzone (…)”, before ECO-071) is the mark itself
+(DEV-20.4): ``merge`` and ``version`` carry the canonical line instead, once.
 """
 
 import re
@@ -37,65 +42,28 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any
 
+from archiwista import providers
 from archiwista.errors import SourceStateError
 from archiwista.messages import message
-from archiwista.sources import DataOrigin, DataOriginAdapter
+from archiwista.sources import (
+    DataOrigin,
+    DataOriginAdapter,
+    OriginLines,
+    ProviderCatalog,
+)
 from archiwista.sources.registry import PluginRegistry
 
-# The keys of the attribution lines in the order of DEV-20.4, and of the
-# terms notice in the order of DEV-20.7. G and Z, whose values a producer
-# fills (``_filled``), follow the fixed lines in that order.
-_ATTRIBUTION = (
-    "legal.imgw_source",
-    "legal.imgw_processed",
-    "legal.pmaxtp_source",
-    "legal.pmaxtp_processed",
-    "legal.pmaxtp_monograph",
-    "legal.chmu_source",
-    "legal.chmu_processed",
-)
-_TERMS = (
-    "legal.imgw_terms_public_data",
-    "legal.imgw_terms_hydro",
-    "legal.imgw_terms_pmaxtp",
-)
-# The lines of each origin, attribution and terms together.
-_LINES: dict[DataOrigin, tuple[str, ...]] = {
-    "imgw_file": (
-        "legal.imgw_source",
-        "legal.imgw_terms_public_data",
-    ),
-    "imgw_processed": (
-        "legal.imgw_source",
-        "legal.imgw_processed",
-        "legal.imgw_terms_public_data",
-    ),
-    "imgw_stations": (
-        "legal.imgw_source",
-        "legal.imgw_processed",
-        "legal.imgw_terms_public_data",
-        "legal.imgw_terms_hydro",
-    ),
-    "pmaxtp": (
-        "legal.pmaxtp_source",
-        "legal.pmaxtp_processed",
-        "legal.pmaxtp_monograph",
-        "legal.imgw_terms_pmaxtp",
-    ),
-    "chmu_file": ("legal.chmu_source",),
-    "chmu_processed": ("legal.chmu_source", "legal.chmu_processed"),
-}
-# The station providers of Obserwator's catalogs, as the index names them.
-_IMGW = "IMGW"
-_CHMU = "CHMU"
 # A value of G and Z while their patterns are built; no line holds it.
 _HOLE = "\x00"
-# What a value of G and Z may hold: products, a year or two, a day or two.
+# What a value of a line may hold: products, a year or two, a day or two, a
+# citation's authors, title or DOI.
 _VALUE = r"[^()]+?"
+# A placeholder of a line the producer declares, which each product fills.
+_PLACEHOLDER = re.compile(r"<[a-z_]+>")
 
 
 @cache
-def _filled() -> tuple[re.Pattern[str], ...]:
+def _borders() -> tuple[re.Pattern[str], ...]:
     """Return the patterns of G and Z, in the order of DEV-20.4.
 
     Each is the line's fixed text around any values, as Nogat's kit
@@ -105,10 +73,71 @@ def _filled() -> tuple[re.Pattern[str], ...]:
         message("legal.gugik_source", products=_HOLE, period=_HOLE, date=_HOLE),
         message("legal.cuzk_source", products=_HOLE, date=_HOLE),
     )
-    return tuple(
-        re.compile(_VALUE.join(re.escape(part) for part in str(text).split(_HOLE)))
-        for text in templates
+    return tuple(_pattern(str(text).split(_HOLE)) for text in templates)
+
+
+def _pattern(parts: Sequence[str]) -> re.Pattern[str]:
+    """Return the pattern of a line's fixed parts with any values between them."""
+    return re.compile(_VALUE.join(re.escape(part) for part in parts))
+
+
+@dataclass(frozen=True, slots=True)
+class _Template:
+    """A line with values: its place in the order, its pattern, its unfilled form."""
+
+    place: int
+    pattern: re.Pattern[str]
+    unfilled: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class _Order:
+    """The places of the lines of a provider catalog (DEV-20.4, DEV-20.7)."""
+
+    places: dict[str, int]
+    templates: tuple[_Template, ...]
+    terms: dict[str, int]
+    # The place of a line outside the standard: after every other.
+    others: int
+
+
+# The order of the catalog it was built from: built again once another
+# producer declares its lines.
+_built: tuple[ProviderCatalog, _Order] | None = None
+
+
+def _order() -> _Order:
+    """Return the order of the lines declared so far.
+
+    The producer's lines in its order; a line with placeholders and G and Z
+    are patterns, G and Z in the place of the producer's filled G and Z (else
+    after its lines).
+    """
+    global _built
+    catalog = providers.declared()
+    if _built is not None and _built[0] is catalog:
+        return _built[1]
+    places: dict[str, int] = {}
+    templates: list[_Template] = []
+    for place, line in enumerate(catalog.order):
+        if _PLACEHOLDER.search(line):
+            templates.append(_Template(place, _pattern(_PLACEHOLDER.split(line)), line))
+        else:
+            places.setdefault(line, place)
+    for index, pattern in enumerate(_borders()):
+        place = next(
+            (at for line, at in places.items() if pattern.fullmatch(line)),
+            len(catalog.order) + index,
+        )
+        templates.append(_Template(place, pattern, None))
+    found = _Order(
+        places,
+        tuple(templates),
+        {line: place for place, line in enumerate(catalog.terms_order)},
+        len(catalog.order) + len(_borders()),
     )
+    _built = (catalog, found)
+    return found
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,61 +166,63 @@ class Attribution:
 def of(origins: Iterable[DataOrigin | None]) -> Attribution:
     """Return the lines of a product made of data of these origins.
 
-    ``None`` (data no provider's terms are known for) adds nothing.
+    ``None`` (data no provider's terms are known for) adds nothing, and so
+    does an origin no producer declared.
     """
-    keys = {key for origin in origins if origin is not None for key in _LINES[origin]}
-    return Attribution(
-        tuple(str(message(key)) for key in _ATTRIBUTION if key in keys),
-        tuple(str(message(key)) for key in _TERMS if key in keys),
+    return merge(
+        _attribution(providers.lines(origin))
+        for origin in origins
+        if origin is not None
     )
 
 
 def merge(parts: Iterable[Attribution]) -> Attribution:
     """Return the lines of a product made of several: each line once, in order.
 
-    The lines of the standard keep its order, G and Z after the fixed ones;
-    any other line (a sidecar's attribution of another provider) follows them
-    in the order first seen. An older CP is the canonical one.
+    The lines the producers declare keep their order, a filled line the
+    place of its line with placeholders, which it replaces; any other line
+    (a sidecar's attribution of another producer) follows them in the order
+    first seen. An older mark of processing is the canonical one.
     """
     found = list(parts)
+    order = _order()
     return Attribution(
-        _ordered(
-            (line for part in found for line in part.attribution),
-            _ATTRIBUTION,
-            _filled(),
-        ),
-        _ordered((line for part in found for line in part.terms_notice), _TERMS),
+        _ordered((line for part in found for line in part.attribution), order),
+        _terms((line for part in found for line in part.terms_notice), order),
     )
 
 
 def filled(text: str | None) -> Attribution:
-    """Return the G and Z lines a producer's attribution holds, each once.
+    """Return the lines with values a producer's attribution holds, each once.
 
     ``text`` is the attribution of a version's sidecar (``license.attribution``),
-    where Obserwator joins the lines of its station catalog: each G and Z is
-    found by its fixed text and kept as written, with the producer's products
-    and days. Any other text stays out; the version's origin gives its lines.
+    where Obserwator joins the lines of its station catalog: each G and Z, and
+    each line the producer declares with placeholders, is found by its fixed
+    text and kept as written, with the producer's values. Any other text
+    stays out; the version's origin gives its lines.
     """
+    order = _order()
     found = (
         match.group(0)
-        for pattern in _filled()
-        for match in pattern.finditer(text or "")
+        for template in order.templates
+        for match in template.pattern.finditer(text or "")
+        if match.group(0) != template.unfilled
     )
-    return Attribution(_ordered(found, (), _filled()))
+    return Attribution(_ordered(found, order))
 
 
 def station(provider: str, catalog: str | None, *, positions: bool) -> Attribution:
     """Return the lines of a product that gives a station with its place.
 
-    The lines of the station's data (``station_origin``) and the G and Z of
-    the catalog it comes from: the catalog's place of a station, a position or
-    the reason it has none, is checked against the state borders those lines
-    credit.
+    The lines of the station's data (``station_origin``) and the lines with
+    values of the catalog it comes from: the catalog's place of a station, a
+    position or the reason it has none, is checked against the state borders
+    its G and Z credit.
 
     Parameters
     ----------
     provider : str
-        The station's provider: ``IMGW`` or ``CHMU``.
+        The station's provider, e.g. ``IMGW``, ``CHMU``, ``SMHI``.
     catalog : str or None
         The attribution of the sidecar of the catalog version the station
         was read from; ``None`` without one.
@@ -207,16 +238,15 @@ def station_origin(provider: str, *, positions: bool) -> DataOrigin | None:
     Parameters
     ----------
     provider : str
-        The station's provider: ``IMGW`` or ``CHMU``.
+        The station's provider, e.g. ``IMGW``, ``CHMU``, ``SMHI``.
     positions : bool
         Whether the product shows or returns station positions, which the
-        IMGW-PIB catalog takes from the hydrological service (H).
+        IMGW-PIB catalog takes from the hydrological service.
     """
-    if provider == _IMGW:
-        return "imgw_stations" if positions else "imgw_processed"
-    if provider == _CHMU:
-        return "chmu_processed"
-    return None
+    catalog = providers.declared()
+    if positions:
+        return catalog.stations.get(provider)
+    return catalog.series.get(provider)
 
 
 def series_origin(provider: str) -> DataOrigin | None:
@@ -225,25 +255,22 @@ def series_origin(provider: str) -> DataOrigin | None:
     The values the producer reads, written in another format (and, for
     annual maxima, found in the half-year characteristics).
     """
-    if provider == _IMGW:
-        return "imgw_processed"
-    if provider == _CHMU:
-        return "chmu_processed"
-    return None
+    return providers.declared().series.get(provider)
 
 
 def version(origin: DataOrigin | None, sidecar: str | None) -> Attribution:
     """Return the lines of a stored version shown or copied as it is.
 
-    The lines of its origin with the G and Z its sidecar names (a station
-    catalog's); without an origin, the attribution its sidecar gives (a
-    producer whose providers' terms Archiwista does not know), an older CP
-    as the canonical one.
+    The lines of its origin with the lines with values its sidecar names (a
+    station catalog's G and Z, PIG-PIB's W, CAMELS-PL's L); without an
+    origin, the attribution its sidecar gives (a producer whose providers'
+    terms Archiwista does not know), an older mark of processing as the
+    canonical one.
     """
     if origin is not None:
         return merge([of([origin]), filled(sidecar)])
     formula = (sidecar or "").strip()
-    return Attribution((_canonical(formula),) if formula else ())
+    return Attribution((_canonical(formula, _order()),) if formula else ())
 
 
 def text(attribution: Sequence[str], terms_notice: Sequence[str]) -> list[str]:
@@ -282,37 +309,62 @@ class Origins:
         return None if adapter is None else adapter.data_origin(path, segment)
 
 
-def _canonical(line: str) -> str:
-    """Return the line, or CP for a ČHMÚ processing line of an older product.
+def _attribution(lines: OriginLines) -> Attribution:
+    return Attribution(lines.attribution, lines.terms_notice)
 
-    The older line is CP with words in parentheses after it, which named what
-    was done (before Nogat ECO-071).
+
+def _canonical(line: str, order: _Order) -> str:
+    """Return the line, or the mark of processing an older product wrote.
+
+    The older line is a declared line with words in parentheses after it,
+    which named what was done (ČHMÚ's CP before Nogat ECO-071).
     """
-    canonical = str(message("legal.chmu_processed"))
-    if line.startswith(f"{canonical} (") and line.endswith(")") and "\n" not in line:
-        return canonical
+    if not line.endswith(")") or "\n" in line:
+        return line
+    start = line.find(" (")
+    while start != -1:
+        if line[:start] in order.places:
+            return line[:start]
+        start = line.find(" (", start + 1)
     return line
 
 
-def _ordered(
-    lines: Iterable[str],
-    keys: tuple[str, ...],
-    patterns: tuple[re.Pattern[str], ...] = (),
-) -> tuple[str, ...]:
-    """Return the lines once each: the standard's in its order, then the rest.
+def _ordered(lines: Iterable[str], order: _Order) -> tuple[str, ...]:
+    """Return the attribution lines once each, in the order of DEV-20.4.
 
-    An older CP counts as the canonical one. The lines of ``keys`` come first,
-    then those ``patterns`` match in the patterns' order, then any other line
-    in the order first seen.
+    An older mark of processing counts as the canonical one, and a line with
+    placeholders gives way to a filled one. The declared lines come first,
+    each line with values in the place of its pattern, then any other line in
+    the order first seen.
     """
-    rank = {str(message(key)): index for index, key in enumerate(keys)}
+    given = dict.fromkeys(_canonical(line, order) for line in lines)
+    for template in order.templates:
+        unfilled = template.unfilled
+        if (
+            unfilled is not None
+            and unfilled in given
+            and any(
+                line != unfilled and template.pattern.fullmatch(line) for line in given
+            )
+        ):
+            del given[unfilled]
 
     def place(line: str) -> int:
-        if line in rank:
-            return rank[line]
+        if line in order.places:
+            return order.places[line]
         matched = (
-            index for index, pattern in enumerate(patterns) if pattern.fullmatch(line)
+            template.place
+            for template in order.templates
+            if template.pattern.fullmatch(line)
         )
-        return len(rank) + next(matched, len(patterns))
+        return next(matched, order.others)
 
-    return tuple(sorted(dict.fromkeys(map(_canonical, lines)), key=place))
+    return tuple(sorted(given, key=place))
+
+
+def _terms(lines: Iterable[str], order: _Order) -> tuple[str, ...]:
+    """Return the terms lines once each, in the order of DEV-20.7, others after."""
+    last = len(order.terms)
+    return tuple(
+        sorted(dict.fromkeys(lines), key=lambda line: order.terms.get(line, last))
+    )

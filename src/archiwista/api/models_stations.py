@@ -99,10 +99,19 @@ _SHA256 = "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623"
 _SERIES_DIR = "series/versions/imgw_hydro_daily/2026-08-31_ab12cd34"
 # The lines of an answer about IMGW-PIB stations with their positions, and of
 # one about their series alone (A-ADR-055), and the formula the sidecar of an
-# IMGW-PIB series version gives (Obserwator's).
-_STATIONS_LINES = attribution.of(["imgw_stations"]).fields()
-_SERIES_LINES = attribution.of(["imgw_processed"]).fields()
-_SIDECAR_ATTRIBUTION = ". ".join(_SERIES_LINES["attribution"])
+# IMGW-PIB series version gives (Obserwator's): examples of the documentation,
+# whose lines the producer gives (``archiwista.providers``).
+_IMGW_LINES = [
+    str(message("legal.example_imgw_source")),
+    str(message("legal.example_imgw_processed")),
+]
+_IMGW_TERMS = str(message("legal.example_imgw_terms_public_data"))
+_STATIONS_LINES = {
+    "attribution": _IMGW_LINES,
+    "terms_notice": [_IMGW_TERMS, str(message("legal.example_imgw_terms_hydro"))],
+}
+_SERIES_LINES = {"attribution": _IMGW_LINES, "terms_notice": [_IMGW_TERMS]}
+_SIDECAR_ATTRIBUTION = ". ".join(_IMGW_LINES)
 _GAP_EXAMPLE = {"from": "1981-06-02", "to": "1982-12-31", "units": 578}
 _VARIABLE_EXAMPLE: dict[str, Any] = {
     "key": "Q",
@@ -371,7 +380,10 @@ class StationLookup(BaseModel):
     )
     provider: str | None = Field(
         default=None,
-        description="Provider of the stations: `IMGW` or `CHMU` (ČHMÚ).",
+        description=(
+            "Provider of the stations, its id in Obserwator's registry:"
+            " `IMGW`, `CHMU`, `SMHI`, `SYKE`, `FMI`, …"
+        ),
         examples=["IMGW"],
     )
     dataset: str | None = Field(
@@ -759,7 +771,10 @@ class StationChartQuery(BaseModel):
     )
     provider: str | None = Field(
         default=None,
-        description="Provider of the stations: `IMGW` or `CHMU` (ČHMÚ).",
+        description=(
+            "Provider of the stations, its id in Obserwator's registry:"
+            " `IMGW`, `CHMU`, `SMHI`, `SYKE`, `FMI`, …"
+        ),
         examples=["IMGW"],
     )
     dataset: str | None = Field(
@@ -1217,7 +1232,10 @@ class StationItem(BaseModel):
     model_config = _examples(_STATION_EXAMPLE)
 
     store: str = Field(description="Store id.")
-    provider: str = Field(description="`IMGW` or `CHMU`; a code is its provider's.")
+    provider: str = Field(
+        description="Provider id in Obserwator's registry (`IMGW`, `SMHI`, …);"
+        " a code is its provider's."
+    )
     code: str = Field(description="Station code, as text.")
     name: str | None
     kind: str | None = Field(description="`hydro`, `meteo` or `groundwater`.")
@@ -1588,7 +1606,10 @@ class StationTimelineItem(BaseModel):
     model_config = _examples(_TIMELINE_ITEM_EXAMPLE)
 
     store: str = Field(description="Store id.")
-    provider: str = Field(description="`IMGW` or `CHMU`; a code is its provider's.")
+    provider: str = Field(
+        description="Provider id in Obserwator's registry (`IMGW`, `SMHI`, …);"
+        " a code is its provider's."
+    )
     code: str = Field(description="Station code, as text.")
     name: str | None
     kind: str | None = Field(description="`hydro`, `meteo` or `groundwater`.")
@@ -1834,7 +1855,9 @@ class StationDatasetItem(BaseModel):
         description="Dataset key, the `dataset` of the station routes."
     )
     name: str | None = Field(description="The producer's name of its segment.")
-    provider: str = Field(description="`IMGW` or `CHMU`.")
+    provider: str = Field(
+        description="Provider id in Obserwator's registry (`IMGW`, `SMHI`, …)."
+    )
     kind: str | None = Field(description="Its family: `hydro`, `meteo`, `groundwater`.")
     time_unit: TimeUnit = Field(
         description=(

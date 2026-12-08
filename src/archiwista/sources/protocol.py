@@ -8,8 +8,9 @@ values of a station's series, their parts, coordinate operations, link
 confirmation, sheet grids, the default store root, a data root beside the
 store root, the producer's commands with the availability at the source, a
 command over an area of Archiwista, the command of a stored version, the
-folder of a version in a project's export and the origin of a version's data
-are optional capabilities: a producer without them still satisfies
+folder of a version in a project's export, the origin of a version's data
+and the producer's station providers with the lines of their data are
+optional capabilities: a producer without them still satisfies
 ``SourceAdapter``.
 """
 
@@ -33,6 +34,7 @@ from archiwista.sources.types import (
     Extreme,
     Footprint,
     GeoJSONGeometry,
+    ProviderCatalog,
     ScanScope,
     SeriesListing,
     SeriesValues,
@@ -679,15 +681,34 @@ class DataOriginAdapter(Protocol):
     """Optional capability: whose data a version holds, and in what form.
 
     The providers' terms require their lines with every product of their
-    data (Nogat DEV §20, A-ADR-055): Archiwista chooses them by the origin
-    (``archiwista.attribution``). Without the capability, or without an
-    answer, a version carries its sidecar's attribution alone.
+    data (Nogat DEV §20, A-ADR-055): Archiwista takes them from the origin's
+    lines in the producer's ``ProviderCatalog`` (``archiwista.attribution``).
+    Without the capability, or without an answer, a version carries its
+    sidecar's attribution alone.
     """
 
     def data_origin(self, path: str, segment: str | None) -> DataOrigin | None:
         """Return the origin of the version at ``path`` of ``segment``.
 
         ``path`` is relative to the store (``/``-separated); ``None`` when no
-        provider's terms are known for it. Offline, no disk access.
+        provider's terms are known for it, else a key of the producer's
+        ``ProviderCatalog.origins``. Offline, no disk access.
+        """
+        ...
+
+
+@runtime_checkable
+class ProviderCatalogAdapter(Protocol):
+    """Optional capability: the producer's station providers and their lines.
+
+    The registry hands the catalog to ``archiwista.providers`` as it loads
+    the plugin, so every product names a provider and carries the lines of
+    its data as the producer's own registry gives them (A-ADR-055).
+    """
+
+    def provider_catalog(self) -> ProviderCatalog:
+        """Return the producer's providers and the lines of their data.
+
+        Offline, no disk access.
         """
         ...

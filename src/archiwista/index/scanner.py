@@ -56,6 +56,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from archiwista import providers
 from archiwista.config import AppSettings, StoreConfig, StoreDirectory
 from archiwista.errors import ProducerError, SourceUnavailableError, UnsupportedError
 from archiwista.index.geometry import (
@@ -80,7 +81,7 @@ from archiwista.index.types import (
     SeriesMonth,
 )
 from archiwista.index.writer import IndexWriter
-from archiwista.messages import lookup, message, with_detail
+from archiwista.messages import message, with_detail
 from archiwista.sources import (
     CurrentVersionAdapter,
     Footprint,
@@ -1258,7 +1259,7 @@ def _index_stations(
             writer.drop_stations(store, provider)
             text = message(
                 "scan.stations_unreadable",
-                provider=lookup(f"common.provider_{provider.lower()}", provider),
+                provider=providers.name(provider),
                 path=version,
                 detail=str(error),
             )

@@ -5,6 +5,39 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+Changes for 0.7.1, a patch from `develop` approved by the author on 2026-12-08 („Poprawke do
+Archiwisty wdroz przed Obserwatorem”): Archiwista understands the providers Obserwator 3.9.0
+adds, SMHI (Sweden), Syke and FMI (Finland), before Obserwator 3.9.0 is deployed. Obserwator is
+pinned at the head of its `feature/national-services` until its tag `v3.9.0`.
+
+### Added
+
+- **For plugins, `archiwista.sources.ProviderCatalogAdapter`** (A-ADR-055 erratum 6): a
+  producer declares its station providers, their names for people and the lines of each origin
+  of their data (`ProviderCatalog`, `OriginLines`); the registry hands them to
+  `archiwista.providers` as it loads the plugin.
+
+### Changed
+
+- **The providers' lines are Obserwator's** (Nogat DEV §20, ECO-109): every product of the data
+  of every provider Obserwator has carries the lines Obserwator gives them, from its own
+  registry and attribution, instead of Archiwista's table of IMGW-PIB, PMAXTP and ČHMÚ. The
+  data of PIG-PIB (W, WP, its notice and its terms), CAMELS-PL (S, P, L, LP, RD), Copernicus
+  Marine (CM), SMHI (H, HP), Syke (Y, YP) and FMI (F, FP) carried no line in a station view and
+  now carry theirs; a station catalog's filled W of PIG-PIB, like its G and Z, replaces the line
+  with placeholders. The lines of IMGW-PIB, PMAXTP and ČHMÚ stay byte for byte the same, but a
+  version of an IMGW-PIB dataset of hydro.imgw.pl (the sub-daily series, the station details,
+  the operational data) carries RH as Obserwator gives it. For plugins, `DataOrigin` is a name
+  the producer declares, no longer a closed set.
+- **Providers are named by Obserwator's registry**: `IMGW-PIB`, `ČHMÚ`, `SMHI`, `Syke`, `FMI`,
+  `PIG-PIB`, `Copernicus Marine` in the command line's text and the scan's notices; the API's
+  documentation and `archiwista stations --provider`'s help name a provider by its id in
+  Obserwator's registry instead of „IMGW or CHMU”.
+- **The export folder of Obserwator's data is its provider's id**: `IMGW` for IMGW-PIB's data
+  and PMAXTP as before, `CHMU` for ČHMÚ's (`IMGW` before), `SMHI`, `SYKE`, `FMI`, `CMEMS`, ….
+
 ## [0.7.0] - 2026-12-07
 
 Changes since 0.6.0: release 0.7.0, a minor from `develop` (REL-2.1), requested by the author

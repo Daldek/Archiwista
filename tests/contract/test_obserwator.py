@@ -73,6 +73,29 @@ from archiwista.sources.markers import directory_field
 from tests.fixtures.network import no_network
 from tests.fixtures.obserwator_edits import add_version, drop_sidecar, rewrite_sidecar
 from tests.fixtures.obserwator_roots import data_root, raw_root, root_of
+from tests.fixtures.provider_lines import (
+    CHMU_PROCESSED,
+    CHMU_SOURCE,
+    CMEMS_SOURCE,
+    FMI_PROCESSED,
+    FMI_SOURCE,
+    IMGW_PROCESSED,
+    IMGW_SOURCE,
+    IMGW_TERMS_HYDRO,
+    IMGW_TERMS_PMAXTP,
+    IMGW_TERMS_PUBLIC_DATA,
+    PIG_NOTICE,
+    PIG_PROCESSED,
+    PIG_SOURCE_TEMPLATE,
+    PIG_TERMS,
+    PMAXTP_MONOGRAPH,
+    PMAXTP_PROCESSED,
+    PMAXTP_SOURCE,
+    SMHI_PROCESSED,
+    SMHI_SOURCE,
+    SYKE_PROCESSED,
+    SYKE_SOURCE,
+)
 
 type Stores = Callable[[str], Path]
 type Row = tuple[object, ...]
@@ -591,17 +614,28 @@ def test_the_canonical_content_of_a_chmu_file_is_kept_and_is_none_for_imgw(
     assert ("cz.chmu.meteo_daily", None, True) in forms
 
 
-def test_the_origin_of_a_version_is_its_trees_form_of_its_providers_data(
+def test_the_origin_of_a_version_gives_its_trees_form_of_its_providers_lines(
     obserwator_store: Stores, adapter: ObserwatorAdapter
 ) -> None:
-    """An archive is the file as published, a series or catalog a processed form."""
+    """An archive is the file as published, a series or catalog a processed form.
+
+    The lines of IMGW-PIB, PMAXTP and ČHMÚ stay byte for byte those Archiwista
+    gave before the producer declared them (A-ADR-055).
+    """
     entries = _store_entries(adapter, obserwator_store("complete_pl_cz"))
+    catalog = adapter.provider_catalog()
+
+    def lines(path: str, segment: str | None) -> tuple[str, ...]:
+        origin = adapter.data_origin(path, segment)
+        assert origin is not None
+        found = catalog.origins[origin]
+        return found.attribution + found.terms_notice
 
     origins = {
         (
             e.relative_path.parts[0],
             e.meta.provider,
-            adapter.data_origin(e.relative_path.as_posix(), e.segment),
+            lines(e.relative_path.as_posix(), e.segment),
         )
         for e in entries
         if e.kind == "version" and e.meta is not None
@@ -609,16 +643,105 @@ def test_the_origin_of_a_version_is_its_trees_form_of_its_providers_data(
 
     assert isinstance(adapter, DataOriginAdapter)
     assert origins == {
-        ("archives", "IMGW", "imgw_file"),
-        ("series", "IMGW", "imgw_processed"),
-        ("stations", "IMGW", "imgw_stations"),
-        ("archives", "CHMU", "chmu_file"),
-        ("series", "CHMU", "chmu_processed"),
-        ("stations", "CHMU", "chmu_processed"),
+        ("archives", "IMGW", (IMGW_SOURCE, IMGW_TERMS_PUBLIC_DATA)),
+        ("series", "IMGW", (IMGW_SOURCE, IMGW_PROCESSED, IMGW_TERMS_PUBLIC_DATA)),
+        (
+            "stations",
+            "IMGW",
+            (IMGW_SOURCE, IMGW_PROCESSED, IMGW_TERMS_PUBLIC_DATA, IMGW_TERMS_HYDRO),
+        ),
+        ("archives", "CHMU", (CHMU_SOURCE,)),
+        ("series", "CHMU", (CHMU_SOURCE, CHMU_PROCESSED)),
+        ("stations", "CHMU", (CHMU_SOURCE, CHMU_PROCESSED)),
     }
     cell = "pmaxtp/versions/POT/751_317/2026-10-25_3f9c2a71/cell.json"
-    assert adapter.data_origin(cell, None) == "pmaxtp"
+    assert lines(cell, None) == (
+        PMAXTP_SOURCE,
+        PMAXTP_PROCESSED,
+        PMAXTP_MONOGRAPH,
+        IMGW_TERMS_PMAXTP,
+    )
     assert adapter.data_origin("archives/versions/a/b.zip", "xx.other.data") is None
+
+
+@pytest.mark.parametrize(
+    ("path", "dataset", "lines"),
+    [
+        (
+            "series/versions/se_smhi_hydro_daily/2026-12-01_ab12cd34/series.json",
+            "se.smhi.hydro_daily",
+            (SMHI_SOURCE, SMHI_PROCESSED),
+        ),
+        (
+            "archives/versions/se/smhi/x/2026-12-01_ab12cd34/data.csv",
+            "se.smhi.hydro_daily_archive",
+            (SMHI_SOURCE,),
+        ),
+        (
+            "series/versions/fi_syke_hydro_daily/2026-12-01_ab12cd34/series.json",
+            "fi.syke.hydro_daily",
+            (SYKE_SOURCE, SYKE_PROCESSED),
+        ),
+        (
+            "stations/versions/fmi_stations/2026-12-01_ab12cd34/stations.geojson",
+            "fi.fmi.meteo_stations",
+            (FMI_SOURCE, FMI_PROCESSED),
+        ),
+        (
+            "series/versions/xx_cmems_monthly/2026-12-01_ab12cd34/series.json",
+            "xx.cmems.monthly",
+            (CMEMS_SOURCE,),
+        ),
+        (
+            "series/versions/pl_pig_groundwater_readings/2026-12-01_ab/series.json",
+            "pl.pig.groundwater_readings",
+            (PIG_SOURCE_TEMPLATE, PIG_PROCESSED, PIG_NOTICE, PIG_TERMS),
+        ),
+    ],
+    ids=["smhi_series", "smhi_archive", "syke_series", "fmi_catalog", "cmems", "pig"],
+)
+def test_the_origin_of_a_version_of_a_national_provider_gives_its_lines(
+    adapter: ObserwatorAdapter, path: str, dataset: str, lines: tuple[str, ...]
+) -> None:
+    """SMHI, Syke, FMI, Copernicus Marine and PIG-PIB are credited (ECO-109)."""
+    origin = adapter.data_origin(path, dataset)
+
+    assert origin is not None
+    found = adapter.provider_catalog().origins[origin]
+    assert found.attribution + found.terms_notice == lines
+
+
+@pytest.mark.parametrize(
+    ("dataset", "folder"),
+    [
+        ("pl.imgw.hydro_daily", "IMGW"),
+        ("pl.imgw.pmaxtp", "IMGW"),
+        ("cz.chmu.hydro_daily", "CHMU"),
+        ("se.smhi.hydro_daily", "SMHI"),
+        ("fi.syke.hydro_daily", "SYKE"),
+        ("fi.fmi.meteo_daily", "FMI"),
+        ("xx.cmems.monthly", "CMEMS"),
+        ("xx.other.data", None),
+        (None, None),
+    ],
+)
+def test_export_folder_is_the_provider_of_the_dataset_key(
+    adapter: ObserwatorAdapter, dataset: str | None, folder: str | None
+) -> None:
+    """IMGW-PIB's versions keep ``IMGW``; another provider's get its own id."""
+    assert adapter.export_folder("hydro", dataset) == folder
+
+
+def test_provider_catalog_names_every_provider_of_the_registry(
+    adapter: ObserwatorAdapter,
+) -> None:
+    """Each provider by its short name, with the lines of its stations."""
+    catalog = adapter.provider_catalog()
+
+    assert set(catalog.names) == {str(item.id) for item in obserwator.providers()}
+    assert (catalog.names["IMGW"], catalog.names["CHMU"]) == ("IMGW-PIB", "ČHMÚ")
+    assert (catalog.names["SYKE"], catalog.names["FMI"]) == ("Syke", "FMI")
+    assert set(catalog.stations) == set(catalog.series) == set(catalog.names)
 
 
 @pytest.mark.parametrize("slot", [ARCHIVE_SLOT, HYDRO_SERIES, PL_CATALOG], ids=str)
