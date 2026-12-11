@@ -59,6 +59,8 @@ SAVE = "PUT /api/v1/preferences"
 MENU = "#account-panel"
 FIRST_BASEMAP = "Kafle testowe"
 SECOND_BASEMAP = "Kafle drugie"
+# The first row of the stations' legend, drawn once the map's first view came.
+STATION_SHAPES = "Kształt punktu: typ stacji"
 # Keeps what the page copies: Firefox's clipboard cannot be read in a test.
 RECORD_COPIES = """
 window.__copies = [];
@@ -155,13 +157,17 @@ def saved_basemap(page: Page, press: Callable[[], None]) -> tuple[int, Any]:
 
 
 def open_map(page: Page, served: TeamServed) -> None:
-    """Open the map view once the shell's index banner is gone.
+    """Open the map view once its legend stands still.
 
     A radio of the legend is clicked where it is drawn: a banner leaving above
-    the map would move the legend under the pointer.
+    the map, or the stations' rows the legend adds above the switcher once the
+    map's first view has come, would move the radio from under the pointer
+    between the press and the release, and the click would change nothing.
     """
     page.goto(f"{served.origin}/?view=map")
     expect(page.get_by_role("region", name="Stan indeksu")).to_have_count(0)
+    legend = page.locator(".map-legend")
+    expect(legend.get_by_text(STATION_SHAPES, exact=True)).to_be_visible()
 
 
 def card_paths(page: Page) -> dict[str, Any]:
