@@ -2136,13 +2136,15 @@ REL-5.3; release 0.4.1 pins Kartograf `v0.9.0` and Obserwator `v3.2.1`, release 
 Obserwator `v3.3.0`, release 0.4.3 Obserwator `v3.3.1`, release 0.4.4 Obserwator `v3.3.2`,
 release 0.5.0 Kartograf `v0.10.0` and Obserwator `v3.5.0`, release 0.5.1 Kartograf `v0.10.1`
 and Obserwator `v3.5.1`, release 0.6.0 as 0.5.1, release 0.7.0 Kartograf `v0.11.0` and
-Obserwator `v3.7.0`;
-the adapters read Kartograf `>=0.11.0,<0.12` (Kartograf 0.11.0's `UnitExtent` and a
+Obserwator `v3.7.0`, release 0.7.1 Kartograf `v0.11.0` and Obserwator `v3.9.0`, release 0.7.2
+Kartograf `v0.12.0` and Obserwator `v3.9.7`;
+the adapters read Kartograf `>=0.12.0,<0.13` (from 0.7.0 Kartograf's `UnitExtent` and a
 footprint's `unit` and `outline`, A-ADR-064) and Obserwator `>=3.9.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
-REL-5.6 (releases 0.5.0 to 0.6.0 read `>=0.10.0,<0.11`, releases 0.4.1 to 0.4.4
+REL-5.6 (releases 0.7.0 and 0.7.1 read `>=0.11.0,<0.12`, releases 0.5.0 to 0.6.0
+`>=0.10.0,<0.11`, releases 0.4.1 to 0.4.4
 `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`) — the public store reading KA-1..KA-6
-arrives in Kartograf 0.8.0; A-ADR-024 errata 1, 3, 7, 8, 9 and 10), Obserwator is an extra:
+arrives in Kartograf 0.8.0; A-ADR-024 errata 1, 3, 7, 8, 9, 10 and 11), Obserwator is an extra:
 
 ```bash
 pip install archiwista                # Kartograf; Obserwator source unavailable
