@@ -21,7 +21,7 @@ Archiwista is a local web application for browsing the spatial-data stores that 
 
 ## Run
 
-Requirements: Linux (checked on Debian 13), Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Archiwista 0.7.2 needs Kartograf 0.12 (`>=0.12.0,<0.13`; 0.7.0 and 0.7.1 need Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints (`UnitExtent`, A-ADR-064) and its commands, and, for the optional extra `obserwator`, Obserwator 3.9 or newer (`>=3.9.0,<4`; 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.12.0` and `v3.9.7`, and `uv.lock` pins every package with its SHA-256 sum.
+Requirements: Linux (checked on Debian 13), Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Archiwista 0.7.3 needs Kartograf 0.12 (`>=0.12.0,<0.13`; 0.7.0 and 0.7.1 need Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints (`UnitExtent`, A-ADR-064) and its commands, and, for the optional extra `obserwator`, Obserwator 3.9 or newer (`>=3.9.0,<4`; 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.12.0` and `v3.9.8`, and `uv.lock` pins every package with its SHA-256 sum.
 
 ```bash
 uv sync --locked                      # the environment in .venv, from uv.lock
@@ -175,6 +175,8 @@ scripts/gate.sh    # ruff format, ruff check, mypy, pytest with coverage, the co
 The gate (DEV-7.6) runs from a git working directory and applies `uv sync --locked --all-extras`. By default `pytest` leaves out the tests marked `live`, `perf` and `smb` (real stores, the store of 50,000 slots, an SMB 3 share), runs the interface tests in Chromium (those that depend on the engine also in Firefox) and requires 80% coverage. The measurements and their method are in the reports of [v0.1](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.1-measurements.md), [v0.2](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.2-measurements.md) and [v0.3](https://github.com/Daldek/Archiwista/blob/main/docs/reports/v0.3-measurements.md).
 
 ## Status, licence, author
+
+Release **0.7.3** (tag `v0.7.3`), a patch from `v0.7.2`, Archiwista's part of Nogat's release set v0.8.0 (candidate-23), with Obserwator 3.9.8 (tag `v3.9.8`) and Kartograf 0.12.0 (tag `v0.12.0`) as in 0.7.2: the Obserwator pin only (A-ADR-024 erratum 12; [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)).
 
 Release **0.7.2** (tag `v0.7.2`), a patch from `v0.7.1`, Archiwista's part of Nogat's release set v0.8.0 (candidate-22), with Kartograf 0.12.0 (tag `v0.12.0`) and Obserwator 3.9.7 (tag `v3.9.7`): the pins only; Archiwista reads Kartograf 0.12 (`>=0.12.0,<0.13`), so a Kartograf 0.11 beside it is reported incompatible (A-ADR-024 erratum 11; [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)). Release **0.7.1** (tag `v0.7.1`), a patch from `develop` with Obserwator 3.9.0 (tag `v3.9.0`): every provider's attribution lines and name from Obserwator's registry (SMHI, Syke, FMI).
 

@@ -50,7 +50,7 @@ ECO-057); the decisions keep the names of their time, and ADR-032 erratum 2 maps
 | [ADR-021](#adr-021-coverage-labels-of-imgw-series) | Coverage labels of IMGW series | 2026-10-17 | accepted (P14, P15 — erratum 1; P16 — erratum 2; erratum 3: units known per ČHMÚ station; erratum 4: appearance, M11, user decision 2026-10-26; erratum 5: the units week and hour, ADR-059) |
 | [ADR-022](#adr-022-data-without-location-catalog-instead-of-the-map) | Data without location: Catalog instead of a map | 2026-10-17 | accepted (SPEC 15: P13) |
 | [ADR-023](#adr-023-imgw-data-in-projects-the-imgwtools-manifest) | IMGW data in projects: IMGWTools manifest | 2026-10-17 | accepted, partly superseded by ADR-049 (the IMGWTools manifest `imgw-project.json` and the producer's project functions; IMGW versions stay pinnable in projects, as pins of `archiwista-project/1`); IMGW data in a project in v1.0: SPEC 15, P18; erratum 2: shape of `imgw-project/1` from IMGWTools 3.0.0; erratum 3: ADR-049; erratum 4: archive pins checked, re-pinned and restored (ADR-050), series and catalog pins `not_checkable` (ADR-056) |
-| [ADR-024](#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) | Data sources as plugins: Kartograf required, IMGWTools optional | 2026-10-17 | accepted (amends ADR-001 and ADR-019; erratum 1: `kartograf>=0.8.0,<0.9`; amended by ADR-032 and ADR-050; erratum 2: the schemas read and the adapters' version ranges; erratum 3: Kartograf `>=0.9.0.dev0,<0.10` by commit, candidate-13; erratum 7: Kartograf `>=0.10.0,<0.11` and Obserwator `v3.5.0` by tag, candidate-19; erratum 8: Kartograf `v0.10.1` and Obserwator `v3.5.1`, candidate-20; erratum 9: Kartograf `v0.11.0` with `>=0.11.0,<0.12`, ADR-064; erratum 10: Obserwator `v3.7.0`, release 0.7.0; erratum 11: Kartograf `v0.12.0` with `>=0.12.0,<0.13` and Obserwator `v3.9.7`, release 0.7.2, Nogat v0.8.0) |
+| [ADR-024](#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) | Data sources as plugins: Kartograf required, IMGWTools optional | 2026-10-17 | accepted (amends ADR-001 and ADR-019; erratum 1: `kartograf>=0.8.0,<0.9`; amended by ADR-032 and ADR-050; erratum 2: the schemas read and the adapters' version ranges; erratum 3: Kartograf `>=0.9.0.dev0,<0.10` by commit, candidate-13; erratum 7: Kartograf `>=0.10.0,<0.11` and Obserwator `v3.5.0` by tag, candidate-19; erratum 8: Kartograf `v0.10.1` and Obserwator `v3.5.1`, candidate-20; erratum 9: Kartograf `v0.11.0` with `>=0.11.0,<0.12`, ADR-064; erratum 10: Obserwator `v3.7.0`, release 0.7.0; erratum 11: Kartograf `v0.12.0` with `>=0.12.0,<0.13` and Obserwator `v3.9.7`, release 0.7.2, Nogat v0.8.0; erratum 12: Obserwator `v3.9.8`, release 0.7.3, Nogat v0.8.0) |
 | [ADR-025](#adr-025-mvp-scope-and-release-order) | MVP scope and release order | 2026-10-17 | accepted (user decision; erratum 3: "PL + CZ" as v0.6 in the MVP, with ČHMÚ stations; erratum 4: IMGW-14 withdrawn, ČHMÚ in Obserwator's package) |
 | [ADR-026](#adr-026-mit-license-and-contributions-with-a-cla) | MIT license and contributions with a CLA | 2026-10-17 | accepted (MIT; CLA — erratum 1, user decision 2026-10-18) |
 | [ADR-027](#adr-027-own-data-in-the-project-directory-and-archiwista-snapshots) | Own data in the project directory and Archiwista snapshots | 2026-10-18 | accepted (user decision; erratum 1: in a team the snapshot is made by the project owner or an administrator, ADR-029) |
@@ -1470,6 +1470,12 @@ exact producer; was `v0.11.0` and `v3.9.0` in release 0.7.1). Kartograf 0.12.0 a
 nothing the adapter calls; its range is that of the release pinned, `>=0.12.0,<0.13` (REL-5.6; was
 `>=0.11.0,<0.12` in releases 0.7.0 and 0.7.1), so a Kartograf 0.11 is `incompatible`. Obserwator's
 range stays `>=3.9.0,<4`, which admits 3.9.7.
+
+**Erratum 12 (2026-12-11, Nogat's release round v0.8.0, candidate-23, approved by the author on
+2026-12-11):** release 0.7.3, a patch from the tag `v0.7.2` (REL-2.4), pins Obserwator 3.9.8 by
+its tag `v3.9.8` (REL-6.4; was `v3.9.7` in release 0.7.2) and keeps Kartograf `v0.12.0`.
+Obserwator 3.9.8 changes only a browser test of its GUI, which Nogat's verify-candidate of
+candidate-22 found failing on macOS; its range stays `>=3.9.0,<4`, which admits 3.9.8.
 
 ---
 
