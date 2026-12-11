@@ -5,6 +5,16 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.7.3] - 2026-12-11
+
+A patch from the tag `v0.7.2`, Archiwista's part of Nogat's release set v0.8.0 (candidate-23),
+approved by the author on 2026-12-11: the Obserwator pin of the set (REL-6.4), nothing else.
+
+### Changed
+
+- **Obserwator is re-pinned from the tag `v3.9.7` to `v3.9.8`** (extra `obserwator`); its range
+  `>=3.9.0,<4` is unchanged. Obserwator 3.9.8 changes only a browser test of its GUI.
+
 ## [0.7.2] - 2026-12-11
 
 A patch from the tag `v0.7.1`, Archiwista's part of Nogat's release set v0.8.0 (candidate-22),
