@@ -4,14 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archiwista"
-version = "0.7.1"
+version = "0.7.2"
 description = "Local web application for browsing the spatial-data stores that Kartograf writes: catalog, map, file previews, projects with snapshots. Web interface, HTTP API and CLI; never writes to a store."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Piotr de Bever", email = "git@debever.pl" }]
 dependencies = [
-    # Kartograf 0.11.0, the tag v0.11.0 (0.6.0 pinned the tag v0.10.1, 0.5.0 v0.10.0, 0.4.1 to
+    # Kartograf 0.12.0, the tag v0.12.0 (0.7.0 and 0.7.1 pinned the tag v0.11.0, 0.6.0 v0.10.1,
+    # 0.5.0 v0.10.0, 0.4.1 to
     # 0.4.4 v0.9.0): the store root `root`, the marker `kartograf-store.json`, the
     # default root (`store_root()`), `kartograf.testing` (ADR-054),
     # `find_sheet_outlines` (PL-2000 zones of powiats, Kartograf ADR-055), the
@@ -23,10 +24,11 @@ dependencies = [
     # provider lines G, SG and Z and CAMELS-PL's full citation L in its sidecars (Kartograf
     # ADR-064, ADR-062 erratum 2) and, from 0.11.0, the boundary of a file's unit (TERYT
     # county or voivodeship, KU) as its footprint's `outline` with `UnitExtent` in the
-    # memory of `file_footprint` (Kartograf ADR-065; A-ADR-064). The versions the adapter
-    # reads are `SUPPORTED_VERSIONS` in `archiwista.adapter.kartograf` (REL-5.6),
-    # `>=0.11.0,<0.12`.
-    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.11.0",
+    # memory of `file_footprint` (Kartograf ADR-065; A-ADR-064); 0.12.0 adds the group `sea`
+    # and the state territories of five countries and changes nothing the adapter calls
+    # (A-ADR-024 erratum 11). The versions the adapter reads are `SUPPORTED_VERSIONS` in
+    # `archiwista.adapter.kartograf` (REL-5.6), `>=0.12.0,<0.13`.
+    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.12.0",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.
@@ -58,8 +60,8 @@ dependencies = [
 [project.optional-dependencies]
 # The IMGW-PIB and ČHMÚ source (plan 2026-10-25, I1): archives, series and station
 # catalogs of an Obserwator store (the tool IMGWTools renamed, Nogat ECO-057).
-# Obserwator 3.7.0, the tag v3.7.0 (0.5.1 to 0.6.0 pinned the tag v3.5.1, 0.5.0
-# v3.5.0), keeps a store in two roots,
+# Obserwator 3.9.7, the tag v3.9.7 (0.7.1 pinned the tag v3.9.0, 0.7.0 v3.7.0, 0.5.1 to 0.6.0
+# v3.5.1, 0.5.0 v3.5.0), keeps a store in two roots,
 # the raw root `store sync` downloads into and the data root of the series, catalogs
 # and analyses it builds
 # offline (its ADR-015, ADR-017; A-ADR-056), with the default root of each
@@ -74,7 +76,7 @@ dependencies = [
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
 # `archiwista.adapter.obserwator` (REL-5.6), `>=3.9.0,<4` (was `>=3.2.0,<4`: the adapter imports the attribution API of 3.9.0).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.9.0",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.9.7",
 ]
 
 [dependency-groups]

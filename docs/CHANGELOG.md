@@ -5,6 +5,21 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.7.2] - 2026-12-11
+
+A patch from the tag `v0.7.1`, Archiwista's part of Nogat's release set v0.8.0 (candidate-22),
+approved by the author on 2026-12-11: the producers' pins of the set (REL-6.4), nothing else.
+
+### Changed
+
+- **Kartograf is re-pinned from the tag `v0.11.0` to `v0.12.0`, and Archiwista reads only
+  Kartograf 0.12: `SUPPORTED_VERSIONS` is `>=0.12.0,<0.13`** (was `>=0.11.0,<0.12`; A-ADR-024
+  erratum 11), so a Kartograf 0.11 installed beside Archiwista is reported incompatible by
+  `archiwista doctor` and `GET /sources` (`source_incompatible`). Kartograf 0.12.0 adds the group
+  `sea` and the state territories of five countries and changes nothing Archiwista calls.
+- **Obserwator is re-pinned from the tag `v3.9.0` to `v3.9.7`** (extra `obserwator`); its range
+  `>=3.9.0,<4` is unchanged.
+
 ## [0.7.1] - 2026-12-08
 
 A patch from `develop`, approved by the author on 2026-12-08 („Poprawke do Archiwisty wdroz

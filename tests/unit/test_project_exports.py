@@ -30,6 +30,7 @@ from archiwista.projects.exports import (
     list_exports,
     write_export,
 )
+from archiwista.sources.registry import load_registry
 from tests.fixtures.provider_lines import (
     CHMU_PROCESSED,
     CHMU_SOURCE,
@@ -46,6 +47,17 @@ SERIES = Attribution((IMGW_SOURCE, IMGW_PROCESSED), (IMGW_TERMS_PUBLIC_DATA,))
 ARCHIVE = Attribution((IMGW_SOURCE,), (IMGW_TERMS_PUBLIC_DATA,))
 CHMU = Attribution((CHMU_SOURCE, CHMU_PROCESSED))
 NO_LINES = Attribution()
+
+
+@pytest.fixture
+def obserwator_lines(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Load Obserwator's plugin, which declares its providers' lines and their order.
+
+    Without it the lines keep the order they were met in, so a test of the order
+    needs it, also run alone or without the extra ``obserwator``.
+    """
+    pytest.importorskip("obserwator")
+    load_registry(cache_dir=tmp_path_factory.mktemp("registry")).adapter("obserwator")
 
 
 def _project(tmp_path: Path) -> Path:
@@ -209,6 +221,7 @@ def test_exports_write_export_adds_the_hash_when_the_labels_are_equal(
     )
 
 
+@pytest.mark.usefixtures("obserwator_lines")
 def test_exports_write_export_describes_every_file_and_source_in_readme(
     tmp_path: Path,
 ) -> None:
