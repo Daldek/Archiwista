@@ -166,10 +166,17 @@ def test_store_write_needs_role_or_setting(
 
 @pytest.mark.parametrize(
     "action",
-    ["users.manage", "groups.manage", "settings.write", "log.read", "feedback.manage"],
+    [
+        "users.manage",
+        "groups.manage",
+        "settings.write",
+        "schedule.manage",
+        "log.read",
+        "feedback.manage",
+    ],
 )
 def test_administration_needs_admin_role(state: StateStore, action: Action) -> None:
-    """Accounts, groups, settings, the log, feedback: administrators, local owner."""
+    """Accounts, groups, settings, the schedule, the log, feedback: administrators."""
     # Arrange
     authorizer = _authorizer(state)
 
