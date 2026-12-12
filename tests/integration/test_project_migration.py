@@ -111,7 +111,11 @@ def _world(tmp_path: Path) -> World:
     with IndexWriter(paths.index_file) as writer:
         writer.sync_stores({STORE: config.roots()})
         key = record_project(
-            writer, project.directory, stores=settings.stores, geo=None
+            writer,
+            project.directory,
+            stores=settings.stores,
+            host_store=None,
+            geo=None,
         )
     return World(paths, project, key)
 

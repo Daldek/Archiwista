@@ -1,12 +1,19 @@
 /**
  * Texts of „Zadania” (views/jobs.js; docs/SPEC.md 6.5 f, 5.6; ADR-047): the
  * queue and history of everyone's background jobs, who runs each, its
- * progress, and what can be done with it. States and kinds of a job are the
+ * progress, and what can be done with it, and the tab of the download
+ * schedule (its texts: labels/schedule.js). States and kinds of a job are the
  * shared words of `common` (`job_state`, `job_kind`).
  */
 
 export const jobs = {
   title: "Zadania w tle",
+  /** The tabs of the view: the queue with its history, and the download schedule. */
+  tabs: {
+    label: "Widoki zadań",
+    queue: "Kolejka i historia",
+    schedule: "Harmonogram",
+  },
   filters_label: "Które zadania",
   filters: {
     all: "Wszystkie",

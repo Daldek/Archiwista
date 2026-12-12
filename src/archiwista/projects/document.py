@@ -100,13 +100,16 @@ class StoreRoot:
     ----------
     producer : str
         Producer id.
-    root : str
+    root : str or None
         The producer's directory of a configured store as written when it
-        was added: relative to the project directory, or absolute.
+        was added: relative to the project directory, or absolute. ``None``
+        when the file names none (no member ``root``, or ``null``): this
+        host's store of the producer, the default store's directory of it,
+        which the producer resolves from ``nogat.toml`` (ADR-066 decision 6).
     """
 
     producer: str
-    root: str
+    root: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -412,7 +415,12 @@ def area_json(area: AreaRef) -> dict[str, Any]:
 
 
 def store_json(store: StoreRoot) -> dict[str, Any]:
-    """Return an entry of the member ``stores`` of a project file."""
+    """Return an entry of the member ``stores`` of a project file.
+
+    Without ``root`` for this host's store of the producer (ADR-066).
+    """
+    if store.root is None:
+        return {"producer": store.producer}
     return {"producer": store.producer, "root": store.root}
 
 
@@ -685,9 +693,13 @@ def _stores(items: list[object]) -> tuple[StoreRoot, ...]:
         producer = _producer(store, f"{base}/producer")
         if any(known.producer == producer for known in stores):
             raise invalid_file(f"{base}/producer", "store_unique")
-        root = _member(store, f"{base}/root")
-        if not isinstance(root, str) or not root or not _plain(root):
-            raise invalid_file(f"{base}/root", "root")
+        # No root (absent or null): this host's store of the producer (ADR-066).
+        written = store.get("root")
+        root: str | None = None
+        if written is not None:
+            if not isinstance(written, str) or not written or not _plain(written):
+                raise invalid_file(f"{base}/root", "root")
+            root = written
         stores.append(StoreRoot(producer=producer, root=root))
     return tuple(stores)
 

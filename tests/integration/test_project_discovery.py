@@ -71,7 +71,11 @@ class Place:
         """Run discovery over the project directory."""
         config = StoreConfig(id=STORE, name=STORE, kartograf=self.root, kind="local")
         return scan_projects(
-            self.writer, project_dirs=[self.projects], stores=[config], geo=self.geo
+            self.writer,
+            project_dirs=[self.projects],
+            stores=[config],
+            host_store=None,
+            geo=self.geo,
         )
 
     def listed(self) -> dict[str, ProjectRef]:

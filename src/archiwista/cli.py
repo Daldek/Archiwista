@@ -35,6 +35,7 @@ from archiwista.commands import (
     producer_commands,
     project_jobs,
     projects,
+    schedule,
     stations,
 )
 from archiwista.config import AppPaths
@@ -69,6 +70,7 @@ COMMAND_MODULES: tuple[CommandModule, ...] = (
     preview_warm,
     stations,
     log,
+    schedule,
 )
 
 

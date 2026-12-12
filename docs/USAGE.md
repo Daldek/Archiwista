@@ -26,7 +26,9 @@ Running and the command line: [`README.md`](../README.md); scripts and agents:
    (valid for 10 minutes). If the browser does not open, copy the address from
    the terminal; started without one (by a service manager) the server prints
    nothing, and `archiwista token` issues an address.
-2. The wizard "Pierwsze uruchomienie" (first run) has four steps:
+2. Without any store, the wizard "Pierwsze uruchomienie" (first run) opens. With the
+   default store of `nogat.toml` (below) Archiwista opens as usual, and the same steps are
+   its settings ("Ustawienia"). The wizard has four steps:
    - **Stores** ("Magazyny"): a name for people, a short identifier (used in
      addresses and in the API), the full path of the Kartograf store root (the
      directory that holds `kartograf-store.json` and the product directories,
@@ -45,19 +47,34 @@ Running and the command line: [`README.md`](../README.md); scripts and agents:
      run once, `kartograf store init --root <path>`, `obserwator store init --root
      <path>` or `obserwator store init --kind data --root <path>`. There can be several
      stores.
-     If the directory Kartograf or Obserwator itself uses when a call names no store
-     exists and holds the marker of its kind, the wizard offers it under the empty field
-     with the button "Użyj tego katalogu"; it is entered only by your click. These are
+     Without `[[stores]]` in `config.toml`, Archiwista takes a default store, `nogat`
+     („Magazyn domyślny”), made of the directories Kartograf and Obserwator themselves use
+     when a call names no store, each that exists and holds the marker of its kind (ADR-066):
      `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`;
      Obserwator's raw root `OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root`, else
      `<data_dir>/obserwator-raw`; and its data root `OBSERWATOR_ROOT`, `[obserwator] root`,
-     else `<data_dir>/obserwator`.
+     else `<data_dir>/obserwator`. The step shows it read-only under „Magazyn domyślny z
+     pliku nogat.toml”: its name, its identifier and each directory with where it was
+     found („w katalogu danych”, „zmienna KARTOGRAF_ROOT”, „zmienna KARTOGRAF_ROOT w
+     pliku .env” or „[kartograf] w pliku nogat.toml”). It is derived each time Archiwista
+     starts and never written to `config.toml`, so it cannot be changed or removed here: to
+     move it, change `[nogat] data_dir` or the producer's `root` in `nogat.toml` and
+     restart Archiwista. With it no first store is asked for: further stores are added by
+     hand below it ("Dodaj magazyn"), none required, and Archiwista keeps the default store
+     beside them (it writes `default_store = true`). Without it the step asks for a first
+     store.
    - **Projects** ("Projekty"): directories in which Archiwista finds its project
-     files (`archiwista-project.json`); they can be added later.
+     files (`archiwista-project.json`); they can be added later. `<data_dir>/projects`
+     of `nogat.toml`, when it exists, is always one of them, shown read-only as „Katalog
+     domyślny” with „[nogat] data_dir w pliku nogat.toml”; it moves with `[nogat]
+     data_dir`.
    - **Mode** ("Tryb pracy"): offline mode means the browser sends no request
      outside Archiwista, so the map has no base map; the base maps of Nogat's catalogue
      that the map offers are ticked there ("The base maps of the map" below).
-   - **Save** ("Zapis"): a summary and "Zapisz i zindeksuj" (save and index).
+   - **Save** ("Zapis"): a summary, the default store and project directory included, and
+     "Zapisz i zindeksuj" (save and index; "Zapisz ustawienia" in the settings). The
+     default store and project directory are not sent with the settings: the server
+     keeps them.
 3. The first full scan runs in the background, and the status bar above the
    views shows its progress. After that the scheduler scans: incrementally
    every 5 minutes (local disk) or 15 minutes (share), and in full once a day.
@@ -974,9 +991,11 @@ between their words (`NMT · 2020` as `nmt-2020`, Nogat DEV-19.21).
 
 ![Jobs](reports/v0.4-screenshots/08-zadania.webp)
 
-"Zadania" (jobs) lists the background jobs of the server, newest first: scans,
-plans and downloads, the jobs of projects, previews. In a team it lists everyone's
+"Zadania" (jobs) has two tabs, and the address keeps the one open (`tab`). "Kolejka i
+historia" (queue and history) lists the background jobs of the server, newest first:
+scans, plans and downloads, the jobs of projects, previews. In a team it lists everyone's
 jobs, and the number next to "Zadania" in the navigation counts the running ones.
+"Harmonogram" (schedule, below) lists the downloads the server starts by itself.
 
 - **Filters** "Wszystkie" (all), "Trwa" (waiting or running), "Błędy" (failed,
   partial or interrupted) and "Moje" (yours, also those of your agents); the
@@ -1007,6 +1026,53 @@ jobs, and the number next to "Zadania" in the navigation counts the running ones
   seconds, and only while the page is visible. "Pokaż starsze" (show older)
   extends it to at most the 200 newest jobs; older ones are listed by
   `archiwista jobs list` and `GET /api/v1/jobs`.
+
+### Schedule ("Harmonogram")
+
+The tab "Harmonogram" (`/?view=jobs&tab=schedule`) shows the download schedule: the
+downloads the server starts by itself at set times, each as a download job of the
+scheduler ("harmonogram" in the list of jobs). The schedule lives in one place, the tables
+`[[schedule]]` of the server's `config.toml` (A-ADR-065): the tab reads them, and a change
+made in it writes the file back at once, applied without a restart and recorded in the
+action log (`schedule.update`).
+
+- **A row:** the entry's name (its id one click away), the producer's command line (and
+  the store when the entry names one), when it runs in words, such as "codziennie o 00:30
+  (UTC)" (the `OnCalendar` expression one click away and in the tooltip; "po zakończeniu
+  „…”" when it waits for another entry's run), its last run with the time and the state of
+  its job ("ręcznie: …" for a run a person started; "Szczegóły" follows that job), its next
+  run in your computer's time and its state: "zaplanowany" (scheduled), "wstrzymany"
+  (paused), "w kolejce" or "trwa" (a run waits or runs), "czeka" (due, waiting for the
+  entry it runs after), "błędny" (a run would be refused now; the reason and its fix stand
+  under it) or "bez dalszych uruchomień" (no further runs). A run the scheduler could not
+  start (offline mode, a store that is gone) is named under the state until a run starts.
+- The tab says when an alert command is configured (`[schedule_alert]`), and is read
+  again as the queue is: every 2 seconds while a run waits or runs, else every 15 seconds.
+- **Changing the schedule is an administrator's** (the role `admin`, permission
+  `schedule.manage`); anyone else sees the table only. "Nowy wpis" (new entry) opens the
+  form, and each row has "Uruchom teraz" (run now: the entry's run as your download job,
+  so it also needs "zapis do magazynu"; the scheduler starts none beside it), "Wstrzymaj"
+  and "Wznów" (pause, resume: the entry stays in the file with `enabled = false`),
+  "Edytuj" (edit), "Sprawdź" (a plan of what a run would download now, asked of the source
+  without downloading anything; it is no run of the entry) and "Usuń" (remove, after a
+  question; the entry's runs stay in the list of jobs). The job started, or the refusal
+  (offline mode, a run of the entry still waiting or running), shows under the entry.
+- **The form** of an entry: its id (fixed once the entry exists) and name; the producer
+  and one of its commands that work on a store and have a plan, with the command's options
+  as fields, or a line pasted into "Wklej polecenie producenta" and read by "Wczytaj"; the
+  store ("domyślny": the first store with a directory of the producer); when, as a pattern
+  ("Codziennie o …", "Co tydzień w … o …", "Co miesiąc dnia … o …", "Co godzinę o minucie
+  …") with "czas polski" (Europe/Warsaw) or UTC, which writes the `OnCalendar` expression,
+  or any expression typed ("Własne wyrażenie"), previewed in words with its next three
+  runs; "Po zakończeniu wpisu" (wait until another entry's run ends), "Nadrób pominięte po
+  starcie serwera" (`catch_up`: after a time missed while the server was down, run once at
+  its start) and "Włączony" (enabled). The server checks an entry against the producer's
+  catalog without the network, as a job would; a refusal shows at its field, and nothing
+  is written.
+- **By hand:** an administrator of the computer may edit the tables `[[schedule]]` of
+  `config.toml` directly; `archiwista schedule reload` checks the file's schedule and has
+  the running server read it again, and `archiwista schedule list` prints the entries with
+  their next and last runs.
 
 ## Action log
 

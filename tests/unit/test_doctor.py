@@ -582,6 +582,79 @@ def test_doctor_shows_no_default_root_of_a_plugin_that_is_not_available(
     assert "domyślny katalog główny" not in out
 
 
+def test_doctor_reports_the_default_store_and_projects_with_their_source(
+    tmp_path: Path,
+    paths: AppPaths,
+    store_root: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without ``[[stores]]``: the producer's root, ``<data_dir>/projects``."""
+    # Arrange
+    shared_data = tmp_path / "shared"
+    projects = shared_data / "projects"
+    projects.mkdir(parents=True)
+    settings = tmp_path / "nogat.toml"
+    settings.write_text(f'[nogat]\ndata_dir = "{shared_data}"\n', encoding="utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(settings))
+    root = DefaultRoot(store_root, "env", "KARTOGRAF_ROOT", True, True)
+
+    # Act
+    status, out = run_cli(paths, FakeRegistry(roots={"kartograf": root}), capsys)
+
+    # Assert
+    assert status == 0
+    assert (
+        "[OK] Wtyczka kartograf: domyślny katalog główny magazynu"
+        f" {store_root} (zmienna KARTOGRAF_ROOT; magazyn ze znacznikiem)"
+    ) in out
+    assert (
+        "[OK] Magazyn domyślny „nogat”: istniejące ze znacznikiem katalogi domyślne"
+        f" producentów wyżej (nogat.toml), nigdy niezapisywane w {paths.config_file}"
+    ) in out
+    assert f"[OK] Magazyn „nogat” (kartograf, dysk lokalny): {store_root}" in out
+    assert (
+        f"[OK] Katalog projektów: {projects} ([nogat] data_dir w pliku nogat.toml)"
+    ) in out
+    assert not paths.config_file.exists()
+
+
+@pytest.mark.parametrize(
+    ("stores", "default_store", "marked", "said"),
+    [
+        (True, None, True, "wymienia własne magazyny; default_store = true"),
+        (False, False, True, "ustawia default_store = false"),
+        (False, None, False, "żaden katalog domyślny producenta nie istnieje"),
+    ],
+    ids=["own-stores", "turned-off", "no-root"],
+)
+def test_doctor_says_why_there_is_no_default_store(
+    paths: AppPaths,
+    store_root: Path,
+    capsys: pytest.CaptureFixture[str],
+    stores: bool,
+    default_store: bool | None,
+    marked: bool,
+    said: str,
+) -> None:
+    """Stores of the file's own, ``default_store = false`` or no root to take."""
+    # Arrange
+    if stores:
+        configure(paths, store_root)
+    else:
+        ConfigStore(paths.config_file).save(AppSettings(default_store=default_store))
+    root = DefaultRoot(store_root, "default", None, True, marked)
+
+    # Act
+    _, out = run_cli(paths, FakeRegistry(roots={"kartograf": root}), capsys)
+
+    # Assert
+    (line,) = [line for line in out.splitlines() if "magazynu domyślnego" in line]
+    assert line.startswith("[OK] Brak magazynu domyślnego: ")
+    assert said in line
+    assert "„nogat”" not in out
+
+
 def test_doctor_names_nogat_toml_and_where_each_value_comes_from(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

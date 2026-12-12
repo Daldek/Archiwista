@@ -303,7 +303,8 @@ function fileProblem(problem) {
 
 /**
  * The store of each producer of a project: the configured store its root
- * matches, or that it matches none (with the root the file writes).
+ * matches, or that it matches none (with the root the file writes; a file that
+ * names none means this computer's store, the default one: ADR-066).
  *
  * @param {{stores: import("../types.js").ProjectStore[]}} props
  */
@@ -313,7 +314,11 @@ function StoreLines({ stores }) {
   return stores.map(
     (item) => html`<div key=${item.producer}>
       <span class="faint mono">${item.producer}:</span>${" "}
-      <${Tech} value=${[["producer", item.producer], ["root", item.root], ["store", item.store ?? "–"]]}>
+      <${Tech} value=${[
+        ["producer", item.producer],
+        ["root", item.root ?? "–"],
+        ["store", item.store ?? "–"],
+      ]}>
         ${item.store
           ? storeName(health, item.store)
           : html`<span class="warn-text">${L.unknown_store}</span>`}

@@ -83,6 +83,18 @@ MESSAGES = {
         "Unknown project store of {producer}: {store_dir}",
         "Magazyn projektu nieznany ({producer}): {store_dir}",
     ),
+    "unknown_host_store": Text(
+        (
+            "Unknown project store of {producer}: the project file names no"
+            " directory, so it is this computer's store of {producer}, and no"
+            " default store has a directory of {producer}"
+        ),
+        (
+            "Magazyn projektu nieznany ({producer}): plik projektu nie podaje"
+            " katalogu, więc to magazyn {producer} tego komputera, a magazyn"
+            " domyślny nie ma katalogu {producer}"
+        ),
+    ),
     "area_missing": Text(
         "The project's area file does not exist: {path}",
         "Plik obszaru projektu nie istnieje: {path}",

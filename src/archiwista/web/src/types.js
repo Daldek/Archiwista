@@ -291,8 +291,9 @@
 
 /**
  * The directory a producer uses for a store when a call names none, or for the data it
- * builds (Obserwator's data root, A-ADR-056) (`GET /sources`). Archiwista never uses it;
- * the wizard offers it when it holds the producer's marker.
+ * builds (Obserwator's data root, A-ADR-056) (`GET /sources`). When it holds the
+ * producer's marker and the settings take the default store, it is a directory of that
+ * store (`derived` of `GET /settings`, ADR-066).
  *
  * @typedef {object} DefaultRoot
  * @property {string} path - The directory; it may not exist.
@@ -1465,8 +1466,9 @@
  *
  * @typedef {object} ProjectStore
  * @property {string} producer
- * @property {string} root - The producer's directory of the store as the file writes it:
- *   relative to the project directory or absolute.
+ * @property {string|null} root - The producer's directory of the store as the file writes it:
+ *   relative to the project directory or absolute; null when the file names none, this
+ *   host's store of the producer, the default store (ADR-066).
  * @property {string|null} store - The configured store `root` matches (by path or
  *   alias); null when none does (`unknown_store`).
  */
@@ -1833,6 +1835,33 @@
  */
 
 /**
+ * A directory Archiwista takes from `nogat.toml` (ADR-066), and where it was found.
+ *
+ * @typedef {object} DerivedDirectory
+ * @property {string} path
+ * @property {"default"|"env"|"dotenv"|"file"} source - `default` (the producer's own
+ *   directory under the data directory), `env` (an environment variable), `dotenv` (the
+ *   same variable in a `.env` file) or `file` (`nogat.toml`).
+ * @property {string|null} name - The variable or the key that gave it (`[nogat] data_dir`
+ *   for the project directory); null for a producer's default.
+ */
+
+/**
+ * What the settings in effect take from `nogat.toml` (ADR-066), read only: derived each
+ * time the server starts and never written to `config.toml`; `PUT /settings` keeps them
+ * in effect whether its body gives them back or leaves them out.
+ *
+ * @typedef {object} DerivedSettings
+ * @property {string|null} store - The id of the default store (`nogat`), the first of
+ *   `stores`; null without a producer's default root that exists with its marker, or when
+ *   `config.toml` names stores of its own without `default_store = true`.
+ * @property {Object<string, DerivedDirectory>} directories - Where each directory of the
+ *   default store was found, by its field (`kartograf`, `obserwator`, `obserwator_data`).
+ * @property {DerivedDirectory|null} project_dir - `<data_dir>/projects` of `nogat.toml`,
+ *   the first of `project_dirs`, when it exists.
+ */
+
+/**
  * All settings; PUT replaces all of them (omitted fields take defaults).
  *
  * @typedef {object} Settings
@@ -1855,6 +1884,8 @@
  * @property {BasemapSettings[]} [basemap_extra] - The deployment's own base maps.
  * @property {BasemapEntry[]} [basemap_entries] - Read only, `PUT` ignores it: what the
  *   map offers, the allowed entries with their copies, then the own; none offline.
+ * @property {DerivedSettings} [derived] - Read only, `PUT` ignores it: the default store
+ *   and project directory of `nogat.toml`.
  * @property {boolean} [store_write_for_all] - Everyone may write to stores, not only
  *   `store_writer` (v0.3).
  * @property {"public"|"private"} [default_project_visibility] - Visibility of a project
@@ -2900,6 +2931,107 @@
  * @typedef {object} FeedbackCreated
  * @property {number} id - The report's number.
  * @property {"ok"} status
+ */
+
+// The download schedule (A-ADR-065) ------------------------------------------
+
+/**
+ * An entry of the schedule, a table `[[schedule]]` of `config.toml`: the body of
+ * `POST /schedule` and `PUT /schedule/{entry}`.
+ *
+ * @typedef {object} ScheduleEntry
+ * @property {string} id - Short unique id: lower-case letters, digits, `-` and `_`, at
+ *   most 32 characters; `PUT` keeps it.
+ * @property {string} name - What the run is, for people.
+ * @property {string} producer - Producer id (`GET /sources`).
+ * @property {string} command - A command of the producer's catalog that works on a store
+ *   and has a check (`store` and `check` of `GET /commands`), e.g. `store sync`.
+ * @property {Object<string, *>} options - The call's options in the JSON form of the
+ *   catalog, never the store root; the entry keeps them as the producer normalizes them.
+ * @property {string|null} store - Id of the configured store the runs write; null: the
+ *   first store with a store root of the producer.
+ * @property {string} when - systemd's `OnCalendar` syntax with a named zone, e.g.
+ *   `*-*-* 00:30:00 UTC` or `Sat 07:00 Europe/Warsaw`.
+ * @property {string|null} after - Id of another entry whose run must end first.
+ * @property {boolean} catch_up - Run once when the server starts if an elapse was missed
+ *   since the entry's last run (systemd's `Persistent=true`).
+ * @property {boolean} enabled - False: kept but not run (paused).
+ */
+
+/**
+ * The newest run of an entry, the scheduler's or a person's („Uruchom teraz”).
+ *
+ * @typedef {object} ScheduleRun
+ * @property {string} job - Job id (`GET /jobs/{job}`).
+ * @property {JobDetail["state"]} state
+ * @property {string} actor - Who started it: `local` or an account.
+ * @property {JobDetail["actor_kind"]} actor_kind - `scheduler` for a scheduled run.
+ * @property {string|null} due - The elapse the scheduler started it at; for a run a
+ *   person started, the time they asked.
+ * @property {string} created_at
+ * @property {string|null} started_at
+ * @property {string|null} finished_at
+ * @property {JobFailure|null} error - Why it ended without success.
+ */
+
+/**
+ * Why a run of an entry would be refused now.
+ *
+ * @typedef {object} ScheduleProblem
+ * @property {string} code - E.g. `source_unavailable`.
+ * @property {string} field - `producer`, `command`, `store`, `options` or
+ *   `options.<name>`.
+ * @property {string} message - Polish description.
+ * @property {string|null} hint - How to fix it; null when not known.
+ */
+
+/**
+ * What `GET /schedule` says of an entry beside its fields.
+ *
+ * @typedef {object} ScheduleFacts
+ * @property {string|null} line - The producer's command line of the call without the
+ *   store root (its `commands format`); null when the producer cannot write it.
+ * @property {string} when_text - `when` in words, in the language of the request.
+ * @property {string} when_normalized - `when` in systemd's normalized form.
+ * @property {string|null} next_run - The next elapse; null for a paused entry or one
+ *   whose elapses are over.
+ * @property {ScheduleRun|null} last_run - The newest run; null: none yet.
+ * @property {"paused"|"queued"|"running"|"invalid"|"waiting"|"ended"|"scheduled"} state -
+ *   `paused` (not enabled), `queued` or `running` (its newest run), `invalid` (a run
+ *   would be refused now: `problems`), `waiting` (due, waiting for the entry of
+ *   `after`), `ended` (no further elapse) or `scheduled`.
+ * @property {ScheduleProblem[]} problems - Why a run would be refused now; empty when
+ *   it would start.
+ * @property {{due: string, detail: string}|null} refusal - The last run the scheduler
+ *   could not start, kept until a run of the entry starts.
+ * @property {string|null} waiting_since - The elapse a `waiting` entry is due at.
+ */
+
+/**
+ * An entry as `GET /schedule` lists it: its fields and what the server says of it.
+ *
+ * @typedef {ScheduleEntry & ScheduleFacts} ScheduleItem
+ */
+
+/**
+ * The download schedule (`GET /schedule`), in the order of `config.toml`.
+ *
+ * @typedef {object} ScheduleList
+ * @property {ScheduleItem[]} items
+ * @property {boolean} alerts - `[schedule_alert]` names a command, run when a scheduled
+ *   run fails, or ends `partial` twice in a row.
+ * @property {boolean} running - This server's scheduler starts the runs; false when the
+ *   server runs without its jobs.
+ */
+
+/**
+ * An expression of `when` read (`POST /schedule/when`).
+ *
+ * @typedef {object} WhenAnswer
+ * @property {string} when - The expression, its spaces collapsed.
+ * @property {string} normalized - systemd's normalized form.
+ * @property {string} text - In words, in the language of the request.
+ * @property {string[]} next_runs - The next three elapses (fewer when no more come), UTC.
  */
 
 export {};

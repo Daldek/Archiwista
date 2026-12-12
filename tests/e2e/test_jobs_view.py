@@ -122,7 +122,9 @@ def team_paths(
     initialize(paths.index_file)
     with IndexWriter(paths.index_file) as writer:
         writer.sync_stores({STORE: store.directory_paths()})
-        key = record_project(writer, directory, stores=settings.stores, geo=None)
+        key = record_project(
+            writer, directory, stores=settings.stores, host_store=None, geo=None
+        )
     state = StateStore(paths.state_file)
     add_people(state)
     for person in (OWNER, OTHER):

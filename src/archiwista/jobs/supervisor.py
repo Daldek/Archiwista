@@ -1326,6 +1326,44 @@ class JobSupervisor:
             ).fetchone()
         return ScanHistory(finished_at=as_datetime(finished), busy=busy is not None)
 
+    def schedule_runs(self) -> dict[str, tuple[JobRecord, ...]]:
+        """Return the two newest runs of each schedule entry, newest first.
+
+        A run of an entry is a ``download`` whose ``params.schedule.id`` names
+        it (A-ADR-065), whether the scheduler or a person started it: the
+        scheduler reads whether one waits or runs and when the newest was
+        asked for, the alerts how the one before ended.
+        """
+        with self._reading() as connection:
+            rows = connection.execute(
+                f"SELECT {_JOB_COLUMNS}, entry FROM (SELECT *,"
+                " json_extract(params, '$.schedule.id') AS entry, row_number() OVER"
+                " (PARTITION BY json_extract(params, '$.schedule.id')"
+                " ORDER BY created_at DESC, id DESC) AS place FROM jobs"
+                " WHERE kind = 'download'"
+                " AND json_extract(params, '$.schedule.id') IS NOT NULL)"
+                " WHERE place <= 2 ORDER BY entry, place"
+            ).fetchall()
+            found: dict[str, list[JobRecord]] = {}
+            for row in rows:
+                found.setdefault(row["entry"], []).append(_job_record(connection, row))
+        return {entry: tuple(runs) for entry, runs in found.items()}
+
+    def schedule_run_before(self, entry: str, job_id: str) -> JobRecord | None:
+        """Return the run of a schedule entry asked for just before the job ``job_id``.
+
+        ``None`` when the entry has no earlier run or there is no such job.
+        """
+        with self._reading() as connection:
+            row = connection.execute(
+                f"SELECT {_JOB_COLUMNS} FROM jobs WHERE kind = 'download'"
+                " AND json_extract(params, '$.schedule.id') = ?"
+                " AND (created_at, id) < (SELECT created_at, id FROM jobs WHERE id = ?)"
+                " ORDER BY created_at DESC, id DESC LIMIT 1",
+                (entry, job_id),
+            ).fetchone()
+            return None if row is None else _job_record(connection, row)
+
     def active_of(self, actor: str, kind: str) -> JobRecord | None:
         """Return the oldest job of ``kind`` that ``actor`` asked for, still active.
 
@@ -2250,12 +2288,15 @@ def _check_params(params: Mapping[str, object]) -> JsonObject:
 
 
 def _download_params(params: Mapping[str, object]) -> JsonObject:
-    """Check a ``download`` job's calls (as of ``check``), ``plan_job`` and ``pin``.
+    """Check a ``download`` job's calls (as of ``check``) and what goes with them.
 
     ``pin`` (A-ADR-049 decision 9 and erratum 6), when given, is
     ``{"project", "group"}``, both non-empty texts, with ``add`` or ``open``
     ``true`` (not both) when it adds to an open set or opens a new one; a
-    download without it keeps no ``pin``.
+    download without it keeps no ``pin``. ``schedule`` (A-ADR-065), when
+    given, names the schedule entry the run is of: ``{"id", "due"}``, the
+    entry's id and the time the run was due (ISO 8601 with its offset), both
+    non-empty texts; a download without it keeps no ``schedule``.
     """
     plan_job = params.get("plan_job")
     if not (plan_job is None or (isinstance(plan_job, str) and plan_job)):
@@ -2270,12 +2311,23 @@ def _download_params(params: Mapping[str, object]) -> JsonObject:
         and len(set(pin)) <= len(names) + 1
     ):
         raise ValueError(f"invalid download pin {pin!r}"[:300])
+    schedule = params.get("schedule")
+    if schedule is not None and not (
+        isinstance(schedule, Mapping)
+        and set(schedule) == {"id", "due"}
+        and all(isinstance(schedule[name], str) and schedule[name] for name in schedule)
+    ):
+        raise ValueError(f"invalid download schedule {schedule!r}"[:300])
     calls = {
-        name: value for name, value in params.items() if name not in ("plan_job", "pin")
+        name: value
+        for name, value in params.items()
+        if name not in ("plan_job", "pin", "schedule")
     }
     checked: JsonObject = {**_check_params(calls), "plan_job": plan_job}
     if pin is not None:
         checked["pin"] = dict(pin)
+    if schedule is not None:
+        checked["schedule"] = dict(schedule)
     return checked
 
 

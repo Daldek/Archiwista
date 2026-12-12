@@ -385,6 +385,7 @@ def scan_store(
             writer,
             project_dirs=settings.project_dirs,
             stores=settings.stores,
+            host_store=settings.derived.store,
             geo=geo,
         )
         for unreadable in projects.unreadable_dirs:

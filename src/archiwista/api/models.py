@@ -41,6 +41,7 @@ from archiwista.config import (
     BasemapConfig,
     BasemapKind,
     DefaultProjectVisibility,
+    DerivedPaths,
     StoreConfig,
     StoreKind,
     aliased_path,
@@ -533,6 +534,27 @@ _STORE_SETTINGS_EXAMPLE = {
     "obserwator_data": "/mnt/nas/obserwator",
     "kind": "share",
     "path_aliases": {"/mnt/nas/": "Z:\\"},
+}
+_DERIVED_DIRECTORY_EXAMPLE = {
+    "path": "/srv/nogat/projects",
+    "source": "file",
+    "name": "[nogat] data_dir",
+}
+_DERIVED_EXAMPLE = {
+    "store": "nogat",
+    "directories": {
+        "kartograf": {
+            "path": "/srv/nogat/kartograf",
+            "source": "default",
+            "name": None,
+        },
+        "obserwator": {
+            "path": "/srv/nogat/obserwator-raw",
+            "source": "default",
+            "name": None,
+        },
+    },
+    "project_dir": _DERIVED_DIRECTORY_EXAMPLE,
 }
 _BASEMAP_EXAMPLE = {
     "id": "gmina",
@@ -1950,18 +1972,18 @@ class SourceListItem(SourceInfo):
     default_root: DefaultRootInfo | None = Field(
         description=(
             "The directory the producer uses for a store when a call names none"
-            " (Obserwator's raw root): nothing in it is ever used by Archiwista,"
-            " it is an offer for the first-run wizard. Null when the plugin is"
-            " not available or the producer has no such directory. Reading it may"
-            " take as long as the producer needs to size it."
+            " (Obserwator's raw root): when it exists with its marker and the"
+            " settings take the default store, it is a directory of that store"
+            " (`GET /settings`, `derived`; ADR-066). Null when the plugin is not"
+            " available or the producer has no such directory."
         )
     )
     default_data_root: DefaultRootInfo | None = Field(
         description=(
             "The directory the producer uses for its data root when a call names"
             " none (Obserwator's series, station catalogs and analyses,"
-            " A-ADR-056): an offer, as `default_root`. Null when the plugin is"
-            " not available or the producer keeps no data root."
+            " A-ADR-056), of the default store as `default_root`. Null when the"
+            " plugin is not available or the producer keeps no data root."
         )
     )
     availability: list[str] = Field(
@@ -2605,10 +2627,12 @@ class ProjectStore(BaseModel):
     model_config = _examples(_PROJECT_STORE_EXAMPLE)
 
     producer: str
-    root: str = Field(
+    root: str | None = Field(
         description=(
             "The producer's directory of the store as the file writes it: relative"
-            " to the project directory or absolute."
+            " to the project directory or absolute. Null when the file names none:"
+            " this host's store of the producer, the default store's directory of"
+            " it (ADR-066)."
         )
     )
     store: str | None = Field(
@@ -3665,12 +3689,95 @@ class BasemapEntry(BaseModel):
     )
 
 
+class DerivedDirectory(BaseModel):
+    """A directory Archiwista takes from `nogat.toml`, and where it was found."""
+
+    model_config = _examples(_DERIVED_DIRECTORY_EXAMPLE)
+
+    path: str
+    source: DefaultRootSource = Field(
+        description=(
+            "Where it was found: `default` (the producer's own directory under the"
+            " data directory), `env` (an environment variable), `dotenv` (the same"
+            " variable in a `.env` file) or `file` (`nogat.toml`)."
+        )
+    )
+    name: str | None = Field(
+        description=(
+            "The variable or the key that gave it (`[nogat] data_dir` for the"
+            " project directory); null for a producer's default."
+        )
+    )
+
+
+class DerivedSettings(BaseModel):
+    """What Archiwista takes from `nogat.toml` (ADR-066), read only.
+
+    The default store and the project directory are derived each time the
+    server starts and never written to `config.toml`: `PUT /settings` keeps
+    them in effect whether its body gives them back or leaves them out.
+    """
+
+    model_config = _examples(_DERIVED_EXAMPLE)
+
+    store: str | None = Field(
+        default=None,
+        description=(
+            "The id of the default store, the first of `stores`: the producers'"
+            " default roots (`GET /sources`) that exist with their marker. Null"
+            " without such a root, or when `config.toml` names stores of its own"
+            " without `default_store = true`."
+        ),
+    )
+    directories: dict[str, DerivedDirectory] = Field(
+        default_factory=dict,
+        description=(
+            "Where each directory of the default store was found, by its field"
+            " (`kartograf`, `obserwator`, `obserwator_data`)."
+        ),
+    )
+    project_dir: DerivedDirectory | None = Field(
+        default=None,
+        description=(
+            "`<data_dir>/projects` of `nogat.toml`, the first of `project_dirs`,"
+            " when it exists; null otherwise."
+        ),
+    )
+
+    @classmethod
+    def of(cls, derived: DerivedPaths) -> Self:
+        """Return the model of what the settings in effect take from nogat.toml."""
+        store = derived.store
+        directories = {} if store is None else store.directory_paths()
+        return cls(
+            store=None if store is None else store.id,
+            directories={
+                field: DerivedDirectory(
+                    path=str(path),
+                    source=derived.origins[field].source,
+                    name=derived.origins[field].name,
+                )
+                for field, path in directories.items()
+            },
+            project_dir=(
+                None
+                if derived.project_dir is None
+                else DerivedDirectory(
+                    path=str(derived.project_dir), source="file", name=derived.data_dir
+                )
+            ),
+        )
+
+
 class Settings(BaseModel):
     """All settings; PUT replaces all of them (omitted fields take defaults).
 
     The table `[team]` of the configuration file (team mode) is neither shown
-    nor changed here: the server reads it when it starts. `basemap_entries` is
-    read only: what the map offers, built from the base-map settings.
+    nor changed here: the server reads it when it starts. Nor is the file's
+    `default_store`: the server keeps it, and writes `true` when a body adds a
+    store beside the default store (ADR-066). `basemap_entries` is read only:
+    what the map offers, built from the base-map settings; so is `derived`,
+    what `nogat.toml` gives.
     """
 
     model_config = _examples(
@@ -3725,6 +3832,14 @@ class Settings(BaseModel):
         default_factory=list, description="Absolute directories searched for projects."
     )
     stores: list[StoreSettings] = Field(default_factory=list)
+    derived: DerivedSettings = Field(
+        default_factory=DerivedSettings,
+        description=(
+            "Read only, `PUT` ignores it: the default store and project directory"
+            " of `nogat.toml` among `stores` and `project_dirs` (ADR-066)."
+        ),
+        json_schema_extra={"readOnly": True},
+    )
     basemaps: list[str] = Field(
         default_factory=lambda: list(catalogue_ids()),
         description=(
@@ -3817,6 +3932,7 @@ class Settings(BaseModel):
             full_scan_interval_h=settings.full_scan_interval_h,
             project_dirs=[str(path) for path in settings.project_dirs],
             stores=[StoreSettings.of(store) for store in settings.stores],
+            derived=DerivedSettings.of(settings.derived),
             basemaps=list(settings.basemaps),
             basemap_mirrors=dict(settings.basemap_mirrors),
             basemap_extra=[BasemapSettings.of(item) for item in settings.basemap_extra],

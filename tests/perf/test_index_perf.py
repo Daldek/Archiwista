@@ -85,7 +85,11 @@ def built() -> Iterator[_Build]:
         seconds = time.perf_counter() - started
         config = StoreConfig(id=STORE, name=STORE, kartograf=root, kind="local")
         scan_projects(
-            writer, project_dirs=[output / "projects"], stores=[config], geo=None
+            writer,
+            project_dirs=[output / "projects"],
+            stores=[config],
+            host_store=None,
+            geo=None,
         )
         rescan = _pass(writer, adapter, root, segments, full=False)
     size = sum(

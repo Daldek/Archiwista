@@ -115,6 +115,10 @@ import { T, t } from "./labels/index.js";
 /** @typedef {import("./types.js").PinOutcome} PinOutcome */
 /** @typedef {import("./types.js").FeedbackRequest} FeedbackRequest */
 /** @typedef {import("./types.js").FeedbackCreated} FeedbackCreated */
+/** @typedef {import("./types.js").ScheduleEntry} ScheduleEntry */
+/** @typedef {import("./types.js").ScheduleItem} ScheduleItem */
+/** @typedef {import("./types.js").ScheduleList} ScheduleList */
+/** @typedef {import("./types.js").WhenAnswer} WhenAnswer */
 
 /**
  * Abort a read: every function takes these options last.
@@ -1750,6 +1754,103 @@ export function startJob(body) {
  */
 export function getJobPlan(job, { signal } = {}) {
   return request("GET", `/jobs/${one(job)}/plan`, { signal });
+}
+
+// The download schedule (A-ADR-065) -------------------------------------------
+
+/**
+ * The download schedule (`list_schedule`): each entry of `config.toml` with
+ * the command line of its call, `when` in words, its next and last run and
+ * its state, in the file's order; whether an alert's command is configured
+ * and whether this server's scheduler runs.
+ *
+ * @param {RequestOptions} [options]
+ * @returns {Promise<ScheduleList>}
+ */
+export function listSchedule({ signal } = {}) {
+  return request("GET", "/schedule", { signal });
+}
+
+/**
+ * Read an expression of `when` for the form of an entry (`read_when`): its
+ * normalized form, its words and its next three elapses.
+ *
+ * @param {string} when - systemd's `OnCalendar` syntax with a named zone.
+ * @param {RequestOptions} [options]
+ * @returns {Promise<WhenAnswer>}
+ * @throws {ApiError} `400 validation_error` with the problem of the field
+ *   `when` (no zone, an unknown zone, a value out of range, no elapse).
+ */
+export function readWhen(when, { signal } = {}) {
+  return request("POST", "/schedule/when", { json: { when }, signal });
+}
+
+/**
+ * Add an entry at the end of the schedule (`add_schedule_entry`;
+ * `schedule.manage`): checked against its producer's catalog without the
+ * network, written to `config.toml` and followed by the scheduler at once.
+ *
+ * @param {ScheduleEntry} entry
+ * @returns {Promise<ScheduleItem>} The entry as `listSchedule` lists it (`201`).
+ * @throws {ApiError} `400 validation_error` with `details.problems`, each
+ *   naming its field (`id`, `name`, `producer`, `command`, `store`, `when`,
+ *   `after`, `options`, `options.<name>`), `403`, `409`
+ *   (`schedule_entry_exists`).
+ */
+export function addScheduleEntry(entry) {
+  return request("POST", "/schedule", { json: entry });
+}
+
+/**
+ * Replace an entry in its place (`replace_schedule_entry`; `schedule.manage`),
+ * also to pause or resume it (`enabled`).
+ *
+ * @param {string} id - The entry's id, which the body keeps.
+ * @param {ScheduleEntry} entry
+ * @returns {Promise<ScheduleItem>}
+ * @throws {ApiError} `400 validation_error` as `addScheduleEntry`, `403`, `404`.
+ */
+export function replaceScheduleEntry(id, entry) {
+  return request("PUT", `/schedule/${one(id)}`, { json: entry });
+}
+
+/**
+ * Remove an entry from the schedule (`delete_schedule_entry`;
+ * `schedule.manage`); its runs stay jobs.
+ *
+ * @param {string} id
+ * @returns {Promise<null>}
+ * @throws {ApiError} `400` (field `after`: another entry waits for it), `403`,
+ *   `404`.
+ */
+export function deleteScheduleEntry(id) {
+  return request("DELETE", `/schedule/${one(id)}`);
+}
+
+/**
+ * Run an entry now as the session's `download` job (`run_schedule_entry`;
+ * `schedule.manage` and `store.write`), which counts as the entry's run.
+ *
+ * @param {string} id
+ * @returns {Promise<JobDetail>} The queued job (`202`).
+ * @throws {ApiError} `409 conflict`: a run of the entry waits or runs
+ *   (`details.job`), or offline mode (`offline_mode`); otherwise as `startJob`.
+ */
+export function runScheduleEntry(id) {
+  return request("POST", `/schedule/${one(id)}/run`);
+}
+
+/**
+ * Check what a run of an entry would download now (`check_schedule_entry`;
+ * `schedule.manage`): a `check` job of its call over the network and without
+ * effects, which is no run of the entry.
+ *
+ * @param {string} id
+ * @returns {Promise<JobDetail>} The queued job (`202`).
+ * @throws {ApiError} As `startJob` refuses a check (`409 offline_mode`…).
+ */
+export function checkScheduleEntry(id) {
+  return request("POST", `/schedule/${one(id)}/check`);
 }
 
 // Accounts and groups (v0.4, step T6) -----------------------------------------

@@ -5,6 +5,77 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Added
+
+- **A download schedule** (A-ADR-065; Nogat plan `2026-12-12-archiwista-download-schedule.md`,
+  step A1): `[[schedule]]` tables of `config.toml` (`id`, `name`, `producer`, `command`,
+  `options`, `store`, `when` in systemd's `OnCalendar` syntax with a named zone, `after`,
+  `catch_up`, `enabled`) run each producer's command as a `download` job of the actor
+  `scheduler` at each elapse: a run still going is not started twice, a missed elapse is
+  caught up once at the start with `catch_up`, and `after` orders the runs of one elapse.
+  `GET /schedule` lists each entry with its command line, `when` in words, its next and last
+  run and its state; administrators (`schedule.manage`) add, replace (also pause and resume)
+  and remove entries with `POST`, `PUT` and `DELETE /schedule`, checked against the
+  producer's catalog, written back to `config.toml` atomically, applied without a restart
+  and logged as `schedule.update`; `POST /schedule/{entry}/run` and `…/check` start the
+  entry's download or check now; `POST /schedule/when` reads an expression. On the command
+  line `archiwista schedule list` and `archiwista schedule reload` (a hand edit of the file
+  read by the running server); `archiwista doctor` checks the schedule. `[schedule_alert]
+  command` runs with the run's summary as JSON on standard input when a scheduled run fails,
+  or ends `partial` twice in a row.
+- **„Zadania” has the tab „Harmonogram”** (`?view=jobs&tab=schedule`; the list of jobs is the
+  tab „Kolejka i historia”): each entry with its command line, when in words (the expression
+  in a tooltip), its last run (followed under the row) and next run, and its state; for an
+  administrator „Uruchom teraz”, „Wstrzymaj”/„Wznów”, „Edytuj”, „Sprawdź”, „Usuń” and „Nowy
+  wpis”, whose form takes the command from the producer's catalog or a pasted line, offers
+  patterns of when with a free field and a preview of the next runs, and sets „Po
+  zakończeniu wpisu” and catching up after the server's start.
+- The default store and project directory from `nogat.toml` (A-ADR-066, Nogat DEV-18.7):
+  without `[[stores]]` in `config.toml`, Archiwista takes one store, `nogat` („Magazyn
+  domyślny”), from the producers' default roots as Kartograf and Obserwator resolve them
+  through `nogat.toml` (Kartograf's store root, Obserwator's raw root and data root), each
+  only when it exists with its producer's marker, and the project directory
+  `<data_dir>/projects` of `nogat.toml` when it exists, before any of `project_dirs`. Both
+  are derived at each start of the server or a command and never written to `config.toml`.
+  `GET /settings` names them in the read-only `derived` (each path with where it was
+  found), and `archiwista doctor` reports the default store, or why there is none, and the
+  project directory with the key of `nogat.toml` that gave it. A `[[stores]]` written by
+  hand works as before and takes no default store, unless `default_store = true`, which
+  Archiwista writes when a store is added beside the default one; `default_store = false`
+  turns it off.
+
+### Changed
+
+- `PUT /settings` keeps the default store and project directory of `nogat.toml` in effect
+  whether its body gives them back or leaves them out, and never writes them; a store of the
+  body may not take the id `nogat` beside the default store (`stores[i].id`). A `derived`
+  key in `config.toml` is refused as an unknown setting.
+- `default_root` and `default_data_root` of `GET /sources` and `archiwista sources` are no
+  longer only an offer: a root that exists with its marker is a directory of the default
+  store when the settings take it.
+- **A project's store may name no `root`** (A-ADR-066 decision 6, A-ADR-049 erratum 12; Nogat
+  plan `2026-12-12-one-place-for-paths.md`, question 2, step S2): within
+  `archiwista-project/1` an entry of `stores` without `root` (or with `"root": null`) is this
+  computer's store of the producer, the default store's directory of it, which the producer
+  resolves from `nogat.toml` (`[kartograf] root`, else `<data_dir>/kartograf`, and so on), so
+  a project opens again after its store moved and `nogat.toml` followed it. A `root` the file
+  names is read and matched as before. Archiwista writes no `root` for the default store (a
+  project's first pin of a producer, `archiwista project-store`,
+  `PUT /projects/{project}/stores/{producer}`) and keeps writing it for a store added by hand;
+  `stores[].root` of `GET /projects` and `GET /projects/{project}` is null for such an entry,
+  and without a default store with a directory of the producer the card's `unknown_store`
+  says how this computer gets one. Such a project is an invalid file to Archiwista 0.7.3 or
+  older and to Hydrograf until it reads projects without `root` (Hydrograf's branch
+  `feature/one-place-for-paths`, its ADR-095, in progress): Hydrograf's release comes before a
+  release of Archiwista that writes them.
+- **The settings wizard shows the default store and project directory of `nogat.toml`**
+  (A-ADR-066 decision 5): „Magazyn domyślny z pliku nogat.toml” and „Katalog domyślny”, read
+  only, each directory with where it was found, instead of asking for a first store; further
+  stores and project directories are added by hand, and saving sends only those. The offer
+  „Użyj tego katalogu” under an empty field is gone.
+
 ## [0.7.3] - 2026-12-11
 
 A patch from the tag `v0.7.2`, Archiwista's part of Nogat's release set v0.8.0 (candidate-23),

@@ -85,10 +85,10 @@ from archiwista.commands import Commands, add_parser
 from archiwista.config import (
     AppPaths,
     AppSettings,
-    ConfigStore,
     SettingsService,
     SettingsValidationError,
 )
+from archiwista.default_store import open_settings
 from archiwista.error_document import (
     Problem,
     describe,
@@ -348,7 +348,7 @@ def main(
     """
     with ExitStack() as stack:
         try:
-            service = SettingsService(ConfigStore(paths.config_file), registry)
+            service = open_settings(paths, registry)
             place = _Place(
                 registry=registry,
                 paths=paths,

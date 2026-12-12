@@ -7,7 +7,10 @@ export const setup = {
   title_first: "Pierwsze uruchomienie",
   title_edit: "Ustawienia",
   intro_first:
-    "Wskaż magazyn Kartografa albo Obserwatora i — jeśli chcesz — katalogi projektów. Archiwista tylko czyta te katalogi: nie zapisuje w nich żadnych plików, a indeks i pamięć podręczną trzyma lokalnie na tym komputerze.",
+    "Nie ma magazynu domyślnego: Kartograf ani Obserwator nie mają magazynu w katalogach, " +
+    "które wskazuje plik nogat.toml. Wskaż magazyn Kartografa albo Obserwatora i — jeśli " +
+    "chcesz — katalogi projektów. Archiwista tylko czyta te katalogi: nie zapisuje w nich " +
+    "żadnych plików, a indeks i pamięć podręczną trzyma lokalnie na tym komputerze.",
   intro_edit:
     "Zmiana magazynów, katalogów projektów, trybu pracy i pamięci podglądów. Zapis zastępuje wszystkie ustawienia naraz; nowy albo przeniesiony magazyn jest od razu skanowany od nowa.",
   steps_label: "Kroki kreatora",
@@ -29,20 +32,6 @@ export const setup = {
     kartograf_hint:
       "Pełna ścieżka katalogu głównego magazynu Kartografa, czyli katalogu z plikiem " +
       "kartograf-store.json i katalogami produktów, np. /mnt/nas/kartograf albo Z:\\kartograf.",
-    producers: { kartograf: "Kartograf", obserwator: "Obserwator" },
-    default_root:
-      "{producer} zapisuje domyślnie w katalogu {path} ({origin}); jest tam magazyn " +
-      "ze znacznikiem. Archiwista niczego w nim nie zapisze.",
-    default_data_root:
-      "{producer} buduje domyślnie dane w katalogu {path} ({origin}); jest tam katalog " +
-      "danych ze znacznikiem. Archiwista tylko go czyta.",
-    default_root_origin: {
-      default: "w katalogu danych",
-      env: "zmienna {name}",
-      dotenv: "zmienna {name} w pliku .env",
-      file: "{name} w pliku nogat.toml",
-    },
-    use_default_root: "Użyj tego katalogu",
     kind: "Rodzaj",
     kind_auto: "wykryj automatycznie",
     add: "Dodaj magazyn",
@@ -67,6 +56,22 @@ export const setup = {
     id_invalid: "Identyfikator: małe litery, cyfry, „-” i „_” (najwyżej 32 znaki), na początku litera albo cyfra.",
     id_duplicate: "Dwa magazyny mają ten sam identyfikator „{id}”.",
   },
+  default_store: {
+    legend: "Magazyn domyślny z pliku nogat.toml",
+    hint:
+      "Katalogi, w których Kartograf i Obserwator zapisują domyślnie według pliku " +
+      "nogat.toml. Archiwista bierze je przy każdym uruchomieniu i nie zapisuje ich w swoich " +
+      "ustawieniach, więc nie da się ich tu zmienić ani usunąć. Aby przenieść magazyn, " +
+      "zmień [nogat] data_dir albo katalog programu (np. [kartograf] root) w pliku " +
+      "nogat.toml i uruchom Archiwistę ponownie. Kolejne magazyny możesz dodać poniżej; " +
+      "żaden nie jest wymagany.",
+    origin: {
+      default: "w katalogu danych",
+      env: "zmienna {name}",
+      dotenv: "zmienna {name} w pliku .env",
+      file: "{name} w pliku nogat.toml",
+    },
+  },
   projects: {
     legend: "Katalogi projektów",
     hint:
@@ -76,6 +81,12 @@ export const setup = {
     add: "Dodaj katalog",
     remove: "Usuń katalog",
     none: "Bez katalogów projektów.",
+    default: "Katalog domyślny",
+    default_hint:
+      "Katalog projects w katalogu danych z pliku nogat.toml: Archiwista szuka w nim " +
+      "projektów zawsze i nie da się go tu zmienić ani usunąć. Aby go przenieść, zmień " +
+      "[nogat] data_dir w pliku nogat.toml i uruchom Archiwistę ponownie. Własne katalogi " +
+      "projektów możesz dodać poniżej.",
   },
   mode: {
     legend: "Tryb pracy",

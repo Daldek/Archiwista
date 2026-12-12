@@ -102,18 +102,22 @@ def running_api(
     *,
     jobs: JobSupervisor | None = None,
     login_throttle: LoginThrottle | None = None,
+    settings: SettingsService | None = None,
 ) -> Iterator[Api]:
     """Serve the application over ``paths`` (index and state database).
 
     ``registry`` holds the producer plugins; none when omitted. ``jobs``, a
     started supervisor, serves the routes of jobs; none when omitted.
     ``login_throttle`` (the wait after failed sign-ins, e.g. on a test
-    clock) replaces the application's own.
+    clock) replaces the application's own. ``settings`` replaces the service
+    of the configuration file alone, e.g. with what ``nogat.toml`` gives
+    (``default_store.open_settings``).
     """
     initialize(paths.index_file)
     state = StateStore(paths.state_file)
     plugins = registry or NoSources()
-    settings = SettingsService(ConfigStore(paths.config_file), plugins)
+    if settings is None:
+        settings = SettingsService(ConfigStore(paths.config_file), plugins)
     app = create_app(
         port=PORT,
         settings=settings,

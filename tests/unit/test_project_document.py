@@ -149,6 +149,7 @@ BROKEN: list[tuple[Change, str, str]] = [
         "producer",
     ),
     (lambda d: d["stores"][0].update(root=""), "/stores/0/root", "root"),
+    (lambda d: d["stores"][0].update(root=7), "/stores/0/root", "root"),
     (lambda d: d.update(groups=[[]]), "/groups/0", "object"),
     (lambda d: _plan(d).update(name="NMT/2023"), "/groups/0/name", "group_name"),
     (lambda d: _plan(d).update(name="x" * 81), "/groups/0/name", "group_name"),
@@ -358,6 +359,32 @@ def test_project_document_document_json_is_read_back_equal() -> None:
     """What a writer sets is what a reader reads."""
     document = parse_document(DOCUMENT)
 
+    assert parse_document(document_json(document)) == document
+
+
+@pytest.mark.parametrize("written", ["absent", "null"])
+def test_project_document_parse_document_reads_a_store_without_root(
+    written: str,
+) -> None:
+    """A store naming no root, no member or ``null``, is this host's (ADR-066).
+
+    A writer leaves the member out, and a reader reads the same document back.
+    """
+
+    def without_root(data: dict[str, Any]) -> None:
+        if written == "absent":
+            del data["stores"][0]["root"]
+        else:
+            data["stores"][0]["root"] = None
+
+    # Act
+    document = parse_document(_changed(without_root))
+
+    # Assert
+    assert [(store.producer, store.root) for store in document.stores] == [
+        ("kartograf", None)
+    ]
+    assert document_json(document)["stores"] == [{"producer": "kartograf"}]
     assert parse_document(document_json(document)) == document
 
 

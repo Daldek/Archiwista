@@ -43,6 +43,7 @@ from archiwista.config import (
     AppPaths,
     AppSettings,
     ConfigStore,
+    ScheduleEntry,
     SettingsService,
     StoreConfig,
 )
@@ -751,6 +752,29 @@ def settings_update(tmp_path: Path) -> Performed:
         return Performed(made.api.state, since, expected)
 
 
+def schedule_update(tmp_path: Path) -> Performed:
+    """Remove an entry of the download schedule as the owner: the entry before."""
+    with world(tmp_path) as made:
+        entry = ScheduleEntry(
+            id="noc",
+            name="Noc",
+            producer="kartograf",
+            command="store sync",
+            when="*-*-* 00:30:00 UTC",
+        )
+        service: SettingsService = made.api.client.app.state.settings  # type: ignore[attr-defined]
+        service.modify(
+            lambda current: current.model_copy(update={"schedule": (entry,)})
+        )
+        since = last_entry(made.api.state)
+        removed = made.owner.request("DELETE", "/schedule/noc")
+        assert removed.status_code == 204, removed.text
+        expected = as_owner(
+            made, "noc", before=entry.model_dump(mode="json"), after=None
+        )
+        return Performed(made.api.state, since, expected)
+
+
 def job_start(tmp_path: Path) -> Performed:
     """Start a scan as Ada."""
     with world(tmp_path) as made:
@@ -909,6 +933,7 @@ CASES: dict[str, Callable[[Path], Performed]] = {
     "project.set_close": project_set_close,
     "project.set_open": project_set_open,
     "settings.update": settings_update,
+    "schedule.update": schedule_update,
     "job.start": job_start,
     "job.cancel": job_cancel,
     "job.retry": job_retry,

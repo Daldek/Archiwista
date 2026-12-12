@@ -183,6 +183,9 @@ MESSAGES = {
         "set opened for editing", "otwarcie zestawu do edycji"
     ),
     "action_settings_update": Text("settings changed", "zmiana ustawień"),
+    "action_schedule_update": Text(
+        "download schedule changed", "zmiana harmonogramu pobrań"
+    ),
     "action_job_start": Text("job started", "uruchomienie zadania"),
     "action_job_cancel": Text("job cancelled", "anulowanie zadania"),
     "action_job_retry": Text("job retried", "ponowienie zadania"),

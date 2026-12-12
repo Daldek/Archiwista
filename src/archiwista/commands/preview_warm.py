@@ -29,12 +29,8 @@ from archiwista.api.models_previews import WarmRequest
 from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
 from archiwista.commands import Commands, add_parser
 from archiwista.commands.jobs import foreground
-from archiwista.config import (
-    AppPaths,
-    ConfigStore,
-    SettingsService,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, SettingsValidationError
+from archiwista.default_store import open_settings
 from archiwista.error_document import exception_problem, refuse, validation_problem
 from archiwista.index import IndexQueries, IndexUnsupportedError
 from archiwista.jobs import JobRecord, JobSupervisor
@@ -121,7 +117,7 @@ def main(
         return refuse(validation_problem(located), err)
     with ExitStack() as stack:
         try:
-            service = SettingsService(ConfigStore(paths.config_file), registry)
+            service = open_settings(paths, registry)
             settings = service.get()
             queries = stack.enter_context(IndexQueries(paths.index_file))
             jobs = stack.enter_context(JobSupervisor(paths, service))

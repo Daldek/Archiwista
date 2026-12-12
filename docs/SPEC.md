@@ -617,8 +617,10 @@ A-ADR-053); next to it are the preview cache (`previews/`, in `<cache_dir>/archi
 `nogat.toml` names a `cache_dir`) and the job logs (`jobs/`); the server's logs lie in
 `<state_dir>/archiwista/logs/` (`~/.local/state/nogat/archiwista/logs/` by default,
 A-ADR-057). The configuration (stores, project directories,
-limits, assistant provider) is in a readable TOML file in the user's
-configuration directory and in the "Ustawienia" (Settings) view; a person's view
+limits, assistant provider, the download schedule) is in a readable TOML file in the user's
+configuration directory and in the "Ustawienia" (Settings) view (the schedule in
+„Harmonogram” of „Zadania”, A-ADR-065); the default store and project directory come from
+`nogat.toml` at each start and are never written there (5.5, A-ADR-066); a person's view
 preferences (the kind of years, 6.7, the base map in team mode, path aliases) are in the state
 database below from v0.4. The index can be deleted
 at any time — "Pełny skan" (Full scan) of the "Magazyn" (Store) view or `archiwista reindex` recreates it from the stores and the project files;
@@ -958,8 +960,12 @@ IMGW-21). Decisions: A-ADR-049 (D1 to D7 of the author's decision of 2026-10-31)
   English names (left out in a project written by 0.5.0 or older, 4.7.2); `area`, a
   geometry file in the project's `areas/` (`obszary/` in a project not yet migrated) with
   its SHA-256 (`areas/<area id>.geojson`, GeoJSON in WGS84); `stores`, for each producer
-  the root of a configured store as written (relative to the project directory when the
-  store has path aliases, 4.6 point 7); and `groups` of pins, each with a name, its origin
+  the store of its pins: `producer` and an optional `root`, the producer's directory of a
+  configured store as written (relative to the project directory when the store has path
+  aliases, 4.6 point 7, else absolute); an entry without `root` (`null` reads as absent)
+  means this computer's store of that producer, the default store's directory of it (5.5;
+  A-ADR-066 decision 6, Nogat DEV-18.7; the schema stays `archiwista-project/1`); and
+  `groups` of pins, each with a name, its origin
   — `plan`, the producer's calls (`command` and `options`) that the plan window downloaded
   it with, or `local`, the selections in the store that chose it ("Stan lokalny", the
   "Katalog" (Catalog), a "Karta pliku" (File card)) —, its state (`state`: `open`, a set in
@@ -981,7 +987,8 @@ IMGW-21). Decisions: A-ADR-049 (D1 to D7 of the author's decision of 2026-10-31)
   (Archiwista never does). Members of a newer Archiwista's `/1` that this one does not
   know are kept; a file in a newer schema (`archiwista-project/2`) or an invalid one is
   shown with its problem and never written over.
-- **Discovery:** the project directories from the configuration are searched
+- **Discovery:** the project directories in effect (`<data_dir>/projects` of `nogat.toml`
+  first, then those of the configuration; 5.5, A-ADR-066) are searched
   for `archiwista-project.json` only (depth ≤ 4, skipping `.git`, store directories and
   hidden directories; a file that is a symbolic link out of the project directory is
   invalid with `path_outside_root`). A directory holding only a producer's old manifest
@@ -989,10 +996,20 @@ IMGW-21). Decisions: A-ADR-049 (D1 to D7 of the author's decision of 2026-10-31)
   A project is created by "Nowy projekt…" (`POST /projects`) in a project directory of the
   settings, by any signed-in person, who owns it (A-ADR-039 erratum 3, kept by A-ADR-049).
 - **Link to the store:** each store root of the file is matched to the producer's
-  directory of a configured store by resolved path or alias; no match —
-  "Magazyn projektu nieznany (…): …", whose fix adds the store in the settings or chooses
-  a configured store for the producer. The first pin of a producer adds its store;
-  a pin from another store than the one the project names for that producer is refused.
+  directory of a configured store by resolved path or alias; an entry without `root` is
+  matched to the default store `nogat` when it holds a directory of the producer (the
+  producer's own default root, DEV-18.1, existing with its marker), and to no store when
+  this computer has no such default store; a present root keeps its rules and matching.
+  No match — "Magazyn projektu nieznany (…): …", whose fix adds the store in the settings
+  or chooses a configured store for the producer (for an entry without `root` the problem
+  says the file names no directory and this computer has no default store with one of the
+  producer). The first pin of a producer adds its store, and `project-store` (`PUT
+  /projects/{project}/stores/{producer}`) moves it: Archiwista writes the entry without
+  `root` when the store is the default store, so the project opens on any computer whose
+  `nogat.toml` names its storage, and with `root` for a store added by hand (A-ADR-066).
+  Hydrograf reads entries without `root` (its ADR-095) before an Archiwista release stops
+  writing it. A pin from another store than the one the project names for that producer
+  is refused.
 - **Pins → versions:** by the `version` path (relative to the store) and `sha256`; a pin
   without a present version in the index has the state "brak w magazynie", one with other
   content "inna treść niż przypięta (SHA-256)", one of an unknown store "magazyn projektu
@@ -1691,7 +1708,7 @@ Split of the modules (`src/archiwista/assistant/` is planned, section 7):
 | Module | Responsibility |
 |---|---|
 | `src/archiwista/app.py` | FastAPI application, route registration, static files of the interface |
-| `src/archiwista/config.py` | configuration (TOML): stores (producer directories), path aliases, project directories, limits, base maps (the ids of Nogat's catalogue, which `basemaps.py` reads, with the deployment's copies and own base maps; A-ADR-061), assistant provider |
+| `src/archiwista/config.py` | configuration (TOML): stores (producer directories), path aliases, project directories, limits, base maps (the ids of Nogat's catalogue, which `basemaps.py` reads, with the deployment's copies and own base maps; A-ADR-061), the download schedule (`[[schedule]]`, `[schedule_alert]`; A-ADR-065), assistant provider; with `default_store.py`, the settings in effect: the default store and project directory derived from `nogat.toml` at each start, never written (5.5, A-ADR-066) |
 | `src/archiwista/security.py` | `Host` check, startup token, CSRF, CSP headers, `current_principal` (request identity); from v0.4 team mode: TLS and proxy rules, sign-in sessions (10.2) |
 | `src/archiwista/state/` | state database (4.3): accounts, groups, memberships, roles, project visibility, the permission change log (from v0.4 the action log), from v0.4 passwords and preferences; migrations, export |
 | `src/archiwista/auth/` | `Principal` (`id`, `kind`, `roles`, `groups`), `can(principal, action, resource)`, `visible_projects(principal)` — a single place for permission decisions for the API, CLI and index queries (A-ADR-029) |
@@ -1699,7 +1716,7 @@ Split of the modules (`src/archiwista/assistant/` is planned, section 7):
 | `src/archiwista/adapter/kartograf/` | the only place that imports Kartograf: KA-KH calls and type conversions |
 | `src/archiwista/adapter/obserwator/` | the only place that imports Obserwator: IMGW-1..IMGW-13 and IMGW-21 calls (from v0.6 also IMGW-15..IMGW-19 — ČHMÚ stations) and type conversions |
 | `src/archiwista/index/` | schema, scanner, queries, footprints, search, stations and series coverage |
-| `src/archiwista/jobs/` | job supervisor, queue, worker process (`python -P -m archiwista.jobs.worker`), event protocol |
+| `src/archiwista/jobs/` | job supervisor, queue, worker process (`python -P -m archiwista.jobs.worker`), event protocol; the schedulers of scans and of the scheduled downloads, the alerts of scheduled runs, systemd's `OnCalendar` syntax (A-ADR-065) |
 | `src/archiwista/previews/` | tiles and previews of rasters, vectors, LAZ, ZIP; preview cache |
 | `src/archiwista/projects/` | the project file `archiwista-project/1`: reading, validation, the lock and the atomic write, area files and the exports `exports/<name>/` with their ZIPs (4.7, 8.4, A-ADR-049), the migration to 0.5.1's folder names (`migration.py`, 4.7.2, A-ADR-062); the QGIS set from v1.1 |
 | `src/archiwista/assistant/` | provider adapters, tools, proposals, conversations, cost counters |
@@ -1733,8 +1750,8 @@ which producer wrote the file:
 | `product_name(product)` | optional (`ProductNameAdapter`): the Polish name of a product for people, offline; without it, or `None`, the product is named after its biggest segment (6.3) | — | „Stacje hydrologiczne” (`hydro`), „Stacje meteorologiczne” (`meteo`) |
 | `data_origin(path, segment)` | optional (`DataOriginAdapter`): whose data a version holds and in what form (`DataOrigin`, a key of the producer's `ProviderCatalog.origins`), offline, no disk access; Archiwista takes the lines of the providers' terms by it (4.8.5); without it, or `None`, a version carries its sidecar's attribution alone (A-ADR-055) | — | by tree and the dataset's origins in Obserwator's registry (`dataset_origins`), `<origins>_<form>`: `archives/` → `…_file` (`imgw_file`, `smhi_file`); `series/` and `analyses/` → `…_processed` (`imgw_processed`, `imgw+imgw_hydro_processed`, `camels_pl+e_obs_processed`); `stations/` → the provider's `…_stations` (`imgw_stations` with hydro.imgw.pl's positions); `pmaxtp/` → `pmaxtp_processed` |
 | `provider_catalog()` | optional (`ProviderCatalogAdapter`): the producer's station providers, their names for people and the lines of each origin of their data with the order of every line (`ProviderCatalog`), offline; the registry hands it to `archiwista.providers` as it loads the plugin (A-ADR-055 erratum 6) | — | every provider of `providers()` by its `short_name`, the lines of `attribution(…)` of `provider_origin` and `dataset_origins`, the order of `attribution` over every origin and the borders |
-| `default_root()` | optional: the directory the producer uses when a call names no store, with the layer of the settings that gave it, whether it exists and whether it holds the marker; the wizard offers it and `archiwista doctor` prints it, no call ever uses it (A-ADR-033) | `store_root()` | `store_root(kind="raw")` of `obserwator` (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` of `nogat.toml`, else `<data_dir>/obserwator-raw`) |
-| `default_data_root()` | optional (`DataRootAdapter`): as `default_root()`, the producer's default data root and whether it holds the data marker; offered under the empty data-root field, never used (A-ADR-056) | — | `store_root(kind="data")` (`OBSERWATOR_ROOT`, `[obserwator] root` of `nogat.toml`, else `<data_dir>/obserwator`) |
+| `default_root()` | optional: the directory the producer uses when a call names no store, with the layer of the settings that gave it, whether it exists and whether it holds the marker; when it exists with its marker it is a directory of the default store `nogat` (5.5; A-ADR-066, which reverses A-ADR-033 decision 2), and `archiwista doctor` prints it; a call still names its store's root and never relies on the producer's default | `store_root()` | `store_root(kind="raw")` of `obserwator` (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` of `nogat.toml`, else `<data_dir>/obserwator-raw`) |
+| `default_data_root()` | optional (`DataRootAdapter`): as `default_root()`, the producer's default data root and whether it holds the data marker; the data root of the default store when it exists with that marker (A-ADR-056, A-ADR-066) | — | `store_root(kind="data")` (`OBSERWATOR_ROOT`, `[obserwator] root` of `nogat.toml`, else `<data_dir>/obserwator`) |
 
 The Obserwator adapter also has the "stations and series" capabilities, which the Kartograf
 adapter does not implement: `StationCatalogAdapter` (`station_catalog(slot_key)`,
@@ -1849,23 +1866,29 @@ in team mode (10.2) it listens on the address of `--host`, issues no token and p
 configured `origin` on a terminal. It keeps Nogat's logs (DEV-12.4 to DEV-12.9, A-ADR-057)
 in `<state_dir>/archiwista/logs/`: access, application and lifecycle records, deleted
 after 14 days; standard error gets only the lifecycle records and errors reduced to their
-type, whatever the level of the command line's log. On first run the wizard asks
-for the store — Kartograf's store root (the directory with `kartograf-store.json`) and/or
+type, whatever the level of the command line's log. On first run the wizard shows the
+default store and the project directory that `nogat.toml` gives (below), read-only, each
+directory with where it was found; when they exist it asks for no first store, and it
+offers further stores and project directories by hand (A-ADR-066 decision 5). A store
+entered by hand — Kartograf's store root (the directory with `kartograf-store.json`) and/or
 (only when the Obserwator source is available, 5.8) Obserwator's raw root (the directory
 with `obserwator-store.json`, into which `store sync` downloads) and its data root (the
 directory with `obserwator-data.json`, which Obserwator builds offline and Archiwista only
-reads; A-ADR-019, A-ADR-056), at least one of them — and for the project
-directories, checks the versions and schemas of the producers (5.8; ranges compatible with the requirements from section 12), probes each
+reads; A-ADR-019, A-ADR-056), at least one of them — and a project directory entered by
+hand are checked as before: the wizard checks the versions and schemas of the producers (5.8; ranges compatible with the requirements from section 12), probes each
 directory by its kind (a root of the other kind is refused with the reason `wrong_root`) and checks that
 no producer directory lies inside another one or inside a store of any producer, or
 holds one (the marker `kartograf-store.json`, `obserwator-store.json` or
 `obserwator-data.json` in a parent directory or up to two levels below; the full search of
-the tree is done by the producer's writer), and creates the index.
-The wizard offers the directory each producer itself would use for a store (`default_root`, 5.3) under an empty field of that producer (Kartograf, Obserwator's raw root), and Obserwator's default data root (`default_data_root`) under the empty data-root field, when it exists and holds the marker of its kind; it is entered only by a click and never written by Archiwista.
+the tree is done by the producer's writer), and it creates the index.
+The wizard no longer offers a producer's default root under an empty field („Użyj tego
+katalogu”, A-ADR-033): that root is a directory of the default store.
 `archiwista doctor` prints diagnostics in the language of `lang` of `nogat.toml`, Polish by default (versions and state of source
 plugins, compatibility of producer schemas, availability of
 stores and producer directories by settings field, version of the `obserwator-store/1`
-and `obserwator-data/1` contracts, the producers' default store and data roots,
+and `obserwator-data/1` contracts, the producers' default store and data roots with the
+source of each, the default store or why there is none, the project directory of
+`nogat.toml` with the key that gave it,
 permissions, port, and the folder names of each project of the project directories:
 old, new or, as a warning, mixed, 4.7.2). A store entry
 in the configuration (`config.toml`):
@@ -1900,6 +1923,39 @@ Saving the settings does not decide on the availability of
 a source: a new or moved `obserwator` or `obserwator_data` directory requires the source
 `obserwator` in the state `available`, and an entry saved earlier stays even when the
 Obserwator package has disappeared (5.8).
+
+**The default store and the project directory of `nogat.toml`** (A-ADR-066, Nogat
+DEV-18.7: every store and project of a deployment under one `[nogat] data_dir`). Without
+`[[stores]]` in `config.toml` the settings in effect hold one store, `nogat` („Magazyn
+domyślny”), made of each producer's default root as the producer itself resolves it
+(DEV-18.1; `default_root`, `default_data_root`, 5.3): Kartograf's store root
+(`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`),
+Obserwator's raw root (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root`, else
+`<data_dir>/obserwator-raw`) and its data root (`OBSERWATOR_ROOT`, `[obserwator] root`, else
+`<data_dir>/obserwator`). A root joins the store only when it exists and holds its
+producer's marker; with none there is no default store (a computer that never ran a
+producer, a share not mounted). It is the first of the stores, named `nogat` like any
+store by jobs, scans, commands and the download schedule, and a project file that names
+its directory by an absolute path still matches it. `<data_dir>/projects`, with
+`data_dir` as Archiwista reads it from `nogat.toml` (`[archiwista]` before `[nogat]`), is
+the first project directory when it exists and `project_dirs` does not name it; without
+`data_dir` there is none. Both are derived each time the server or a command starts and
+never written to `config.toml`: the file refuses a `derived` key, a save leaves them out,
+`PUT /settings` keeps them in effect whether its body gives them back or not, a store of the
+file with the id `nogat` beside the default store is refused (`stores[i].id`), and `GET
+/settings` names them in the read-only `derived` (9.2). A root that appears later, or a
+share mounted after the start, joins at the next start. A `[[stores]]` written by hand
+keeps working as before and takes no default store (the default roots are not even read)
+unless the file says `default_store = true`; `default_store = false` turns it off.
+Archiwista writes `default_store = true` itself when a person adds a store beside the
+default one, so the next start keeps both. A host of DEV-18.7 needs no path in
+`config.toml`: moving the storage is one line of `nogat.toml` and a restart.
+
+```toml
+# nogat.toml
+[nogat]
+data_dir = "/srv/nogat"   # stores kartograf/, obserwator-raw/, obserwator/ and projects/
+```
 
 The base maps (5.4, A-ADR-061) are three settings of the same file. Nogat's DEV-18.1 names
 them among its shared keys; Archiwista reads them from its own `config.toml` only, not from
@@ -3906,7 +3962,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 | `GET /sessions`, `DELETE /sessions/{label}` | from v0.4: the person's live sessions (label, browser or agent, sign-in method, client address and browser, start, last request, end, the current one) and ending one; an administrator lists and ends any person's (`?user=`) |
 | `POST /session/tokens` | one-time agent session token, valid for 5 min (10.1), acting as the session's account with its roles; in team mode its address is the configured `origin`; an agent session gets `403 permission_denied` |
 | `GET /stores` | stores, availability, statistics |
-| `GET /sources` | data sources (plugins): producer, state (`available`, `not_installed`, `incompatible`, `error`), library version, supported scope, schemas, message in Polish (5.8), `default_root` (the directory the producer uses when a call names no store: path, layer of the settings, existence, marker; `null` without one; not in `/health`, A-ADR-033) and `default_data_root` of the same shape (the producer's default data root, Obserwator's `store_root(kind="data")`; `null` for a producer without a data root or an unavailable plugin, A-ADR-056) |
+| `GET /sources` | data sources (plugins): producer, state (`available`, `not_installed`, `incompatible`, `error`), library version, supported scope, schemas, message in Polish (5.8), `default_root` (the directory the producer uses when a call names no store: path, layer of the settings, existence, marker; `null` without one; not in `/health`, A-ADR-033) and `default_data_root` of the same shape (the producer's default data root, Obserwator's `store_root(kind="data")`; `null` for a producer without a data root or an unavailable plugin, A-ADR-056); the default roots that exist with their marker make the default store `nogat`, and they say why a root is not in it (5.5, A-ADR-066) |
 | `GET /stores/{store}` | store state: occupancy by product, problems, last scan |
 | `POST /stores/{store}/scan` | scan (`mode`: `incremental` or `full`, optionally `segment`) → background job; from v0.4 administrators only (`store.scan`; the scheduler scans by itself); `409 conflict` when a job writing the store index is running |
 | `POST /stores/{store}/footprints` | footprints of units (TERYT, KU, SM5) with the network for versions without a footprint → background job (5.6); administrators only (`store.scan`); in offline mode `409 offline_mode` |
@@ -3960,9 +4016,13 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 | `GET /jobs/{id}/events` | SSE of a visible job (`progress`, `notice`, `state`), resumption via `Last-Event-ID`; ends after the final state, about a second after its session ends or its account is disabled or removed (as for `…/file`, from v0.4), or once the session no longer sees the job |
 | `POST /jobs/{id}/cancel`, `POST /jobs/{id}/retry` | cancel a waiting or running job (whoever started it or an administrator; also a job another process supervises, through that process; `409` once it ended); retry a job that did not succeed as a new job of the session with the same kind, store and parameters, asking again what its kind needs (a download: `store.write`, with `pin` also `project.write`; a project's re-pin or restore: `project.write` and `store.write`; from v0.4 a store's scan, outlines or link check and the scan of every project's folder: `store.scan`; the scan of one project's folder: the limits of a person's scans, `429`) (ADR-038, A-ADR-049) |
 | `GET /jobs/{id}/log` | the end of the job log (the last MiB), for a session that sees the whole job (ADR-038) |
-| `GET /projects`, `POST /projects` | list (each project, one per directory with `archiwista-project.json`: `name`, `description`, `state` (`ok`, `invalid`, `unsupported_schema`) with its problem, `stores` (each producer's root as written and the configured store it matches, `null` when none), `area` (path, state, `area_id`), counts of groups, sets in the making (`open_groups`), pins and missing pins, `scanned_at`, `layout` (`en` or `pl`, the names of its folders, 4.7.2); `store` lists the projects whose store entry matches the store); a new project (`path`: absolute, a project directory of the settings or at most four levels below one where a scan finds it, made when missing; `name`, by default the directory's name; `description`; `area_id`, an area of the index written into `areas/`) → Archiwista writes `archiwista-project.json` with `"layout": "en"`, `201` with the card; a directory holding the file already is `409 project_exists`; any signed-in person creates a project and becomes its owner (visibility `default_project_visibility`; logged as `project.create`), and a directory with an access entry but no file needs `project.write` (A-ADR-039 erratum 3, kept by A-ADR-049); the list has `attribution` and `terms_notice` (9.1) of the listed projects' cards, merged |
+| `GET /schedule`, `GET /schedule/{entry}` | any session, served with the jobs (A-ADR-065): the download schedule, the tables `[[schedule]]` of `config.toml` in the file's order (`items`), each entry with its fields (`id`; `name`; `producer`; `command`, one of the producer's catalog that works on a store and has a check; `options` as the producer normalizes them; `store`, `null` for the first store with a store root of the producer; `when` in systemd's `OnCalendar` syntax with a named zone, e.g. `*-*-* 00:30:00 UTC`; `after`, an entry whose run must end first; `catch_up`, systemd's `Persistent=true`; `enabled`), `line` (the producer's command line of the call in the root of the entry's store, never the default root; `null` when it cannot be written), `when_text` (in words, in the language of the request), `when_normalized`, `next_run`, `last_run` (the newest run, the scheduler's or a person's: `job`, `state`, `actor`, `actor_kind`, `due`, `created_at`, `started_at`, `finished_at`, `error`), `state` (`paused`, `queued`, `running`, `invalid` with its `problems`, `waiting` for the entry of `after` since `waiting_since`, `ended`, `scheduled`) and `refusal` (the last run the scheduler could not start, until one starts); `alerts` (whether `[schedule_alert]` names a command) and `running` (whether this server's scheduler starts the runs); an unknown entry `404`. A scheduled run is a `download` job of the actor `scheduler` with `params.schedule` (`id`, `due`), started once for the newest elapse not dealt with, never twice while one waits or runs, after the run of `after` ended, and at the server's start once more with `catch_up` when an elapse was missed |
+| `POST /schedule/when` | any session: an expression of `when` read for a form: `when`, `normalized` (systemd's form, as `systemd-analyze calendar` gives it), `text` (in words) and `next_runs` (the next three elapses, UTC); one that cannot be read (no zone, an unknown zone, a value out of range, an expression that never elapses) is `400 validation_error` with the problem of `when` |
+| `POST /schedule`, `PUT /schedule/{entry}`, `DELETE /schedule/{entry}` | an administrator (`schedule.manage`) adds an entry at the end of the schedule (`201` with the entry, `Location`), replaces one in its place (also how it is paused and resumed, `enabled`; a body `id` other than the address's is `400`, field `id`) or removes one (`204`; its runs stay jobs; an entry another one names in `after` is `400`, field `after`); an entry is checked as a job would be, without the network (the producer offers the command, it works on a store and has a check, the store resolves to a configured store with the producer's store root, the producer accepts the options): `400 validation_error` with `problems`, each naming its field (`producer`, `command`, `store`, `options.<name>`, `when`, `after`); a taken id is `409` (`schedule_entry_exists`); the change is written to `config.toml` atomically as `PUT /settings` writes it, applied without a restart (a new entry, a changed `when` and a resumed entry start from now, so no run of a past elapse) and logged as `schedule.update` with the entry before and after. An entry edited in the file is read at the next start or by `archiwista schedule reload` |
+| `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` | an administrator (`schedule.manage`): „Uruchom teraz” starts the entry's run now as the person's `download` job with the entry's call in its store (it also needs `store.write`), which counts as the entry's run (`params.schedule`, due now; the scheduler starts none beside it, and it sends no alert); a run of the entry still waiting or running is `409` naming it (`details.job`); „Sprawdź” starts a `check` job of the entry's call (its plan by `GET /jobs/{id}/plan`), which is no run of the entry; otherwise refused as `POST /jobs` refuses a download or a check; `202` with the job and its `Location` |
+| `GET /projects`, `POST /projects` | list (each project, one per directory with `archiwista-project.json`: `name`, `description`, `state` (`ok`, `invalid`, `unsupported_schema`) with its problem, `stores` (each producer's `root` as written, `null` when the file names none — this computer's default store of the producer, 4.7, A-ADR-066 —, and the configured store it matches, `null` when none), `area` (path, state, `area_id`), counts of groups, sets in the making (`open_groups`), pins and missing pins, `scanned_at`, `layout` (`en` or `pl`, the names of its folders, 4.7.2); `store` lists the projects whose store entry matches the store); a new project (`path`: absolute, a project directory of the settings or at most four levels below one where a scan finds it, made when missing; `name`, by default the directory's name; `description`; `area_id`, an area of the index written into `areas/`) → Archiwista writes `archiwista-project.json` with `"layout": "en"`, `201` with the card; a directory holding the file already is `409 project_exists`; any signed-in person creates a project and becomes its owner (visibility `default_project_visibility`; logged as `project.create`), and a directory with an access entry but no file needs `project.write` (A-ADR-039 erratum 3, kept by A-ADR-049); the list has `attribution` and `terms_notice` (9.1) of the listed projects' cards, merged |
 | `GET /projects/{id}` | the card: the project of the list with its directory, its groups (name; `state` `open` or `closed` with `closed_at`, `closed_by`, `pins_sha256` and `digest_state`: `ok`, `mismatch` when the recorded digest does not match the pins, `null` without one; origin: the producer's calls of `plan` and the selections of either origin) and their pins (producer, version, `sha256`, `content_sha256`, size, unit, label, who pinned and when, `calls` of a plan set's pin: the places of its calls, `[]` for one added by hand, `null` for one written before; the state from the index: `ok`, `missing`, `sha256_mismatch`, `unknown`; for a local pin whether its command can be rebuilt: `rebuildable`, `not_rebuildable` with the producer's text, `unknown`), problems (an invalid project file, an unknown store, missing pins, a changed area); this card and each item of `GET /projects` say whether the session may change the project (`project_write`: its owner or an administrator, read on every request; the interface shows a change it may not make disabled with its reason); `attribution` and `terms_notice` (9.1) of every version its pins name that the index knows, merged: the lines of its data's origin, for a producer that names none its sidecar's `license.attribution`, as the export's `ATTRIBUTION.txt` |
-| `PATCH /projects/{id}`, `PUT /projects/{id}/area`, `PUT /projects/{id}/stores/{producer}` | the owner or an administrator changes the name and description (`project.update`), sets or clears the area (`area_id` or `null`; `project.area`; another area or none while the project holds a closed set is `409 set_closed`, the set in `details.group`, A-ADR-049 erratum 9), or moves a producer's store entry to another configured store (`store`; `project.store`); each answers the card; the project file is changed under its lock (`409 project_locked`, `invalid_project_file`, `unsupported_project_schema`) (A-ADR-049) |
+| `PATCH /projects/{id}`, `PUT /projects/{id}/area`, `PUT /projects/{id}/stores/{producer}` | the owner or an administrator changes the name and description (`project.update`), sets or clears the area (`area_id` or `null`; `project.area`; another area or none while the project holds a closed set is `409 set_closed`, the set in `details.group`, A-ADR-049 erratum 9), or moves a producer's store entry to another configured store (`store`; `project.store`; written without `root` for the default store `nogat`, with it for a store added by hand, 4.7, A-ADR-066); each answers the card; the project file is changed under its lock (`409 project_locked`, `invalid_project_file`, `unsupported_project_schema`) (A-ADR-049) |
 | `POST /projects/{id}/groups`, `POST /projects/{id}/groups/{group}/pins` | the owner or an administrator pins versions the store holds, without the network, into a new set (`name`; written closed at once, or left open with `open: true`, which may name no versions: an empty set in the making) or an open set of either origin (the request recorded in `origin.selections`, pins of a plan set marked as added by hand): `from` (`local_state`, `catalog`, `file`) and either `versions` (store and version path) or `query` (the filters of `GET /slots`, every page); a version not present or without `sha256` is skipped with its reason, one pinned already is counted (a new set whose every version was skipped is left open); above 10,000 pins `400 too_many_pins`; a version of another store than the project's for its producer `409 other_store`; a closed set `409 set_closed`, versions of another producer than an open set's, or of several producers for a new open set, `409 set_producer`, no such set `404 group_not_found`; answers the card, what was pinned and skipped and the set's `state` (`project.pin`, with `open`) (A-ADR-049 erratum 6) |
 | `POST /projects/{id}/groups/{group}/unpin`, `DELETE /projects/{id}/groups/{group}` | removes the named pins of an open set (`pins`: producer and version; a closed set `409 set_closed`) or the whole set in either state; the files stay in the store (`project.unpin`) |
 | `DELETE /projects/{id}/groups/{group}/calls/{call}` | the owner or an administrator removes the call `call` (its place in `origin.calls`, as `files[].call` of the download's summary) from an open set: the place leaves every pin's `calls` (the higher ones shift down), a pin left with no call goes, hand pins and other calls' pins stay; the last call gone, the set is `local` again; answers the card; a closed set `409 set_closed`, no such call `404 call_not_found`, a pin written without `calls` `409 pins_without_calls` (a re-pin writes them); `project.unpin` with `call` (A-ADR-049 erratum 6) |
@@ -3976,7 +4036,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 | `POST /assistant/conversations/{id}/messages` | from v1.2: message → SSE stream (text, tool calls, proposals, effects in the interface) |
 | `GET /assistant/proposals/{id}` | from v1.2: proposal |
 | `POST /assistant/proposals/{id}/execute`, `…/reject` | from v1.2: execution or rejection — only from the interface, with a CSRF token |
-| `GET /settings`, `PUT /settings` | settings (`GET` any session; `PUT` in team mode an administrator); each store with `kartograf`, `obserwator` (Obserwator's raw root) and `obserwator_data` (its data root, `null` without one; A-ADR-056), each probed by its kind when new or moved (a root of the other kind: a problem with the reason `wrong_root`); from v0.4 also `network_jobs_per_person` (2) and `action_log_retention_days` (365); the table `[team]` of `config.toml` is neither shown nor changed here (10.2); the kind of years is each person's preference since v0.4 (`GET /preferences`), and a `year_types` an earlier build wrote into `config.toml` is ignored and named by `archiwista doctor` (A-ADR-047 erratum 1); the base maps (5.4, 5.5, A-ADR-061): `basemaps` (the ids of Nogat's catalogue the map offers, in its order; every entry when omitted, `[]` none; an unknown id is a problem of `basemaps[i]`), `basemap_mirrors` (a catalogue id → the http(s) address of the deployment's copy) and `basemap_extra` (own base maps: `id`, `name`, `kind`, `url`, `attribution`, `grayscale`), and the read-only `basemap_entries`, which `PUT` ignores and the action log leaves out: what the map offers in the catalogue's shape (`id`, `label`, `kind` `vector` or `raster`, `url`, `origin`, `minzoom`, `maxzoom`, `bounds`, `grey`, `default`, `credit` `{text, links}`, `blocks`), the allowed entries in the catalogue's order with their copies, then the own base maps (a WMS as a tile template, `default` false, `blocks` `null`), none in offline mode |
+| `GET /settings`, `PUT /settings` | settings (`GET` any session; `PUT` in team mode an administrator); each store with `kartograf`, `obserwator` (Obserwator's raw root) and `obserwator_data` (its data root, `null` without one; A-ADR-056), each probed by its kind when new or moved (a root of the other kind: a problem with the reason `wrong_root`); from v0.4 also `network_jobs_per_person` (2) and `action_log_retention_days` (365); the table `[team]` of `config.toml` is neither shown nor changed here (10.2); the kind of years is each person's preference since v0.4 (`GET /preferences`), and a `year_types` an earlier build wrote into `config.toml` is ignored and named by `archiwista doctor` (A-ADR-047 erratum 1); the base maps (5.4, 5.5, A-ADR-061): `basemaps` (the ids of Nogat's catalogue the map offers, in its order; every entry when omitted, `[]` none; an unknown id is a problem of `basemaps[i]`), `basemap_mirrors` (a catalogue id → the http(s) address of the deployment's copy) and `basemap_extra` (own base maps: `id`, `name`, `kind`, `url`, `attribution`, `grayscale`), and the read-only `basemap_entries`, which `PUT` ignores and the action log leaves out: what the map offers in the catalogue's shape (`id`, `label`, `kind` `vector` or `raster`, `url`, `origin`, `minzoom`, `maxzoom`, `bounds`, `grey`, `default`, `credit` `{text, links}`, `blocks`), the allowed entries in the catalogue's order with their copies, then the own base maps (a WMS as a tile template, `default` false, `blocks` `null`), none in offline mode; the default store `nogat` is the first of `stores` and `<data_dir>/projects` of `nogat.toml` the first of `project_dirs` (5.5, A-ADR-066), named in the read-only `derived`, which `PUT` ignores: `store` (`"nogat"`, or `null` without a default store), `directories` (each directory of the default store by its field, `kartograf`, `obserwator`, `obserwator_data`: `path`, `source` — `default`, `env`, `dotenv` or `file` — and `name`, the variable or key that gave it, `null` for a producer's default) and `project_dir` (`path`, `source` `file`, `name` the key of its `data_dir`, e.g. `[nogat] data_dir`; `null` without one); `PUT` keeps both in effect whether its body gives them back or leaves them out and never writes them to `config.toml` (a problem names a store or directory by its place in the body, the derived ones left out counted after the body's own; a store of the body with the id `nogat` beside the default store is refused), writes `default_store = true` when the body adds a store beside the default store, and keeps the download schedule (`[[schedule]]`, changed by `/schedule`, A-ADR-065) |
 | `GET /users`, `POST /users`, `PATCH /users/{id}`, `DELETE /users/{id}` | accounts and their roles (`admin`, `store_writer`) — administrator only; from v0.4 each with the state of its password (`password`: `none`, `set`, `temporary`, `expired`; `password_expires_at`), never a hash; the last administrator who can sign in cannot be removed, disabled or lose the role (`409 last_admin`) |
 | `POST /users/{id}/password` | administrator, from v0.4: a temporary password generated by the server, answered once (`password`, `expires_at`: 72 h), to be changed at the first sign-in; ends the account's sessions |
 | `DELETE /users/{id}/sessions` | administrator, from v0.4: ends every session and agent token of the account (its revocation time) |
@@ -4689,7 +4749,8 @@ over TLS.
   that write to the central store through the producers' API — download, a project's re-pin
   and restore (A-ADR-049), synchronization and IMGW series, from v0.6 merging; checked from v0.3),
   "administrator" (`admin`; administrator of the Archiwista system, not of the server:
-  settings, stores and their scans, accounts, groups, permissions, all projects, the action
+  settings, stores and their scans, the download schedule (`schedule.manage`, A-ADR-065),
+  accounts, groups, permissions, all projects, the action
   log; from v1.2 the assistant provider). The `store_write_for_all` setting grants write access to the
   store to everyone.
 - **Project visibility:** `public` (everyone), `users` (selected people),
@@ -4714,7 +4775,9 @@ over TLS.
   changed a password, ended sessions, issued or revoked agent tokens; who changed accounts,
   roles, temporary passwords, groups, a project's access, owner or data folder, created a
   project or changed it (its name and description, area, stores, pins and groups, exports:
-  A-ADR-049), changed settings; who started, cancelled or retried a job (not
+  A-ADR-049), changed settings or the download schedule (`schedule.update`, with the entry
+  before and after; also the server's reading of a schedule edited in the file, as the
+  scheduler); who started, cancelled or retried a job (not
   the scheduler), downloaded a file, was refused an action (`403`), exported the log; from
   v1.2 who approved a proposal. Each entry: when (UTC), who (`actor`, `actor_kind`, the
   session's label), from where (the client address), what (`action`, `target`), the outcome

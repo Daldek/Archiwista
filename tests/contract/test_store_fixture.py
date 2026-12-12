@@ -390,6 +390,7 @@ def test_store_fixture_projects_open_as_expected(store: StoreManifest) -> None:
         opened = read_project_file(directory)
         (root,) = opened.stores
         store_dir = (store.base / project.store).resolve()
+        assert root.root is not None
         assert (directory / root.root).resolve() == store_dir
         pins = {
             (group.name, pin.version) for group in opened.groups for pin in group.pins

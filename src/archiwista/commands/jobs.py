@@ -44,12 +44,8 @@ from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
 from archiwista.commands import Commands, add_parser
 from archiwista.commands.producer_commands import json_object
-from archiwista.config import (
-    AppPaths,
-    ConfigStore,
-    SettingsService,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, SettingsValidationError
+from archiwista.default_store import open_settings
 from archiwista.error_document import (
     describe,
     exception_problem,
@@ -246,7 +242,7 @@ def _start(
         located = ({**item, "loc": ("body", *item["loc"])} for item in error.errors())
         return refuse(validation_problem(located), err)
     try:
-        service = SettingsService(ConfigStore(paths.config_file), registry)
+        service = open_settings(paths, registry)
         settings = service.get()
         decisions = Authorizer(StateStore(paths.state_file), service.get)
         queries = stack.enter_context(IndexQueries(paths.index_file))
@@ -350,7 +346,7 @@ def _list(
         return refuse(validation_problem(located), err)
     try:
         queries = stack.enter_context(IndexQueries(paths.index_file))
-        service = SettingsService(ConfigStore(paths.config_file), registry)
+        service = open_settings(paths, registry)
         jobs = stack.enter_context(JobSupervisor(paths, service))
     except _UNUSABLE as error:
         return _unusable(error, err, "cli.jobs_unreadable")
@@ -382,7 +378,7 @@ def _control(
 ) -> int:
     """Show, cancel, retry a job or print its log, as the routes of the job do."""
     try:
-        service = SettingsService(ConfigStore(paths.config_file), registry)
+        service = open_settings(paths, registry)
         decisions = Authorizer(StateStore(paths.state_file), service.get)
         queries = stack.enter_context(IndexQueries(paths.index_file))
         jobs = stack.enter_context(JobSupervisor(paths, service))
@@ -456,7 +452,7 @@ def _plan(
     """Print the plan a ``check`` job kept, as ``GET /jobs/{job}/plan``."""
     try:
         queries = stack.enter_context(IndexQueries(paths.index_file))
-        service = SettingsService(ConfigStore(paths.config_file), registry)
+        service = open_settings(paths, registry)
         jobs = stack.enter_context(JobSupervisor(paths, service))
     except _UNUSABLE as error:
         return _unusable(error, err, "cli.jobs_unreadable")
