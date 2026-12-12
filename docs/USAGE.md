@@ -26,7 +26,9 @@ Running and the command line: [`README.md`](../README.md); scripts and agents:
    (valid for 10 minutes). If the browser does not open, copy the address from
    the terminal; started without one (by a service manager) the server prints
    nothing, and `archiwista token` issues an address.
-2. The wizard "Pierwsze uruchomienie" (first run) has four steps:
+2. Without any store, the wizard "Pierwsze uruchomienie" (first run) opens. With the
+   default store of `nogat.toml` (below) Archiwista opens as usual, and the same steps are
+   its settings ("Ustawienia"). The wizard has four steps:
    - **Stores** ("Magazyny"): a name for people, a short identifier (used in
      addresses and in the API), the full path of the Kartograf store root (the
      directory that holds `kartograf-store.json` and the product directories,
@@ -45,19 +47,34 @@ Running and the command line: [`README.md`](../README.md); scripts and agents:
      run once, `kartograf store init --root <path>`, `obserwator store init --root
      <path>` or `obserwator store init --kind data --root <path>`. There can be several
      stores.
-     If the directory Kartograf or Obserwator itself uses when a call names no store
-     exists and holds the marker of its kind, the wizard offers it under the empty field
-     with the button "Użyj tego katalogu"; it is entered only by your click. These are
+     Without `[[stores]]` in `config.toml`, Archiwista takes a default store, `nogat`
+     („Magazyn domyślny”), made of the directories Kartograf and Obserwator themselves use
+     when a call names no store, each that exists and holds the marker of its kind (ADR-066):
      `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, else `<data_dir>/kartograf`;
      Obserwator's raw root `OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root`, else
      `<data_dir>/obserwator-raw`; and its data root `OBSERWATOR_ROOT`, `[obserwator] root`,
-     else `<data_dir>/obserwator`.
+     else `<data_dir>/obserwator`. The step shows it read-only under „Magazyn domyślny z
+     pliku nogat.toml”: its name, its identifier and each directory with where it was
+     found („w katalogu danych”, „zmienna KARTOGRAF_ROOT”, „zmienna KARTOGRAF_ROOT w
+     pliku .env” or „[kartograf] w pliku nogat.toml”). It is derived each time Archiwista
+     starts and never written to `config.toml`, so it cannot be changed or removed here: to
+     move it, change `[nogat] data_dir` or the producer's `root` in `nogat.toml` and
+     restart Archiwista. With it no first store is asked for: further stores are added by
+     hand below it ("Dodaj magazyn"), none required, and Archiwista keeps the default store
+     beside them (it writes `default_store = true`). Without it the step asks for a first
+     store.
    - **Projects** ("Projekty"): directories in which Archiwista finds its project
-     files (`archiwista-project.json`); they can be added later.
+     files (`archiwista-project.json`); they can be added later. `<data_dir>/projects`
+     of `nogat.toml`, when it exists, is always one of them, shown read-only as „Katalog
+     domyślny” with „[nogat] data_dir w pliku nogat.toml”; it moves with `[nogat]
+     data_dir`.
    - **Mode** ("Tryb pracy"): offline mode means the browser sends no request
      outside Archiwista, so the map has no base map; the base maps of Nogat's catalogue
      that the map offers are ticked there ("The base maps of the map" below).
-   - **Save** ("Zapis"): a summary and "Zapisz i zindeksuj" (save and index).
+   - **Save** ("Zapis"): a summary, the default store and project directory included, and
+     "Zapisz i zindeksuj" (save and index; "Zapisz ustawienia" in the settings). The
+     default store and project directory are not sent with the settings: the server
+     keeps them.
 3. The first full scan runs in the background, and the status bar above the
    views shows its progress. After that the scheduler scans: incrementally
    every 5 minutes (local disk) or 15 minutes (share), and in full once a day.

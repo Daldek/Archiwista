@@ -352,6 +352,22 @@ MESSAGES = {
             " projekcie skonfigurowany magazyn dla {producer}."
         ),
     ),
+    "unknown_host_store": Text(
+        (
+            "Name the data directory in nogat.toml ([nogat] data_dir, or the"
+            " producer's own root) so that the store of {producer} lies there with"
+            " its marker, keep the default store (no [[stores]] in config.toml, or"
+            " default_store = true) and start Archiwista again; or choose a"
+            " configured store for {producer} in the project."
+        ),
+        (
+            "Wskaż katalog danych w pliku nogat.toml ([nogat] data_dir albo własny"
+            " katalog producenta), tak aby był w nim magazyn {producer} ze"
+            " znacznikiem, zostaw magazyn domyślny (bez [[stores]] w config.toml"
+            " albo z default_store = true) i uruchom Archiwistę ponownie; albo"
+            " wybierz w projekcie skonfigurowany magazyn dla {producer}."
+        ),
+    ),
     "area_missing": Text(
         "Choose the project's area again on the map.",
         "Wybierz obszar projektu ponownie na mapie.",

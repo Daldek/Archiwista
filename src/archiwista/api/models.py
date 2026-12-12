@@ -2627,10 +2627,12 @@ class ProjectStore(BaseModel):
     model_config = _examples(_PROJECT_STORE_EXAMPLE)
 
     producer: str
-    root: str = Field(
+    root: str | None = Field(
         description=(
             "The producer's directory of the store as the file writes it: relative"
-            " to the project directory or absolute."
+            " to the project directory or absolute. Null when the file names none:"
+            " this host's store of the producer, the default store's directory of"
+            " it (ADR-066)."
         )
     )
     store: str | None = Field(

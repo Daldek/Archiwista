@@ -86,7 +86,9 @@ def place(tmp_path: Path) -> Place:
     initialize(paths.index_file)
     with IndexWriter(paths.index_file) as writer:
         writer.sync_stores({STORE: config.directory_paths()})
-        key = record_project(writer, directory, stores=settings.stores, geo=None)
+        key = record_project(
+            writer, directory, stores=settings.stores, host_store=None, geo=None
+        )
     return Place(paths, directory, key)
 
 

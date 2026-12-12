@@ -9,18 +9,19 @@
  * directories, offline mode and the preview cache limit (with the cache's usage from
  * `/health`), saved at once with `PUT /settings`. The server checks the directories and
  * asks the producer about each new or moved one; anything wrong keeps the settings in
- * effect and comes back as Polish problems per field, shown at the field. The directory a
- * producer itself would use for a store (`default_root` of `GET /sources`), and for its
- * data (`default_data_root`, Obserwator's data root), is offered under a store's empty
- * field of that producer and kind (Kartograf, Obserwator's raw and data roots) when it
- * exists and holds the marker, and is entered only by the person's click. A new store's
- * full scan is started by the server's scheduler (step 6b) and its progress
- * shows in the index banner. The step lives in the address
+ * effect and comes back as Polish problems per field, shown at the field. The default store
+ * and project directory Archiwista takes from `nogat.toml` (`derived` of `GET /settings`,
+ * ADR-066) are shown read-only above the person's own stores and project directories, with
+ * where each directory was found; they are not part of the draft, so a save leaves them
+ * out of the body (the server keeps them) and a problem's index counts the body's own
+ * entries. With the default store no first store is asked for. A new store's full scan is
+ * started by the server's scheduler (step 6b) and its progress shows in the index banner.
+ * The step lives in the address
  * (`?view=setup&step=projects`, `&saved=1` after a save), so Back walks the
  * steps and a reload keeps them.
  */
 
-import { listSources, putSettings } from "./api.js";
+import { putSettings } from "./api.js";
 import { storeLine } from "./banner.js";
 import { useApp } from "./context.js";
 import { int, plural } from "./format.js";
@@ -36,6 +37,8 @@ const STORE_ID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
  * `stores[0].obserwator_data`, `project_dirs[1]`. */
 const FIELD = /^(stores|project_dirs)\[(\d+)\](?:\.(\w+))?$/;
 const STORE_FIELDS = new Set(["id", "name", "kartograf", "obserwator", "obserwator_data", "kind"]);
+/** A store's directories, in the order the wizard shows them. */
+const STORE_DIRECTORIES = ["kartograf", "obserwator", "obserwator_data"];
 const NO_ERRORS = { stores: {}, projects: {}, preview: null, general: [] };
 const LIMIT_GB = { min: 1, max: 10_000 };
 const GIB = 1024 ** 3;
@@ -64,8 +67,11 @@ export default function SetupView() {
 function Wizard({ initial }) {
   const app = useApp();
   const route = useRoute();
+  // A first run: no store in effect at all. With the default store of nogat.toml the app
+  // opens as usual and this view is the settings, even before a store of the person's own.
   const [first] = useState(() => initial.stores.length === 0);
-  const [draft, setDraft] = useState(() => draftOf(initial));
+  const derived = derivedOf(initial);
+  const [draft, setDraft] = useState(() => draftOf(initial, derived));
   const [errors, setErrors] = useState(NO_ERRORS);
   const [problem, setProblem] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -85,7 +91,7 @@ function Wizard({ initial }) {
 
   const next = () => {
     if (step === "stores") {
-      const found = storeErrors(draft.stores, app.health?.sources);
+      const found = storeErrors(draft.stores, app.health?.sources, derived.store);
       setErrors({ ...NO_ERRORS, stores: found });
       if (Object.keys(found).length) return;
     }
@@ -98,7 +104,7 @@ function Wizard({ initial }) {
   };
 
   const save = async () => {
-    const found = storeErrors(draft.stores, app.health?.sources);
+    const found = storeErrors(draft.stores, app.health?.sources, derived.store);
     if (Object.keys(found).length) {
       setErrors({ ...NO_ERRORS, stores: found });
       go("stores");
@@ -148,16 +154,29 @@ function Wizard({ initial }) {
 
   const title = first ? L.title_first : L.title_edit;
   const body = saved
-    ? html`<${Saved} stores=${draft.stores.map((store) => store.id.trim())}
+    ? html`<${Saved}
+        stores=${[
+          ...(derived.store ? [derived.store.id] : []),
+          ...draft.stores.map((store) => store.id.trim()),
+        ]}
         onEdit=${() => go("stores")} />`
     : html`<form class="wizard-form" onSubmit=${submit} novalidate>
-        ${step === "stores" ? html`<${StoresStep} draft=${draft} change=${change} errors=${errors} problem=${problem} />` : null}
-        ${step === "projects" ? html`<${ProjectsStep} draft=${draft} change=${change} errors=${errors} problem=${problem} />` : null}
+        ${step === "stores"
+          ? html`<${StoresStep} draft=${draft} change=${change} errors=${errors}
+              problem=${problem} derived=${derived} />`
+          : null}
+        ${step === "projects"
+          ? html`<${ProjectsStep} draft=${draft} change=${change} errors=${errors}
+              problem=${problem} derived=${derived} />`
+          : null}
         ${step === "mode"
           ? html`<${ModeStep} draft=${draft} change=${change} errors=${errors}
               own=${initial.basemap_extra ?? []} />`
           : null}
-        ${step === "save" ? html`<${SaveStep} draft=${draft} problem=${problem} saving=${saving} />` : null}
+        ${step === "save"
+          ? html`<${SaveStep} draft=${draft} problem=${problem} saving=${saving}
+              derived=${derived} />`
+          : null}
         <div class="wizard-actions">
           ${step !== STEPS[0]
             ? html`<button type="button" class="btn" onClick=${() => go(STEPS[STEPS.indexOf(step) - 1])}>
@@ -190,19 +209,8 @@ function Wizard({ initial }) {
   </div>`;
 }
 
-function StoresStep({ draft, change, errors, problem }) {
+function StoresStep({ draft, change, errors, problem, derived }) {
   const { health } = useApp();
-  const roots = useDefaultRoots(
-    draft.stores.some(
-      (store) =>
-        !store.kartograf.trim() || !store.obserwator.trim() || !store.obserwator_data.trim(),
-    ),
-  );
-  // The offer under a store field: the default root of that field, unless a store has it.
-  const offered = (field) => {
-    const root = roots[field];
-    return root && !draft.stores.some((store) => store[field].trim() === root.path) ? root : null;
-  };
   const update = (key, patch) =>
     change({
       stores: draft.stores.map((store) => {
@@ -214,9 +222,14 @@ function StoresStep({ draft, change, errors, problem }) {
       }),
     });
   const remove = (key) => change({ stores: draft.stores.filter((store) => store.key !== key) });
+  // Beside the default store every store of the person's own may go; without it one stays.
+  const removable = Boolean(derived.store) || draft.stores.length > 1;
   return html`<section class="wizard-step-body">
     <${Sources} sources=${health?.sources} />
     <${General} errors=${errors} problem=${problem} />
+    ${derived.store
+      ? html`<${DefaultStore} store=${derived.store} directories=${derived.directories} />`
+      : null}
     ${draft.stores.map((store, index) => {
       const fieldErrors = errors.stores[store.key] ?? {};
       return html`<fieldset class="step current" key=${store.key}>
@@ -229,33 +242,16 @@ function StoresStep({ draft, change, errors, problem }) {
           onInput=${(value) => update(store.key, { id: value })} />
         <${TextField} label=${L.store.kartograf} hint=${L.store.kartograf_hint} value=${store.kartograf} mono
           error=${fieldErrors.kartograf} name=${`stores[${index}].kartograf`}
-          onInput=${(value) => update(store.key, { kartograf: value })}>
-          ${offered("kartograf") && !store.kartograf.trim()
-            ? html`<${DefaultRootOffer} producer="kartograf" root=${offered("kartograf")}
-                onUse=${() => update(store.key, { kartograf: offered("kartograf").path })} />`
-            : null}
-        <//>
+          onInput=${(value) => update(store.key, { kartograf: value })} />
         ${obserwatorOffered(store, health?.sources)
           ? html`<${TextField} label=${L.store.obserwator} hint=${L.store.obserwator_hint}
               value=${store.obserwator} mono error=${fieldErrors.obserwator}
               name=${`stores[${index}].obserwator`}
-              onInput=${(value) => update(store.key, { obserwator: value })}>
-              ${offered("obserwator") && !store.obserwator.trim()
-                ? html`<${DefaultRootOffer} producer="obserwator" root=${offered("obserwator")}
-                    onUse=${() => update(store.key, { obserwator: offered("obserwator").path })} />`
-                : null}
-            <//>
+              onInput=${(value) => update(store.key, { obserwator: value })} />
             <${TextField} label=${L.store.obserwator_data} hint=${L.store.obserwator_data_hint}
               value=${store.obserwator_data} mono error=${fieldErrors.obserwator_data}
               name=${`stores[${index}].obserwator_data`}
-              onInput=${(value) => update(store.key, { obserwator_data: value })}>
-              ${offered("obserwator_data") && !store.obserwator_data.trim()
-                ? html`<${DefaultRootOffer} producer="obserwator" data
-                    root=${offered("obserwator_data")}
-                    onUse=${() =>
-                      update(store.key, { obserwator_data: offered("obserwator_data").path })} />`
-                : null}
-            <//>`
+              onInput=${(value) => update(store.key, { obserwator_data: value })} />`
           : null}
         <${SelectField} label=${L.store.kind} value=${store.kind} error=${fieldErrors.kind}
           name=${`stores[${index}].kind`} onChange=${(value) => update(store.key, { kind: value })}
@@ -264,7 +260,7 @@ function StoresStep({ draft, change, errors, problem }) {
             ["local", T.common.store_kind.local],
             ["share", T.common.store_kind.share],
           ]} />
-        ${draft.stores.length > 1
+        ${removable
           ? html`<button type="button" class="btn ghost sm" onClick=${() => remove(store.key)}>
               <${Icon} name="trash" size=${14} />${L.store.remove}</button>`
           : null}
@@ -276,62 +272,41 @@ function StoresStep({ draft, change, errors, problem }) {
 }
 
 /**
- * The directories the producers would use for a store when none is named, for those that
- * are a store: the directory exists and holds the producer's marker (`default_root` of
- * `GET /sources`), and likewise the directory a producer builds its data in
- * (`default_data_root`: Obserwator's data root, A-ADR-056). It is asked for once, and only
- * while a store waits for a directory (ADR-033). It is an offer: nothing is saved until the
- * person fills the field and saves the settings.
+ * The default store of `nogat.toml`, read-only (ADR-066): its name and id, and each of its
+ * directories with where it was found. It is moved in `nogat.toml`, never here.
  *
- * @param {boolean} wanted - Whether a store has a producer field still empty.
- * @returns {Object<string, import("./types.js").DefaultRoot>} By store field: the producer
- *   (`kartograf`, `obserwator`) for its store root, `<producer>_data` (`obserwator_data`)
- *   for its data root; a root that is not there with its marker is missing.
+ * @param {{store: import("./types.js").StoreSettings,
+ *   directories: Object<string, import("./types.js").DerivedDirectory>}} props
  */
-function useDefaultRoots(wanted) {
-  const [roots, setRoots] = useState({});
-  const asked = useRef(false);
-  useEffect(() => {
-    if (!wanted || asked.current) return;
-    asked.current = true;
-    listSources().then(
-      (answer) => {
-        const found = {};
-        const usable = (root) => Boolean(root?.exists && root.marked);
-        for (const source of answer.items) {
-          if (usable(source.default_root)) found[source.producer] = source.default_root;
-          if (usable(source.default_data_root)) {
-            found[`${source.producer}_data`] = source.default_data_root;
-          }
-        }
-        setRoots(found);
-      },
-      () => setRoots({}), // an offer is optional: without an answer there is none
-    );
-  }, [wanted]);
-  return roots;
+function DefaultStore({ store, directories }) {
+  return html`<fieldset class="step current">
+    <legend class="step-title">${L.default_store.legend}</legend>
+    <p class="hint">${L.default_store.hint}</p>
+    <dl class="kv summary">
+      <dt>${L.store.name}</dt>
+      <dd><b>${store.name}</b> <code>${store.id}</code></dd>
+      ${STORE_DIRECTORIES.filter((field) => directories[field]).map(
+        (field) => html`<dt>${L.store[field]}</dt>
+          <dd><${DerivedPath} directory=${directories[field]} /></dd>`,
+      )}
+    </dl>
+  </fieldset>`;
 }
 
 /**
- * The offer of a default root under a store's field: what it is and a button that enters it.
- * `data` marks the producer's default data root rather than its store root.
+ * A directory taken from `nogat.toml` and where it was found: under the data directory, a
+ * variable (of the environment or of a `.env` file), or a key of `nogat.toml`.
  *
- * @param {{producer: string, root: import("./types.js").DefaultRoot, data?: boolean,
- *   onUse: () => void}} props
+ * @param {{directory: import("./types.js").DerivedDirectory}} props
  */
-function DefaultRootOffer({ producer, root, data = false, onUse }) {
-  const origin = t(L.store.default_root_origin[root.source] ?? "", { name: root.name ?? "" });
-  return html`<span class="field-offer">
-    <span class="field-hint">${t(data ? L.store.default_data_root : L.store.default_root, {
-      producer: L.store.producers[producer] ?? producer,
-      path: root.path,
-      origin,
-    })}</span>
-    <button type="button" class="btn sm" onClick=${onUse}>${L.store.use_default_root}</button>
-  </span>`;
+function DerivedPath({ directory }) {
+  const origin = L.default_store.origin[directory.source];
+  return html`<span class="mono path">${directory.path}</span>${origin
+      ? html` <span class="muted">(${t(origin, { name: directory.name ?? "" })})</span>`
+      : null}`;
 }
 
-function ProjectsStep({ draft, change, errors, problem }) {
+function ProjectsStep({ draft, change, errors, problem, derived }) {
   const update = (key, path) =>
     change({ projects: draft.projects.map((dir) => (dir.key === key ? { ...dir, path } : dir)) });
   const remove = (key) => change({ projects: draft.projects.filter((dir) => dir.key !== key) });
@@ -340,7 +315,16 @@ function ProjectsStep({ draft, change, errors, problem }) {
     <fieldset class="step current">
       <legend class="step-title">${L.projects.legend}</legend>
       <p class="hint">${L.projects.hint}</p>
-      ${draft.projects.length ? null : html`<p class="muted">${L.projects.none}</p>`}
+      ${derived.projectDir
+        ? html`<dl class="kv summary">
+            <dt>${L.projects.default}</dt>
+            <dd><${DerivedPath} directory=${derived.projectDir} /></dd>
+          </dl>
+          <p class="hint">${L.projects.default_hint}</p>`
+        : null}
+      ${draft.projects.length || derived.projectDir
+        ? null
+        : html`<p class="muted">${L.projects.none}</p>`}
       ${draft.projects.map(
         (dir, index) => html`<div class="field-row" key=${dir.key}>
           <${TextField} label=${t(L.projects.path, { number: index + 1 })} value=${dir.path} mono
@@ -436,8 +420,11 @@ function CacheUsage() {
   </div>`;
 }
 
-function SaveStep({ draft, problem, saving }) {
-  const projects = draft.projects.map((dir) => dir.path.trim()).filter(Boolean);
+function SaveStep({ draft, problem, saving, derived }) {
+  const projects = [
+    ...(derived.projectDir ? [derived.projectDir.path] : []),
+    ...draft.projects.map((dir) => dir.path.trim()).filter(Boolean),
+  ];
   return html`<section class="wizard-step-body">
     ${problem
       ? html`${problem.details?.problems?.length ? html`<p class="hint warn">${L.invalid}</p>` : null}
@@ -447,15 +434,12 @@ function SaveStep({ draft, problem, saving }) {
       <legend class="step-title">${L.summary.legend}</legend>
       <dl class="kv summary">
         <dt>${L.summary.stores}</dt>
-        <dd>${draft.stores.map(
-          (store) => html`<div class="summary-store">
-            <b>${store.name}</b> <code>${store.id}</code>
-            <${SummaryPath} label=${L.summary.kartograf} path=${store.kartograf} />
-            <${SummaryPath} label=${L.summary.obserwator} path=${store.obserwator} />
-            <${SummaryPath} label=${L.summary.obserwator_data} path=${store.obserwator_data} />
-            <div class="muted">${store.kind ? T.common.store_kind[store.kind] : L.summary.kind_auto}</div>
-          </div>`,
-        )}</dd>
+        <dd>
+          ${derived.store
+            ? html`<${SummaryStore} store=${derived.store} note=${L.default_store.legend} />`
+            : null}
+          ${draft.stores.map((store) => html`<${SummaryStore} store=${store} />`)}
+        </dd>
         <dt>${L.summary.projects}</dt>
         <dd>${projects.length
           ? projects.map((path) => html`<div class="mono path">${path}</div>`)
@@ -469,9 +453,24 @@ function SaveStep({ draft, problem, saving }) {
   </section>`;
 }
 
+/**
+ * A store of the summary: its name, id, directories and kind; `note` says where it comes
+ * from when it is not the person's own (the default store of `nogat.toml`).
+ */
+function SummaryStore({ store, note }) {
+  return html`<div class="summary-store">
+    <b>${store.name}</b> <code>${store.id}</code>
+    <${SummaryPath} label=${L.summary.kartograf} path=${store.kartograf} />
+    <${SummaryPath} label=${L.summary.obserwator} path=${store.obserwator} />
+    <${SummaryPath} label=${L.summary.obserwator_data} path=${store.obserwator_data} />
+    <div class="muted">${store.kind ? T.common.store_kind[store.kind] : L.summary.kind_auto}</div>
+    ${note ? html`<div class="muted">${note}</div>` : null}
+  </div>`;
+}
+
 /** A store directory of the summary, named by its producer; nothing when the store has none. */
 function SummaryPath({ label, path }) {
-  if (!path.trim()) return null;
+  if (!path?.trim()) return null;
   return html`<div class="mono path"><span class="muted">${label}</span> ${path}</div>`;
 }
 
@@ -568,21 +567,48 @@ function SelectField({ label, value, error, options, onChange, name }) {
 
 // Draft, body and problems -----------------------------------------------------
 
-function draftOf(settings) {
-  const stores = settings.stores.map((store) => ({
-    key: nextKey(),
-    id: store.id,
-    name: store.name,
-    kartograf: store.kartograf ?? "",
-    obserwator: store.obserwator ?? "",
-    obserwator_data: store.obserwator_data ?? "",
-    kind: store.kind ?? "",
-    idEdited: true,
-    original: store,
-  }));
+/**
+ * What the settings in effect take from `nogat.toml` (`derived`, ADR-066): the default
+ * store (the first of `stores`) with where each of its directories was found, and the
+ * project directory (the first of `project_dirs`). None of them is part of the draft.
+ *
+ * @param {import("./types.js").Settings} settings
+ * @returns {{store: import("./types.js").StoreSettings|null,
+ *   directories: Object<string, import("./types.js").DerivedDirectory>,
+ *   projectDir: import("./types.js").DerivedDirectory|null}}
+ */
+function derivedOf(settings) {
+  const derived = settings.derived ?? {};
   return {
-    stores: stores.length ? stores : [emptyStore()],
-    projects: (settings.project_dirs ?? []).map((path) => ({ key: nextKey(), path })),
+    store: (derived.store && settings.stores.find((store) => store.id === derived.store)) || null,
+    directories: derived.directories ?? {},
+    projectDir: derived.project_dir ?? null,
+  };
+}
+
+/** The wizard's draft: the settings in effect without what `derived` names. */
+function draftOf(settings, derived) {
+  const stores = settings.stores
+    .filter((store) => store !== derived.store)
+    .map((store) => ({
+      key: nextKey(),
+      id: store.id,
+      name: store.name,
+      kartograf: store.kartograf ?? "",
+      obserwator: store.obserwator ?? "",
+      obserwator_data: store.obserwator_data ?? "",
+      kind: store.kind ?? "",
+      idEdited: true,
+      original: store,
+    }));
+  const projectDirs = settings.project_dirs ?? [];
+  const own = derived.projectDir && projectDirs[0] === derived.projectDir.path
+    ? projectDirs.slice(1)
+    : projectDirs;
+  return {
+    // With the default store a store of the person's own is optional; without it, asked for.
+    stores: stores.length || derived.store ? stores : [emptyStore()],
+    projects: own.map((path) => ({ key: nextKey(), path })),
     offline: Boolean(settings.offline),
     basemaps: [...(settings.basemaps ?? [])],
     previewLimit: String(settings.preview_cache_limit_gb ?? 20),
@@ -606,12 +632,16 @@ function emptyStore() {
 /**
  * The settings to save: those in effect with the wizard's changes (PUT
  * replaces everything), and the draft keys of the saved project directories.
+ * The default store and project directory of `nogat.toml` are left out, as is
+ * `derived` itself: the server keeps them in effect, so a problem's index
+ * (`stores[i]`, `project_dirs[i]`) counts the body's own entries, the draft's.
  */
 function bodyOf(initial, draft) {
+  const { derived: _derived, ...inEffect } = initial;
   const projects = draft.projects.filter((dir) => dir.path.trim());
   return {
     settings: {
-      ...initial,
+      ...inEffect,
       offline: draft.offline,
       basemaps: draft.basemaps,
       preview_cache_limit_gb: Number(draft.previewLimit.trim()),
@@ -646,9 +676,13 @@ function obserwatorOffered(store, sources) {
   return obserwator?.status === "available" || held;
 }
 
-function storeErrors(stores, sources) {
+/**
+ * Problems of the draft's stores before a save, by draft key and field. `taken` is the
+ * default store, not in the draft: its id is taken too.
+ */
+function storeErrors(stores, sources, taken = null) {
   const errors = {};
-  const ids = new Set();
+  const ids = new Set(taken ? [taken.id] : []);
   for (const store of stores) {
     const found = {};
     const id = store.id.trim();

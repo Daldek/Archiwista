@@ -291,8 +291,9 @@
 
 /**
  * The directory a producer uses for a store when a call names none, or for the data it
- * builds (Obserwator's data root, A-ADR-056) (`GET /sources`). Archiwista never uses it;
- * the wizard offers it when it holds the producer's marker.
+ * builds (Obserwator's data root, A-ADR-056) (`GET /sources`). When it holds the
+ * producer's marker and the settings take the default store, it is a directory of that
+ * store (`derived` of `GET /settings`, ADR-066).
  *
  * @typedef {object} DefaultRoot
  * @property {string} path - The directory; it may not exist.
@@ -1465,8 +1466,9 @@
  *
  * @typedef {object} ProjectStore
  * @property {string} producer
- * @property {string} root - The producer's directory of the store as the file writes it:
- *   relative to the project directory or absolute.
+ * @property {string|null} root - The producer's directory of the store as the file writes it:
+ *   relative to the project directory or absolute; null when the file names none, this
+ *   host's store of the producer, the default store (ADR-066).
  * @property {string|null} store - The configured store `root` matches (by path or
  *   alias); null when none does (`unknown_store`).
  */
@@ -1833,6 +1835,33 @@
  */
 
 /**
+ * A directory Archiwista takes from `nogat.toml` (ADR-066), and where it was found.
+ *
+ * @typedef {object} DerivedDirectory
+ * @property {string} path
+ * @property {"default"|"env"|"dotenv"|"file"} source - `default` (the producer's own
+ *   directory under the data directory), `env` (an environment variable), `dotenv` (the
+ *   same variable in a `.env` file) or `file` (`nogat.toml`).
+ * @property {string|null} name - The variable or the key that gave it (`[nogat] data_dir`
+ *   for the project directory); null for a producer's default.
+ */
+
+/**
+ * What the settings in effect take from `nogat.toml` (ADR-066), read only: derived each
+ * time the server starts and never written to `config.toml`; `PUT /settings` keeps them
+ * in effect whether its body gives them back or leaves them out.
+ *
+ * @typedef {object} DerivedSettings
+ * @property {string|null} store - The id of the default store (`nogat`), the first of
+ *   `stores`; null without a producer's default root that exists with its marker, or when
+ *   `config.toml` names stores of its own without `default_store = true`.
+ * @property {Object<string, DerivedDirectory>} directories - Where each directory of the
+ *   default store was found, by its field (`kartograf`, `obserwator`, `obserwator_data`).
+ * @property {DerivedDirectory|null} project_dir - `<data_dir>/projects` of `nogat.toml`,
+ *   the first of `project_dirs`, when it exists.
+ */
+
+/**
  * All settings; PUT replaces all of them (omitted fields take defaults).
  *
  * @typedef {object} Settings
@@ -1855,6 +1884,8 @@
  * @property {BasemapSettings[]} [basemap_extra] - The deployment's own base maps.
  * @property {BasemapEntry[]} [basemap_entries] - Read only, `PUT` ignores it: what the
  *   map offers, the allowed entries with their copies, then the own; none offline.
+ * @property {DerivedSettings} [derived] - Read only, `PUT` ignores it: the default store
+ *   and project directory of `nogat.toml`.
  * @property {boolean} [store_write_for_all] - Everyone may write to stores, not only
  *   `store_writer` (v0.3).
  * @property {"public"|"private"} [default_project_visibility] - Visibility of a project

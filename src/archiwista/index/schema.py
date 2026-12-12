@@ -291,7 +291,8 @@ CREATE TABLE projects (
 CREATE INDEX projects_access ON projects (access_key);
 
 -- The store of one producer's pins as the file writes it, and the configured
--- store it matches (NULL: none).
+-- store it matches (NULL: none). An empty root: the file names none, this
+-- host's store of the producer (ADR-066, within version 1).
 CREATE TABLE project_stores (
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     producer TEXT NOT NULL,

@@ -8,15 +8,22 @@ resolve them through ``nogat.toml``, and its project directory from
 Neither is ever written to ``config.toml``: a change of the settings, through
 ``SettingsService.update`` or ``PUT /settings``, keeps them in effect. A
 ``[[stores]]`` written by hand takes the default store's place unless
-``default_store = true`` keeps it beside them.
+``default_store = true`` keeps it beside them. A project's store without
+``root`` is this host's store of the producer, the default store, so the
+project follows its store's move; Archiwista writes none for the default
+store and the root of a store added by hand.
 """
 
+import json
+import os
 import tomllib
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from archiwista.auth import LOCAL_OWNER
+from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
 from archiwista.config import (
     AppPaths,
     AppSettings,
@@ -27,8 +34,17 @@ from archiwista.config import (
     StoreConfig,
 )
 from archiwista.default_store import open_settings
+from archiwista.index import IndexQueries, IndexWriter, initialize, scan_projects
+from archiwista.projects import (
+    PROJECT_FILE,
+    ProjectDocument,
+    StoreRoot,
+    change_project_file,
+)
+from archiwista.services import project_detail
 from archiwista.sources.registry import PluginRegistry, load_registry
-from tests.fixtures.api_session import running_api
+from tests.fixtures.api_session import Caller, running_api
+from tests.fixtures.index_data import NMT, PRODUCER, slot_path, version, write_pass
 from tests.fixtures.local_server import local_paths
 from tests.fixtures.make_store import make_store
 
@@ -277,3 +293,208 @@ def test_default_store_put_settings_shows_and_keeps_what_nogat_toml_gives(
         assert answer.json()["project_dirs"] == [projects]
     written = tomllib.loads(paths.config_file.read_text("utf-8"))
     assert (written["stores"], written["project_dirs"]) == ([], [])
+
+
+def write_project(directory: Path, root: str | None) -> None:
+    """Write a project file naming Kartograf's store by ``root``, or by none."""
+    directory.mkdir(parents=True, exist_ok=True)
+    change_project_file(
+        directory,
+        create=ProjectDocument(
+            name=directory.name,
+            description="",
+            created_at=datetime(2026, 12, 12, tzinfo=UTC),
+            created_by="local",
+            stores=(StoreRoot("kartograf", root),),
+        ),
+    )
+
+
+def file_stores(directory: Path) -> Any:
+    """Return the member ``stores`` of a project file as written."""
+    return json.loads((directory / PROJECT_FILE).read_text("utf-8"))["stores"]
+
+
+def index_projects(paths: AppPaths, settings: AppSettings) -> dict[str, Any]:
+    """Index the project directories as a scan does; say what each project is.
+
+    By project key: its state, each store as ``(producer, root, store)`` and
+    the codes of its problems.
+    """
+    initialize(paths.index_file)
+    with (
+        IndexWriter(paths.index_file) as writer,
+        IndexQueries(paths.index_file) as queries,
+    ):
+        writer.sync_stores({s.id: s.directory_paths() for s in settings.stores})
+        scan_projects(
+            writer,
+            project_dirs=settings.project_dirs,
+            stores=settings.stores,
+            host_store=settings.derived.store,
+            geo=None,
+        )
+        found: dict[str, Any] = {}
+        for project in queries.projects(visible=ALL_PROJECTS):
+            detail = project_detail(queries, project.key, visible=ALL_PROJECTS)
+            assert detail is not None
+            found[project.key] = (
+                project.state,
+                [(s.producer, s.root, s.store) for s in project.stores],
+                [problem.code for problem in detail.problems],
+            )
+    return found
+
+
+def test_default_store_project_without_root_opens_where_the_store_moved(
+    tmp_path: Path, data_dir: Path
+) -> None:
+    """The check of step S2: a project naming no root follows its store's move.
+
+    The store moves and ``[kartograf] root`` of ``nogat.toml`` follows it: a
+    project written without ``root`` is this host's store of Kartograf again,
+    while one naming the old directory is read as written and matches nothing.
+    """
+    # Arrange
+    made = make_store(tmp_path / "stary", slots=24, seed=7)
+    projects = data_dir / "projects"
+    write_project(projects / "kaczawa", None)
+    write_project(projects / "sztywny", str(made.root))
+    moved = made.base.rename(tmp_path / "nowy")
+    root = moved / made.root.relative_to(made.base)
+    write_nogat(tmp_path / "nogat.toml", data_dir, kartograf=root)
+    paths = local_paths(tmp_path)
+
+    # Act
+    settings = open_settings(paths, registry_of(paths)).get()
+    found = index_projects(paths, settings)
+
+    # Assert
+    assert settings.derived.store is not None
+    assert settings.derived.store.directory_paths() == {"kartograf": root}
+    assert found["kaczawa"] == ("ok", [("kartograf", None, "nogat")], [])
+    assert found["sztywny"] == (
+        "ok",
+        [("kartograf", str(made.root), None)],
+        ["unknown_store"],
+    )
+
+
+@pytest.mark.parametrize("written", ["absent", "null"])
+def test_default_store_project_root_named_by_the_file_still_wins(
+    tmp_path: Path, data_dir: Path, kartograf_root: Path, written: str
+) -> None:
+    """A root the file names, absolute or relative, is matched as written.
+
+    Only a store without ``root`` (no member, or ``null``) is the default
+    store; without one, it matches nothing and the card says how to fix it.
+    """
+    # Arrange
+    hand = hand_store(tmp_path)
+    assert hand.kartograf is not None
+    projects = data_dir / "projects"
+    write_project(projects / "absolutny", str(hand.kartograf))
+    relative = os.path.relpath(hand.kartograf, projects / "wzgledny")
+    write_project(projects / "wzgledny", relative)
+    write_project(projects / "domyslny", None)
+    if written == "null":
+        file = projects / "domyslny" / PROJECT_FILE
+        data = json.loads(file.read_text("utf-8"))
+        data["stores"][0]["root"] = None
+        file.write_text(json.dumps(data), encoding="utf-8")
+    paths = local_paths(tmp_path)
+    ConfigStore(paths.config_file).save(AppSettings(stores=(hand,), default_store=True))
+    alone = local_paths(tmp_path / "bez-domyslnego")
+    ConfigStore(alone.config_file).save(AppSettings(stores=(hand,)))
+
+    # Act
+    settings = open_settings(paths, registry_of(paths)).get()
+    found = index_projects(paths, settings)
+    without = open_settings(alone, registry_of(alone)).get()
+    unmatched = index_projects(alone, without)
+
+    # Assert
+    assert [store.id for store in settings.stores] == ["nogat", "zespol"]
+    assert found == {
+        "absolutny": ("ok", [("kartograf", str(hand.kartograf), "zespol")], []),
+        "wzgledny": ("ok", [("kartograf", relative, "zespol")], []),
+        "domyslny": ("ok", [("kartograf", None, "nogat")], []),
+    }
+    assert [store.id for store in without.stores] == ["zespol"]
+    assert unmatched["domyslny"] == (
+        "ok",
+        [("kartograf", None, None)],
+        ["unknown_store"],
+    )
+    assert unmatched["absolutny"][1] == [("kartograf", str(hand.kartograf), "zespol")]
+
+
+def new_project(owner: Caller, directory: Path) -> str:
+    """Create a project in ``directory``; return its key."""
+    created = owner.request("POST", "/projects", json={"path": str(directory)})
+    assert created.status_code == 201, created.text
+    key: str = created.json()["project"]
+    return key
+
+
+def test_default_store_project_store_written_without_root(
+    tmp_path: Path, data_dir: Path, kartograf_root: Path
+) -> None:
+    """The default store's entry names no root; a store added by hand its own.
+
+    So written by a project's first pin of the default store and by a choice
+    of the store (``PUT /projects/{project}/stores/{producer}``); a choice of
+    the default store after another drops the root.
+    """
+    # Arrange
+    hand = hand_store(tmp_path)
+    paths = local_paths(tmp_path)
+    ConfigStore(paths.config_file).save(AppSettings(stores=(hand,), default_store=True))
+    projects = data_dir / "projects"
+    projects.mkdir()
+    entry = version(slot_path(NMT, "M-34-1-A"), "2024-05-01_1", 1)
+    initialize(paths.index_file)
+    with IndexWriter(paths.index_file) as writer:
+        writer.sync_stores(
+            {"nogat": {PRODUCER: kartograf_root}, hand.id: hand.directory_paths()}
+        )
+        write_pass(writer, [entry], store="nogat")
+    registry = registry_of(paths)
+    with running_api(paths, registry, settings=open_settings(paths, registry)) as api:
+        owner = api.session(LOCAL_OWNER)
+        pinned = new_project(owner, projects / "przypiety")
+        chosen = new_project(owner, projects / "wskazany")
+
+        # Act
+        pin = owner.request(
+            "POST",
+            f"/projects/{pinned}/groups",
+            json={
+                "name": "NMT",
+                "from": "file",
+                "versions": [
+                    {"store": "nogat", "version": entry.relative_path.as_posix()}
+                ],
+            },
+        )
+        by_hand = owner.request(
+            "PUT", f"/projects/{chosen}/stores/kartograf", json={"store": hand.id}
+        )
+        with_root = file_stores(projects / "wskazany")
+        default = owner.request(
+            "PUT", f"/projects/{chosen}/stores/kartograf", json={"store": "nogat"}
+        )
+
+    # Assert
+    assert pin.status_code == 201, pin.text
+    assert file_stores(projects / "przypiety") == [{"producer": "kartograf"}]
+    assert pin.json()["project"]["stores"] == [
+        {"producer": "kartograf", "root": None, "store": "nogat"}
+    ]
+    assert by_hand.status_code == 200, by_hand.text
+    assert with_root == [{"producer": "kartograf", "root": str(hand.kartograf)}]
+    assert default.status_code == 200, default.text
+    assert file_stores(projects / "wskazany") == [{"producer": "kartograf"}]
+    assert default.json()["stores"] == [
+        {"producer": "kartograf", "root": None, "store": "nogat"}
+    ]

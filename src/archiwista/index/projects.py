@@ -13,7 +13,9 @@ stays visible with its problem. A file that is a symbolic link resolving
 outside the configured project directory (SPEC 10.1) is never read: it is
 an invalid project (``path_outside_root``). Each producer's store is matched
 to a configured store by its resolved path or through a store's path
-aliases; the area file is read as JSON and kept as an area of the index
+aliases; a store the file names without ``root`` is this host's store of the
+producer, the default store when it has a directory of the producer
+(ADR-066). The area file is read as JSON and kept as an area of the index
 (``areas.area_from_geometry``, with the producer's countries and pinned
 operations: without a producer that has them the area is not read). A
 project directory that cannot be read keeps the projects indexed under it,
@@ -95,6 +97,7 @@ def scan_projects(
     *,
     project_dirs: Sequence[Path],
     stores: Sequence[StoreConfig],
+    host_store: StoreConfig | None,
     geo: GeoAdapter | None,
 ) -> ProjectScanSummary:
     """Index the project files found in the project directories.
@@ -109,6 +112,10 @@ def scan_projects(
         All configured stores: their directories (store roots and data
         roots) are not searched, and a project's store of a producer is
         matched to one of them.
+    host_store : StoreConfig or None
+        The default store (``AppSettings.derived.store``), which a project's
+        store without ``root`` matches (``match_store``); ``None``: there is
+        none, and such a store matches nothing.
     geo : GeoAdapter or None
         A producer's countries and pinned operations, to read a project's
         area; ``None``: the areas are not read.
@@ -135,7 +142,14 @@ def scan_projects(
                 Path(path), stamp, {"pointer": "", "rule": "path_outside_root"}
             )
         else:
-            project = _read(writer, Path(path), stamp, stores=stores, geo=geo)
+            project = _read(
+                writer,
+                Path(path),
+                stamp,
+                stores=stores,
+                host_store=host_store,
+                geo=geo,
+            )
         writer.write_project(project)
         read += 1
         invalid += project.state != "ok"
@@ -191,6 +205,7 @@ def record_project(
     directory: Path,
     *,
     stores: Sequence[StoreConfig],
+    host_store: StoreConfig | None,
     geo: GeoAdapter | None,
 ) -> str:
     """Read one project file again and record it as a scan would; return its key.
@@ -208,6 +223,9 @@ def record_project(
         project directory, without resolving symbolic links.
     stores : Sequence[StoreConfig]
         All configured stores, which the project's stores are matched to.
+    host_store : StoreConfig or None
+        The default store, which a store without ``root`` matches
+        (``scan_projects``).
     geo : GeoAdapter or None
         A producer's countries and pinned operations, to read the area.
 
@@ -221,11 +239,19 @@ def record_project(
         stamp = ProjectStamp(status.st_mtime_ns, status.st_size)
     except OSError:
         stamp = ProjectStamp(0, 0)
-    return writer.write_project(_read(writer, directory, stamp, stores=stores, geo=geo))
+    project = _read(
+        writer, directory, stamp, stores=stores, host_store=host_store, geo=geo
+    )
+    return writer.write_project(project)
 
 
 def match_store(
-    root: str, directory: Path, producer: str, stores: Sequence[StoreConfig]
+    root: str | None,
+    directory: Path,
+    producer: str,
+    stores: Sequence[StoreConfig],
+    *,
+    host_store: StoreConfig | None,
 ) -> str | None:
     r"""Return the configured store with ``root`` among its directories of ``producer``.
 
@@ -235,13 +261,20 @@ def match_store(
     (``Z:\dane\kartograf`` read on Linux) is matched by its text. Any of the
     producer's directories matches, its store root or its data root
     (A-ADR-056): a file names the store by one of them
-    (``StoreConfig.producer_root``).
+    (``StoreConfig.producer_root``). ``None``, a store the file names
+    without ``root``, is this host's store of the producer (ADR-066
+    decision 6): ``host_store``, the default store made of the producers'
+    own default roots, when it has a directory of ``producer``.
 
     Returns
     -------
     str or None
         The store's id; ``None`` when no configured store matches.
     """
+    if root is None:
+        if host_store is not None and host_store.producer_directories(producer):
+            return host_store.id
+        return None
     candidates = [root]
     if not os.path.isabs(root):
         candidates.insert(0, os.path.normpath(os.path.join(directory, root)))
@@ -261,6 +294,7 @@ def _read(
     stamp: ProjectStamp,
     *,
     stores: Sequence[StoreConfig],
+    host_store: StoreConfig | None,
     geo: GeoAdapter | None,
 ) -> ProjectWrite:
     """Read a project file: what it holds, or why it is not used."""
@@ -289,7 +323,9 @@ def _read(
         name=document.name,
         document=document,
         stores={
-            store.producer: match_store(store.root, directory, store.producer, stores)
+            store.producer: match_store(
+                store.root, directory, store.producer, stores, host_store=host_store
+            )
             for store in document.stores
         },
         area_id=area_id,

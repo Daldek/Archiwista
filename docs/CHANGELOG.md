@@ -55,6 +55,26 @@ command-line interface may change.
 - `default_root` and `default_data_root` of `GET /sources` and `archiwista sources` are no
   longer only an offer: a root that exists with its marker is a directory of the default
   store when the settings take it.
+- **A project's store may name no `root`** (A-ADR-066 decision 6, A-ADR-049 erratum 12; Nogat
+  plan `2026-12-12-one-place-for-paths.md`, question 2, step S2): within
+  `archiwista-project/1` an entry of `stores` without `root` (or with `"root": null`) is this
+  computer's store of the producer, the default store's directory of it, which the producer
+  resolves from `nogat.toml` (`[kartograf] root`, else `<data_dir>/kartograf`, and so on), so
+  a project opens again after its store moved and `nogat.toml` followed it. A `root` the file
+  names is read and matched as before. Archiwista writes no `root` for the default store (a
+  project's first pin of a producer, `archiwista project-store`,
+  `PUT /projects/{project}/stores/{producer}`) and keeps writing it for a store added by hand;
+  `stores[].root` of `GET /projects` and `GET /projects/{project}` is null for such an entry,
+  and without a default store with a directory of the producer the card's `unknown_store`
+  says how this computer gets one. Such a project is an invalid file to Archiwista 0.7.3 or
+  older and to Hydrograf until it reads projects without `root` (Hydrograf's branch
+  `feature/one-place-for-paths`, its ADR-095, in progress): Hydrograf's release comes before a
+  release of Archiwista that writes them.
+- **The settings wizard shows the default store and project directory of `nogat.toml`**
+  (A-ADR-066 decision 5): „Magazyn domyślny z pliku nogat.toml” and „Katalog domyślny”, read
+  only, each directory with where it was found, instead of asking for a first store; further
+  stores and project directories are added by hand, and saving sends only those. The offer
+  „Użyj tego katalogu” under an empty field is gone.
 
 ## [0.7.3] - 2026-12-11
 
