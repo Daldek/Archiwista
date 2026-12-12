@@ -27,8 +27,10 @@ address that carries it), and ``stop`` frame serving; standard error gets
 only the lifecycle records and the errors reduced to their type. Uvicorn runs
 with ``log_config=None`` and ``access_log=False``. While it serves, background
 jobs run under its ``JobSupervisor`` (the jobs people start go to the action
-log), the ``ScanScheduler`` scans the stores and prunes the action log, and
-the ``RenderPool`` renders previews into the preview cache (reconciled at the
+log), the ``ScanScheduler`` scans the stores and prunes the action log, the
+``DownloadScheduler`` starts the schedule's downloads and ``ScheduleAlerts``
+runs the alert's command when one goes wrong (A-ADR-065), and the
+``RenderPool`` renders previews into the preview cache (reconciled at the
 start); the job and render processes write their warnings and errors to the
 same logs. Stopping ends the open job event streams first (they would hold it
 until their jobs end), then interrupts running jobs and ends the render
@@ -57,10 +59,11 @@ from typing import TextIO
 import uvicorn
 from starlette.types import ASGIApp
 
+from archiwista.api.models_schedule import alert_summary
 from archiwista.api.session import OneTimeToken
 from archiwista.app import create_app
 from archiwista.auth import LOCAL_OWNER
-from archiwista.auth.authorize import principal_for
+from archiwista.auth.authorize import Authorizer, principal_for
 from archiwista.auth.passwords import sign_in_administrators
 from archiwista.config import (
     AppPaths,
@@ -73,6 +76,8 @@ from archiwista.error_document import describe, exception_problem, fail, refuse
 from archiwista.errors import NotFoundError, StateError
 from archiwista.index.schema import IndexUnsupportedError, initialize
 from archiwista.jobs import JobSupervisor, ScanScheduler
+from archiwista.jobs.alerts import ScheduleAlerts
+from archiwista.jobs.downloads import DownloadScheduler
 from archiwista.logs import server_log, server_logging
 from archiwista.messages import message, with_detail
 from archiwista.nogat_logging import AccessLog
@@ -571,6 +576,15 @@ def serve_main(
         scheduler = ScanScheduler(
             jobs, settings, registry, index_path=paths.index_file, state=state
         )
+        downloads = DownloadScheduler(
+            jobs,
+            settings,
+            registry,
+            paths=paths,
+            authorizer=Authorizer(state, settings.get),
+            state=state,
+        )
+        alerts = ScheduleAlerts(jobs, settings, summarize=alert_summary)
         # Team mode issues no startup token: people sign in at its origin.
         team = settings.get().team
         origin = team.origin if team.enabled else None
@@ -608,6 +622,7 @@ def serve_main(
                     on_redeem=redeemed,
                     cache_home=paths.cache_home,
                     gui=gui,
+                    downloads=downloads,
                 )
                 if origin is None:
                     issued = issue_one_time_token(
@@ -640,6 +655,8 @@ def serve_main(
                 if on_ready is not None:
                     on_ready(server)
                 scheduler.start()
+                downloads.start()
+                alerts.start()
                 server.run()
             finally:
                 if expiry is not None:
@@ -647,6 +664,8 @@ def serve_main(
                 if launch is not None:
                     launch.remove()
                 scheduler.stop()
+                downloads.stop()
+                alerts.stop()
                 jobs.close()
                 unsubscribe()
                 previews.close()

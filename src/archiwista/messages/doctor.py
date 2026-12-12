@@ -152,6 +152,22 @@ MESSAGES = {
         "Projects directory: {path}",
         "Katalog projektów: {path}",
     ),
+    "schedule_ok": Text(
+        "Download schedule: entries {count}, paused {paused}",
+        "Harmonogram pobrań: wpisów {count}, wstrzymanych {paused}",
+    ),
+    "schedule_problem": Text(
+        "Download schedule, {field}: {problem}",
+        "Harmonogram pobrań, {field}: {problem}",
+    ),
+    "schedule_alert_ok": Text(
+        "Alert of the download schedule: {program}",
+        "Powiadomienie harmonogramu pobrań: {program}",
+    ),
+    "schedule_alert_missing": Text(
+        "The alert's program of the download schedule is not found: {program}",
+        "Nie znaleziono programu powiadomienia harmonogramu pobrań: {program}",
+    ),
     "project_layout_old": Text(
         (
             "Project {name} ({path}): folders in the names of Archiwista 0.5.0"

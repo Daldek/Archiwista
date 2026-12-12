@@ -1,6 +1,7 @@
 """Installation diagnostics shown by ``archiwista doctor``."""
 
 import os
+import shutil
 import socket
 import sqlite3
 import stat
@@ -30,6 +31,7 @@ from archiwista.messages import current_language, localize, message, with_detail
 from archiwista.projects import parse_document, read_project_json
 from archiwista.projects.migration import LayoutReport, layout_report, plan_migration
 from archiwista.security import LOOPBACK_HOST, tls_problem
+from archiwista.services.schedule import schedule_problems
 from archiwista.shared_settings import CONFIG_ENV, SharedSettings, SharedValue
 from archiwista.sources import DefaultRoot, SourceState
 from archiwista.sources.markers import field_producer
@@ -139,7 +141,9 @@ def run_doctor(
     DoctorReport
         Diagnostic lines; nothing is created in stores, project directories,
         or the local data directory. Each project of the project directories
-        is named by the names of its folders (``project_layout_checks``).
+        is named by the names of its folders (``project_layout_checks``), and
+        each entry of the download schedule is checked against its producer
+        (``schedule_checks``).
     """
     shared = SharedSettings.read() if shared is None else shared
     checks: list[DoctorCheck] = []
@@ -173,6 +177,7 @@ def run_doctor(
             )
     checks.extend(_store_checks(settings, registry))
     checks.extend(project_layout_checks(settings))
+    checks.extend(schedule_checks(settings, registry, paths))
     data_origin = _origin(shared.value("data_dir"), paths.data_dir)
     checks.append(_data_dir_check(paths.data_dir, data_origin))
     caches = shared.value("cache_dir")
@@ -326,6 +331,49 @@ def _store_checks(
     for index, path in enumerate(settings.project_dirs):
         if f"project_dirs[{index}]" not in failed:
             text = message("doctor.project_dir_ok", path=path)
+            checks.append(DoctorCheck("ok", text))
+    return checks
+
+
+def schedule_checks(
+    settings: AppSettings, registry: PluginRegistry, paths: AppPaths
+) -> list[DoctorCheck]:
+    """Check the download schedule and its alert's command (A-ADR-065).
+
+    Without either, no line. Each entry whose runs would be refused now (its
+    producer, command, store or options, ``services.schedule``) is an error,
+    and so is an alert's program that cannot be found.
+
+    Parameters
+    ----------
+    settings : AppSettings
+        The schedule, its alert and the stores.
+    registry : PluginRegistry
+        Producer plugins: each entry is checked by its producer's adapter.
+    paths : AppPaths
+        The configuration file the fixes name, and the areas.
+    """
+    if not settings.schedule and settings.schedule_alert is None:
+        return []
+    paused = sum(not entry.enabled for entry in settings.schedule)
+    text = message("doctor.schedule_ok", count=len(settings.schedule), paused=paused)
+    checks = [DoctorCheck("ok", text)]
+    fix = message("fix.schedule_entry", path=paths.config_file)
+    for problem in schedule_problems(registry, settings, areas=paths.areas_dir):
+        text = message(
+            "doctor.schedule_problem", field=problem.field, problem=problem.message
+        )
+        checks.append(DoctorCheck("error", text, problem.hint or fix))
+    alert = settings.schedule_alert
+    if alert is not None:
+        program = alert.argv()[0]
+        found = shutil.which(program)
+        if found is None:
+            text = message("doctor.schedule_alert_missing", program=program)
+            fix = message("fix.schedule_alert", path=paths.config_file)
+            checks.append(DoctorCheck("error", text, fix))
+        else:
+            text = message("doctor.schedule_alert_ok", program=found)
             checks.append(DoctorCheck("ok", text))
     return checks
 

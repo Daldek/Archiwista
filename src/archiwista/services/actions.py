@@ -78,6 +78,7 @@ def start(
     areas: Path,
     plan_job: str | None = None,
     pin: tuple[str, str, PinMode] | None = None,
+    schedule: tuple[str, str] | None = None,
 ) -> JobRecord:
     """Check a request for a job of a producer's calls, then start the job.
 
@@ -119,6 +120,9 @@ def start(
         (A-ADR-049 decision 9 and erratum 6): a new set written closed, a
         new set left open, or added to an open set; the request then also
         needs ``project.write`` of the project.
+    schedule : (str, str) or None, optional
+        ``download`` only: the id of the schedule entry the run is of and the
+        time it was due, ISO 8601 (A-ADR-065), kept as ``params.schedule``.
 
     Returns
     -------
@@ -165,8 +169,8 @@ def start(
     OfflineModeError
         Offline mode is on; nothing is recorded.
     ValueError
-        No call, calls of several producers, or ``plan_job`` or ``pin`` with
-        a ``check``.
+        No call, calls of several producers, or ``plan_job``, ``pin`` or
+        ``schedule`` with a ``check``.
 
     A refusal of one call (``UnsupportedError``, ``CommandRequestError``,
     ``PathOutsideRootError``, ``ProducerError``) names its place in
@@ -176,8 +180,8 @@ def start(
         raise ValueError(f"a job takes calls of one producer, got {len(calls)} calls")
     if kind == "download":
         authorizer.require(actor, "store.write", target=store)
-    elif plan_job is not None or pin is not None:
-        raise ValueError(f"a {kind} job runs no plan and pins nothing")
+    elif plan_job is not None or pin is not None or schedule is not None:
+        raise ValueError(f"a {kind} job runs no plan, pins nothing, is no schedule's")
     if settings.store(store) is None:
         raise NotFoundError(message("api.store_not_configured", store=store))
     producer = calls[0].producer
@@ -220,6 +224,8 @@ def start(
         params["plan_job"] = plan_job
         if pinned is not None:
             params["pin"] = pinned
+        if schedule is not None:
+            params["schedule"] = {"id": schedule[0], "due": schedule[1]}
     return jobs.submit(kind, store=store, params=params, actor=actor)
 
 

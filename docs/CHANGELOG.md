@@ -5,6 +5,27 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Added
+
+- **A download schedule** (A-ADR-065; Nogat plan `2026-12-12-archiwista-download-schedule.md`,
+  step A1): `[[schedule]]` tables of `config.toml` (`id`, `name`, `producer`, `command`,
+  `options`, `store`, `when` in systemd's `OnCalendar` syntax with a named zone, `after`,
+  `catch_up`, `enabled`) run each producer's command as a `download` job of the actor
+  `scheduler` at each elapse: a run still going is not started twice, a missed elapse is
+  caught up once at the start with `catch_up`, and `after` orders the runs of one elapse.
+  `GET /schedule` lists each entry with its command line, `when` in words, its next and last
+  run and its state; administrators (`schedule.manage`) add, replace (also pause and resume)
+  and remove entries with `POST`, `PUT` and `DELETE /schedule`, checked against the
+  producer's catalog, written back to `config.toml` atomically, applied without a restart
+  and logged as `schedule.update`; `POST /schedule/{entry}/run` and `…/check` start the
+  entry's download or check now; `POST /schedule/when` reads an expression. On the command
+  line `archiwista schedule list` and `archiwista schedule reload` (a hand edit of the file
+  read by the running server); `archiwista doctor` checks the schedule. `[schedule_alert]
+  command` runs with the run's summary as JSON on standard input when a scheduled run fails,
+  or ends `partial` twice in a row.
+
 ## [0.7.3] - 2026-12-11
 
 A patch from the tag `v0.7.2`, Archiwista's part of Nogat's release set v0.8.0 (candidate-23),

@@ -85,8 +85,18 @@ of Firefox's page errors on leaving a page.
 | Producer requirements behind open gaps | blocked | „U źródła” offers only NMT, NMPT and LAZ until Kartograf KD-3/KD-4 (meanwhile paste the producer's command, which „Obszar polecenia” runs on a project's area); plans show „rozmiar nieznany” until Kartograf KH; the „pobrane” badge cannot match LAZ, whose sidecar records no survey work (Kartograf `docs/PROGRESS.md` Next 30); A15 waits for Kartograf KB-7; Archiwista's later versions need KA-4, KB-1 to KB-5, KB-7, KC-1 to KC-3, KD-1 to KD-4, KH |
 | GPU measurement (v0.2) | blocked | 30 frames per second or more with 5,000 footprints needs hardware WebGL; the test account has no access to `/dev/dri/renderD128` |
 
+Branch `feature/download-schedule` (2026-12-12, not merged; Nogat plans
+`2026-12-12-archiwista-download-schedule.md` step A1 and `2026-12-12-one-place-for-paths.md`
+step S2): the download schedule of A-ADR-065 (`[[schedule]]`, `DownloadScheduler`,
+`/schedule`, `archiwista schedule list|reload`, the doctor's checks, `[schedule_alert]`).
+
 ## Next
 
+0. The download schedule (branch `feature/download-schedule`): the view „Harmonogram” in
+   „Zadania” and its browser test, the paths of question 1 and 2 (branch
+   `feature/download-schedule-paths`, ADR-066) merged into it, SPEC 9.2 and AGENT_API's
+   routes, and the pin of Obserwator at O1's release (`last_years` in the adapter's
+   `_SELECTION`); then the author's review.
 1. Hydrograf's admin panel cannot re-process from a store; the author moved that fix to the
    release after the first joint release (2026-11-15). Kaczawa's re-processing runs from the
    command line with project `kaczawa`, set `2026-1` (Hydrograf PROGRESS).

@@ -43,6 +43,10 @@ MESSAGES = {
         "Changing settings requires the administrator role.",
         "Zmiana ustawień wymaga roli administratora.",
     ),
+    "schedule_manage": Text(
+        "Changing the download schedule requires the administrator role.",
+        "Zmiana harmonogramu pobrań wymaga roli administratora.",
+    ),
     "store_write": Text(
         (
             'Writing to the store requires the "write to store" permission'

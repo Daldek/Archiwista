@@ -119,6 +119,7 @@ export const log = {
     "project.set_close": "zamknięcie zestawu",
     "project.set_open": "otwarcie zestawu do edycji",
     "settings.update": "zmiana ustawień",
+    "schedule.update": "zmiana harmonogramu pobrań",
     "job.start": "uruchomienie zadania",
     "job.cancel": "anulowanie zadania",
     "job.retry": "ponowienie zadania",

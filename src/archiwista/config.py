@@ -1,9 +1,11 @@
 """Local configuration: TOML settings, local data paths, and settings service."""
 
 import ipaddress
+import json
 import logging
 import os
 import re
+import shlex
 import sys
 import tempfile
 import threading
@@ -38,6 +40,7 @@ from archiwista.basemaps import (
 )
 from archiwista.basemaps import origin as basemap_origin
 from archiwista.errors import ArchiwistaError
+from archiwista.jobs.oncalendar import CalendarError, parse_calendar
 from archiwista.messages import join, message, with_detail
 from archiwista.project_layout import Layout, default_data_dir
 from archiwista.shared_settings import SharedSettings
@@ -832,6 +835,218 @@ class TeamSettings(BaseModel):
         )
 
 
+# A producer id of a schedule entry: the ids of the plugins (``GET /sources``).
+_PRODUCER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+
+
+class ScheduleEntry(BaseModel):
+    """One scheduled run of a producer's command: a table ``[[schedule]]`` (A-ADR-065).
+
+    The run is a ``download`` job of the ``scheduler`` with the one call
+    ``command`` with ``options`` in the configured store ``store``; the
+    scheduler starts it at each elapse of ``when`` (``archiwista.jobs.downloads``).
+
+    Parameters
+    ----------
+    id : str
+        Short unique id, like a store's (``[a-z0-9][a-z0-9_-]{0,31}``).
+    name : str
+        What the run is for people, e.g. "IMGW-PIB: zbiory nocne".
+    producer : str
+        The producer whose command it runs (``obserwator``, ``kartograf``).
+    command : str
+        A command of the producer's catalog, e.g. ``store sync``.
+    options : dict[str, Any]
+        The call's options in the JSON form of the catalog, as the producer
+        normalizes them (its ``commands format`` writes its line from them);
+        never the store root, which the store gives.
+    store : str or None
+        Id of the configured store the run writes; ``None``: the first store
+        with a directory of the producer.
+    when : str
+        When it runs: systemd's ``OnCalendar`` syntax with a named zone,
+        e.g. ``*-*-* 00:30:00 UTC`` or ``Sat 07:00 Europe/Warsaw``.
+    after : str or None
+        The id of an entry whose run of the day must end first: the run
+        waits while one of that entry is queued or running.
+    catch_up : bool
+        Run once at the server's start when an elapse was missed since the
+        entry's last run, as systemd's ``Persistent=true``.
+    enabled : bool
+        ``False``: the entry is kept but not run (paused).
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str
+    name: str
+    producer: str
+    command: str
+    options: dict[str, Any] = Field(default_factory=dict)
+    store: str | None = None
+    when: str
+    after: str | None = None
+    catch_up: bool = False
+    enabled: bool = True
+
+    @field_validator("id", "after", "store")
+    @classmethod
+    def _check_id(cls, value: str | None) -> str | None:
+        if value is not None and _STORE_ID.fullmatch(value) is None:
+            raise ValueError(message("settings.store_id_pattern"))
+        return value
+
+    @field_validator("name", "command")
+    @classmethod
+    def _check_text(cls, value: str) -> str:
+        return _require_text(value)
+
+    @field_validator("producer")
+    @classmethod
+    def _check_producer(cls, value: str) -> str:
+        if _PRODUCER_ID.fullmatch(value) is None:
+            raise ValueError(message("schedule.producer_pattern"))
+        return value
+
+    @field_validator("options")
+    @classmethod
+    def _check_options(cls, value: dict[str, Any]) -> dict[str, Any]:
+        for name, option in value.items():
+            if not _json_value(option):
+                raise ValueError(message("schedule.option_value", option=name))
+        return value
+
+    @field_validator("when")
+    @classmethod
+    def _check_when(cls, value: str) -> str:
+        try:
+            parse_calendar(value)
+        except CalendarError as error:
+            raise ValueError(_validator_text(error)) from error
+        return " ".join(value.split())
+
+    @model_validator(mode="after")
+    def _not_after_itself(self) -> Self:
+        if self.after == self.id:
+            raise ValueError(message("schedule.after_itself", entry=self.id))
+        return self
+
+    def call_options(self) -> dict[str, Any]:
+        """Return a copy of the options, for a call of the command."""
+        copied: dict[str, Any] = json.loads(json.dumps(self.options))
+        return copied
+
+
+def _json_value(value: object) -> bool:
+    """Whether a value is one TOML and JSON both hold: no null, no dates."""
+    if isinstance(value, bool | int | float | str):
+        return True
+    if isinstance(value, list):
+        return all(_json_value(item) for item in value)
+    if isinstance(value, dict):
+        return all(
+            isinstance(key, str) and _json_value(item) for key, item in value.items()
+        )
+    return False
+
+
+def schedule_links_problem(entries: Sequence[ScheduleEntry]) -> str | None:
+    """Return why entries cannot stand together, ``None`` when they can.
+
+    Their ids are unique, each ``after`` names another entry, and no entry
+    waits for itself through others (a circle of ``after``).
+
+    Parameters
+    ----------
+    entries : Sequence[ScheduleEntry]
+        The entries of a schedule, in its order.
+
+    Returns
+    -------
+    str or None
+        A catalog message of the first problem found.
+    """
+    known: dict[str, ScheduleEntry] = {}
+    for entry in entries:
+        if entry.id in known:
+            return message("schedule.duplicate_id", value=entry.id)
+        known[entry.id] = entry
+    for entry in entries:
+        if entry.after is not None and entry.after not in known:
+            return message("schedule.after_unknown", entry=entry.id, after=entry.after)
+    for entry in entries:
+        chain = [entry.id]
+        current = entry
+        while current.after is not None:
+            current = known[current.after]
+            if current.id == entry.id:
+                return message("schedule.after_circle", entries=" → ".join(chain))
+            if current.id in chain:
+                break
+            chain.append(current.id)
+    return None
+
+
+def parse_schedule_entry(data: Mapping[str, object]) -> ScheduleEntry:
+    """Validate one schedule entry, describing the problems as ``parse_settings`` does.
+
+    Parameters
+    ----------
+    data : Mapping[str, object]
+        The fields of a table ``[[schedule]]``, from TOML or JSON.
+
+    Returns
+    -------
+    ScheduleEntry
+        The entry, its ``when`` with its spaces collapsed.
+
+    Raises
+    ------
+    SettingsValidationError
+        A field is missing, unknown or invalid; each problem names its field.
+    """
+    try:
+        return ScheduleEntry.model_validate(data)
+    except ValidationError as error:
+        raise SettingsValidationError(
+            [_problem_from_pydantic(item) for item in error.errors()]
+        ) from error
+
+
+class ScheduleAlert(BaseModel):
+    """The command a scheduled run that went wrong runs: ``[schedule_alert]`` (D7).
+
+    Parameters
+    ----------
+    command : str
+        A command line, split like a POSIX shell's words (``shlex``) and run
+        without a shell; it gets the job's summary as JSON on its standard
+        input when a run of the scheduler ends ``failed``, or ``partial`` after
+        a run of the same entry that ended ``partial`` too.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    command: str
+
+    @field_validator("command")
+    @classmethod
+    def _check_command(cls, value: str) -> str:
+        try:
+            words = shlex.split(value)
+        except ValueError as error:
+            raise ValueError(
+                message("schedule.alert_command_invalid", detail=str(error))
+            ) from error
+        if not words:
+            raise ValueError(message("settings.empty_text"))
+        return value
+
+    def argv(self) -> list[str]:
+        """Return the command's words, the program first."""
+        return shlex.split(self.command)
+
+
 class AppSettings(BaseModel):
     """All user settings stored in the TOML configuration file.
 
@@ -893,6 +1108,14 @@ class AppSettings(BaseModel):
     team : TeamSettings
         Team mode, the table ``[team]``: read when the server starts, never
         shown or changed by the API (ADR-046).
+    schedule : tuple[ScheduleEntry, ...]
+        The scheduled runs of producers' commands, the tables ``[[schedule]]``
+        with unique ids, each ``after`` naming another entry and no circle of
+        them (A-ADR-065); ``PUT /settings`` keeps them, ``/schedule`` and
+        ``archiwista schedule reload`` change them.
+    schedule_alert : ScheduleAlert or None
+        The table ``[schedule_alert]``: the command a scheduled run that went
+        wrong runs; ``None``: no alert.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -930,6 +1153,8 @@ class AppSettings(BaseModel):
         default=DEFAULT_ACTION_LOG_RETENTION_DAYS, ge=30, le=3650
     )
     team: TeamSettings = Field(default_factory=TeamSettings)
+    schedule: tuple[ScheduleEntry, ...] = ()
+    schedule_alert: ScheduleAlert | None = None
 
     @field_validator("default_project_visibility", mode="before")
     @classmethod
@@ -944,6 +1169,16 @@ class AppSettings(BaseModel):
         cls, value: tuple[StoreConfig, ...]
     ) -> tuple[StoreConfig, ...]:
         _require_unique([store.id for store in value], "settings.duplicate_store")
+        return value
+
+    @field_validator("schedule")
+    @classmethod
+    def _check_schedule(
+        cls, value: tuple[ScheduleEntry, ...]
+    ) -> tuple[ScheduleEntry, ...]:
+        problem = schedule_links_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
         return value
 
     @field_validator("basemaps")
@@ -1715,10 +1950,12 @@ def dump_settings(settings: AppSettings) -> str:
     -------
     str
         TOML text with scalar settings first, then the table ``[team]`` unless
-        it holds the defaults, and one table per store and own base map.
+        it holds the defaults, the table ``[schedule_alert]`` when there is
+        one, and one table per store, own base map and schedule entry.
     """
     data = settings.model_dump(mode="json")
     team: dict[str, object] = data.pop("team")
+    alert: dict[str, object] | None = data.pop("schedule_alert")
     lines: list[str] = []
     tables: list[tuple[str, list[dict[str, object]]]] = []
     for key, value in data.items():
@@ -1732,6 +1969,11 @@ def dump_settings(settings: AppSettings) -> str:
             f"{_toml_key(name)} = {_toml_value(value)}"
             for name, value in team.items()
             if value is not None
+        )
+    if alert is not None:
+        lines.extend(("", "[schedule_alert]"))
+        lines.extend(
+            f"{_toml_key(name)} = {_toml_value(value)}" for name, value in alert.items()
         )
     for key, rows in tables:
         for row in rows:
@@ -1755,6 +1997,8 @@ def _toml_value(value: object) -> str:
         return "true" if value else "false"
     if isinstance(value, int):
         return str(value)
+    if isinstance(value, float):
+        return repr(value)
     if isinstance(value, str):
         return _toml_string(value)
     if isinstance(value, list):
@@ -1806,6 +2050,8 @@ class SettingsService:
         self._store = store
         self._registry = registry
         self._lock = threading.Lock()
+        # Serializes the changes made from the settings in effect (``modify``).
+        self._change_lock = threading.Lock()
         self._settings = store.load()
         self._listeners: list[SettingsListener] = []
 
@@ -1846,6 +2092,66 @@ class SettingsService:
             except Exception:
                 logger.exception("Settings listener %r failed", listener)
         return settings
+
+    def modify(
+        self, change: Callable[[AppSettings], AppSettings]
+    ) -> tuple[AppSettings, AppSettings]:
+        """Change the settings in effect as ``update`` does, one change at a time.
+
+        ``change`` gets the settings in effect and returns the new ones, so two
+        changes made at once (an administrator's schedule and settings) do not
+        undo each other.
+
+        Returns
+        -------
+        tuple[AppSettings, AppSettings]
+            The settings before and after the change.
+
+        Raises
+        ------
+        SettingsValidationError
+            As ``update``, and whatever ``change`` raises; nothing changes.
+        """
+        with self._change_lock:
+            previous = self.get()
+            return previous, self.update(change(previous))
+
+    def reload_schedule(self) -> tuple[AppSettings, AppSettings]:
+        """Take the file's schedule into the settings in effect, without a restart.
+
+        The tables ``[[schedule]]`` and ``[schedule_alert]`` as the file holds
+        them now replace those in effect (``archiwista schedule reload``); the
+        other settings stay as the server read them, and the file is not
+        written. Subscribers hear of the change.
+
+        Returns
+        -------
+        tuple[AppSettings, AppSettings]
+            The settings before and after.
+
+        Raises
+        ------
+        SettingsValidationError
+            The file cannot be read or holds invalid settings; nothing changes.
+        """
+        loaded = self._store.load()
+        with self._change_lock:
+            with self._lock:
+                previous = self._settings
+                current = previous.model_copy(
+                    update={
+                        "schedule": loaded.schedule,
+                        "schedule_alert": loaded.schedule_alert,
+                    }
+                )
+                self._settings = current
+                listeners = tuple(self._listeners)
+            for listener in listeners:
+                try:
+                    listener(previous, current)
+                except Exception:
+                    logger.exception("Settings listener %r failed", listener)
+        return previous, current
 
     def subscribe(self, listener: SettingsListener) -> Callable[[], None]:
         """Call ``listener(previous, current)`` after every saved change.

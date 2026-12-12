@@ -11,9 +11,11 @@ reaches subscribers (the scan scheduler) and the CSP of the following
 responses, and the action log gets the settings it changed, before and after
 (``settings.update``). The table ``[team]`` is neither shown nor changed: a
 change writes back the one the server read when it started (ADR-046), and the
-read-only ``basemap_entries`` a body carries is ignored. The year types of the
-station views are each person's own (``GET``/``PUT /preferences``), not a
-setting.
+read-only ``basemap_entries`` a body carries is ignored. The download schedule
+(``[[schedule]]``, ``[schedule_alert]``) is neither shown nor changed here
+either: a change keeps the one in effect, which ``/schedule`` changes
+(A-ADR-065). The year types of the station views are each person's own
+(``GET``/``PUT /preferences``), not a setting.
 """
 
 from typing import Annotated
@@ -25,7 +27,7 @@ from archiwista.api.errors import problem_responses
 from archiwista.api.models import Settings
 from archiwista.auth import Principal
 from archiwista.auth.authorize import Authorizer
-from archiwista.config import SettingsService, parse_settings
+from archiwista.config import AppSettings, SettingsService, parse_settings
 from archiwista.security import current_principal
 from archiwista.state import StateStore
 
@@ -49,8 +51,9 @@ def save_settings(service: SettingsService, body: Settings) -> Settings:
     """Validate and save complete new settings; return those in effect.
 
     Fields the body omits take their defaults, a store without ``kind`` has
-    it detected; the table ``[team]`` stays as the server read it, and the
-    read-only ``basemap_entries`` is ignored.
+    it detected; the table ``[team]`` stays as the server read it, the
+    schedule as it is in effect, and the read-only ``basemap_entries`` is
+    ignored.
 
     Raises
     ------
@@ -59,8 +62,18 @@ def save_settings(service: SettingsService, body: Settings) -> Settings:
     """
     given = body.model_dump(mode="json", exclude_unset=True, exclude=_READ_ONLY)
     changed = parse_settings(given)
-    kept = changed.model_copy(update={"team": service.get().team})
-    return Settings.of(service.update(kept))
+
+    def kept(current: AppSettings) -> AppSettings:
+        return changed.model_copy(
+            update={
+                "team": current.team,
+                "schedule": current.schedule,
+                "schedule_alert": current.schedule_alert,
+            }
+        )
+
+    _, after = service.modify(kept)
+    return Settings.of(after)
 
 
 def log_change(

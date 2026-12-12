@@ -7,6 +7,26 @@ MESSAGES = {
         "correct the configuration file {path} or delete it and configure again.",
         "popraw plik konfiguracji {path} albo usuń go i skonfiguruj ponownie.",
     ),
+    "schedule_entry": Text(
+        (
+            "change the entry in „Zadania” → „Harmonogram”, or in {path} and then"
+            " run archiwista schedule reload."
+        ),
+        (
+            "zmień wpis w „Zadania” → „Harmonogram” albo w {path}, a potem"
+            " uruchom archiwista schedule reload."
+        ),
+    ),
+    "schedule_alert": Text(
+        (
+            "correct command of [schedule_alert] in {path} (a program and its"
+            " arguments, no shell), then run archiwista schedule reload."
+        ),
+        (
+            "popraw command w [schedule_alert] w {path} (program z argumentami, bez"
+            " powłoki), a potem uruchom archiwista schedule reload."
+        ),
+    ),
     "shared_settings": Text(
         (
             "correct or delete {path}, or point {variable} at another file; until"
