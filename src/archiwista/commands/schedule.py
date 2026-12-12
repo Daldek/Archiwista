@@ -31,11 +31,11 @@ from archiwista.api.models_schedule import (
 from archiwista.commands import Commands, add_parser
 from archiwista.config import (
     AppPaths,
-    ConfigStore,
     SettingsService,
     SettingsValidationError,
     write_text_atomic,
 )
+from archiwista.default_store import open_settings
 from archiwista.error_document import describe, exception_problem, refuse
 from archiwista.errors import ArchiwistaError, StateError
 from archiwista.jobs import JobSupervisor
@@ -99,7 +99,7 @@ def main(
     """
     with ExitStack() as stack:
         try:
-            service = SettingsService(ConfigStore(paths.config_file), registry)
+            service = open_settings(paths, registry)
         except SettingsValidationError as error:
             return refuse(describe(error), err)
         try:

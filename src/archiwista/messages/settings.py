@@ -71,6 +71,20 @@ MESSAGES = {
         'store identifier "{value}" is duplicated',
         "identyfikator magazynu „{value}” powtarza się",
     ),
+    "default_store_name": Text(
+        "Default store",
+        "Magazyn domyślny",
+    ),
+    "default_store_id": Text(
+        (
+            'identifier "{value}" belongs to the default store of nogat.toml;'
+            " give this store another one"
+        ),
+        (
+            "identyfikator „{value}” należy do magazynu domyślnego z nogat.toml;"
+            " nadaj temu magazynowi inny"
+        ),
+    ),
     "duplicate_basemap": Text(
         'base map identifier "{value}" is duplicated',
         "identyfikator podkładu „{value}” powtarza się",

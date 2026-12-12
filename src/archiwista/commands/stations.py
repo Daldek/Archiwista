@@ -70,12 +70,8 @@ from archiwista.api.stations import (
 )
 from archiwista.auth import LOCAL_OWNER
 from archiwista.commands import Commands, add_parser
-from archiwista.config import (
-    AppPaths,
-    AppSettings,
-    ConfigStore,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, AppSettings, SettingsValidationError
+from archiwista.default_store import load_settings
 from archiwista.error_document import (
     Problem,
     describe,
@@ -205,7 +201,7 @@ def main(
         ``0`` on success; a refusal returns the exit code of its registry code.
     """
     try:
-        settings = ConfigStore(paths.config_file).load()
+        settings = load_settings(paths, registry)
         preferences = read_preferences(StateStore(paths.state_file), LOCAL_OWNER)
         queries = IndexQueries(paths.index_file)
     except (SettingsValidationError, StateError, IndexUnsupportedError) as error:

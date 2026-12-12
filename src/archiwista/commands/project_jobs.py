@@ -30,12 +30,8 @@ from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
 from archiwista.commands import Commands, add_parser
 from archiwista.commands.jobs import foreground
-from archiwista.config import (
-    AppPaths,
-    ConfigStore,
-    SettingsService,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, SettingsValidationError
+from archiwista.default_store import open_settings
 from archiwista.error_document import exception_problem, refuse, validation_problem
 from archiwista.errors import StateError
 from archiwista.index import IndexQueries, IndexUnsupportedError
@@ -145,7 +141,7 @@ def main(
         return refuse(validation_problem(located), err)
     with ExitStack() as stack:
         try:
-            service = SettingsService(ConfigStore(paths.config_file), registry)
+            service = open_settings(paths, registry)
             settings = service.get()
             decisions = Authorizer(StateStore(paths.state_file), service.get)
             queries = stack.enter_context(IndexQueries(paths.index_file))

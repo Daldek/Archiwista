@@ -69,9 +69,9 @@ from archiwista.config import (
     AppPaths,
     AppSettings,
     ConfigStore,
-    SettingsService,
     SettingsValidationError,
 )
+from archiwista.default_store import open_settings
 from archiwista.error_document import describe, exception_problem, fail, refuse
 from archiwista.errors import NotFoundError, StateError
 from archiwista.index.schema import IndexUnsupportedError, initialize
@@ -518,7 +518,7 @@ def serve_main(
         of the error (``2`` invalid settings, ``8``, ``9``).
     """
     try:
-        settings = SettingsService(ConfigStore(paths.config_file), registry)
+        settings = open_settings(paths, registry)
     except SettingsValidationError as error:
         return refuse(
             exception_problem(error, with_detail(message("serve.failed"), str(error))),

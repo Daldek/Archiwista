@@ -144,6 +144,37 @@ MESSAGES = {
         "a data root with its marker",
         "katalog danych ze znacznikiem",
     ),
+    "default_store": Text(
+        (
+            'Default store "{store}": the producers\' default roots above that'
+            " exist with their marker (nogat.toml), never written to {path}"
+        ),
+        (
+            "Magazyn domyślny „{store}”: istniejące ze znacznikiem katalogi"
+            " domyślne producentów wyżej (nogat.toml), nigdy niezapisywane w {path}"
+        ),
+    ),
+    "default_store_none": Text(
+        "No default store: no default root of a producer exists with its marker",
+        (
+            "Brak magazynu domyślnego: żaden katalog domyślny producenta nie"
+            " istnieje ze znacznikiem"
+        ),
+    ),
+    "default_store_own": Text(
+        (
+            "No default store: {path} names stores of its own; default_store ="
+            " true would keep it beside them"
+        ),
+        (
+            "Brak magazynu domyślnego: {path} wymienia własne magazyny;"
+            " default_store = true zachowałoby go obok nich"
+        ),
+    ),
+    "default_store_off": Text(
+        "No default store: {path} says default_store = false",
+        "Brak magazynu domyślnego: {path} ustawia default_store = false",
+    ),
     "store_ok": Text(
         'Store "{store}" ({producer}, {kind}): {path}',
         "Magazyn „{store}” ({producer}, {kind}): {path}",
@@ -167,6 +198,14 @@ MESSAGES = {
     "schedule_alert_missing": Text(
         "The alert's program of the download schedule is not found: {program}",
         "Nie znaleziono programu powiadomienia harmonogramu pobrań: {program}",
+    ),
+    "project_dir_nogat": Text(
+        "Projects directory: {path} ({name} of nogat.toml)",
+        "Katalog projektów: {path} ({name} w pliku nogat.toml)",
+    ),
+    "project_dir_nogat_absent": Text(
+        ("No projects directory from nogat.toml: {path} (under {name}) does not exist"),
+        ("Brak katalogu projektów z nogat.toml: {path} (w {name}) nie istnieje"),
     ),
     "project_layout_old": Text(
         (
