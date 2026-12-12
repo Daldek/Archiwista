@@ -974,9 +974,11 @@ between their words (`NMT · 2020` as `nmt-2020`, Nogat DEV-19.21).
 
 ![Jobs](reports/v0.4-screenshots/08-zadania.webp)
 
-"Zadania" (jobs) lists the background jobs of the server, newest first: scans,
-plans and downloads, the jobs of projects, previews. In a team it lists everyone's
+"Zadania" (jobs) has two tabs, and the address keeps the one open (`tab`). "Kolejka i
+historia" (queue and history) lists the background jobs of the server, newest first:
+scans, plans and downloads, the jobs of projects, previews. In a team it lists everyone's
 jobs, and the number next to "Zadania" in the navigation counts the running ones.
+"Harmonogram" (schedule, below) lists the downloads the server starts by itself.
 
 - **Filters** "Wszystkie" (all), "Trwa" (waiting or running), "Błędy" (failed,
   partial or interrupted) and "Moje" (yours, also those of your agents); the
@@ -1007,6 +1009,53 @@ jobs, and the number next to "Zadania" in the navigation counts the running ones
   seconds, and only while the page is visible. "Pokaż starsze" (show older)
   extends it to at most the 200 newest jobs; older ones are listed by
   `archiwista jobs list` and `GET /api/v1/jobs`.
+
+### Schedule ("Harmonogram")
+
+The tab "Harmonogram" (`/?view=jobs&tab=schedule`) shows the download schedule: the
+downloads the server starts by itself at set times, each as a download job of the
+scheduler ("harmonogram" in the list of jobs). The schedule lives in one place, the tables
+`[[schedule]]` of the server's `config.toml` (A-ADR-065): the tab reads them, and a change
+made in it writes the file back at once, applied without a restart and recorded in the
+action log (`schedule.update`).
+
+- **A row:** the entry's name (its id one click away), the producer's command line (and
+  the store when the entry names one), when it runs in words, such as "codziennie o 00:30
+  (UTC)" (the `OnCalendar` expression one click away and in the tooltip; "po zakończeniu
+  „…”" when it waits for another entry's run), its last run with the time and the state of
+  its job ("ręcznie: …" for a run a person started; "Szczegóły" follows that job), its next
+  run in your computer's time and its state: "zaplanowany" (scheduled), "wstrzymany"
+  (paused), "w kolejce" or "trwa" (a run waits or runs), "czeka" (due, waiting for the
+  entry it runs after), "błędny" (a run would be refused now; the reason and its fix stand
+  under it) or "bez dalszych uruchomień" (no further runs). A run the scheduler could not
+  start (offline mode, a store that is gone) is named under the state until a run starts.
+- The tab says when an alert command is configured (`[schedule_alert]`), and is read
+  again as the queue is: every 2 seconds while a run waits or runs, else every 15 seconds.
+- **Changing the schedule is an administrator's** (the role `admin`, permission
+  `schedule.manage`); anyone else sees the table only. "Nowy wpis" (new entry) opens the
+  form, and each row has "Uruchom teraz" (run now: the entry's run as your download job,
+  so it also needs "zapis do magazynu"; the scheduler starts none beside it), "Wstrzymaj"
+  and "Wznów" (pause, resume: the entry stays in the file with `enabled = false`),
+  "Edytuj" (edit), "Sprawdź" (a plan of what a run would download now, asked of the source
+  without downloading anything; it is no run of the entry) and "Usuń" (remove, after a
+  question; the entry's runs stay in the list of jobs). The job started, or the refusal
+  (offline mode, a run of the entry still waiting or running), shows under the entry.
+- **The form** of an entry: its id (fixed once the entry exists) and name; the producer
+  and one of its commands that work on a store and have a plan, with the command's options
+  as fields, or a line pasted into "Wklej polecenie producenta" and read by "Wczytaj"; the
+  store ("domyślny": the first store with a directory of the producer); when, as a pattern
+  ("Codziennie o …", "Co tydzień w … o …", "Co miesiąc dnia … o …", "Co godzinę o minucie
+  …") with "czas polski" (Europe/Warsaw) or UTC, which writes the `OnCalendar` expression,
+  or any expression typed ("Własne wyrażenie"), previewed in words with its next three
+  runs; "Po zakończeniu wpisu" (wait until another entry's run ends), "Nadrób pominięte po
+  starcie serwera" (`catch_up`: after a time missed while the server was down, run once at
+  its start) and "Włączony" (enabled). The server checks an entry against the producer's
+  catalog without the network, as a job would; a refusal shows at its field, and nothing
+  is written.
+- **By hand:** an administrator of the computer may edit the tables `[[schedule]]` of
+  `config.toml` directly; `archiwista schedule reload` checks the file's schedule and has
+  the running server read it again, and `archiwista schedule list` prints the entries with
+  their next and last runs.
 
 ## Action log
 

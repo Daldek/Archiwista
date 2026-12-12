@@ -2902,4 +2902,105 @@
  * @property {"ok"} status
  */
 
+// The download schedule (A-ADR-065) ------------------------------------------
+
+/**
+ * An entry of the schedule, a table `[[schedule]]` of `config.toml`: the body of
+ * `POST /schedule` and `PUT /schedule/{entry}`.
+ *
+ * @typedef {object} ScheduleEntry
+ * @property {string} id - Short unique id: lower-case letters, digits, `-` and `_`, at
+ *   most 32 characters; `PUT` keeps it.
+ * @property {string} name - What the run is, for people.
+ * @property {string} producer - Producer id (`GET /sources`).
+ * @property {string} command - A command of the producer's catalog that works on a store
+ *   and has a check (`store` and `check` of `GET /commands`), e.g. `store sync`.
+ * @property {Object<string, *>} options - The call's options in the JSON form of the
+ *   catalog, never the store root; the entry keeps them as the producer normalizes them.
+ * @property {string|null} store - Id of the configured store the runs write; null: the
+ *   first store with a store root of the producer.
+ * @property {string} when - systemd's `OnCalendar` syntax with a named zone, e.g.
+ *   `*-*-* 00:30:00 UTC` or `Sat 07:00 Europe/Warsaw`.
+ * @property {string|null} after - Id of another entry whose run must end first.
+ * @property {boolean} catch_up - Run once when the server starts if an elapse was missed
+ *   since the entry's last run (systemd's `Persistent=true`).
+ * @property {boolean} enabled - False: kept but not run (paused).
+ */
+
+/**
+ * The newest run of an entry, the scheduler's or a person's („Uruchom teraz”).
+ *
+ * @typedef {object} ScheduleRun
+ * @property {string} job - Job id (`GET /jobs/{job}`).
+ * @property {JobDetail["state"]} state
+ * @property {string} actor - Who started it: `local` or an account.
+ * @property {JobDetail["actor_kind"]} actor_kind - `scheduler` for a scheduled run.
+ * @property {string|null} due - The elapse the scheduler started it at; for a run a
+ *   person started, the time they asked.
+ * @property {string} created_at
+ * @property {string|null} started_at
+ * @property {string|null} finished_at
+ * @property {JobFailure|null} error - Why it ended without success.
+ */
+
+/**
+ * Why a run of an entry would be refused now.
+ *
+ * @typedef {object} ScheduleProblem
+ * @property {string} code - E.g. `source_unavailable`.
+ * @property {string} field - `producer`, `command`, `store`, `options` or
+ *   `options.<name>`.
+ * @property {string} message - Polish description.
+ * @property {string|null} hint - How to fix it; null when not known.
+ */
+
+/**
+ * What `GET /schedule` says of an entry beside its fields.
+ *
+ * @typedef {object} ScheduleFacts
+ * @property {string|null} line - The producer's command line of the call without the
+ *   store root (its `commands format`); null when the producer cannot write it.
+ * @property {string} when_text - `when` in words, in the language of the request.
+ * @property {string} when_normalized - `when` in systemd's normalized form.
+ * @property {string|null} next_run - The next elapse; null for a paused entry or one
+ *   whose elapses are over.
+ * @property {ScheduleRun|null} last_run - The newest run; null: none yet.
+ * @property {"paused"|"queued"|"running"|"invalid"|"waiting"|"ended"|"scheduled"} state -
+ *   `paused` (not enabled), `queued` or `running` (its newest run), `invalid` (a run
+ *   would be refused now: `problems`), `waiting` (due, waiting for the entry of
+ *   `after`), `ended` (no further elapse) or `scheduled`.
+ * @property {ScheduleProblem[]} problems - Why a run would be refused now; empty when
+ *   it would start.
+ * @property {{due: string, detail: string}|null} refusal - The last run the scheduler
+ *   could not start, kept until a run of the entry starts.
+ * @property {string|null} waiting_since - The elapse a `waiting` entry is due at.
+ */
+
+/**
+ * An entry as `GET /schedule` lists it: its fields and what the server says of it.
+ *
+ * @typedef {ScheduleEntry & ScheduleFacts} ScheduleItem
+ */
+
+/**
+ * The download schedule (`GET /schedule`), in the order of `config.toml`.
+ *
+ * @typedef {object} ScheduleList
+ * @property {ScheduleItem[]} items
+ * @property {boolean} alerts - `[schedule_alert]` names a command, run when a scheduled
+ *   run fails, or ends `partial` twice in a row.
+ * @property {boolean} running - This server's scheduler starts the runs; false when the
+ *   server runs without its jobs.
+ */
+
+/**
+ * An expression of `when` read (`POST /schedule/when`).
+ *
+ * @typedef {object} WhenAnswer
+ * @property {string} when - The expression, its spaces collapsed.
+ * @property {string} normalized - systemd's normalized form.
+ * @property {string} text - In words, in the language of the request.
+ * @property {string[]} next_runs - The next three elapses (fewer when no more come), UTC.
+ */
+
 export {};
