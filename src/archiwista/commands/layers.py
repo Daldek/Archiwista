@@ -26,13 +26,8 @@ from archiwista.api.models_layers import LayerSet, LayersQuery, LayerThumbnailQu
 from archiwista.auth import LOCAL_OWNER
 from archiwista.commands import Commands, add_parser
 from archiwista.commands.previews import LocalPreviews, local_previews
-from archiwista.config import (
-    AppPaths,
-    AppSettings,
-    ConfigStore,
-    SettingsService,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, AppSettings, SettingsValidationError
+from archiwista.default_store import load_settings
 from archiwista.error_document import (
     describe,
     exception_problem,
@@ -168,7 +163,7 @@ def main(
         return refuse(validation_problem(located), err)
     with ExitStack() as stack:
         try:
-            settings = SettingsService(ConfigStore(paths.config_file), registry).get()
+            settings = load_settings(paths, registry)
             previews = stack.enter_context(local_previews(paths, settings))
         except (
             SettingsValidationError,

@@ -43,12 +43,8 @@ from archiwista.api.projects import project_card, read_projects
 from archiwista.api.slots import search_slots, slot_card, version_card
 from archiwista.auth import LOCAL_OWNER, ProjectVisibility, WritableProjects
 from archiwista.auth.authorize import Authorizer
-from archiwista.config import (
-    AppPaths,
-    AppSettings,
-    ConfigStore,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, AppSettings, SettingsValidationError
+from archiwista.default_store import load_settings
 from archiwista.error_document import (
     Problem,
     describe,
@@ -184,7 +180,7 @@ def read_main(
         index or the state database cannot be used.
     """
     try:
-        settings = ConfigStore(paths.config_file).load()
+        settings = load_settings(paths, registry)
         decisions = Authorizer(StateStore(paths.state_file), lambda: settings)
         visible = decisions.visible_projects(LOCAL_OWNER)
         writable = decisions.writable_projects(LOCAL_OWNER)

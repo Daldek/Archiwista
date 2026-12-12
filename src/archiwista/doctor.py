@@ -15,6 +15,7 @@ from archiwista.auth import access_key
 from archiwista.auth.passwords import sign_in_administrators
 from archiwista.config import (
     APP_NAME,
+    PROJECTS_DIR_NAME,
     AppPaths,
     AppSettings,
     ConfigStore,
@@ -22,8 +23,11 @@ from archiwista.config import (
     SettingsValidationError,
     SourceRegistryView,
     TeamSettings,
+    in_effect,
     validate_settings,
+    wants_default_store,
 )
+from archiwista.default_store import deriver
 from archiwista.errors import ProjectFileError, StateError
 from archiwista.index.projects import project_directories
 from archiwista.messages import current_language, localize, message, with_detail
@@ -125,7 +129,8 @@ def run_doctor(
         Configuration file and local data directory.
     registry : PluginRegistry
         Producer plugins, their states and, for a producer that has them, its
-        default store root and its default data root (A-ADR-056).
+        default store root and its default data root (A-ADR-056), of which
+        the default store is made (ADR-066).
     port_available : callable, optional
         Port check, replaceable in tests.
     shared : SharedSettings or None, optional
@@ -139,11 +144,14 @@ def run_doctor(
     DoctorReport
         Diagnostic lines; nothing is created in stores, project directories,
         or the local data directory. Each project of the project directories
-        is named by the names of its folders (``project_layout_checks``).
+        is named by the names of its folders (``project_layout_checks``). The
+        stores and project directories are those in effect, with the default
+        store and project directory of ``nogat.toml`` and where they came from.
     """
     shared = SharedSettings.read() if shared is None else shared
     checks: list[DoctorCheck] = []
-    settings = _load_settings(paths, checks)
+    saved = _load_settings(paths, checks)
+    settings = _in_effect(paths, registry, shared, saved, checks)
     checks.append(shared_file_check(shared))
     states = {state.producer: state for state in registry.states()}
     used = {
@@ -171,6 +179,11 @@ def run_doctor(
                     _install_fix(producer),
                 )
             )
+    checks.extend(
+        default_store_checks(
+            settings, saved, paths.config_file, shared.value("data_dir")
+        )
+    )
     checks.extend(_store_checks(settings, registry))
     checks.extend(project_layout_checks(settings))
     data_origin = _origin(shared.value("data_dir"), paths.data_dir)
@@ -229,6 +242,72 @@ def _load_settings(paths: AppPaths, checks: list[DoctorCheck]) -> AppSettings:
         fix = message("fix.setting_translated")
         checks.append(DoctorCheck("warning", text, fix))
     return settings
+
+
+def _in_effect(
+    paths: AppPaths,
+    registry: PluginRegistry,
+    shared: SharedSettings,
+    saved: AppSettings,
+    checks: list[DoctorCheck],
+) -> AppSettings:
+    """Return the settings in effect, or the file's with the problem that stops them."""
+    try:
+        return in_effect(saved, deriver(registry, shared)(saved))
+    except SettingsValidationError as error:
+        fix = message("fix.config", path=paths.config_file)
+        checks.extend(
+            DoctorCheck("error", problem.message, fix) for problem in error.problems
+        )
+        return saved
+
+
+def default_store_checks(
+    settings: AppSettings,
+    saved: AppSettings,
+    config_file: Path,
+    data_dir: SharedValue | None,
+) -> list[DoctorCheck]:
+    """Describe the default store of ``nogat.toml``, or why there is none (ADR-066).
+
+    Parameters
+    ----------
+    settings : AppSettings
+        The settings in effect.
+    saved : AppSettings
+        The settings as ``config_file`` holds them.
+    config_file : Path
+        ``config.toml``, which never holds what ``nogat.toml`` gives.
+    data_dir : SharedValue or None
+        ``data_dir`` of ``nogat.toml``, the parent of its project directory.
+
+    Returns
+    -------
+    list[DoctorCheck]
+        An ``ok`` line: the default store in effect, made of the producers'
+        default roots (each reported by its plugin's line with where it came
+        from); none, as no such root exists with its marker; or none, as the
+        file names stores of its own or turns it off. Another when
+        ``nogat.toml`` gives a data directory without ``projects`` in it.
+    """
+    store = settings.derived.store
+    if store is not None:
+        text = message("doctor.default_store", store=store.id, path=config_file)
+    elif wants_default_store(saved):
+        text = message("doctor.default_store_none")
+    elif saved.default_store is False:
+        text = message("doctor.default_store_off", path=config_file)
+    else:
+        text = message("doctor.default_store_own", path=config_file)
+    checks = [DoctorCheck("ok", text)]
+    if data_dir is not None and settings.derived.project_dir is None:
+        projects = Path(data_dir.value) / PROJECTS_DIR_NAME
+        if projects not in saved.project_dirs and not projects.is_dir():
+            text = message(
+                "doctor.project_dir_nogat_absent", path=projects, name=data_dir.name
+            )
+            checks.append(DoctorCheck("ok", text))
+    return checks
 
 
 def source_check(state: SourceState, *, required: bool) -> DoctorCheck:
@@ -323,10 +402,15 @@ def _store_checks(
                 path=directory.path,
             )
             checks.append(DoctorCheck("ok", text))
+    derived = settings.derived
     for index, path in enumerate(settings.project_dirs):
-        if f"project_dirs[{index}]" not in failed:
+        if f"project_dirs[{index}]" in failed:
+            continue
+        if path == derived.project_dir:
+            text = message("doctor.project_dir_nogat", path=path, name=derived.data_dir)
+        else:
             text = message("doctor.project_dir_ok", path=path)
-            checks.append(DoctorCheck("ok", text))
+        checks.append(DoctorCheck("ok", text))
     return checks
 
 

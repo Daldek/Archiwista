@@ -14,13 +14,8 @@ from typing import TextIO
 
 from archiwista._errors import OUTCOMES
 from archiwista.auth import LOCAL_OWNER
-from archiwista.config import (
-    AppPaths,
-    ConfigStore,
-    SettingsService,
-    SettingsValidationError,
-    SourceRegistryView,
-)
+from archiwista.config import AppPaths, SettingsValidationError
+from archiwista.default_store import open_settings
 from archiwista.error_document import describe, exception_problem, fail, refuse
 from archiwista.errors import JobConflictError
 from archiwista.index.schema import IndexUnsupportedError, initialize
@@ -32,11 +27,12 @@ from archiwista.jobs.supervisor import (
     JobSupervisor,
 )
 from archiwista.messages import label, message, with_detail
+from archiwista.sources.registry import PluginRegistry
 
 
 def reindex_main(
     paths: AppPaths,
-    registry: SourceRegistryView,
+    registry: PluginRegistry,
     out: TextIO,
     err: TextIO,
     *,
@@ -49,8 +45,8 @@ def reindex_main(
     ----------
     paths : AppPaths
         Configuration file and local data.
-    registry : SourceRegistryView
-        Producer plugins, for the settings.
+    registry : PluginRegistry
+        Producer plugins, for the settings and their default store.
     out, err : TextIO
         Summaries; progress, notices and errors.
     store : str or None, optional
@@ -69,7 +65,7 @@ def reindex_main(
         configuration or index.
     """
     try:
-        settings = SettingsService(ConfigStore(paths.config_file), registry)
+        settings = open_settings(paths, registry)
         initialize(paths.index_file)
     except (SettingsValidationError, IndexUnsupportedError) as error:
         return refuse(

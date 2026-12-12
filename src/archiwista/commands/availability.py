@@ -35,12 +35,8 @@ from archiwista.api.models_availability import (
 )
 from archiwista.auth import LOCAL_OWNER
 from archiwista.commands import Commands, add_parser
-from archiwista.config import (
-    AppPaths,
-    ConfigStore,
-    SettingsService,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, SettingsValidationError
+from archiwista.default_store import load_settings, open_settings
 from archiwista.error_document import (
     describe,
     exception_problem,
@@ -122,14 +118,13 @@ def main(
     with ExitStack() as stack:
         try:
             queries = stack.enter_context(IndexQueries(paths.index_file))
-            config = ConfigStore(paths.config_file)
             jobs = None
             if isinstance(request, AvailabilityRequest):
-                service = SettingsService(config, registry)
+                service = open_settings(paths, registry)
                 settings = service.get()
                 jobs = stack.enter_context(JobSupervisor(paths, service))
             else:
-                settings = config.load()
+                settings = load_settings(paths, registry)
         except (
             SettingsValidationError,
             IndexUnsupportedError,

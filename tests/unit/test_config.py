@@ -171,6 +171,20 @@ def test_config_store_invalid_toml_reported_in_polish(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("polish")
+def test_config_store_refuses_derived_values_in_the_file(tmp_path: Path) -> None:
+    """What ``nogat.toml`` gives is never read from ``config.toml`` (ADR-066)."""
+    path = tmp_path / "config.toml"
+    path.write_text('[derived]\nproject_dir = "/srv/nogat/projects"\n', "utf-8")
+
+    with pytest.raises(SettingsValidationError) as error:
+        ConfigStore(path).load()
+
+    (problem,) = error.value.problems
+    assert problem.field == "derived"
+    assert "nieznane ustawienie" in problem.message
+
+
+@pytest.mark.usefixtures("polish")
 def test_config_parse_reports_every_invalid_field() -> None:
     """Each bad value is reported with its location and a Polish reason."""
     with pytest.raises(SettingsValidationError) as error:

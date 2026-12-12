@@ -33,7 +33,8 @@ from archiwista.api.models_commands import (
     VersionCommand,
 )
 from archiwista.commands import Commands, add_parser
-from archiwista.config import AppPaths, ConfigStore, SettingsValidationError
+from archiwista.config import AppPaths, SettingsValidationError
+from archiwista.default_store import load_settings
 from archiwista.error_document import describe, exception_problem, refuse
 from archiwista.errors import ArchiwistaError
 from archiwista.index import IndexQueries
@@ -192,7 +193,7 @@ def _parse(
 def _validate(
     args: argparse.Namespace, paths: AppPaths, registry: PluginRegistry
 ) -> _Output:
-    settings = ConfigStore(paths.config_file).load()
+    settings = load_settings(paths, registry)
     asked = CommandCall(args.producer, args.name, args.options)
     call = CommandCallItem.of(
         validate_command(
@@ -235,7 +236,7 @@ def _area(
 def _version(
     args: argparse.Namespace, paths: AppPaths, registry: PluginRegistry
 ) -> _Output:
-    settings = ConfigStore(paths.config_file).load()
+    settings = load_settings(paths, registry)
     with IndexQueries(paths.index_file) as queries:
         found = version_command(
             registry, settings, queries, paths.index_file, args.store, args.version

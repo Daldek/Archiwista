@@ -5,6 +5,34 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Added
+
+- The default store and project directory from `nogat.toml` (A-ADR-066, Nogat DEV-18.7):
+  without `[[stores]]` in `config.toml`, Archiwista takes one store, `nogat` („Magazyn
+  domyślny”), from the producers' default roots as Kartograf and Obserwator resolve them
+  through `nogat.toml` (Kartograf's store root, Obserwator's raw root and data root), each
+  only when it exists with its producer's marker, and the project directory
+  `<data_dir>/projects` of `nogat.toml` when it exists, before any of `project_dirs`. Both
+  are derived at each start of the server or a command and never written to `config.toml`.
+  `GET /settings` names them in the read-only `derived` (each path with where it was
+  found), and `archiwista doctor` reports the default store, or why there is none, and the
+  project directory with the key of `nogat.toml` that gave it. A `[[stores]]` written by
+  hand works as before and takes no default store, unless `default_store = true`, which
+  Archiwista writes when a store is added beside the default one; `default_store = false`
+  turns it off.
+
+### Changed
+
+- `PUT /settings` keeps the default store and project directory of `nogat.toml` in effect
+  whether its body gives them back or leaves them out, and never writes them; a store of the
+  body may not take the id `nogat` beside the default store (`stores[i].id`). A `derived`
+  key in `config.toml` is refused as an unknown setting.
+- `default_root` and `default_data_root` of `GET /sources` and `archiwista sources` are no
+  longer only an offer: a root that exists with its marker is a directory of the default
+  store when the settings take it.
+
 ## [0.7.3] - 2026-12-11
 
 A patch from the tag `v0.7.2`, Archiwista's part of Nogat's release set v0.8.0 (candidate-23),

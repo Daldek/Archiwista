@@ -11,9 +11,11 @@ reaches subscribers (the scan scheduler) and the CSP of the following
 responses, and the action log gets the settings it changed, before and after
 (``settings.update``). The table ``[team]`` is neither shown nor changed: a
 change writes back the one the server read when it started (ADR-046), and the
-read-only ``basemap_entries`` a body carries is ignored. The year types of the
-station views are each person's own (``GET``/``PUT /preferences``), not a
-setting.
+read-only ``basemap_entries`` a body carries is ignored. So is ``derived``:
+the default store and project directory of ``nogat.toml`` stay in effect and
+are never written, whether a body gives them back or leaves them out
+(ADR-066). The year types of the station views are each person's own
+(``GET``/``PUT /preferences``), not a setting.
 """
 
 from typing import Annotated
@@ -34,7 +36,7 @@ router = APIRouter(prefix="/settings", tags=["settings"])
 _Principal = Annotated[Principal, Depends(current_principal)]
 _Settings = Annotated[SettingsService, Depends(settings_service)]
 # Fields the server builds for the page, which a body never sets.
-_READ_ONLY = {"basemap_entries"}
+_READ_ONLY = {"basemap_entries", "derived"}
 
 
 def settings_writer(
