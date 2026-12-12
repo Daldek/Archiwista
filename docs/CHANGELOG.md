@@ -25,6 +25,13 @@ command-line interface may change.
   read by the running server); `archiwista doctor` checks the schedule. `[schedule_alert]
   command` runs with the run's summary as JSON on standard input when a scheduled run fails,
   or ends `partial` twice in a row.
+- **„Zadania” has the tab „Harmonogram”** (`?view=jobs&tab=schedule`; the list of jobs is the
+  tab „Kolejka i historia”): each entry with its command line, when in words (the expression
+  in a tooltip), its last run (followed under the row) and next run, and its state; for an
+  administrator „Uruchom teraz”, „Wstrzymaj”/„Wznów”, „Edytuj”, „Sprawdź”, „Usuń” and „Nowy
+  wpis”, whose form takes the command from the producer's catalog or a pasted line, offers
+  patterns of when with a free field and a preview of the next runs, and sets „Po
+  zakończeniu wpisu” and catching up after the server's start.
 
 ## [0.7.3] - 2026-12-11
 
