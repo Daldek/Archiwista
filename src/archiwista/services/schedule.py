@@ -80,8 +80,8 @@ class EntryView:
     entry : ScheduleEntry
         The entry as the file holds it.
     line : str or None
-        The producer's command line of its call, without a store root
-        (``commands format``); ``None`` when the producer cannot write it.
+        The producer's command line of its call in its store's root, as the
+        run would be (``commands format``); ``None`` when it cannot be written.
     when_text : str
         ``when`` in words, in the language of the call.
     when_normalized : str
@@ -229,14 +229,23 @@ def schedule_problems(
     return tuple(found)
 
 
-def entry_line(registry: PluginRegistry, entry: ScheduleEntry) -> str | None:
-    """Return the producer's command line of an entry's call, without a store root.
+def entry_line(
+    registry: PluginRegistry, settings: AppSettings, entry: ScheduleEntry
+) -> str | None:
+    """Return the producer's command line of an entry's call in its store's root.
 
-    ``None`` when the producer cannot write it (not available, the call
-    refused).
+    The root is the configured store's (``entry_store``), never the
+    producer's default. ``None`` when the line cannot be written (no store,
+    the producer not available, the call refused).
     """
-    call = CommandCall(entry.producer, entry.command, entry.call_options())
     try:
+        store = settings.store(entry_store(settings, entry))
+        root = None if store is None else store.roots().get(entry.producer)
+        if root is None:
+            return None
+        call = CommandCall(
+            entry.producer, entry.command, entry.call_options(), {"root": str(root)}
+        )
         return actions(registry, entry.producer).format(call)
     except ArchiwistaError:
         return None
@@ -282,7 +291,7 @@ def schedule_view(
         views.append(
             EntryView(
                 entry=entry,
-                line=entry_line(registry, entry),
+                line=entry_line(registry, settings, entry),
                 when_text=describe_calendar(event),
                 when_normalized=event.normalized(),
                 next_run=next_run,

@@ -105,6 +105,8 @@ def test_schedule_api_an_administrator_adds_pauses_and_removes_an_entry(
     assert added.json()["next_run"] is not None
     assert [entry["id"] for entry in in_file] == ["stacja"]
     assert in_file[0]["options"] == STATION
+    line = added.json()["line"]
+    assert line is None or str(paths.config_file.parent.parent / STORE) in line
     assert paused.json()["state"] == "paused"
     assert [item["enabled"] for item in listed["items"]] == [False]
     assert removed.status_code == 204

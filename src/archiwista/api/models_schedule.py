@@ -203,8 +203,9 @@ class ScheduleItem(ScheduleEntryBody):
 
     line: str | None = Field(
         description=(
-            "The producer's command line of the call without the store root, as"
-            " its `commands format` writes it; null when the producer cannot."
+            "The producer's command line of the call in the root of the entry's"
+            " store, as its `commands format` writes it and the run runs it; never"
+            " the producer's default root; null when it cannot be written."
         )
     )
     when_text: str = Field(
