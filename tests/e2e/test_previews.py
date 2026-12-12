@@ -36,6 +36,9 @@ Serve = Callable[..., Served]
 STORE = "zespol"
 INDEX_TIMEOUT_S = 60.0
 BUILD_TIMEOUT_MS = 60_000
+# True once an image shows its address decoded, not broken.
+DECODED = "(img) => img.complete && img.naturalWidth > 0 && img.naturalHeight > 0"
+DECODE_TIMEOUT_S = 30.0
 # True once every store has a finished scan and no job runs.
 INDEXED = """
 async () => {
@@ -133,10 +136,17 @@ def thumbnail(pane: Locator) -> Locator:
 
 
 def assert_blob_image(image: Locator) -> None:
-    """Check an image shows a decoded ``blob:`` address."""
+    """Check an image shows a decoded ``blob:`` address.
+
+    A style chosen before the thumbnail loaded revokes its address while the image
+    still shows it: the image is ``complete`` but broken until the next one comes,
+    so the decoding is awaited, not read once.
+    """
     expect(image).to_have_attribute("src", re.compile(r"^blob:"))
-    expect(image).to_have_js_property("complete", True)
-    assert image.evaluate("(img) => img.naturalWidth > 0 && img.naturalHeight > 0")
+    deadline = time.monotonic() + DECODE_TIMEOUT_S
+    while not image.evaluate(DECODED):
+        assert time.monotonic() < deadline, "the image did not decode"
+        image.page.wait_for_timeout(100)
 
 
 def visit_every_kind(page: Page, served: Served, store: StoreManifest) -> None:
