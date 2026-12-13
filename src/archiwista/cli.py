@@ -1,10 +1,11 @@
 """Command-line entry point for Archiwista.
 
 The text for a person (help, usage errors, the output of a command and the
-line before an error document) is in ``lang`` of ``nogat.toml``, Polish by
-default (A-ADR-053); ``--json`` output and the error document on the last line
-of standard error are English (AGI-9.2). ``nogat.toml`` also gives the data
-directory, the caches, the local state and the copies of the state database
+line before an error document) is in the language of ``--lang`` (``pl`` or
+``en``, before or after the command), else ``lang`` of ``nogat.toml``, Polish
+by default (A-ADR-053); ``--json`` output and the error document on the last
+line of standard error are English (AGI-9.2). ``nogat.toml`` also gives the
+data directory, the caches, the local state and the copies of the state database
 (``AppPaths.default``), and ``archiwista serve`` the GUIs of the interface's
 menu „Aplikacje” (``gui``, A-ADR-054): every command but ``archiwista
 doctor``, which reports it, refuses a file that cannot be used, and first
@@ -20,7 +21,7 @@ import argparse
 import os
 import sys
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, NoReturn, cast
 
 from archiwista import local_state
@@ -54,7 +55,7 @@ from archiwista.logs import (
     configure_logging,
     resolve_log_level,
 )
-from archiwista.messages import Message, language, message
+from archiwista.messages import Lang, Message, language, message
 from archiwista.reader import READ_COMMANDS, add_read_commands, read_main
 from archiwista.security import LOOPBACK_HOST
 from archiwista.server import open_in_browser, serve_main, token_main
@@ -77,13 +78,16 @@ COMMAND_MODULES: tuple[CommandModule, ...] = (
     log,
     schedule,
 )
+# The languages of ``--lang``, each its own value (A-ADR-053 erratum 2).
+LANGUAGES: dict[str, Lang] = {"pl": "pl", "en": "en"}
+LANG_OPTION = "--lang"
 
 
 class _Parser(argparse.ArgumentParser):
     """An argument parser whose usage errors end like every refusal (ERR-4).
 
     Every parser, the command's too, accepts ``--verbose`` and ``--quiet``
-    (DEV-12.2): they are in the namespace only when given.
+    (DEV-12.2) and ``--lang``: they are in the namespace only when given.
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -101,21 +105,62 @@ class _Parser(argparse.ArgumentParser):
             default=argparse.SUPPRESS,
             help=message("cli.quiet_help"),
         )
+        self.add_argument(
+            LANG_OPTION,
+            choices=tuple(LANGUAGES),
+            default=argparse.SUPPRESS,
+            help=message("cli.lang_help"),
+        )
 
     def error(self, message: str) -> NoReturn:
-        """Print the usage and the error document, then exit with status 2."""
-        self.print_usage(sys.stderr)
-        problem = Problem(
-            "validation_error",
-            _usage_error(self.prog, message),
-            details={"reason": "usage"},
+        """Raise the usage error, its text in the running language."""
+        raise _UsageError(self, message)
+
+
+class _UsageError(Exception):
+    """A usage error a parser found, ``text`` in the language it was built in."""
+
+    def __init__(self, parser: argparse.ArgumentParser, text: str) -> None:
+        super().__init__(text)
+        self.parser = parser
+        self.text = text
+
+
+def _refuse_usage(
+    parser: argparse.ArgumentParser, text: str, english: str | None = None
+) -> NoReturn:
+    """Print the usage and the refusal of a usage error, then exit with status 2.
+
+    ``text`` is for the person; ``english``, the text of the same error found
+    by a parser built in English, goes into the error document (AGI-9.2).
+    Without it ``text`` is a catalog message, or argparse's own English text,
+    and serves both.
+    """
+    parser.print_usage(sys.stderr)
+    detail = message("cli.usage_error", prog=parser.prog, text=text)
+    if english is not None and detail.lang != "en":
+        # The person's line as it is, rendered again in English for the
+        # document (``localize``) with the English parser's text.
+        detail = Message(
+            detail, detail.key, {"prog": parser.prog, "text": english}, detail.lang
         )
-        raise SystemExit(refuse(problem, sys.stderr))
+    problem = Problem("validation_error", detail, details={"reason": "usage"})
+    raise SystemExit(refuse(problem, sys.stderr))
 
 
-def _usage_error(prog: str, text: str) -> str:
-    """Return a usage error: argparse's own text, or a catalog message."""
-    return message("cli.usage_error", prog=prog, text=text)
+def _english_usage(argv: Sequence[str]) -> str | None:
+    """Return the text of the usage error of ``argv`` from a parser in English.
+
+    A parser's texts, the catalog's among them, are plain strings once
+    argparse has formatted them, so the error document takes the text the
+    same error has in English.
+    """
+    with language("en"):
+        try:
+            _parser().parse_args(argv)
+        except _UsageError as refused:
+            return refused.text
+    return None
 
 
 def main(
@@ -146,12 +191,19 @@ def main(
         # Local data (index, state, logs, area copies) is the user's alone; a
         # project's files take their folder's permissions (projects.files).
         os.umask(0o077)
+    argv = sys.argv[1:] if argv is None else argv
     shared = SharedSettings.read()
-    person = shared.language
+    # Read before the parser exists, whose help is rendered in the language.
+    person = _lang_option(argv) or shared.language
     # The help and the usage errors are for a person.
     with person_language(person), language(person):
         parser = _parser()
-        args = parser.parse_args(argv)
+        try:
+            args = parser.parse_args(argv)
+        except _UsageError as refused:
+            english = None if person == "en" else _english_usage(argv)
+            _refuse_usage(refused.parser, refused.text, english)
+    person = LANGUAGES.get(getattr(args, "lang", ""), person)
     if args.command is None:
         parser.print_help()
         return 0
@@ -159,6 +211,27 @@ def main(
     output = "en" if getattr(args, "json", False) else person
     with person_language(person), language(output):
         return _run(parser, args, registry, paths, shared)
+
+
+def _lang_option(argv: Sequence[str]) -> Lang | None:
+    """Return the language of the last valid ``--lang`` before any ``--``.
+
+    A value that names no language is left to the parser, which refuses it
+    in the language of ``nogat.toml``.
+    """
+    found: Lang | None = None
+    items = iter(argv)
+    for item in items:
+        if item == "--":
+            break
+        if item == LANG_OPTION:
+            value = next(items, "")
+        elif item.startswith(f"{LANG_OPTION}="):
+            value = item.partition("=")[2]
+        else:
+            continue
+        found = LANGUAGES.get(value, found)
+    return found
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -228,7 +301,7 @@ def _run(
     # Given before and after the command, the options contradict each other.
     verbose, quiet = hasattr(args, "verbose"), hasattr(args, "quiet")
     if verbose and quiet:
-        parser.error(message("cli.log_options_exclusive"))
+        _refuse_usage(parser, message("cli.log_options_exclusive"))
     try:
         level = resolve_log_level(verbose=verbose, quiet=quiet)
     except InvalidLogLevelError as error:
@@ -317,7 +390,9 @@ def _dispatch(
     for module in COMMAND_MODULES:
         if args.command in module.COMMANDS:
             return module.main(args, paths, registry, sys.stdout, sys.stderr)
-    return doctor_main(paths, registry, sys.stdout, shared=shared)
+    return doctor_main(
+        paths, registry, sys.stdout, shared=shared, lang=getattr(args, "lang", None)
+    )
 
 
 def _port_type(minimum: int) -> Callable[[str], int]:

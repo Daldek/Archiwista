@@ -10,8 +10,19 @@ import pytest
 
 from archiwista.cli import main
 from archiwista.logs import ENV_LOG_LEVEL
+from archiwista.messages import Lang, message
+from archiwista.sources import SourceState
 from tests.fixtures.cli_errors import refusal
 from tests.fixtures.local_server import NoSources, local_paths
+
+# ``--lang`` before or after the command (A-ADR-053 erratum 2), each language
+# against the other one in ``nogat.toml``, which the option beats.
+LANG_CASES = [
+    pytest.param(lang, where, id=f"{lang}-{where}")
+    for lang in ("en", "pl")
+    for where in ("before", "after")
+]
+OTHER: dict[Lang, Lang] = {"en": "pl", "pl": "en"}
 
 
 def test_cli_help_exits_successfully_in_polish(
@@ -237,3 +248,173 @@ def test_cli_speaks_to_a_person_in_the_language_of_nogat_toml(
     assert refused.err.startswith(
         f'The variable {ENV_LOG_LEVEL} has the value "loud", which is not a log level'
     )
+
+
+class _MissingObserwator(NoSources):
+    """A registry whose one producer, Obserwator, is not installed."""
+
+    def producers(self) -> tuple[str, ...]:
+        """Return Obserwator alone."""
+        return ("obserwator",)
+
+    def states(self) -> tuple[SourceState, ...]:
+        """Return Obserwator's state, not installed."""
+        return (self.state("obserwator"),)
+
+
+def _nogat_toml_in(lang: Lang, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Write a ``nogat.toml`` whose ``[nogat] lang`` is ``lang`` and use it."""
+    settings = tmp_path / "nogat.toml"
+    settings.write_text(f'[nogat]\nlang = "{lang}"\n', encoding="utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(settings))
+
+
+def _around(lang: Lang, where: str, *argv: str) -> list[str]:
+    """Return ``argv`` with ``--lang lang`` before or after the command."""
+    option = ["--lang", lang]
+    return [*option, *argv] if where == "before" else [*argv, *option]
+
+
+@pytest.mark.parametrize(("lang", "where"), LANG_CASES)
+def test_cli_lang_renders_the_help_in_its_language_over_nogat_toml(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    lang: Lang,
+    where: str,
+) -> None:
+    """The help of a command speaks the option's language, not ``nogat.toml``'s."""
+    # Arrange
+    _nogat_toml_in(OTHER[lang], tmp_path, monkeypatch)
+
+    # Act
+    with pytest.raises(SystemExit) as helped:
+        main(_around(lang, where, "doctor", "--help"))
+    out = capsys.readouterr().out
+
+    # Assert
+    assert helped.value.code == 0
+    assert message("cli.doctor_help", lang) in out
+    assert message("cli.doctor_help", OTHER[lang]) not in out
+
+
+@pytest.mark.parametrize(("lang", "where"), LANG_CASES)
+def test_cli_lang_writes_a_usage_error_for_a_person_and_the_document_in_english(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    lang: Lang,
+    where: str,
+) -> None:
+    """The line before the document is the option's; the document is English."""
+    # Arrange
+    _nogat_toml_in(OTHER[lang], tmp_path, monkeypatch)
+
+    # Act
+    with pytest.raises(SystemExit) as refused:
+        main(
+            _around(lang, where, "token", "--port", "0"),
+            paths=local_paths(tmp_path),
+        )
+    captured = capsys.readouterr()
+
+    # Assert
+    document = refusal(captured.out, captured.err, 2)
+    assert refused.value.code == 2
+    assert document["details"] == {"reason": "usage"}
+    english = message("cli.port_invalid", "en", minimum=1)
+    assert document["message"] == f"archiwista token: argument --port: {english}"
+    line = captured.err.splitlines()[-2]
+    assert line.endswith(message("cli.port_invalid", lang, minimum=1))
+
+
+@pytest.mark.parametrize(("lang", "where"), LANG_CASES)
+def test_cli_lang_writes_the_line_of_a_refusal_and_keeps_the_document_english(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    lang: Lang,
+    where: str,
+) -> None:
+    """A command's refusal: the person's line in the option's language."""
+    # Arrange
+    _nogat_toml_in(OTHER[lang], tmp_path, monkeypatch)
+    monkeypatch.setenv(ENV_LOG_LEVEL, "loud")
+    values = {"variable": ENV_LOG_LEVEL, "value": "loud"}
+    allowed = "debug, info, warning, error"
+
+    # Act
+    status = main(
+        _around(lang, where, "sources"),
+        registry=NoSources(),
+        paths=local_paths(tmp_path),
+    )
+    captured = capsys.readouterr()
+
+    # Assert
+    document = refusal(captured.out, captured.err, status)
+    assert document["message"] == message(
+        "cli.log_level_invalid", "en", allowed=allowed, **values
+    )
+    assert captured.err.splitlines()[-2] == message(
+        "cli.log_level_invalid", lang, allowed=allowed, **values
+    )
+
+
+@pytest.mark.parametrize("lang", ["en", "pl"])
+def test_cli_lang_leaves_json_output_english(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    lang: Lang,
+) -> None:
+    """``--json`` output is the same English document under either language."""
+    # Arrange
+    _nogat_toml_in(OTHER[lang], tmp_path, monkeypatch)
+    english = message("source.status_not_installed", "en")
+
+    # Act
+    before = main(
+        ["--lang", lang, "sources", "--json"],
+        registry=_MissingObserwator(),
+        paths=local_paths(tmp_path),
+    )
+    first = capsys.readouterr().out
+    after = main(
+        ["sources", "--json", "--lang", lang],
+        registry=_MissingObserwator(),
+        paths=local_paths(tmp_path),
+    )
+    second = capsys.readouterr().out
+
+    # Assert
+    assert (before, after) == (0, 0)
+    assert first == second
+    [item] = json.loads(first)["items"]
+    assert item["message"].endswith(english)
+    assert message("source.status_not_installed", "pl") not in first
+
+
+@pytest.mark.parametrize(("lang", "where"), LANG_CASES)
+def test_cli_lang_turns_the_doctor_into_its_language_and_names_the_option(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    lang: Lang,
+    where: str,
+) -> None:
+    """``archiwista doctor --lang en`` prints English and says where it came from."""
+    # Arrange
+    _nogat_toml_in(OTHER[lang], tmp_path, monkeypatch)
+    origin = message("doctor.setting_option", lang, option="--lang")
+
+    # Act
+    main(
+        _around(lang, where, "doctor"),
+        registry=NoSources(),
+        paths=local_paths(tmp_path),
+    )
+    report = capsys.readouterr().out
+
+    # Assert
+    assert message("doctor.language", lang, language=lang, origin=origin) in report
