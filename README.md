@@ -36,10 +36,10 @@ uv run archiwista serve     # start: the GUI opens in your browser
 
 ## More
 
-- [User guide](docs/USAGE.md)
-- [In-app guide](src/archiwista/web/guide/index.html) in Polish: „Instrukcja” in the
+- [User guide](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md)
+- [In-app guide](https://github.com/Daldek/Archiwista/blob/main/src/archiwista/web/guide/index.html) in Polish: „Instrukcja” in the
   top bar, `/guide` of the running server
-- [Changelog](docs/CHANGELOG.md)
-- [Licence](LICENSE)
+- [Changelog](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)
+- [Licence](https://github.com/Daldek/Archiwista/blob/main/LICENSE)
 
 MIT licence · Author: [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/)
