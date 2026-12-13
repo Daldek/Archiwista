@@ -29,7 +29,8 @@ answers, for their images), ``file_streams`` (``FileStreams``: the file
 downloads each person streams), ``denials`` (``DenialLog``: refusals in the
 action log), ``on_redeem`` (told when a one-time token starts a session) and
 ``gui`` (the GUIs of the deployment, which ``GET /session`` gives the page's
-menu „Aplikacje”, A-ADR-054).
+menu „Aplikacje”, A-ADR-054, and whose Archiwista entry ``GET /server``
+names).
 """
 
 import asyncio
@@ -74,6 +75,7 @@ from archiwista.api import owndata as owndata_routes
 from archiwista.api import preferences as preference_routes
 from archiwista.api import previews as preview_routes
 from archiwista.api import schedule as schedule_routes
+from archiwista.api import server as server_routes
 from archiwista.api import sessions as session_list_routes
 from archiwista.api import settings as settings_routes
 from archiwista.api import stations as station_routes
@@ -304,6 +306,7 @@ def create_app(
     app.state.file_streams = FileStreams()
     app.state.denials = DenialLog(state)
     install_error_handlers(app)
+    app.include_router(server_routes.router, prefix=API_PREFIX)
     app.include_router(session.router, prefix=API_PREFIX)
     app.include_router(session_list_routes.router, prefix=API_PREFIX)
     app.include_router(admin.router, prefix=API_PREFIX)

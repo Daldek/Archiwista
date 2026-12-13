@@ -95,6 +95,8 @@ CSRF_HEADER = "X-Archiwista-CSRF"
 SESSION_PATH = f"{API_PREFIX}/session"
 LOGIN_PATH = f"{SESSION_PATH}/login"
 METHODS_PATH = f"{SESSION_PATH}/methods"
+# What this server serves (``nogat-server/1``), read before a sign-in (AGI-6.7).
+SERVER_PATH = f"{API_PREFIX}/server"
 PASSWORD_PATH = f"{SESSION_PATH}/password"
 PROXY_PATH = f"{SESSION_PATH}/proxy"
 # The administrators' API, whose every answer is ``no-store`` (Nogat DEV-15.13).
@@ -1136,12 +1138,12 @@ def _is_unstored(path: str) -> bool:
 def _is_public(method: str, path: str) -> bool:
     """Return whether a request needs no session.
 
-    The token exchange, the sign-ins, the ways to sign in and the files of
-    ``/api/docs``.
+    The token exchange, the sign-ins, the ways to sign in, what the server
+    serves and the files of ``/api/docs``.
     """
     if method == "POST" and path in (SESSION_PATH, LOGIN_PATH, PROXY_PATH):
         return True
-    if method in ("GET", "HEAD") and path == METHODS_PATH:
+    if method in ("GET", "HEAD") and path in (METHODS_PATH, SERVER_PATH):
         return True
     return method in ("GET", "HEAD") and (
         path == DOCS_PATH or path.startswith(f"{DOCS_PATH}/")
@@ -1218,7 +1220,8 @@ class SecurityMiddleware:
     ``Sec-Fetch-Site`` (``403 forbidden``, reason ``csrf_rejected``); then for
     ``/api/*``, except the public requests (``POST /api/v1/session``, ``POST
     /api/v1/session/login``, ``POST /api/v1/session/proxy``, ``GET
-    /api/v1/session/methods`` and the files of ``/api/docs``), the session
+    /api/v1/session/methods``, ``GET /api/v1/server`` and the files of
+    ``/api/docs``), the session
     cookie (``401 unauthorized``, reason ``session_required``), for a session
     signed in through the proxy a trusted proxy naming the same person
     (``named_by_proxy``; otherwise the session ends, ``401 session_required``),

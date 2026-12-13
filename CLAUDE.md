@@ -192,7 +192,6 @@ its commands, A-ADR-050).
   operation by its route function and is tested route by route, not against OpenAPI 3.1.
 - AGI-6.4, AGI-9.2: texts stored when they happen stay Polish (a store status's `detail`, a job
   notice's `message`, the texts in a job's `result` and `error.details`); the CLI has no `--lang`.
-- AGI-6.7: no `GET /api/v1/server` (`nogat-server/1`).
 - AGI-6.9: team mode listens on an address of the computer with TLS (A-ADR-046);
   `trusted_proxies` is empty by default; `Location` is an absolute path (`/api/v1/jobs/<id>`).
 - AGI-6.10: Archiwista's own jobs: 64-bit ids; `kind`, `params`, the result in the job, no

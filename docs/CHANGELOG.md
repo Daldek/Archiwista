@@ -7,6 +7,16 @@ command-line interface may change.
 
 ## [Unreleased]
 
+### Added
+
+- **`GET /api/v1/server`** (Nogat AGI-6.7; [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 3): what this server serves,
+  as Nogat's `nogat-server/1`, answered without a session in local and team mode (also
+  `HEAD`), so Latarnik and Goniec can read it before a sign-in. One service: Archiwista's
+  version as `/health` reports it, `api` `{"1": "/api/v1"}`, `gui` Archiwista's entry of
+  `[nogat.gui]` (else `/`) and the capabilities it serves (`stores`, `map`, `previews`,
+  `projects`, `jobs`, `schedule`, `commands`, and `stations` with the Obserwator plugin). The
+  schema is copied byte for byte from `std-1.9` into `schemas/nogat/server-1.schema.json`.
+
 ### Changed
 
 - `develop` carries the development version `0.9.0.dev0`. (REL-1.1)

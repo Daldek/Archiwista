@@ -117,7 +117,7 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 
 | Module | Role | Key symbols |
 |---|---|---|
-| `security.py` | the rules of local and team mode for every request (`Transport`: origin, `Host` values, trusted proxies, TLS, the proxy's header; the client address), one-time tokens, in-memory sessions with the limits of the mode and their cookie (`__Host-archiwista_session` in team mode), the public requests (the exchange, the sign-ins, the ways to sign in), the person a trusted proxy names and the end of a proxy session whose proxy names someone else or nobody, the proxy's header from other peers logged once an hour per address, the gate of a temporary password, CSP and HSTS, TLS files checked as a pair | `SecurityMiddleware`, `Transport`, `client_address`, `transport_rejection`, `named_by_proxy`, `ProxyHeaderLog`, `tls_problem`, `session_cookie_name`, `SessionStore`, `Session`, `SessionMethod`, `PASSWORD_CHANGE_ROUTES`, `issue_one_time_token`, `redeem_one_time_token`, `revoke_agent_sessions`, `session_principals`, `require_session`, `current_principal`, `csp_header`, `fragment_url` |
+| `security.py` | the rules of local and team mode for every request (`Transport`: origin, `Host` values, trusted proxies, TLS, the proxy's header; the client address), one-time tokens, in-memory sessions with the limits of the mode and their cookie (`__Host-archiwista_session` in team mode), the public requests (the exchange, the sign-ins, the ways to sign in, what the server serves), the person a trusted proxy names and the end of a proxy session whose proxy names someone else or nobody, the proxy's header from other peers logged once an hour per address, the gate of a temporary password, CSP and HSTS, TLS files checked as a pair | `SecurityMiddleware`, `Transport`, `client_address`, `transport_rejection`, `named_by_proxy`, `ProxyHeaderLog`, `tls_problem`, `session_cookie_name`, `SessionStore`, `Session`, `SessionMethod`, `PASSWORD_CHANGE_ROUTES`, `issue_one_time_token`, `redeem_one_time_token`, `revoke_agent_sessions`, `session_principals`, `require_session`, `current_principal`, `csp_header`, `fragment_url` |
 | `api/__init__.py` | path constants | `API_PREFIX` (`/api/v1`), `DOCS_PATH` (`/api/docs`) |
 | `api/dependencies.py` | route dependencies taken from `app.state`; the server's data directory (the index's) | `authorizer`, `index_queries`, `settings_service`, `app_paths`, `plugin_registry`, `visible_projects` |
 | `api/errors.py` | RFC 9457 problems with the codes of the Nogat registry; the same `Problem` serves the CLI; a `403 permission_denied` of a request goes to the action log (`permission.denied` with the action and the route, at most one entry per person and action a minute) | `ApiError`, `DenialLog`, `problem_body`, `problem_response`, `problem_responses`, `install_error_handlers` |
@@ -127,6 +127,7 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 | `api/session.py` | `/session`: how a session starts here (`/methods`), a sign-in with an account's password (team mode; one answer for every refused account, the wait of `auth/throttle.py`), a sign-in through the reverse proxy (`/proxy`; `proxy_autocreate`), the token exchange, the session's state, the password change (a new session), signing out, agent tokens; each in the action log | `session_methods`, `sign_in`, `proxy_sign_in`, `exchange_token`, `read_session`, `change_password`, `end_session`, `issue_token`, models `SessionMethods`, `SignIn`, `PasswordChange`, `SessionExchange`, `NewSession`, `SessionState`, `OneTimeToken` |
 | `api/sessions.py` | `/sessions`: a person's live sessions and their agents' (`?user=` an administrator's), ending one by its label | `list_sessions`, `end_session_label`, models `SessionItem`, `SessionList` |
 | `api/health.py` | `/health`, `/sources` | `read_health`, `source_infos`, `source_list` |
+| `api/server.py` | `/server` without a session: Nogat's `nogat-server/1`, the version, the API's base, the GUI and the capabilities served | `get_server`, `capabilities`, models `ServerDocument`, `ServerService` |
 | `api/stores.py` | `/stores`, `/stores/{store}` | `read_stores`, `read_store` |
 | `api/slots.py` | catalog and cards: `/slots`, `/products`, `/stores/{store}/slots/{slot}`, `/stores/{store}/versions/{version}` (with `/sidecar` and `/command`), `/requests/{parent_request}` | `search_slots`, `read_products`, `slot_card`, `version_card`, `get_version_command`, `copy_path`, `geo_adapter`, `checked_store` |
 | `api/map.py` | `/map/footprints`, `/map/sheets` | `map_view`, `sheet_list` |
@@ -361,7 +362,9 @@ an adapter with a public API.
   (`test_source_protocol.py`); plugin states (`not_installed`,
   `incompatible`, `error`) and a second plugin alongside Kartograf —
   `test_plugins.py`; the Kartograf API contract and the test store —
-  `test_kartograf.py`, `test_store_fixture.py`.
+  `test_kartograf.py`, `test_store_fixture.py`;
+- `GET /api/v1/server` answers a document valid against the copy of Nogat's
+  `server-1.schema.json` — `test_server_document.py`.
 
 **Rules adopted in the code (without a separate test):**
 
@@ -977,7 +980,8 @@ of the code):
    (curl, an agent script) passes on.
 4. Paths outside `/api` (`/`, `/guide`, `/instrukcja`, `/static/…`) and public requests
    (`POST /api/v1/session`, `POST /api/v1/session/login`, `POST /api/v1/session/proxy`,
-   `GET /api/v1/session/methods`, the `/api/docs` files) end the session check here.
+   `GET /api/v1/session/methods`, `GET /api/v1/server`, the `/api/docs` files) end the
+   session check here.
 5. **Session:** the `archiwista_session` cookie (`__Host-archiwista_session` in team
    mode) in `SessionStore` → otherwise `401 session_required`; a session signed in
    through the proxy also needs a trusted proxy naming the same person
@@ -1433,6 +1437,7 @@ apart from it, it reads only its own static files from the server.
 | `api/session.py` (`session`) | `GET /session/methods`, `POST /session/login`, `POST /session/proxy` and `POST /session` (without a session), `GET`/`DELETE /session`, `PUT /session/password`, `POST /session/tokens` |
 | `api/sessions.py` (`session`) | `GET /sessions` (`?user=` for an administrator), `DELETE /sessions/{label}` |
 | `api/health.py` (`health`) | `GET /health`, `GET /sources` |
+| `api/server.py` (`health`) | `GET /server` and `HEAD` (without a session): `nogat-server/1`, what this server serves |
 | `api/stores.py` (`stores`) | `GET /stores`, `GET /stores/{store}` |
 | `api/slots.py` (`catalog`) | `GET /slots` (also the `project` filter), `/products`, slot and version cards, `…/sidecar`, `…/command` (the producer's call of a stored version, offline), `/requests/{parent_request}` |
 | `api/map.py` (`map`) | `GET /map/footprints`, `GET /map/sheets` |
@@ -1783,7 +1788,7 @@ The test tree (DEV §10; how to write a test: [`CLAUDE.md`](../CLAUDE.md), "Proj
 - `tests/integration`: real worker processes and HTTP: the scanner, the jobs, the CLI equal
   to the API, the agent flow;
 - `tests/contract`: the public API of the producers, the import boundary, the error
-  registry, the README examples;
+  registry, the answers against Nogat's schemas, the README examples;
 - `tests/e2e`: a real `archiwista serve` driven by Chromium (and by Firefox where the
   engine matters);
 - `tests/perf`: measurements on explicit stores (section 11);
