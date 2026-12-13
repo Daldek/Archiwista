@@ -10,21 +10,21 @@
 .sc-subline { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--text-2); line-height: 1.45; }
 .sc-subline .station-symbol { flex: none; margin-right: 2px; }
 .sc-years { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.sc-years-label { font-size: 12px; color: var(--text-3); }
-.sc-years-note { font-size: 12px; }
-.sc-location { display: grid; gap: 4px; justify-items: start; font-size: 12.5px; }
+.sc-years-label { font-size: var(--text-sm); color: var(--text-3); }
+.sc-years-note { font-size: var(--text-sm); }
+.sc-location { display: grid; gap: 4px; justify-items: start; font-size: var(--text-base); }
 .sc-location p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
 .sc-location.none > p:first-child { color: var(--warn-ink); font-weight: 500; }
-.sc-page { font-size: 12.5px; }
+.sc-page { font-size: var(--text-base); }
 
 .sc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .sc-coverage { display: grid; gap: 8px; margin-top: 4px; }
 .sc-coverage .section-title { margin: 0; }
 .sc-series { display: grid; gap: 4px; }
-.sc-series-title { margin: 0; font-size: 12.5px; font-weight: 500; }
+.sc-series-title { margin: 0; font-size: var(--text-base); font-weight: 500; }
 .sc-vars { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.sc-var { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 12.5px; line-height: 1.45; }
+.sc-var { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--text-base); line-height: 1.45; }
 .sc-var .station-symbol { flex: none; display: block; }
 .sc-key { min-width: 1.6em; }
 .sc-name { color: var(--text-2); }
@@ -42,22 +42,22 @@
 .sch-spacer { flex: 1; }
 .sch-handoff {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2);
 }
-.sch-handoff-title { font-weight: 600; font-size: 12.5px; }
-.sch-handoff-what { font-size: 11.5px; }
-.sch-handoff-note { font-size: 11.5px; flex-basis: 100%; }
+.sch-handoff-title { font-weight: 600; font-size: var(--text-base); }
+.sch-handoff-what { font-size: var(--text-sm); }
+.sch-handoff-note { font-size: var(--text-sm); flex-basis: 100%; }
 /* The copy's text where the browser gives no clipboard (nogat-handoff.js copyHandoff). */
 .sch-handoff-field {
   flex-basis: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line-2);
-  border-radius: 8px; background: #fff; color: var(--text); resize: vertical;
+  border-radius: var(--radius-md); background: var(--surface); color: var(--text); resize: vertical;
 }
-.sch-second { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); }
+.sch-second { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--text-3); }
 .sch-second select {
-  height: 28px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff;
-  font-size: 12.5px; color: var(--text);
+  height: var(--control-sm); padding: 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--surface);
+  font-size: var(--text-base); color: var(--text);
 }
-.sch-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; }
+.sch-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; font-size: var(--text-base); }
 .sch-frame { position: relative; min-height: 220px; min-width: 0; }
 .sch-wait { display: grid; place-items: center; height: 220px; }
 .sch-figure { margin: 0; position: relative; display: grid; gap: 6px; min-width: 0; }
@@ -69,18 +69,18 @@
 .sch-plot .nogat-chart { margin: 0; }
 .nogat-chart .ser.sch-min,
 .nogat-chart .sw-stroke.sch-min line { stroke-dasharray: 4 3; }
-.sch-title { margin: 0 0 -18px 62px; font-size: 12px; font-weight: 600; color: var(--text); }
+.sch-title { margin: 0 0 -18px 62px; font-size: var(--text-sm); font-weight: 600; color: var(--text); }
 /* What the readout cannot say of the point it reads (a gap, the provider's extremes, a year's
    dates and half-years), under the plot. */
 .sch-readout {
-  margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; line-height: 1.45;
+  margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: var(--text-sm); line-height: 1.45;
 }
 .sch-readout-row { color: var(--text-2); }
-.sch-caption { display: grid; gap: 4px; font-size: 12px; }
+.sch-caption { display: grid; gap: 4px; font-size: var(--text-sm); }
 .sch-caption p { margin: 0; line-height: 1.45; }
 .sch-note { font-weight: 500; }
 .sch-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.sch-api { margin: 0; font-size: 12px; }
+.sch-api { margin: 0; font-size: var(--text-sm); }
 
 @media (max-width: 860px) {
   .station-card { width: 100%; }

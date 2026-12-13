@@ -2,39 +2,39 @@
    the time axis's labels under the last; the plots are the chart's (station.css, `sch-*`). */
 .scmp { max-width: 1200px; display: grid; gap: 10px; align-content: start; }
 .scmp-head { display: grid; gap: 2px; }
-.scmp-head .view-title { margin: 0; font-size: 17px; }
-.scmp-lead { margin: 0; font-size: 12.5px; }
+.scmp-head .view-title { margin: 0; font-size: var(--text-lg); }
+.scmp-lead { margin: 0; font-size: var(--text-base); }
 .scmp-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
 .scmp-add { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.scmp-add-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 500; }
+.scmp-add-label { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-base); font-weight: 500; }
 .scmp-add input {
-  height: 28px; width: 220px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px;
-  background: #fff; font: inherit; font-size: 12.5px; color: var(--text);
+  height: var(--control-sm); width: 220px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-md);
+  background: var(--surface); font: inherit; font-size: var(--text-base); color: var(--text);
 }
-.scmp-add input:disabled { background: var(--panel-2); color: var(--text-3); }
-.scmp-full { font-size: 12px; }
+.scmp-add input:disabled { background: var(--surface-2); color: var(--text-3); }
+.scmp-full { font-size: var(--text-sm); }
 .scmp-found {
   position: absolute; top: 32px; left: 0; z-index: 3; display: grid; gap: 2px; min-width: 320px;
-  margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line-2);
-  border-radius: 8px; box-shadow: var(--shadow);
+  margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line-2);
+  border-radius: var(--radius-md); box-shadow: var(--shadow);
 }
-.scmp-found li { font-size: 12.5px; }
+.scmp-found li { font-size: var(--text-base); }
 .scmp-found li.faint { padding: 4px 8px; }
 .scmp-found button { display: flex; gap: 8px; width: 100%; justify-content: flex-start; text-align: left; }
 .scmp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .scmp-chip {
   display: inline-flex; align-items: center; gap: 2px; max-width: 260px; padding: 0 2px 0 10px;
-  border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); font-size: 12.5px;
+  border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--text-base);
 }
-.scmp-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; }
+.scmp-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; font-size: var(--text-base); }
 .scmp-frame { position: relative; min-height: 220px; min-width: 0; }
 .scmp-figure { margin: 0; position: relative; display: grid; gap: 6px; min-width: 0; }
 .scmp-figure.busy .nogat-chart-svg { opacity: 0.55; }
 .scmp-panels { display: grid; gap: 2px; }
 .scmp-panel.missing { display: flex; align-items: center; min-height: 48px; padding: 0 0 0 56px; border-bottom: 1px dashed var(--line-2); }
-.scmp-missing { margin: 0; font-size: 12.5px; }
+.scmp-missing { margin: 0; font-size: var(--text-base); }
 .scmp-table-wrap { overflow-x: auto; }
-.scmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.scmp-table { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
 .scmp-table th, .scmp-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .scmp-table thead th { color: var(--text-3); font-weight: 500; white-space: nowrap; }
 .scmp-table tbody th { font-weight: 500; }

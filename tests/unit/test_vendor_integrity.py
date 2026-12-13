@@ -2,8 +2,8 @@
 
 Third-party files list their SHA-256 in ``vendor.json``; the copy of Nogat's GUI
 kit in ``web/nogat/`` is checked against the kit's own ``nogat-kit.json``, and the
-marks and the social preview image beside it against ``nogat.json`` (Nogat
-DEV-15.6, DEV-15.18, A-ADR-054).
+design tokens, the marks and the social preview image beside it against
+``nogat.json`` (Nogat DEV-15.3, DEV-15.6, DEV-15.18, A-ADR-054, A-ADR-068).
 """
 
 import hashlib
@@ -118,8 +118,9 @@ def test_vendor_manifest_unlisted_file_reported(tmp_path: Path) -> None:
 def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
     """Every kit file is byte for byte Nogat's; beside them only the recorded copies.
 
-    ``nogat.json`` records the marks and the social preview image ``og-image.png``
-    (DEV-15.18) with their SHA-256, the image with the Nogat commit it came from.
+    ``nogat.json`` records the design tokens ``tokens.css`` (DEV-15.3), the marks and
+    the social preview image ``og-image.png`` (DEV-15.18) with their SHA-256, the
+    tokens and the image with the Nogat commit each came from.
     """
     # Arrange
     manifest = json.loads((KIT_DIR / KIT_MANIFEST).read_text("utf-8"))
@@ -148,11 +149,18 @@ def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
     assert record["kit"]["version"] == manifest["version"]
     kit_sha256 = hashlib.sha256((KIT_DIR / KIT_MANIFEST).read_bytes()).hexdigest()
     assert record["kit"]["sha256"] == kit_sha256
-    assert {name for name in record["files"] if "/" not in name} == {"og-image.png"}
+    assert {name for name in record["files"] if "/" not in name} == {
+        "og-image.png",
+        "tokens.css",
+    }
     image = record["files"]["og-image.png"]
     assert image["from"] == "design/social/archiwista/og-image.png"
     assert re.fullmatch(r"[0-9a-f]{40}", image["commit"])
-    marks = {name: entry["from"] for name, entry in record["files"].items()}
-    del marks["og-image.png"]
+    tokens = record["files"]["tokens.css"]
+    assert tokens["from"] == "design/tokens.css"
+    assert re.fullmatch(r"[0-9a-f]{40}", tokens["commit"])
+    marks = {
+        name: entry["from"] for name, entry in record["files"].items() if "/" in name
+    }
     assert marks == {name: f"design/{name}" for name in marks}
     assert all(re.fullmatch(r"marks/[a-z]+\.svg", name) for name in marks)

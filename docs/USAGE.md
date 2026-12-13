@@ -587,10 +587,16 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
   see "Team server"), the reports ("Zgłoszenia"; see "Feedback") and the action
   log ("Dziennik"). Saving the settings
   replaces all of them at once; a new or moved store is scanned from scratch.
-- **Top bar:** the stores with a state dot, "Szukaj" (search; `Ctrl+K` or `/`
-  in every view), "Zgłoś uwagę" (feedback, below), "Instrukcja" (the guide),
-  "Aplikacje" (the ecosystem's other
-  GUIs, below) and the current session (on a team server the account menu).
+- **Top bar:** Archiwista's mark and name, the stores with a state dot, "Szukaj"
+  (search; `Ctrl+K` or `/` in every view), "Zgłoś uwagę" (feedback, below),
+  "Instrukcja" (the guide), "Aplikacje" (the ecosystem's other GUIs, below), „Motyw”
+  (the theme, below) and the current session (on a team server the account menu).
+- **The theme:** the interface and the guide wear Nogat's colours and type
+  (its `tokens.css`) and follow the system's light or dark theme. „Motyw”, the icon
+  right of „Aplikacje”, goes from „Motyw: systemowy” to „Motyw: jasny”, „Motyw:
+  ciemny” and back; the choice stays in this browser only, on a team server too, and
+  the next page opens in it. The maps repaint their base map and their data in the
+  theme's colours ([A-ADR-068](decisions/0068-nogat-visual-identity.md)).
 - **The menu „Aplikacje”** lists the GUIs of the Nogat ecosystem this deployment
   names in the table `gui` of `nogat.toml` ("Deploy" below; for example Hydrolog and
   Hydrograf), each with its mark and what it does, Archiwista marked „Ta
