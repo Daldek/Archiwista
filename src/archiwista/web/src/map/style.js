@@ -26,11 +26,45 @@
  * default, else on „bez podkładu” (Nogat's B3).
  */
 
-import { maplibreBasemap, removeMaplibreBasemap } from "../../nogat/nogat-basemaps.js";
+import {
+  maplibreBasemap,
+  removeMaplibreBasemap,
+  repaintMaplibreBasemap,
+} from "../../nogat/nogat-basemaps.js";
 import { GLYPHS } from "../maplibre.js";
+import { onThemeChange, themeColors } from "../theme.js";
 
-/** Neutral background under the data (and the whole map without a base map). */
-export const BACKGROUND = "#eef0f3";
+/**
+ * The map's data colours, Archiwista's variables of styles.css (A-ADR-068): the name
+ * `footprint` is `--map-footprint`.
+ */
+const DATA_COLORS = [
+  "footprint",
+  "cell",
+  "hover",
+  "sheet",
+  "area",
+  "own",
+  "preview",
+  "features",
+  "paper",
+  "label",
+  "halo",
+  "station",
+  "station-line",
+  "groundwater",
+  "groundwater-line",
+  "continuous",
+  "continuous-line",
+  "gaps",
+  "gaps-line",
+  "no-data-line",
+  "unknown-line",
+  "cluster",
+  "cluster-line",
+];
+/** Under the data (and the whole map without a base map): the kit's grey of its base maps. */
+const BACKGROUND = "var(--nogat-basemap-bg, var(--bg))";
 /** The layer under which a base map goes: the first data layer. */
 export const FIRST_DATA_LAYER = "cells-fill";
 /** The switcher's value of „bez podkładu”. */
@@ -43,6 +77,19 @@ export const CREDIT_FOLDS = "(max-width: 860px)";
 const LOCALE = "pl";
 
 /**
+ * The map's colours as the theme shows them now: each data colour by its name (`DATA_COLORS`)
+ * and `background`, what MapLibre and a canvas take.
+ *
+ * @returns {Object<string, string>}
+ */
+export function mapColors() {
+  return themeColors({
+    background: BACKGROUND,
+    ...Object.fromEntries(DATA_COLORS.map((name) => [name, `var(--map-${name})`])),
+  });
+}
+
+/**
  * The style a map view starts with: the background and the packaged glyphs;
  * the base map comes with `showBasemap` once the map has loaded.
  *
@@ -53,8 +100,33 @@ export function mapStyle() {
     version: 8,
     glyphs: GLYPHS,
     sources: {},
-    layers: [{ id: "background", type: "background", paint: { "background-color": BACKGROUND } }],
+    layers: [{ id: "background", type: "background", paint: { "background-color": mapColors().background } }],
   };
+}
+
+/**
+ * Repaint a loaded map at every change of theme: its background, the kit's vector base map
+ * (a raster keeps its tiles' colours) and each paint property of the layers `layers` gives
+ * in the theme's colours, then `paint` what else the map draws in them.
+ *
+ * @param {*} map - A MapLibre map with its data layers.
+ * @param {(colors: Object<string, string>) => object[]} layers - The data layers, as added.
+ * @param {(colors: Object<string, string>) => void} [paint]
+ * @returns {() => void} Stops it.
+ */
+export function followTheme(map, layers, paint) {
+  return onThemeChange(() => {
+    const colors = mapColors();
+    map.setPaintProperty("background", "background-color", colors.background);
+    repaintMaplibreBasemap(map);
+    for (const layer of layers(colors)) {
+      if (!map.getLayer(layer.id)) continue;
+      for (const [property, value] of Object.entries(layer.paint ?? {})) {
+        map.setPaintProperty(layer.id, property, value);
+      }
+    }
+    paint?.(colors);
+  });
 }
 
 /**

@@ -25,6 +25,14 @@ command-line interface may change.
 
 ### Changed
 
+- **A new look, Nogat's** ([A-ADR-068](decisions/0068-nogat-visual-identity.md), DEV-15.3): the
+  interface and the guide take Nogat's `tokens.css` (copied byte for byte from `std-1.9`):
+  Nogat's off-white and navy accent instead of indigo, its type sizes, radii and control
+  heights, and Lato where installed. The dark theme follows the system; „Motyw” in the top bar,
+  right of „Aplikacje”, cycles „Motyw: systemowy”, „jasny” and „ciemny”, kept in this browser
+  (`nogat-theme`) and set before the first paint. The maps repaint their base map and data in
+  the theme's colours, the area drawn in raspberry; MapLibre's zoom buttons and scale follow the
+  theme. The top bar shows Archiwista's mark at 24 px and its name in its tool colour.
 - **The map's corners are Nogat's** (DEV-15.19, ECO-103; plan 0.9.0 G6 to G8): top right the
   button „Podkład mapy”, whose dialog (a sheet from the bottom on a phone) holds the base
   maps; bottom left the kit's legend `<nogat-map-legend>`, its parts „Pliki w magazynie”,

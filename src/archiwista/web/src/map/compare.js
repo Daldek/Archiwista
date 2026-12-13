@@ -31,11 +31,10 @@ import { map as M } from "../labels/map.js";
 import { loadMapLibre } from "../maplibre.js";
 import { html, useEffect, useRef, useState } from "../ui.js";
 import { useMapCorners } from "./corners.js";
-import { COLORS } from "./canvas.js";
 import { HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
 import { MapLegend } from "./legend.js";
 import { versionTiles } from "./previews.js";
-import { BASEMAP_SOURCE, CREDIT_FOLDS, mapStyle, showBasemap } from "./style.js";
+import { BASEMAP_SOURCE, CREDIT_FOLDS, followTheme, mapColors, mapStyle, showBasemap } from "./style.js";
 
 /** How the two sides are shown (`mode` of the address); the first is the default. */
 export const MODES = ["curtain", "fade", "side"];
@@ -158,6 +157,7 @@ export function CompareMaps({ choice, legend, start, mode, sides, onReady, onMov
     let live = true;
     let created = [];
     let unsync = null;
+    let unfollow = [];
     loadMapLibre()
       .then((maplibre) => {
         if (!live) return;
@@ -166,7 +166,10 @@ export function CompareMaps({ choice, legend, start, mode, sides, onReady, onMov
         );
         Promise.all(created.map((map) => new Promise((resolve) => map.once("load", resolve)))).then(() => {
           if (!live) return;
-          for (const map of created) addSideLayers(map);
+          const colors = mapColors();
+          for (const map of created) addSideLayers(map, colors);
+          // A change of theme repaints both maps (A-ADR-068).
+          unfollow = created.map((map) => followTheme(map, sideLayers));
           unsync = syncMaps(created, (map, byUser) => props.current.onMove?.(moveOf(map, byUser)));
           setMaps(created);
           props.current.onReady?.({
@@ -181,6 +184,7 @@ export function CompareMaps({ choice, legend, start, mode, sides, onReady, onMov
     return () => {
       live = false;
       unsync?.();
+      for (const stop of unfollow) stop();
       for (const map of created) map.remove();
     };
   }, []);
@@ -368,31 +372,38 @@ function makeMap(maplibre, container, { side, start, setNotes, setFailure }) {
   return map;
 }
 
+/** The layers of a side's features and outline in the theme's colours (style.js `mapColors`). */
+function sideLayers(colors) {
+  return [
+    {
+      id: `${FEATURES}-fill`,
+      type: "fill",
+      source: FEATURES,
+      filter: POLYGONS,
+      paint: { "fill-color": colors.features, "fill-opacity": 0.22 },
+    },
+    {
+      id: `${FEATURES}-line`,
+      type: "line",
+      source: FEATURES,
+      filter: ["any", POLYGONS, LINES],
+      paint: { "line-color": colors.features, "line-width": 1.4 },
+    },
+    {
+      id: `${FEATURES}-points`,
+      type: "circle",
+      source: FEATURES,
+      filter: POINTS,
+      paint: { "circle-radius": 3.5, "circle-color": colors.features, "circle-stroke-color": colors.paper, "circle-stroke-width": 1 },
+    },
+    { id: OUTLINE, type: "line", source: OUTLINE, paint: { "line-color": colors.preview, "line-width": 2.4 } },
+  ];
+}
+
 /** Sources and layers of a side's features and outline (its tiles come later, under them). */
-function addSideLayers(map) {
+function addSideLayers(map, colors) {
   for (const id of [FEATURES, OUTLINE]) map.addSource(id, { type: "geojson", data: EMPTY });
-  map.addLayer({
-    id: `${FEATURES}-fill`,
-    type: "fill",
-    source: FEATURES,
-    filter: POLYGONS,
-    paint: { "fill-color": COLORS.features, "fill-opacity": 0.22 },
-  });
-  map.addLayer({
-    id: `${FEATURES}-line`,
-    type: "line",
-    source: FEATURES,
-    filter: ["any", POLYGONS, LINES],
-    paint: { "line-color": COLORS.features, "line-width": 1.4 },
-  });
-  map.addLayer({
-    id: `${FEATURES}-points`,
-    type: "circle",
-    source: FEATURES,
-    filter: POINTS,
-    paint: { "circle-radius": 3.5, "circle-color": COLORS.features, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1 },
-  });
-  map.addLayer({ id: OUTLINE, type: "line", source: OUTLINE, paint: { "line-color": COLORS.preview, "line-width": 2.4 } });
+  for (const layer of sideLayers(colors)) map.addLayer(layer);
 }
 
 /**
