@@ -24,40 +24,44 @@ and run" and "Capabilities" below; scripts and agents: [`AGENT_API.md`](AGENT_AP
 
 - Find out what a store holds: search by sheet code, unit (TERYT, KU), product, years, campaign or area, on a map or in a catalog.
 - Check what is on the disk and how fresh it is: file cards with the sidecar metadata, the state of each store, a local index that is rebuilt on demand.
-- Look at a file without opening a GIS: previews of rasters, vectors, point clouds and archives, the "Fan" (Wachlarz) of years of one place, the "Timeline" (Oś czasu) and a before/after "curtain".
-- Keep the data of a project (own files and their snapshots) beside the producer's data, and let scripts or AI agents read it through the same API.
+- Download what is missing through Kartograf and Obserwator: ask the source what it has for an area and confirm the producer's plan, or let the server download at set times („Zadania” → „Harmonogram”); the producer writes the files into the store.
+- Look at a file and compare its versions without opening a GIS: previews of rasters, vectors, point clouds and archives, the "Fan" (Wachlarz) of years of one place, the "Timeline" (Oś czasu) and a before/after "curtain".
+- Keep the data of a project: the versions it pins in sets, checked at the source and downloaded again when missing, and its own files with their snapshots beside them; scripts or AI agents read it through the same API.
 
 ## When not to use
 
 | Need | Use instead |
 |---|---|
-| Download or process data | [Kartograf](https://github.com/Daldek/Kartograf) (Polish and Czech spatial data) or [Obserwator](https://github.com/Daldek/Obserwator) (IMGW data); Archiwista only calls their public API |
-| GIS analysis, editing data | QGIS; Archiwista is not an editor |
+| GIS analysis, processing or editing data | QGIS; Archiwista is not an editor |
+| Building Obserwator's series, station catalogs and analyses from its archives | [Obserwator](https://github.com/Daldek/Obserwator) (`store catalog`, `series build`, `analyses build`); Archiwista only reads its data root |
 | Hydrological calculations, statistics of series | [Hydrolog](https://github.com/Daldek/Hydrolog) and [Retman](https://github.com/Daldek/Retman) |
 | Current IMGW or ČHMÚ data (states, warnings) | the services of the institutes; Archiwista shows archives and series from the store |
-| Deleting versions from a store | Kartograf; Archiwista reports candidates only |
+| Deleting versions from a store | no producer command deletes them; Archiwista lists the candidates („Niebieżące i nieprzypięte”, "Store" below) and deletes nothing |
 
 ## Install and run
 
-[`README.md`](../README.md), "Installation", gives the steps from a clean computer.
+[`README.md`](../README.md), "Installation", gives the steps from a clean computer; run them
+as the user who will run Archiwista.
 
-Requirements: Linux (checked on Debian 13), Python 3.12 or newer and
-[uv](https://docs.astral.sh/uv/). Archiwista 0.8.0 needs Kartograf 0.12 (`>=0.12.0,<0.13`;
-0.7.0 and 0.7.1 need Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with its public read API
-of the store (KA-1 to KA-6), the boundaries of units in its footprints (`UnitExtent`,
-A-ADR-064) and its commands, and, for the optional extra `obserwator`, Obserwator 3.9 or
-newer (`>=3.9.0,<4`; 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs Obserwator 3.1).
-`pyproject.toml` pins them by their tags `v0.12.0` and `v3.10.0`, and `uv.lock` pins every
-package with its SHA-256 sum.
+Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
+[uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
+downloads it; no other system package is needed. Archiwista 0.8.0 needs Kartograf 0.12
+(`>=0.12.0,<0.13`; 0.7.0 and 0.7.1 need Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with
+its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints
+(`UnitExtent`, A-ADR-064) and its commands, and, for the optional extra `obserwator`,
+Obserwator 3.9 or newer (`>=3.9.0,<4`; 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs
+Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.12.0` and `v3.10.0`, and
+`uv.lock` pins every package with its SHA-256 sum.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
 (version and schemas, for Kartograf `kartograf-meta/1` and `kartograf-store/1`) and their
 default roots, the default store (or why there is none), every store and project directory,
 the schedule, the local data directory (write access, access of other accounts), team mode
 (`[team]`) and the free port, and names where the data directory, the caches, the server's
-logs, the language of the command line and the GUIs of the menu „Aplikacje” come from. Every
-problem has a line telling how to fix it, for example the command that installs a missing
-package.
+logs, the language of the command line and the GUIs of the menu „Aplikacje” come from. Each
+line is one check, and every problem has a line telling how to fix it, for example the
+command that installs a missing package; before the first start, the missing settings file
+and store are only warnings.
 
 The server listens on `127.0.0.1` only (port 8090, the setting `port`; `--port N` changes it
 for one run, `--port 0` picks a free one). It opens a one-time address
@@ -517,14 +521,14 @@ values; see the CHANGELOG of 0.3.3.
   "Aplikacje" (the ecosystem's other
   GUIs, below) and the current session (on a team server the account menu).
 - **The menu „Aplikacje”** lists the GUIs of the Nogat ecosystem this deployment
-  names in the table `gui` of `nogat.toml` (README; for example Hydrolog and
+  names in the table `gui` of `nogat.toml` ("Deploy" below; for example Hydrolog and
   Hydrograf), each with its mark and what it does, Archiwista marked „Ta
   aplikacja”; an entry opens its GUI in a tab named after it, which a later click
   takes again (unless one of the two pages forbids it, as Hydrolog's does: then a
   new tab). Without another GUI in the file there is no menu. It is Nogat's, the
   same in every GUI of the ecosystem (A-ADR-054). Archiwista's own absolute address
   in that table also gives a shared link to the start page its preview card (on
-  LinkedIn, for example): the page's `og:url` and `og:image` name it (README;
+  LinkedIn, for example): the page's `og:url` and `og:image` name it ("Deploy" below;
   Nogat DEV-15.18, A-ADR-054 erratum 11); without it the card has no picture.
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
   Polish at `/guide` in a new tab: thirteen slides with pictures of this
@@ -1850,7 +1854,7 @@ Restoring is putting the copy back in place while the server is stopped.
   `nogat.toml`, the settings file the Nogat tools share, and where the data
   directory, the caches, the server's logs, the language of the command line and
   the GUIs of the menu „Aplikacje” come from (`data_dir`, `cache_dir`,
-  `state_dir`, `lang` and `gui` of the file, else the defaults; README,
+  `state_dir`, `lang` and `gui` of the file, else the defaults; "Deploy" below,
   A-ADR-053, A-ADR-054, A-ADR-057). A file Archiwista cannot use stops every
   other command until it is corrected. It names each project of the project
   directories by its folder names (A-ADR-062): the old ones, which `archiwista
