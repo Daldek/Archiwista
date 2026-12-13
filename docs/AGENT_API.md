@@ -88,14 +88,14 @@ services as the HTTP routes, as the owner of the local installation
   are outcomes, not errors: no error document follows them;
 - text for people (diagnostics, the description of an error) always goes to
   standard error, in the language `lang` of `nogat.toml` sets (Polish by
-  default; README), and the log, in English, goes there too; none of it
+  default; USAGE "Deploy"), and the log, in English, goes there too; none of it
   goes to standard output. Every command takes `--verbose` (debug) or `--quiet`
   (errors only),
   before or after its name, and without them the variable `ARCHIWISTA_LOG_LEVEL`
   (`debug`, `info`, `warning`, `error`) sets the level; the default is `warning`.
   `archiwista serve` follows that level until it serves; then its standard error
   gets only the lifecycle records of its logs and its errors reduced to their type
-  (`nogat-log/1`, README), and its one-time address goes to standard output only
+  (`nogat-log/1`, USAGE "Deploy", **Logs**), and its one-time address goes to standard output only
   when that is a terminal;
 
 Without `--json` the commands print a short text for people in that language; an
@@ -204,7 +204,7 @@ jar file into prompts, notes, logs, shell history or the repository. Keep them
 in process environment variables or in a temporary file readable by you only,
 and delete it after the work. The server's logs hold no token: the access log
 keeps a secret parameter of a query by its name alone (`token=`), and the record
-`start` names the origin, never the one-time address (README).
+`start` names the origin, never the one-time address (USAGE "Deploy", **Logs**).
 
 ### On a team server (v0.4)
 
