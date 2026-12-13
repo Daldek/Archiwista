@@ -28,7 +28,7 @@ GUIDE = "/guide"
 # The guide's path before 0.5.1, a permanent alias (app.py OLD_GUIDE_PATH).
 OLD_GUIDE = "/instrukcja"
 # The guide's pictures, one per slide that shows the interface.
-PICTURES = 12
+PICTURES = 13
 PHONE: ViewportSize = {"width": 390, "height": 844}
 # The pictures of the page that did not load: their addresses.
 BROKEN = """() => [...document.images]

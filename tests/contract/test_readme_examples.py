@@ -1,9 +1,10 @@
 """The commands of the README examples run (DOC-2.6).
 
-Every command in a fenced shell block of ``README.md`` is run here in a fresh
-user profile, checked against the command's options, or listed in ``NOT_RUN``
-with the reason it cannot run offline in the gate. A command this test does not
-know fails it, so an example cannot be added that nobody runs.
+Every command in a fenced shell block of ``README.md``, also one indented in a
+step of a list, is run here in a fresh user profile, checked against the
+command's options, or listed in ``NOT_RUN`` with the reason it cannot run
+offline in the gate. A command this test does not know fails it, so an example
+cannot be added that nobody runs.
 """
 
 import json
@@ -19,14 +20,17 @@ from archiwista.config import AppPaths
 from tests.fixtures.local_server import local_paths
 
 README = Path(__file__).resolve().parents[2] / "README.md"
-FENCE = re.compile(r"^```(?:bash|sh|shell)\n(.*?)^```", re.DOTALL | re.MULTILINE)
+# A fence at the start of a line or indented in a list item; its closing fence
+# has the same indentation.
+FENCE = re.compile(
+    r"^([ \t]*)```(?:bash|sh|shell)\n(.*?)^\1```", re.DOTALL | re.MULTILINE
+)
 ENV_ASSIGNMENT = re.compile(r"[A-Z_][A-Z0-9_]*=\S*")
 # Commands of the examples that are not run, by their first words, and why.
 NOT_RUN = {
+    ("git", "clone"): "downloads the release from GitHub",
+    ("cd",): "enters the clone, where the next commands run",
     ("uv", "sync"): "builds the environment the tests run in",
-    ("uv", "run", "playwright"): "downloads a browser",
-    ("scripts/gate.sh",): "is the gate that runs this test",
-    ("jq",): "reads the logs a running server wrote",
 }
 # Commands that serve until stopped (``tests/integration/test_serve.py`` starts
 # them): here only the options of the example must exist.
@@ -36,7 +40,7 @@ SERVING = ("serve",)
 def examples() -> list[list[str]]:
     """Return the commands of the shell blocks of the README, as lists of words."""
     commands = []
-    for block in FENCE.findall(README.read_text(encoding="utf-8")):
+    for _indent, block in FENCE.findall(README.read_text(encoding="utf-8")):
         for line in block.replace("\\\n", " ").splitlines():
             words = shlex.split(line, comments=True)
             while words and ENV_ASSIGNMENT.fullmatch(words[0]):
