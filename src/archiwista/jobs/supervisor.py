@@ -2909,6 +2909,27 @@ def _set_active(job_id: str, *, active: bool) -> None:
             _ACTIVE_JOBS.discard(job_id)
 
 
+def owner_locks(jobs_dir: Path) -> dict[Path, bool]:
+    """Return the owner locks of ``jobs_dir`` and whether a live process holds each.
+
+    Every supervising process locks ``owner-<pid>.lock`` while it runs; the
+    file of one that ended stays unlocked. A lock that cannot be opened
+    counts as held (``_owner_lock_held``). The local state's move refuses
+    while one is held and drops the others (``archiwista.local_state``).
+
+    Parameters
+    ----------
+    jobs_dir : Path
+        A jobs directory; a missing one has no locks.
+    """
+    found: dict[Path, bool] = {}
+    for path in sorted(jobs_dir.glob("owner-*.lock")):
+        pid = path.name.removeprefix("owner-").removesuffix(".lock")
+        if pid.isdigit():
+            found[path] = _owner_lock_held(jobs_dir, int(pid))
+    return found
+
+
 def _owner_lock_path(jobs_dir: Path, pid: int) -> Path:
     return jobs_dir / f"owner-{pid}.lock"
 

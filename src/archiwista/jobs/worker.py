@@ -520,8 +520,8 @@ def run_own_scan(spec: JobSpec, emit: Emitter) -> JsonObject:
     has them; without one only files in WGS84 get an outline.
     """
     project = spec.params.get("project")
-    # The reader process reads no settings: only its work directory, below
-    # the data directory (the index's).
+    # The reader process reads no settings: only its work directory, in the
+    # local state (the index's).
     paths = spec.app_paths
     registry = load_registry(cache_dir=spec.cache_dir)
     with (
@@ -571,8 +571,8 @@ def run_snapshot(spec: JobSpec, emit: Emitter) -> JsonObject:
     started = time.perf_counter()
     key = str(spec.params["project"])
     file_id = str(spec.params["file_id"])
-    # The reader process reads no settings: only its work directory, below
-    # the data directory (the index's), like the snapshot's local copy.
+    # The reader process reads no settings: only its work directory, in the
+    # local state (the index's), like the snapshot's local copy.
     paths = spec.app_paths
     with IndexQueries(spec.index_path) as queries:
         known = queries.projects(visible=ALL_PROJECTS)

@@ -4,13 +4,16 @@ The text for a person (help, usage errors, the output of a command and the
 line before an error document) is in ``lang`` of ``nogat.toml``, Polish by
 default (A-ADR-053); ``--json`` output and the error document on the last line
 of standard error are English (AGI-9.2). ``nogat.toml`` also gives the data
-directory, the caches and the directory of the server's logs
+directory, the caches, the local state and the copies of the state database
 (``AppPaths.default``), and ``archiwista serve`` the GUIs of the interface's
 menu „Aplikacje” (``gui``, A-ADR-054): every command but ``archiwista
-doctor``, which reports it, refuses a file that cannot be used. The level of
-the log (``--verbose``, ``--quiet``, ``ARCHIWISTA_LOG_LEVEL``) is that of the
-command's own log on standard error; ``archiwista serve`` follows it until it
-serves, then keeps the server's logs (``archiwista.logs.server_logging``).
+doctor``, which reports it, refuses a file that cannot be used, and first
+moves an index, job logs and caches that still lie in the data folder to the
+local state and the caches (``archiwista.local_state.move``, A-ADR-067). The
+level of the log (``--verbose``, ``--quiet``, ``ARCHIWISTA_LOG_LEVEL``) is that
+of the command's own log on standard error; ``archiwista serve`` follows it
+until it serves, then keeps the server's logs
+(``archiwista.logs.server_logging``).
 """
 
 import argparse
@@ -20,6 +23,7 @@ import traceback
 from collections.abc import Callable
 from typing import Any, NoReturn, cast
 
+from archiwista import local_state
 from archiwista.admin import ADMIN_COMMANDS, add_admin_commands, admin_main
 from archiwista.commands import (
     CommandModule,
@@ -40,7 +44,8 @@ from archiwista.commands import (
 )
 from archiwista.config import AppPaths
 from archiwista.doctor import doctor_main
-from archiwista.error_document import Problem, person_language, refuse
+from archiwista.error_document import Problem, describe, person_language, refuse
+from archiwista.errors import LocalStateError
 from archiwista.jobs.reindex import reindex_main
 from archiwista.logs import (
     ENV_LOG_LEVEL,
@@ -232,6 +237,12 @@ def _run(
     if shared.problem is not None and args.command != "doctor":
         return refuse(_unusable_shared_settings(shared, shared.problem), sys.stderr)
     paths = paths or AppPaths.default(shared)
+    if args.command != "doctor":
+        # Before anything opens the index (A-ADR-067).
+        try:
+            local_state.move(paths)
+        except LocalStateError as error:
+            return refuse(describe(error), sys.stderr)
     try:
         return _dispatch(args, paths, registry, shared)
     except Exception:

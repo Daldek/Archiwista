@@ -1,11 +1,13 @@
 """``archiwista serve`` and ``archiwista token``: the server and its tokens.
 
-``serve`` first checks where it may listen (``team_refusal``): in local mode
-only on ``127.0.0.1``; in team mode (the table ``[team]``, ADR-046) on an IP
-address of this computer with TLS in the server, or behind trusted reverse
-proxies on a specific address. Team mode also needs an administrator who can
-sign in (``admin_refusal``). It then binds the port and, in local mode,
-issues the one-time startup token and optionally opens
+``serve`` first refuses SQLite files on an SMB mount where SQLite cannot write
+(``local_state.share_problems``, A-ADR-067), then checks where it may listen
+(``team_refusal``): in local mode only on ``127.0.0.1``; in team mode (the
+table ``[team]``, ADR-046) on an IP address of this computer with TLS in the
+server, or behind trusted reverse proxies on a specific address. Team mode
+also needs an administrator who can sign in (``admin_refusal``). It then
+binds the port and, in local mode, issues the one-time startup token and
+optionally opens
 ``http://127.0.0.1:<port>/#token=…`` in the browser; in team mode it issues no
 token and opens no browser. On a terminal it prints that address, or the
 team's ``origin``; anywhere else (a service manager, whose journal keeps
@@ -27,7 +29,8 @@ address that carries it), and ``stop`` frame serving; standard error gets
 only the lifecycle records and the errors reduced to their type. Uvicorn runs
 with ``log_config=None`` and ``access_log=False``. While it serves, background
 jobs run under its ``JobSupervisor`` (the jobs people start go to the action
-log), the ``ScanScheduler`` scans the stores and prunes the action log, the
+log), the ``ScanScheduler`` scans the stores, prunes the action log and
+writes the daily copy of the state database (``StateBackups``, A-ADR-067), the
 ``DownloadScheduler`` starts the schedule's downloads and ``ScheduleAlerts``
 runs the alert's command when one goes wrong (A-ADR-065), and the
 ``RenderPool`` renders previews into the preview cache (reconciled at the
@@ -66,18 +69,25 @@ from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer, principal_for
 from archiwista.auth.passwords import sign_in_administrators
 from archiwista.config import (
+    MOUNTINFO_PATH,
     AppPaths,
     AppSettings,
     ConfigStore,
     SettingsValidationError,
 )
 from archiwista.default_store import open_settings
-from archiwista.error_document import describe, exception_problem, fail, refuse
+from archiwista.error_document import (
+    describe,
+    exception_problem,
+    fail,
+    refuse,
+)
 from archiwista.errors import NotFoundError, StateError
 from archiwista.index.schema import IndexUnsupportedError, initialize
 from archiwista.jobs import JobSupervisor, ScanScheduler
 from archiwista.jobs.alerts import ScheduleAlerts
 from archiwista.jobs.downloads import DownloadScheduler
+from archiwista.local_state import share_problems
 from archiwista.logs import server_log, server_logging
 from archiwista.messages import message, with_detail
 from archiwista.nogat_logging import AccessLog
@@ -98,6 +108,7 @@ from archiwista.security import (
 )
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore, UserRecord
+from archiwista.state.backup import StateBackups
 
 # Connections and tasks served at once; more are answered ``503``.
 LIMIT_CONCURRENCY = 100
@@ -473,13 +484,15 @@ def serve_main(
     port: int | None = None,
     on_ready: Callable[[AppServer], object] | None = None,
     gui: Mapping[str, str] | None = None,
+    mountinfo: Path = MOUNTINFO_PATH,
 ) -> int:
     """Run ``archiwista serve`` and return the process exit status.
 
     Parameters
     ----------
     paths : AppPaths
-        Configuration file and local data.
+        Configuration file, the data, the local state, the caches and the
+        folder of the daily copies of the state database.
     registry : PluginRegistry
         Producer plugins: settings validation, the scan scheduler and the
         API's requests needing a producer.
@@ -505,18 +518,27 @@ def serve_main(
         The GUIs of the deployment by registry name (``[nogat.gui]`` of
         ``nogat.toml``, A-ADR-054), which ``GET /api/v1/session`` gives the
         interface's menu „Aplikacje”; none when omitted.
+    mountinfo : Path, optional
+        Linux mount table, replaceable in tests: the server refuses to start
+        when its SQLite files would lie on an SMB mount where SQLite cannot
+        write (``local_state.share_problems``, ``io_error`` with the reason
+        ``sqlite_on_share``, A-ADR-067), before anything is created.
 
     Returns
     -------
     int
         ``0`` after a normal stop; else the registry's exit code of what
-        went wrong: ``2`` for a refused address and for team mode without an
-        administrator who can sign in (``admin_refusal``, checked once the
-        state database is open, before the port is bound), ``4`` for a port
-        that is taken, and for the settings, the index, the state database,
-        the jobs directory or the preview cache that cannot be used the code
-        of the error (``2`` invalid settings, ``8``, ``9``).
+        went wrong: ``9`` for SQLite files on such a share, ``2`` for a
+        refused address and for team mode without an administrator who can
+        sign in (``admin_refusal``, checked once the state database is open,
+        before the port is bound), ``4`` for a port that is taken, and for
+        the settings, the index, the state database, the jobs directory or
+        the preview cache that cannot be used the code of the error (``2``
+        invalid settings, ``8``, ``9``).
     """
+    shares = share_problems(paths, mountinfo=mountinfo)
+    if shares:
+        return refuse(describe(shares[0].error()), err)
     try:
         settings = open_settings(paths, registry)
     except SettingsValidationError as error:
@@ -574,7 +596,12 @@ def serve_main(
             )
         )
         scheduler = ScanScheduler(
-            jobs, settings, registry, index_path=paths.index_file, state=state
+            jobs,
+            settings,
+            registry,
+            index_path=paths.index_file,
+            state=state,
+            backups=StateBackups(paths.state_file, paths.backup_dir),
         )
         downloads = DownloadScheduler(
             jobs,
@@ -613,14 +640,12 @@ def serve_main(
                 app = create_app(
                     port=bound_port,
                     settings=settings,
-                    index_path=paths.index_file,
+                    paths=paths,
                     state=state,
                     registry=registry,
-                    areas_dir=paths.areas_dir,
                     jobs=jobs,
                     previews=previews,
                     on_redeem=redeemed,
-                    cache_home=paths.cache_home,
                     gui=gui,
                     downloads=downloads,
                 )

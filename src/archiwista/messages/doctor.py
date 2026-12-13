@@ -11,6 +11,10 @@ MESSAGES = {
         "OK",
         "OK",
     ),
+    "level_note": Text(
+        "NOTE",
+        "INFO",
+    ),
     "level_warning": Text(
         "WARNING",
         "UWAGA",
@@ -244,16 +248,91 @@ MESSAGES = {
         "Projekt {name} ({path}): nie można odczytać jego folderów",
     ),
     "data_dir_ok": Text(
-        "Local data (index, state, jobs): {path} ({origin})",
-        "Dane lokalne (indeks, stan, zadania): {path} ({origin})",
+        "Data folder (state database, areas): {path} ({origin})",
+        "Folder danych (baza stanu, obszary): {path} ({origin})",
+    ),
+    "state_dir_ok": Text(
+        (
+            "State folder (index, job logs, scratch, server logs deleted after 14"
+            " days): {path} ({origin})"
+        ),
+        (
+            "Folder stanu (indeks, logi zadań, katalogi robocze, dzienniki serwera"
+            " usuwane po 14 dniach): {path} ({origin})"
+        ),
     ),
     "caches_ok": Text(
         "Caches (previews, producers' caches): {path} ({origin})",
         "Pamięć podręczna (podglądy, pamięć producentów): {path} ({origin})",
     ),
-    "logs_ok": Text(
-        "Server logs (deleted after 14 days): {path} ({origin})",
-        "Dzienniki serwera (usuwane po 14 dniach): {path} ({origin})",
+    "copies_ok": Text(
+        (
+            "Copies of the state database (daily, kept 30 days): {path} ({origin});"
+            " the newest {name}, {age} old"
+        ),
+        (
+            "Kopie bazy stanu (codzienne, przez 30 dni): {path} ({origin});"
+            " najnowsza {name}, sprzed {age}"
+        ),
+    ),
+    "copies_none": Text(
+        (
+            "Copies of the state database (daily, kept 30 days): {path} ({origin});"
+            " no copy yet"
+        ),
+        (
+            "Kopie bazy stanu (codzienne, przez 30 dni): {path} ({origin});"
+            " jeszcze bez kopii"
+        ),
+    ),
+    "copies_old": Text(
+        (
+            "The newest copy of the state database, {name}, is {age} old: the server"
+            " writes one every day"
+        ),
+        (
+            "Najnowsza kopia bazy stanu, {name}, pochodzi sprzed {age}: serwer"
+            " zapisuje ją codziennie"
+        ),
+    ),
+    "copies_missing": Text(
+        (
+            "No copy of the state database in {path}, though the server has run"
+            " since {day}"
+        ),
+        "Brak kopii bazy stanu w {path}, choć serwer działa od {day}",
+    ),
+    "copies_unwritable": Text(
+        "The folder of the copies of the state database {path} cannot be written",
+        "Nie można zapisywać w folderze kopii bazy stanu {path}",
+    ),
+    "age_hours": Text(
+        "{hours} h",
+        "{hours} godz.",
+    ),
+    "age_days": Text(
+        "{days} days",
+        "{days} dni",
+    ),
+    "move_pending": Text(
+        (
+            "Still in the data folder {path}: {items}; the next archiwista command"
+            " other than doctor moves them to the state folder and the caches"
+        ),
+        (
+            "Wciąż w folderze danych {path}: {items}; następne polecenie archiwista"
+            " inne niż doctor przeniesie je do folderu stanu i pamięci podręcznej"
+        ),
+    ),
+    "state_dir_space": Text(
+        (
+            "The state folder {path} has {free} free, less than the index ({size}):"
+            " a rebuild of the index writes a second copy"
+        ),
+        (
+            "Folder stanu {path} ma {free} wolnego miejsca, mniej niż indeks"
+            " ({size}): przebudowa indeksu zapisuje drugą kopię"
+        ),
     ),
     "language": Text(
         "Language of the command line for a person: {language} ({origin})",
@@ -273,10 +352,6 @@ MESSAGES = {
     "setting_default": Text(
         "built-in default",
         "wartość domyślna",
-    ),
-    "setting_caches_default": Text(
-        "in the local data directory, the built-in default",
-        "w katalogu danych lokalnych, wartość domyślna",
     ),
     "setting_file": Text(
         "{name} of nogat.toml",
@@ -304,17 +379,27 @@ MESSAGES = {
     ),
     "data_dir_open": Text(
         (
-            "Local data {path} is accessible to other accounts on this computer"
-            " (permissions {mode}): index, areas, accounts and job logs."
+            "The data folder {path} is accessible to other accounts on this computer"
+            " (permissions {mode}): accounts, passwords and areas."
         ),
         (
-            "Dane lokalne {path} są dostępne dla innych kont tego komputera"
-            " (uprawnienia {mode}): indeks, obszary, konta i dzienniki zadań."
+            "Folder danych {path} jest dostępny dla innych kont tego komputera"
+            " (uprawnienia {mode}): konta, hasła i obszary."
+        ),
+    ),
+    "state_dir_open": Text(
+        (
+            "The state folder {path} is accessible to other accounts on this"
+            " computer (permissions {mode}): index and job logs."
+        ),
+        (
+            "Folder stanu {path} jest dostępny dla innych kont tego komputera"
+            " (uprawnienia {mode}): indeks i dzienniki zadań."
         ),
     ),
     "data_dir_unwritable": Text(
-        "No write permission to the local data directory: {path}",
-        "Brak prawa zapisu do katalogu danych lokalnych: {path}",
+        "No write permission to the data folder: {path}",
+        "Brak prawa zapisu do folderu danych: {path}",
     ),
     "port_ok": Text(
         "Port {port} on 127.0.0.1 is free",

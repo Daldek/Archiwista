@@ -145,4 +145,22 @@ MESSAGES = {
         "The state database backup has invalid fields: {fields}.",
         "Kopia bazy stanu ma niepoprawne pola: {fields}.",
     ),
+    "copy_source_missing": Text(
+        "There is no state database {path} to copy.",
+        "Nie ma bazy stanu {path} do skopiowania.",
+    ),
+    "copy_damaged": Text(
+        (
+            "The copy of the state database {path} did not pass its check"
+            " (PRAGMA quick_check: {problem}); it was not kept."
+        ),
+        (
+            "Kopia bazy stanu {path} nie przeszła kontroli"
+            " (PRAGMA quick_check: {problem}); nie została zachowana."
+        ),
+    ),
+    "copy_failed": Text(
+        "The copy of the state database {path} cannot be written: {detail}",
+        "Nie można zapisać kopii bazy stanu {path}: {detail}",
+    ),
 }

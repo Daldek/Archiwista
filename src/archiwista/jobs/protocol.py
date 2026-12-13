@@ -218,15 +218,16 @@ class JobSpec:
     def app_paths(self) -> AppPaths:
         """Return Archiwista's directories as the server gave them to the job.
 
-        The index lies in the data directory and the preview cache in the
-        directory of the caches (``AppPaths.previews_dir``), which may lie apart
-        from it (A-ADR-053), as may the logs; a job reads no settings file.
+        The areas lie in the data directory, the index in the local state
+        and the preview cache in the directory of the caches
+        (``AppPaths.previews_dir``), which may lie apart from the data
+        (A-ADR-053, A-ADR-067); a job reads no settings file.
         """
         return AppPaths(
             config_file=Path(os.devnull),
-            data_dir=self.index_path.parent,
+            data_dir=self.areas_dir.parent,
             cache_home=self.previews_dir.parent,
-            state_home=self.log_dir.parent,
+            state_home=self.index_path.parent,
         )
 
 
