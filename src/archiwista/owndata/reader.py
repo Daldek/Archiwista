@@ -1,6 +1,6 @@
 """Reader of own-data files: a sandboxed process, one JSON line per file (decision 8).
 
-``python -P -m archiwista.owndata.reader --config-file F --data-dir D``
+``python -P -m archiwista.owndata.reader --config-file F --data-dir D --state-dir S``
 imports GDAL, prints ``{"ready": true}`` and then answers every request line
 ``{"path": "<absolute path>"}`` of its standard input with one line: the
 file's ``OwnFileInfo`` as JSON. It opens a file only through the format
@@ -266,8 +266,9 @@ class OwnReader:
     memory_bytes : int or None, optional
         Address space of the process (``RLIMIT_AS``); ``None``: unlimited.
     command : Sequence[str], optional
-        The process, ``OWN_READER_COMMAND``; it gets ``--config-file`` and
-        ``--data-dir``.
+        The process, ``OWN_READER_COMMAND``; it gets ``--config-file``,
+        ``--data-dir`` and ``--state-dir`` (``AppPaths.local_state``, the home
+        of its work directory).
     start_timeout_s : float, optional
         Seconds for the process to import GDAL and say it is ready.
     """
@@ -287,6 +288,8 @@ class OwnReader:
             str(paths.config_file),
             "--data-dir",
             str(paths.data_dir),
+            "--state-dir",
+            str(paths.local_state),
         ]
         self._timeout_s = timeout_s
         self._memory_bytes = memory_bytes
@@ -467,7 +470,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     Parameters
     ----------
     argv : Sequence[str] or None, optional
-        ``--config-file F --data-dir D``; ``sys.argv`` when omitted.
+        ``--config-file F --data-dir D --state-dir S``; ``sys.argv`` when
+        omitted.
 
     Returns
     -------
@@ -478,9 +482,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m archiwista.owndata.reader")
     parser.add_argument("--config-file", type=Path, required=True)
     parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument("--state-dir", type=Path, required=True)
     arguments = parser.parse_args(argv)
     paths = AppPaths(
-        config_file=arguments.config_file, data_dir=arguments.data_dir.absolute()
+        config_file=arguments.config_file,
+        data_dir=arguments.data_dir.absolute(),
+        state_home=arguments.state_dir.absolute(),
     )
     work_dir = process_work_dir(paths)
     import pyogrio  # noqa: F401 - GDAL loaded before the first file's clock

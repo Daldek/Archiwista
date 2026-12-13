@@ -207,8 +207,9 @@ def scan_own_data(
     settings : AppSettings
         Stores (their producer directories) and ``own_data_dirs``.
     paths : AppPaths
-        Archiwista's data directory (no folder may overlap it) and the work
-        directory of the reader and of SQLite copies.
+        Archiwista's own directories (no folder may overlap one,
+        ``AppPaths.own_dirs``) and the work directory of the reader and of
+        SQLite copies.
     transformer : TransformerFactory or None
         The producer's pinned operations to WGS84 (``GeoAdapter.transformer``);
         ``None``: only files in WGS84 get an outline.

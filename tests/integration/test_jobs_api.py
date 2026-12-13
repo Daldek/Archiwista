@@ -480,10 +480,9 @@ def _serving(env: JobsEnv) -> Iterator[tuple[AppServer, threading.Thread, str]]:
     app = create_app(
         port=port,
         settings=env.settings,
-        index_path=env.paths.index_file,
+        paths=env.paths,
         state=StateStore(env.paths.state_file),
         registry=NoSources(),
-        areas_dir=env.paths.areas_dir,
         jobs=env.jobs,
     )
     server = AppServer(

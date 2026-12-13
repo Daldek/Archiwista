@@ -216,7 +216,7 @@ each requirement: the [SPEC](SPEC.md) section named.
 
 - N2.1 A read-only store: Archiwista writes nothing in the producers' directories; a write goes only through the Kartograf and Obserwator APIs.
 - N2.2 Parity with the CLI: an action through Archiwista and the same CLI command give the same versions and `sha256`, and a group pinned from the action names exactly those versions.
-- N2.3 Archiwista's state (index, previews, job history) is only local and rebuildable; accounts, groups and project visibility are in a separate local state database with an export, because they cannot be rebuilt from disk; nothing on a network share or in the store.
+- N2.3 Archiwista's state (index, previews, job history) is only local, under `state_dir` and `cache_dir`, and rebuildable; accounts, groups and project visibility are in a separate state database under `data_dir` with an export and a daily copy, because they cannot be rebuilt from disk; no SQLite file is written over a network share, and nothing in the store ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)).
 - N2.4 Knowledge of the store format lives only at the producers ([A-ADR-014](DECISIONS.md#adr-014-knowledge-of-the-store-format-only-in-kartograf)): a missing function is a requirement for the producer ([SPEC 12](SPEC.md#12-requirements-for-kartograf-and-obserwator)).
 - N2.5 Apart from the index Archiwista writes only on the user's command and only in the project directory (the project file, snapshots of own data, area files, exports), in an open format readable without Archiwista.
 

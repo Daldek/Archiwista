@@ -1,17 +1,21 @@
 """Consumer-facing checks for ``archiwista doctor`` diagnostics."""
 
 import os
+import shutil
 import socket
 import stat
+import time
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import cast
 
 import pytest
 
 from archiwista.cli import main
 from archiwista.config import AppPaths, AppSettings, ConfigStore, StoreConfig
-from archiwista.doctor import is_port_available, run_doctor
+from archiwista.doctor import DoctorReport, is_port_available, run_doctor
 from archiwista.project_layout import ENGLISH, POLISH
 from archiwista.projects import PROJECT_FILE
 from archiwista.projects.migration import MigrationStep, migrate_project_folders
@@ -404,9 +408,8 @@ def test_doctor_warns_when_local_data_open_to_others(
     if warned:
         [warning] = warnings
         assert warning.message == (
-            f"Dane lokalne {paths.data_dir} są dostępne dla innych kont tego"
-            f" komputera (uprawnienia {mode:04o}): indeks, obszary, konta i"
-            " dzienniki zadań."
+            f"Folder danych {paths.data_dir} jest dostępny dla innych kont tego"
+            f" komputera (uprawnienia {mode:04o}): konta, hasła i obszary."
         )
         assert f"chmod 700 {paths.data_dir}" in str(warning.fix)
     else:
@@ -658,7 +661,7 @@ def test_doctor_says_why_there_is_no_default_store(
 def test_doctor_names_nogat_toml_and_where_each_value_comes_from(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The shared file and where the data, caches, language and GUIs come from."""
+    """The shared file and where each folder, the language and the GUIs come from."""
     # Arrange
     settings = tmp_path / "nogat.toml"
     shared_data = tmp_path / "shared-data"
@@ -669,6 +672,8 @@ def test_doctor_names_nogat_toml_and_where_each_value_comes_from(
     )
     monkeypatch.setenv("NOGAT_CONFIG", str(settings))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
     shared = SharedSettings.read()
     paths = AppPaths.default(shared)
 
@@ -679,18 +684,25 @@ def test_doctor_names_nogat_toml_and_where_each_value_comes_from(
 
     # Assert
     data = shared_data / "archiwista"
+    state = tmp_path / "xdg-state" / "nogat" / "archiwista"
+    caches = tmp_path / "xdg-cache" / "nogat" / "archiwista"
+    copies = shared_data / "backup" / "archiwista"
     lines = [check.message for check in report.checks if check.level == "ok"]
     assert (
         f"Settings of the Nogat tools: {settings} (variable NOGAT_CONFIG; read)"
         in lines
     )
     assert (
-        f"Local data (index, state, jobs): {data} ([nogat] data_dir of nogat.toml)"
-        in lines
-    )
+        f"Data folder (state database, areas): {data} ([nogat] data_dir of nogat.toml)"
+    ) in lines
     assert (
-        f"Caches (previews, producers' caches): {data}"
-        " (in the local data directory, the built-in default)"
+        "State folder (index, job logs, scratch, server logs deleted after 14"
+        f" days): {state} (built-in default)"
+    ) in lines
+    assert f"Caches (previews, producers' caches): {caches} (built-in default)" in lines
+    assert (
+        f"Copies of the state database (daily, kept 30 days): {copies}"
+        " ([nogat] data_dir of nogat.toml); no copy yet"
     ) in lines
     assert (
         "Language of the command line for a person: en"
@@ -701,6 +713,8 @@ def test_doctor_names_nogat_toml_and_where_each_value_comes_from(
         " archiwista / ([nogat] gui of nogat.toml)"
     ) in lines
     assert not data.exists()
+    assert not state.exists()
+    assert not caches.exists()
 
 
 def test_doctor_names_each_project_by_the_names_of_its_folders(
@@ -791,3 +805,178 @@ def test_doctor_names_a_migration_stopped_midway_mixed_until_run_again(
         for check in completed.checks
         if str(directory) in check.message
     ] == [("ok", True)]
+
+
+def apart(tmp_path: Path) -> AppPaths:
+    """Return paths whose local state, caches and copies lie apart from the data."""
+    return AppPaths(
+        config_file=tmp_path / "config" / "config.toml",
+        data_dir=tmp_path / "data" / "archiwista",
+        cache_home=tmp_path / "cache" / "archiwista",
+        state_home=tmp_path / "state" / "archiwista",
+        backup_home=tmp_path / "data" / "backup" / "archiwista",
+    )
+
+
+def checks_of(report: DoctorReport, level: str) -> list[tuple[str, str | None]]:
+    """Return the message and fix of each check of ``level``."""
+    return [
+        (check.message, check.fix) for check in report.checks if check.level == level
+    ]
+
+
+def test_doctor_refuses_sqlite_on_an_smb_share_as_serve_does(
+    tmp_path: Path, store_root: Path
+) -> None:
+    """A folder of SQLite files on cifs without ``posix``: an error naming its key."""
+    # Arrange
+    paths = apart(tmp_path)
+    configure(paths, store_root)
+    share = Path(os.path.realpath(tmp_path)) / "state"
+    mountinfo = tmp_path / "mountinfo"
+    mountinfo.write_text(
+        "22 1 8:1 / / rw - ext4 /dev/sda1 rw\n"
+        f"40 22 0:50 / {share} rw - cifs //nas/state rw,vers=3.1.1\n",
+        encoding="utf-8",
+    )
+
+    # Act
+    report = run_doctor(
+        paths, FakeRegistry(), port_available=lambda port: True, mountinfo=mountinfo
+    )
+
+    # Assert
+    assert checks_of(report, "error") == [
+        (
+            f"{paths.local_state} lies on the share {share} (cifs without the option"
+            " posix), where SQLite cannot write from Linux",
+            "Run Archiwista on the computer that holds the data, or set [archiwista]"
+            " state_dir in nogat.toml to a local directory.",
+        )
+    ]
+
+
+def test_doctor_notes_files_waiting_for_the_move_and_moves_nothing(
+    tmp_path: Path, store_root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An index, job logs and previews of 0.8 are a note; the doctor moves nothing."""
+    # Arrange
+    paths = apart(tmp_path)
+    configure(paths, store_root)
+    for name in ("index.sqlite", "jobs/1.log", "previews/cache.sqlite"):
+        (paths.data_dir / name).parent.mkdir(parents=True, exist_ok=True)
+        (paths.data_dir / name).write_bytes(b"")
+
+    # Act
+    report = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+    status, out = run_cli(paths, FakeRegistry(), capsys)
+
+    # Assert
+    assert checks_of(report, "note") == [
+        (
+            f"Still in the data folder {paths.data_dir}: index.sqlite, jobs/,"
+            " previews/; the next archiwista command other than doctor moves them"
+            " to the state folder and the caches",
+            None,
+        )
+    ]
+    assert status == 0
+    assert f"[INFO] Wciąż w folderze danych {paths.data_dir}: index.sqlite" in out
+    assert (paths.data_dir / "index.sqlite").is_file()
+    assert not paths.local_state.exists()
+
+
+def test_doctor_warns_when_the_copies_of_the_state_stopped(
+    tmp_path: Path, store_root: Path
+) -> None:
+    """The newest copy three days old is a warning, with the line of the copies."""
+    # Arrange
+    paths = apart(tmp_path)
+    configure(paths, store_root)
+    paths.backup_dir.mkdir(parents=True)
+    copy = paths.backup_dir / "state-2026-12-01.sqlite"
+    copy.write_bytes(b"x")
+    written = time.time() - 3 * 24 * 3600 - 60
+    os.utime(copy, (written, written))
+
+    # Act
+    report = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+
+    # Assert
+    assert (
+        f"Copies of the state database (daily, kept 30 days): {paths.backup_dir}"
+        " (built-in default); the newest state-2026-12-01.sqlite, 3 days old",
+        None,
+    ) in checks_of(report, "ok")
+    assert checks_of(report, "warning") == [
+        (
+            "The newest copy of the state database, state-2026-12-01.sqlite, is 3"
+            " days old: the server writes one every day",
+            "start archiwista serve and look for the copy's errors in its log, or"
+            " write a copy with archiwista state backup.",
+        )
+    ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX modes")
+def test_doctor_warns_of_missing_copies_after_a_day_of_the_server(
+    tmp_path: Path, store_root: Path
+) -> None:
+    """No copy though the server ran on an earlier day, a folder it cannot write."""
+    # Arrange
+    paths = apart(tmp_path)
+    configure(paths, store_root)
+    day = (datetime.now(UTC) - timedelta(days=2)).date()
+    paths.logs_dir.mkdir(parents=True)
+    paths.local_state.chmod(0o700)
+    (paths.logs_dir / f"lifecycle-{day.isoformat()}.jsonl").write_bytes(b"")
+    paths.backup_dir.mkdir(parents=True)
+    paths.backup_dir.chmod(0o500)
+
+    # Act
+    try:
+        report = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+    finally:
+        paths.backup_dir.chmod(0o700)
+
+    # Assert
+    assert checks_of(report, "warning") == [
+        (
+            f"No copy of the state database in {paths.backup_dir}, though the"
+            f" server has run since {day.isoformat()}",
+            "start archiwista serve and look for the copy's errors in its log, or"
+            " write a copy with archiwista state backup.",
+        ),
+        (
+            "The folder of the copies of the state database"
+            f" {paths.backup_dir} cannot be written",
+            f"grant Archiwista's account write permission to {paths.backup_dir}"
+            " or its parent.",
+        ),
+    ]
+
+
+def test_doctor_warns_of_a_state_folder_with_less_room_than_its_index(
+    tmp_path: Path, store_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rebuild of the index writes a second copy: less free space is a warning."""
+    # Arrange
+    paths = apart(tmp_path)
+    configure(paths, store_root)
+    paths.local_state.mkdir(parents=True, mode=0o700)
+    paths.index_file.write_bytes(b"i" * 3_000_000)
+    monkeypatch.setattr(
+        shutil, "disk_usage", lambda path: SimpleNamespace(free=1_000_000)
+    )
+
+    # Act
+    report = run_doctor(paths, FakeRegistry(), port_available=lambda port: True)
+
+    # Assert
+    assert checks_of(report, "warning") == [
+        (
+            f"The state folder {paths.local_state} has 1 MB free, less than the"
+            " index (3 MB): a rebuild of the index writes a second copy",
+            "free space there, or name a folder with room as state_dir in nogat.toml.",
+        )
+    ]

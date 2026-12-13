@@ -125,13 +125,15 @@ understandable and convenient for people.** In practice:
   in Archiwista.
 - **It does not delete data from the store** (Kartograf deletes nothing; section 15,
   P4).
-- **It keeps nothing on a network share.** The index, previews and job history
-  are local and can be rebuilt at any time; the source of truth is
+- **It writes no SQLite file over a network share.** The index, the job logs, the scratch
+  and the previews lie on a local disk under `state_dir` and `cache_dir` and can be rebuilt
+  (4.3, [A-ADR-067](decisions/0067-local-state-under-state-dir.md)); the source of truth is
   the sidecars (SCOPE 3.3) and, for projects, the project file `archiwista-project.json`
   (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)). Accounts, groups, roles and project visibility
-  do not derive from files, so they live in a separate local state database
-  (4.3, [A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)) — also never on a share; rebuilding the index
-  does not touch it. The exception is user data
+  do not derive from files, so they live in a separate state database
+  (4.3, [A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)) under `data_dir`, on a disk of the computer that runs Archiwista, copied
+  every day; `archiwista serve` refuses to start when it would lie on an SMB share where SQLite
+  cannot write. Rebuilding the index does not touch it. The exception is user data
   that Archiwista writes on the user's command in the project directory (the project
   file, area files, exports, snapshots of own data — 4.7, 4.7.1, 4.7.2, [A-ADR-027](DECISIONS.md#adr-027-own-data-in-the-project-directory-and-archiwista-snapshots), A-ADR-049, [A-ADR-062](decisions/0062-english-project-folders.md)):
   this is not Archiwista's state, but files in an open format, readable without it.
@@ -610,13 +612,14 @@ from 0.7 (ADR-031) preserved in ADR-041 and ADR-044,
 
 ### 4.3 Local index
 
-The index ([A-ADR-002](DECISIONS.md#adr-002-source-of-truth-on-disk-local-index-as-a-cache)) is a SQLite file (WAL mode) on the local disk, in the user's data directory
-(`platformdirs`: Linux `~/.local/share/archiwista/`, Windows
-`%LOCALAPPDATA%\archiwista\`; `<data_dir>/archiwista/` when `nogat.toml` names a `data_dir`,
-[A-ADR-053](decisions/0053-nogat-toml.md)); next to it are the preview cache (`previews/`, in `<cache_dir>/archiwista/` when
-`nogat.toml` names a `cache_dir`) and the job logs (`jobs/`); the server's logs lie in
-`<state_dir>/archiwista/logs/` (`~/.local/state/nogat/archiwista/logs/` by default,
-[A-ADR-057](decisions/0057-nogat-server-logs.md)). The configuration (stores, project directories,
+The index ([A-ADR-002](DECISIONS.md#adr-002-source-of-truth-on-disk-local-index-as-a-cache)) is a SQLite file (WAL mode) on the local disk, in Archiwista's state folder
+`<state_dir>/archiwista/` (`state_dir` of `nogat.toml`, by default the user state directory of
+`nogat`: Linux `~/.local/state/nogat/archiwista/`; [A-ADR-067](decisions/0067-local-state-under-state-dir.md)); next to it are the job logs
+(`jobs/`), the processes' scratch (`work/`) and the server's logs (`logs/`, [A-ADR-057](decisions/0057-nogat-server-logs.md)). The
+caches, the preview cache `previews/` and the producers' `cache/`, lie in `<cache_dir>/archiwista/`
+(by default the user cache directory of `nogat`: Linux `~/.cache/nogat/archiwista/`). Archiwista
+0.8 kept the index, `jobs/`, `work/` and, without `cache_dir`, the caches in its data folder;
+the first start of 0.9.0 moves them, keeping the index's rows (5.5). The configuration (stores, project directories,
 limits, assistant provider, the download schedule) is in a readable TOML file in the user's
 configuration directory and in the "Ustawienia" (Settings) view (the schedule in
 „Harmonogram” of „Zadania”, [A-ADR-065](decisions/0065-download-schedule.md)); the default store and project directory come from
@@ -624,10 +627,14 @@ configuration directory and in the "Ustawienia" (Settings) view (the schedule in
 preferences (the kind of years, 6.7, the base map in team mode, path aliases) are in the state
 database below from v0.4. The index can be deleted
 at any time — "Pełny skan" (Full scan) of the "Magazyn" (Store) view or `archiwista reindex` recreates it from the stores and the project files;
-only the job history and the assistant conversations are lost.
+the session tokens (everyone signs in again), the job history, the areas, the kept plans and
+the assistant conversations are lost.
 
 The **state database** ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)) is a separate SQLite file
-`<user data directory>/state.sqlite`, also strictly local: accounts
+`state.sqlite` in Archiwista's data folder (`<data_dir>/archiwista/` when `nogat.toml` names a
+`data_dir`, [A-ADR-053](decisions/0053-nogat-toml.md); else the user data directory, Linux `~/.local/share/archiwista/`, Windows
+`%LOCALAPPDATA%\archiwista\`), beside the areas' files `areas/`, on a disk of the computer that
+runs Archiwista: accounts
 (`users`), groups and memberships (`groups`, `memberships`), roles (`admin`,
 `store_writer`), project visibility (`project_acl`: project key —
 the directory after `realpath`, independent of the index; owner; `public` /
@@ -639,16 +646,23 @@ page, browser, diagnostics, read flag and the sending account; 6.5, 9.2). This s
 be rebuilt from disk, so rebuilding the index
 does not touch it, the schema changes through migrations (not by rebuilding; schema
 version 1 until the first release, Nogat REL-1.4, and a database numbered 5 before that
-is version 1), and a backup is provided by `archiwista state export` (JSON
-`archiwista-state/1`, with the password hashes: a secret, written with mode `0600`; a copy
-written as `archiwista-state/2` or before v0.4 still imports), restored by `archiwista
-state import` into an empty database; the feedback reports are not in that document and
-are kept by a copy of the file (SQLite `.backup`).
+is version 1). `archiwista serve` copies the whole file every day ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): at its start
+when the newest copy is more than 24 hours old, and at 04:30 local time, with SQLite's online
+backup into `<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite` (mode `0600`, checked with
+`PRAGMA quick_check`), deleting its own copies older than 30 days; `archiwista state backup
+[--output FILE]` writes one at once, and `archiwista doctor` warns when the newest copy is
+more than two days old. `archiwista state export` (JSON `archiwista-state/1`, with the password
+hashes: a secret, written with mode `0600`; a copy written as `archiwista-state/2` or before
+v0.4 still imports), restored by `archiwista state import` into an empty database, moves
+accounts between installations; the feedback reports are not in that document, only in a
+copy of the file.
 
-In a production deployment the store may remain on an HDD/NAS, but the Archiwista
-data directory (index and preview cache) should be on a local SSD.
-`state.sqlite` requires a backup; store files must not be copied
-manually in order to speed up previews.
+In a production deployment the store may remain on an HDD/NAS, but the state folder (the
+index) and the caches (the preview cache) should be on a local SSD. `archiwista serve` refuses
+to start when the folder of `state.sqlite`, the state folder or the caches lie on an SMB share
+where SQLite cannot write from Linux (a `cifs` or `smb3` mount without the option `posix`;
+`io_error`, reason `sqlite_on_share`). Store files must not be copied manually in order to
+speed up previews.
 
 Contents (logical tables; the schema will be set by the implementation plan):
 
@@ -907,7 +921,9 @@ without access to a hardware GPU (SwiftShader: 8.4 frames/s).
 
 ### 4.6 Working on an SMB share
 
-1. There is no Archiwista file of its own state on the share (SQLite, cache).
+1. Archiwista writes none of its own SQLite files or caches over the share: the index and the
+   caches lie on a local disk (4.3), and `archiwista serve` refuses a state database on an SMB
+   mount without the option `posix`.
    The store is written only by the producers: Kartograf, which
    works without byte-range locks (versions through `os.link`), and Obserwator (point 9).
    On a share Archiwista writes only user data in a project directory on a person's
@@ -1723,7 +1739,7 @@ Split of the modules (`src/archiwista/assistant/` is planned, section 7):
 | `src/archiwista/services/` | the operations the API and the CLI share, e.g. the series chart data (aggregation for display, `series_chart.py`) |
 | `src/archiwista/api/` | `/api/v1` routes (section 9) — thin, only calls to the service layer |
 | `src/archiwista/web/` | interface: ES modules (Preact + htm) and bundled libraries, served statically — no build step ([A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step)) |
-| `src/archiwista/cli.py` | `archiwista serve`, `archiwista reindex`, `archiwista doctor` (diagnostics: Kartograf, Obserwator, stores and producer directories, permissions, port), `archiwista token` (one-time agent session token), `archiwista users`, `groups`, `share` (permission administration), `archiwista state export` and `state import`; read commands `status`, `sources`, `search`, `entry`, `version`, `projects`, `project` with `--json` using the API response schema (`archiwista/reader.py`; [`docs/AGENT_API.md`](AGENT_API.md)); the other commands (previews, own data, comparison, layers, producer commands, availability, jobs, projects and their jobs, stations, log) in `src/archiwista/commands/`, one module each; the text for a person of a data answer (`search`, `version`, `compare`, `stations list`, `timeline`, `show`, `series`, `compare` and `datasets`) ends with the answer's `attribution` and `terms_notice` under „Źródła danych i warunki korzystania:”, one line each, indented two spaces; `--json` gives the fields (9.1, [A-ADR-055](decisions/0055-provider-attribution.md)) |
+| `src/archiwista/cli.py` | `archiwista serve`, `archiwista reindex`, `archiwista doctor` (diagnostics: Kartograf, Obserwator, stores and producer directories, Archiwista's own folders and the copies of the state database, permissions, port), `archiwista token` (one-time agent session token), `archiwista users`, `groups`, `share` (permission administration), `archiwista state export`, `state import` and `state backup`; read commands `status`, `sources`, `search`, `entry`, `version`, `projects`, `project` with `--json` using the API response schema (`archiwista/reader.py`; [`docs/AGENT_API.md`](AGENT_API.md)); the other commands (previews, own data, comparison, layers, producer commands, availability, jobs, projects and their jobs, stations, log) in `src/archiwista/commands/`, one module each; the text for a person of a data answer (`search`, `version`, `compare`, `stations list`, `timeline`, `show`, `series`, `compare` and `datasets`) ends with the answer's `attribution` and `terms_notice` under „Źródła danych i warunki korzystania:”, one line each, indented two spaces; `--json` gives the fields (9.1, [A-ADR-055](decisions/0055-provider-attribution.md)) |
 
 Interface (`src/archiwista/web/`, [A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step)): routes
 with the whole state in the URL (area, product, filters, map view — the link
@@ -1866,7 +1882,15 @@ in team mode (10.2) it listens on the address of `--host`, issues no token and p
 configured `origin` on a terminal. It keeps Nogat's logs (DEV-12.4 to DEV-12.9, [A-ADR-057](decisions/0057-nogat-server-logs.md))
 in `<state_dir>/archiwista/logs/`: access, application and lifecycle records, deleted
 after 14 days; standard error gets only the lifecycle records and errors reduced to their
-type, whatever the level of the command line's log. On first run the wizard shows the
+type, whatever the level of the command line's log. It refuses to start, before it creates
+anything, when its SQLite files would lie on an SMB share (4.3), and it writes the daily copy
+of the state database (4.3). Every
+command but `archiwista doctor` first moves what Archiwista 0.8 kept in the data folder
+(`index.sqlite`, `jobs/`, `work/`, `previews/`, `cache/`) to the state folder and the caches
+([A-ADR-067](decisions/0067-local-state-under-state-dir.md) decision 3): a rename, or across file systems a checked copy; it refuses
+(`conflict`, reason `local_state_in_use`) while an Archiwista process still uses them, and
+(`io_error`, reason `no_space`) when the target lacks room for the copy and 10 % more, nothing
+moved either way. On first run the wizard shows the
 default store and the project directory that `nogat.toml` gives (below), read-only, each
 directory with where it was found; when they exist it asks for no first store, and it
 offers further stores and project directories by hand ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md) decision 5). A store
@@ -1888,7 +1912,11 @@ plugins, compatibility of producer schemas, availability of
 stores and producer directories by settings field, version of the `obserwator-store/1`
 and `obserwator-data/1` contracts, the producers' default store and data roots with the
 source of each, the default store or why there is none, the project directory of
-`nogat.toml` with the key that gave it,
+`nogat.toml` with the key that gave it, the data folder, the state folder, the caches and
+the folder of the copies of the state database each with its setting, a folder of SQLite
+files on an SMB share (an error), files still waiting in the data folder for the move (a
+note), a daily copy that stopped, a folder of copies that cannot be written and a state folder
+with less free space than the index (warnings; [A-ADR-067](decisions/0067-local-state-under-state-dir.md)),
 permissions, port, and the folder names of each project of the project directories:
 old, new or, as a warning, mixed, 4.7.2). A store entry
 in the configuration (`config.toml`):
@@ -2091,7 +2119,7 @@ proxy_autocreate = false                        # create a missing account on it
   history and log after 48 h, except the newest in a store; full scans stay. Pruning
   runs at server start and every hour.
 - **Kartograf metadata cache:** worker processes get a local
-  `MetadataCache` in Archiwista's cache directory (`<cache_dir>/kartograf/`, the plugin's
+  `MetadataCache` in Archiwista's cache directory (`<cache_dir>/archiwista/cache/kartograf/`, the plugin's
   `SourceContext.cache_dir`) — never `cache=True` (a file
   in the current directory) and never on a share (rule M12 of the manifest spec).
   Obserwator (version 3 has no SQLite cache) gets the store's root in every call, never a
@@ -4573,10 +4601,11 @@ over TLS.
   the remaining routes (checked before reading the body, also with
   `Transfer-Encoding: chunked`; `400 validation_error`, reason `request_too_large`); area files
   have their own limit of 50 MB. The server handles at most 100 connections at a time.
-- **Private local data:** the data directory (index, state database, area
-  copies, job logs) has mode `0700` (an existing one too), `archiwista`
+- **Private local data:** the data folder (state database, area copies), the state
+  folder (index, job logs, scratch, logs) and the folder of the copies of the state
+  database have mode `0700` (an existing one too), `archiwista`
   commands and worker processes run with `umask 077`;
-  `archiwista doctor` warns when the data directory is accessible to other
+  `archiwista doctor` warns when the data folder or the state folder is accessible to other
   accounts. What Archiwista writes in a project's directory (the project file,
   `areas/`, `exports/` and the directories it makes there, or their old names, 4.7.2) is not local data:
   each file gets the read and write bits of its folder, each directory all of
@@ -4832,7 +4861,7 @@ over TLS.
 | Threat | Consequence | Protection |
 |---|---|---|
 | A foreign site sends requests to `127.0.0.1` (CSRF, DNS rebinding) | downloads, data reading | `Host`, startup token, CSRF token in a header, `Origin` and `Sec-Fetch-Site`, no CORS, `SameSite=Strict` |
-| Another person on the same computer | access to the interface and local data | startup token kept off the command line (file `0600`), CSRF token in the header of every request (a cookie sent to another port is not enough), data directory `0700`, `umask 077` |
+| Another person on the same computer | access to the interface and local data | startup token kept off the command line (file `0600`), CSRF token in the header of every request (a cookie sent to another port is not enough), data and state folders `0700`, `umask 077` |
 | A path outside the store in a request | reading of any file | only paths from the index, `realpath` within the roots |
 | A malicious geometry file | crash or hang of a native library | worker process, size and time limits |
 | Command injection into the assistant | unwanted actions | no executing tools, human confirmation (7.9) |
@@ -5750,7 +5779,7 @@ Criteria: a VRT and GeoTIFF mosaic of NMT 0.5 m sheets for an area goes into the
 | Archiwista's assistant vs. Retman | duplication, unclear division | low | Archiwista only prepares data, calculations in Hydrolog and Retman (P17, user decision of 2026-10-17); the shared language is the producers' commands |
 | One project file written by two versions of Archiwista or by hand | a lost change or a file Archiwista cannot read | low | every change under the lock, after reading the file again; members a reader does not know are kept; a newer schema or an invalid file is shown with its problem and never written over (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)) |
 | Visibility filter skipped in a new route or query (search, "Przypięta w:" (Pinned in:), previews of own data) | leak of names and data of private projects | medium | model from v0.1 ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)): `Principal` in every service, one place of decision (`can`, `visible_projects`) in services and queries, not in routes; visibility matrix in the v0.1 gate (11) |
-| Loss of the state database (accounts, groups, project visibility) — it cannot be rebuilt from disk | projects return to default visibility | low | database local only, migrations instead of rebuilding, `archiwista state export` / `state import` in the backup documentation (4.3) |
+| Loss of the state database (accounts, groups, project visibility) — it cannot be rebuilt from disk | projects return to default visibility | low | database on a disk of the computer that runs Archiwista, migrations instead of rebuilding, the server's daily copy kept 30 days and `archiwista state backup`, warned of by `archiwista doctor`; `archiwista state export` / `state import` (4.3, [A-ADR-067](decisions/0067-local-state-under-state-dir.md)) |
 
 ## 15. Open questions (with recommendations)
 

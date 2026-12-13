@@ -676,6 +676,7 @@ def test_acceptance_v02_read_only_store_previews(
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
     monkeypatch.setenv("PYTHONUNBUFFERED", "1")
     paths = AppPaths.default()
     ConfigStore(paths.config_file).save(offline_settings(store))

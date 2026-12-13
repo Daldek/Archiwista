@@ -9,6 +9,22 @@ command-line interface may change.
 
 ### Added
 
+- **A daily copy of the state database** ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): `archiwista serve` copies `state.sqlite`
+  with SQLite's online backup into `<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite` at its
+  start when the newest copy is more than 24 hours old and every day at 04:30 local time, checked
+  (`PRAGMA quick_check`) and with mode `0600`, and deletes its own copies older than 30 days, only
+  names of that form. A failed copy is an error in the server's log, and the server goes on. A
+  systemd unit that copied the file with `sqlite3` is no longer needed.
+- **`archiwista state backup [--output FILE]`** ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)) writes such a copy at once, before an
+  upgrade for instance: today's `state-YYYY-MM-DD.sqlite` in the folder of the copies, or
+  `FILE`.
+- **The doctor's folders and checks** ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): `archiwista doctor` prints the data folder, the
+  state folder, the caches and the folder of the copies, each with the setting that placed it,
+  the last with the newest copy and its age. It reports as an error a folder of SQLite files on
+  an SMB share where SQLite cannot write from Linux (a `cifs` or `smb3` mount without the option
+  `posix`), notes files still waiting in the data folder for the move, and warns when the newest
+  copy is more than two days old or missing, when the folder of the copies cannot be written and
+  when the state folder has less free space than the index.
 - **`GET /api/v1/server`** (Nogat AGI-6.7; [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 3): what this server serves,
   as Nogat's `nogat-server/1`, answered without a session in local and team mode (also
   `HEAD`), so Latarnik and Goniec can read it before a sign-in. One service: Archiwista's
@@ -47,6 +63,20 @@ command-line interface may change.
   yet, and the regulamin templates' new blocks. The map and its switcher do not change.
 - CI: the dependency audit leaves out the distributions of Statystyk, Meteorolog, Oceanolog,
   Szkarpawa and Koga with the ecosystem's other ones (Nogat's template).
+- **The index, the job logs and the scratch lie in `<state_dir>/archiwista`** (by default
+  `~/.local/state/nogat/archiwista`) and **the caches in `<cache_dir>/archiwista`** (by default
+  `~/.cache/nogat/archiwista`, even without `cache_dir` in `nogat.toml`), on a local disk;
+  `<data_dir>/archiwista` keeps only `state.sqlite` and `areas/` ([A-ADR-067](decisions/0067-local-state-under-state-dir.md); Nogat DEV-18.2,
+  DEV-18.7). The first start moves `index.sqlite`, `jobs/`, `work/`, `previews/` and `cache/` out of
+  the data folder without rebuilding the index, so sessions, the job history, the areas and the
+  kept plans stay; it refuses while an Archiwista 0.8 process still runs (`local_state_in_use`)
+  or when the target lacks room (`no_space`), with nothing moved. Going back to 0.8.x means
+  moving `index.sqlite` and `jobs/` back into `<data_dir>/archiwista` while the server is
+  stopped (USAGE, "Updating to 0.9.0").
+- **`archiwista serve` refuses SQLite on an SMB share** ([A-ADR-067](decisions/0067-local-state-under-state-dir.md); DEV-18.7 part 4): when the
+  folder of `state.sqlite`, the state folder or the caches lie on a `cifs` or `smb3` mount without
+  the option `posix`, it does not start (`io_error`, reason `sqlite_on_share`), and the hint names
+  the key of `nogat.toml` to set to a local directory.
 
 ### Fixed
 

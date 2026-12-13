@@ -15,12 +15,14 @@ from archiwista.config import (
     AppSettings,
     BasemapConfig,
     ConfigStore,
+    Mount,
     SettingsService,
     SettingsValidationError,
     StoreConfig,
     TeamSettings,
     detect_store_kind,
     dump_settings,
+    mount_of,
     parse_settings,
     validate_settings,
 )
@@ -1253,6 +1255,45 @@ def test_config_detect_store_kind_from_mounts_and_unc(tmp_path: Path) -> None:
     assert kind("/mnt/my nfs/kartograf") == "share"
     assert kind("/home/user/kartograf") == "local"
     assert kind("\\\\nas\\dane\\kartograf") == "share"
+
+
+def test_config_mount_of_takes_the_longest_mount_point_and_both_option_lists(
+    tmp_path: Path,
+) -> None:
+    """The deepest mount above a path holds it, the later one of a point on top."""
+    mountinfo = tmp_path / "mountinfo"
+    mountinfo.write_text(
+        "22 1 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n"
+        "40 22 0:50 / /x-mnt/nas rw,nosuid - cifs //nas/dane rw,vers=3.1.1,posix\n"
+        "41 40 8:2 / /x-mnt/nas/usb rw - ext4 /dev/sdc1 rw\n"
+        "42 22 0:51 / /x-mnt/my\\040share rw - smb3 //nas/x rw,vers=3.1.1\n"
+        "43 22 0:52 / /x-srv rw - autofs systemd-1 rw\n"
+        "44 43 0:53 / /x-srv rw - cifs //nas/srv rw,vers=3.0\n"
+        "broken line\n",
+        encoding="utf-8",
+    )
+
+    def mount(path: str) -> Mount | None:
+        return mount_of(Path(path), mountinfo=mountinfo)
+
+    assert mount("/x-mnt/nas/kartograf") == Mount(
+        Path("/x-mnt/nas"),
+        "cifs",
+        frozenset({"rw", "nosuid", "vers=3.1.1", "posix"}),
+    )
+    assert mount("/x-mnt/nas/usb/kartograf") == Mount(
+        Path("/x-mnt/nas/usb"), "ext4", frozenset({"rw"})
+    )
+    assert mount("/x-mnt/my share/a") == Mount(
+        Path("/x-mnt/my share"), "smb3", frozenset({"rw", "vers=3.1.1"})
+    )
+    assert mount("/x-srv/data") == Mount(
+        Path("/x-srv"), "cifs", frozenset({"rw", "vers=3.0"})
+    )
+    assert mount("/x-home/user") == Mount(
+        Path("/"), "ext4", frozenset({"rw", "relatime"})
+    )
+    assert mount_of(Path("/x-home"), mountinfo=tmp_path / "missing") is None
 
 
 def test_settings_service_saves_and_notifies_subscribers(

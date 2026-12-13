@@ -432,6 +432,7 @@ def test_doctor_finds_no_error_with_the_tiers_store(
         "XDG_CONFIG_HOME": str(tmp_path / "config"),
         "XDG_DATA_HOME": str(tmp_path / "data"),
         "XDG_STATE_HOME": str(tmp_path / "state"),
+        "XDG_CACHE_HOME": str(tmp_path / "cache"),
     }
 
     result = subprocess.run(

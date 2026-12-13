@@ -442,6 +442,20 @@ class StateError(ArchiwistaError):
     default_reason = "state_database"
 
 
+class LocalStateError(ArchiwistaError):
+    """The local state cannot be moved, or used where it lies (A-ADR-067).
+
+    ``conflict`` with the reason ``local_state_in_use`` (an Archiwista process
+    still uses the files to move); else ``io_error`` with ``no_space`` (too
+    little room where they are copied), ``sqlite_on_share`` (a folder lies on
+    an SMB mount where SQLite cannot write), ``move_failed`` (reading or
+    writing failed) or ``copy_check_failed`` (a copied database did not pass
+    ``PRAGMA quick_check``).
+    """
+
+    default_code = "io_error"
+
+
 class JobConflictError(ConflictError):
     """Another job already writes the store's index (``409 conflict``).
 

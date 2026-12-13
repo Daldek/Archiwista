@@ -93,7 +93,7 @@ def preview_service(request: Request) -> PreviewService:
 
     Own data and snapshots are resolved for whoever sees their project
     (``Authorizer.visible_projects``), from a data folder that may be read
-    now (the server's data directory: ``app_paths``).
+    now (the server's directories: ``app_paths``).
 
     Raises
     ------

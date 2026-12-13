@@ -36,10 +36,9 @@ def jobs_api(
         app = create_app(
             port=PORT,
             settings=env.settings,
-            index_path=env.paths.index_file,
+            paths=env.paths,
             state=state,
             registry=load_registry(cache_dir=env.paths.cache_dir),
-            areas_dir=env.paths.areas_dir,
             jobs=env.jobs,
         )
         with TestClient(app, base_url=BASE_URL) as client:

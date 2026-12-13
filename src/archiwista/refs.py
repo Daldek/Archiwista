@@ -481,8 +481,8 @@ def job_resolver(spec: JobSpec) -> Callable[[str], PreviewSource]:
     The index is opened for each ref and closed again; the refs were checked
     against the principal who asked when the job was submitted, so the job
     resolves them as the owner of the installation, who sees every project.
-    A data folder is checked again when its file is resolved, against the
-    data directory of the job's index.
+    A data folder is checked again when its file is resolved, against
+    Archiwista's own directories as the job knows them (``JobSpec.app_paths``).
     """
     settings = spec.settings
     paths = spec.app_paths
