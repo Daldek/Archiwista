@@ -68,6 +68,8 @@ COVER_PATHS = """(cover) => {
 }"""
 CURTAIN = "Kurtyna między A i B"
 BLOB = re.compile(r"^blob:")
+# True once an image shows its address decoded, not broken.
+DECODED = "(img) => img.complete && img.naturalWidth > 0 && img.naturalHeight > 0"
 TILE = re.compile(r"/tiles/(\d+)/(\d+)/(\d+)\.png")
 # A pipe inside the GeoPackage's area (EPSG:2180), as an editor adds it.
 PIPE = shapely.LineString([(566_500, 241_500), (566_600, 241_600)])
@@ -231,10 +233,17 @@ def thumbnail(pane: Locator) -> Locator:
 
 
 def assert_blob_image(image: Locator) -> None:
-    """Check an image shows a decoded ``blob:`` address."""
+    """Check an image shows a decoded ``blob:`` address.
+
+    A style chosen before the thumbnail loaded revokes its address while the image
+    still shows it: the image is ``complete`` but broken until the next one comes,
+    so the decoding is awaited, not read once.
+    """
     expect(image).to_have_attribute("src", BLOB)
-    expect(image).to_have_js_property("complete", True)
-    assert image.evaluate("(img) => img.naturalWidth > 0 && img.naturalHeight > 0")
+    deadline = time.monotonic() + WAIT_S
+    while not image.evaluate(DECODED):
+        assert time.monotonic() < deadline, "the image did not decode"
+        image.page.wait_for_timeout(100)
 
 
 def built_preview(page: Page, base: str, store: StoreManifest) -> dict[str, Any]:

@@ -10,13 +10,14 @@ own: they pass the principal to the services, which ask here.
 
 Rules (v0.1, ``project.write`` since v0.2, ``project.create``,
 ``store.scan`` and ``log.read`` since v0.4, ``feedback.manage`` with the
-feedback reports):
+feedback reports, ``schedule.manage`` with the download schedule):
 
-- ``admin`` manages accounts, groups and settings, scans the stores, reads
-  the action log and the feedback reports, sees every project and manages
-  the access and the content of each (``users.manage``, ``groups.manage``,
-  ``settings.write``, ``store.scan``, ``log.read``, ``feedback.manage``,
-  ``project.view``, ``project.share``, ``project.write``);
+- ``admin`` manages accounts, groups, settings and the download schedule,
+  scans the stores, reads the action log and the feedback reports, sees every
+  project and manages the access and the content of each (``users.manage``,
+  ``groups.manage``, ``settings.write``, ``schedule.manage``, ``store.scan``,
+  ``log.read``, ``feedback.manage``, ``project.view``, ``project.share``,
+  ``project.write``);
 - every principal acting for a person (the local owner, a ``user``, an
   ``agent``; not the scheduler) creates a project where none is yet
   (``project.create``); the service makes an account that creates one (a
@@ -67,6 +68,7 @@ type Action = Literal[
     "users.manage",
     "groups.manage",
     "settings.write",
+    "schedule.manage",
     "store.write",
     "store.scan",
     "job.cancel",
@@ -82,6 +84,7 @@ _ADMIN_ACTIONS: frozenset[Action] = frozenset(
         "users.manage",
         "groups.manage",
         "settings.write",
+        "schedule.manage",
         "store.scan",
         "log.read",
         "feedback.manage",
@@ -216,8 +219,8 @@ class Authorizer:
         action : Action
             ``project.view``, ``project.share``, ``project.write``,
             ``project.create``, ``users.manage``, ``groups.manage``,
-            ``settings.write``, ``store.write``, ``store.scan``,
-            ``job.cancel``, ``log.read`` or ``feedback.manage``.
+            ``settings.write``, ``schedule.manage``, ``store.write``,
+            ``store.scan``, ``job.cancel``, ``log.read`` or ``feedback.manage``.
         resource : str or None, optional
             For ``project.view``, ``project.share`` and ``project.write``: the
             project's access key (``access_key`` of its directory,

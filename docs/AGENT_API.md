@@ -60,6 +60,7 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | producers' commands: the catalog, a pasted line read into a call, a call checked without the network, the line of a call (v0.3), the call that selects a stored version again, a call given an area of Archiwista, e.g. a project's (A-ADR-049) | `archiwista commands list [--producer ID]`, `commands parse PRODUCENT LINIA`, `commands validate PRODUCENT POLECENIE [--options JSON] [--store MAGAZYN]`, `commands format PRODUCENT POLECENIE [--options JSON] [--run JSON]`, `commands area PRODUCENT POLECENIE [--options JSON] --area-id OBSZAR`, `version-command MAGAZYN WERSJA` | `GET /commands`, `POST /commands/parse`, `/commands/validate`, `/commands/format`, `/commands/area`, `GET /stores/{store}/versions/{version}/command` |
 | what the source has for an area and a product: the last report kept with its rows (labels, ranked variants, store badges), a check at the source (v0.3) | `archiwista availability show OBSZAR --product PRODUKT [--producer ID] [--store ID] [--horizontal …] [--resolution …] [--vertical-crs …]`, `availability check OBSZAR --product PRODUKT [--producer ID] [--force]` and the same options | `GET /availability`, `POST /availability` |
 | a job of a producer's calls on a configured store (all the lines of a row in one job, ADR-044), kind `check` (the plan of a run of each call without its effects) or `download` (the run of each call, with the plans of a `check` job of the same calls if named; it writes the store; optionally pinning what it leaves into a new set of a project, closed or left in the making, or adding it to a set in the making), and the plans a `check` job kept (v0.3) | `archiwista jobs start check PRODUCENT --store MAGAZYN --call JSON [--call JSON …]`, `jobs start download PRODUCENT --store MAGAZYN --call JSON [--call JSON …] [--plan ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add \| --pin-open]]` (each `--call` a `{"command": "…", "options": {…}}`; the job in the foreground, printed as it ended), `jobs plan ZADANIE` | `POST /jobs`, `GET /jobs/{job}/plan` |
+| the download schedule (A-ADR-065): its entries with their next and last runs and state, an expression of `when` read, an entry added, replaced (paused, resumed) or removed, run now or checked (administrators), the file's schedule read again by a running server | `archiwista schedule list`, `schedule reload` | `GET /schedule`, `GET /schedule/{entry}`, `POST /schedule/when`, `POST /schedule`, `PUT`/`DELETE /schedule/{entry}`, `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` |
 | a file itself: a version's, an own file's or one file of its set, a snapshot's (v0.4) | — (HTTP only) | `GET /stores/{store}/versions/{version}/file`, `GET /projects/{project}/files/{file_id}/file`, `GET …/files/{file_id}/snapshots/{label}/file` (each also `HEAD`, a set's file by `?member=`) |
 | the action log: a page newest first, an export of every entry the filters select (v0.4, administrators) | `archiwista log list [filters] [--limit N] [--cursor ID]`, `log export [filters] [--format jsonl\|csv] [--output FILE]` (section 10) | `GET /log`, `GET /log/export` |
 
@@ -445,7 +446,10 @@ cursor is safe in a URL).
   only a producer's manifest is no project. An item has `name`, `description`,
   `state` (`ok`, `invalid`: the file breaks a rule, `unsupported_schema`: a
   newer format) with its `problem` code, `stores` (each producer's `root` as the
-  file writes it and the configured `store` it matches, `null`: none),
+  file writes it, `null` when the file names none, and the configured `store` it
+  matches, `null`: none; an entry without `root` means this computer's store of
+  the producer, the default store `nogat` when it holds a directory of the
+  producer, else no store, `unknown_store`; A-ADR-066, Nogat DEV-18.7),
   `area` (`path`, `sha256`, `state` `ok`/`missing`/`changed`/`invalid`, and the
   `area_id` of the index it was read into) or `null`, the counts `groups`,
   `open_groups` (sets in the making), `pins` and `missing_pins`, `scanned_at`,
@@ -499,7 +503,10 @@ cursor is safe in a URL).
   `archiwista project-store PROJEKT PRODUCENT --store MAGAZYN` / `PUT
   /projects/{project}/stores/{producer}` (`{"store"}`: a configured store, `404`
   else, with a directory of the producer, `400 store_without_producer` else;
-  written relative to the project directory when the store has path aliases;
+  written without `root` when it is the default store `nogat`, which a reader
+  takes as its own computer's store of the producer, else with it, relative to
+  the project directory when the store has path aliases (the first pin of a
+  producer writes its store the same way; A-ADR-066);
   `project.store`) answer the card. They need the project's owner or an
   administrator (`404` for a hidden project, `403 permission_denied` for one
   seen but not owned). Every change of the file takes the project's lock
@@ -814,6 +821,35 @@ string or `null`, is this list now.
 **Offline mode.** The setting `offline` (`GET /settings`) turns off everything
 that needs the network; reading the index, cards and local scans still work,
 and a job of unit outlines gets `409 conflict` (`offline_mode`).
+
+**Stores and project directories from `nogat.toml`** (A-ADR-066, Nogat
+DEV-18.7). Without `[[stores]]` in `config.toml`, the first store of `GET
+/settings` `stores` is `nogat` („Magazyn domyślny”), a store like any other, made
+of each producer's default root as the producer resolves it (`default_root` and
+`default_data_root` of `GET /sources`) that exists with its marker. The first
+of `project_dirs` is `<data_dir>/projects` of `nogat.toml` when it exists. Both
+are derived at each start and never written to `config.toml`; a `config.toml`
+with stores of its own takes the default store only with `default_store =
+true`, which Archiwista writes itself when a store is added beside it. `GET
+/settings` names them in the read-only `derived`:
+
+```json
+{"store": "nogat",
+ "directories": {"kartograf": {"path": "/srv/nogat/kartograf", "source": "default", "name": null},
+                 "obserwator": {"path": "/srv/nogat/obserwator-raw", "source": "default",
+                                "name": null}},
+ "project_dir": {"path": "/srv/nogat/projects", "source": "file", "name": "[nogat] data_dir"}}
+```
+
+`store` is `null` without a default store, `project_dir` `null` without that
+directory; `source` is `default` (the producer's own directory under the data
+directory), `env` (a variable), `dotenv` (the variable in a `.env` file) or
+`file` (`nogat.toml`), and `name` the variable or key that gave it. `PUT
+/settings` ignores `derived` and keeps the default store and the project
+directory in effect whether its body gives them back or leaves them out; a
+problem names a store or directory by its place in the body (the derived ones
+left out count after the body's own), and a store of the body with the id
+`nogat` beside the default store is refused (`stores[i].id`).
 
 **Base maps** (A-ADR-061). The map draws the base maps of Nogat's shared
 catalogue (the kit's `nogat-basemaps.json`: `openfreemap`, `gugik-osm`,
@@ -1307,6 +1343,7 @@ Base decisions on `status`, `code` and `details.reason`, never on the text of
 | 405 | `method_not_allowed` | another method; the allowed ones are in the header `Allow` |
 | 409 | `conflict` | no reason: a job that writes this store's index runs already (`details.job`: `id`, `kind`, `state`), follow it instead of retrying; `offline_mode`: the operation needs the network and offline mode is on; `snapshot_blocked` (`details.blocked_by`) or `own_file_changed`: the plan blocks the snapshot or the file changed since its scan, refresh the folder and read the plan; `preview_not_ready`: the preview needs its build first (`details.build_required`, or `details.job`/`details.building` while it builds); `file_unreadable`: a download (`…/file`) of a working file its last scan could not read, of a snapshot that is not valid, or from a data folder that cannot be read; `own_folder_invalid`: a download or a preview (its description, images, tiles, features, members or build) of an own file or a snapshot whose data folder breaks the rules of its scan now (it leads out of the project's directory, lies in a store), an administrator or the project's owner fixes the folder; `last_admin` (team mode): the change would leave no administrator who can sign in (enabled, with a password that has not expired or through the proxy), give the role `admin` to another such account first; `local_mode`: signing in and changing a password exist in team mode only; `proxy_session`: a session of the reverse proxy changes no password |
 | 409 | `conflict` | a change of a project file (section 5): `project_exists` (a new project where the file is), `project_locked` (another change holds `.archiwista-project.lock`: `details.lock`, `details.owner`, `details.owner_ended`; wait and try again, remove the directory only when no program changes the project), `invalid_project_file` or `unsupported_project_schema` (the file breaks a rule or is of a newer format: nothing is changed) |
+| 409 | `conflict` | the download schedule (section 9): `schedule_entry_exists` (`POST /schedule` with an id the schedule has); no reason for a run now of an entry whose run still waits or runs (`details.job`: `id`, `kind`, `state`; follow that job) |
 | 422 | `unsupported` | `preview_unavailable`: the file has no preview of the kind asked for (`details.preview_reason`: `code`, `message`, `fix`); `no_commands`: the producer offers no commands; `no_availability`: the producer checks no availability of the product (`details.allowed`: the products it checks); `no_area_option`: the command takes no area (`POST /commands/area`); `no_area_commands`: the producer takes no area of Archiwista in a command |
 | 422 | `calculation_error` | `preview_timeout`: a render process ran past its time limit |
 | 429 | `rate_limited` | `preview_busy`: the render pool is full; `login_blocked`: too many failed sign-ins of the account or the address; `scan_running`: the person's scan of a data folder waits or runs; `scan_too_soon`: the project's folder was asked to be scanned less than a minute ago; `too_many_downloads`: the person streams two file downloads (`…/file`) already; wait for `Retry-After` (also `details.retry_after_s`) |
@@ -1589,10 +1626,73 @@ full scan in the foreground (for the owner at a terminal, not for an agent next
 to a running server: both go to the same queue and get a conflict, exit `4`,
 when they meet).
 
+**The download schedule (A-ADR-065).** The server runs the scheduled downloads
+itself: each table `[[schedule]]` of `config.toml` is an entry, a producer's
+command of its catalog that works on a store and has a check, with its `options`,
+run in a configured `store` (`null`: the first store with a store root of the
+producer) at each elapse of `when` (systemd's `OnCalendar` syntax with a named
+zone: `*-*-* 00:30:00 UTC`, `Sat 07:00 Europe/Warsaw`), after the run of the entry
+`after` ended, once at the server's start for a missed elapse with `catch_up`,
+not while `enabled` is false. A run is a `download` job of the actor
+`scheduler` (`actor_kind` `scheduler`) whose `params.schedule` is `{"id", "due"}`,
+with the queue's rules (above); a run the supervisor or the producer refuses is
+kept as the entry's `refusal` until a run starts. A run that ends `failed`, or
+`partial` after a run of the same entry that ended `partial`, runs the command of
+`[schedule_alert]` with `archiwista-schedule-alert/1` on its standard input; a
+run a person started sends none.
+
+- `archiwista schedule list` / `GET /schedule` (any session; served with the
+  jobs): `items`, each entry with its fields and `line` (the command line of the
+  call in the root of its store), `when_text`, `when_normalized`, `next_run`,
+  `last_run` (`job`, `state`, `actor`, `actor_kind`, `due`, `created_at`,
+  `started_at`, `finished_at`, `error`), `state` (`paused`, `queued`, `running`,
+  `invalid` with `problems`, `waiting` with `waiting_since`, `ended`,
+  `scheduled`) and `refusal`; `alerts` (an alert command is set) and `running`
+  (this server's scheduler starts the runs). The CLI reads the file and the
+  jobs: `running` is false and no entry is `waiting`. `GET /schedule/{entry}`
+  is one entry (`404` for an unknown one).
+- `POST /schedule/when` (`{"when": "…"}`, any session): `when`, `normalized`,
+  `text` and `next_runs` (the next three elapses, UTC); an expression that
+  cannot be read is `400 validation_error` with the problem of `when`.
+- `POST /schedule` (`201`, `Location`), `PUT /schedule/{entry}` (also pausing
+  and resuming, `enabled`; the body's `id` must be the address's) and `DELETE
+  /schedule/{entry}` (`204`): an administrator (`schedule.manage`, else `403
+  permission_denied`). The body is the entry's fields; unknown fields are
+  refused. An entry is checked against the producer's catalog without the
+  network: `400 validation_error` with `problems`, each naming its field
+  (`producer`, `command`, `store`, `options.<name>`, `when`, `after`); a taken
+  id is `409` (`schedule_entry_exists`); removing an entry another one names in
+  `after` is `400` (field `after`). The file is written atomically, the change
+  applies at once (a new or changed `when` and a resumed entry start from now,
+  never with a run of a past elapse), and the action log gets `schedule.update`
+  with the entry before and after.
+- `POST /schedule/{entry}/run` („Uruchom teraz”) and `POST
+  /schedule/{entry}/check` („Sprawdź”): an administrator; `202` with the job
+  and its `Location`. The run is the person's `download` (it also needs
+  `store.write`) and counts as the entry's run, so the scheduler starts none
+  beside it; a run of the entry still waiting or running is `409` with
+  `details.job`. The check is a `check` job of the entry's call, read with `GET
+  /jobs/{job}/plan`. Both are otherwise refused as `POST /jobs` refuses.
+- `archiwista schedule reload`: after editing the file by hand, checks its
+  schedule as `archiwista doctor` does and asks a running server to read it
+  again (the file `schedule.reload` in Archiwista's data directory, taken within
+  seconds); `--json` prints `{"entries", "applied"}`, `applied` false when no
+  server took the request (the schedule takes effect when one starts). A
+  schedule with a problem is refused (`validation_error`, exit `2`, the
+  problems in `details`) and nothing is asked.
+
+```sh
+curl -sf -b "$JAR" -H "$H" "$BASE/schedule" | jq '.items[] | {id, state, next_run, last_run}'
+curl -sf -b "$JAR" -H "$H" -X POST "$BASE/schedule/imgw-night/run" | jq -r .id
+```
+
 ## 10. The action log (v0.4, administrators)
 
 The log says who did what, when and from where (A-ADR-047, SPEC 10.2): changes of
-accounts, groups, sharing and settings, the jobs people start, cancel or retry, file
+accounts, groups, sharing and settings, of the download schedule (`schedule.update`,
+one entry per changed schedule entry with its table before and after, `null` when
+added or removed; a reload of the file by the server is the `scheduler`'s), the jobs
+people start, cancel or retry, file
 downloads, refusals (`403`), the pruning of old entries and the exports of the log
 itself (on a team server also sign-ins and sessions). Only an administrator reads it
 (`log.read`); anyone else gets `403 permission_denied`, which is logged too. The CLI

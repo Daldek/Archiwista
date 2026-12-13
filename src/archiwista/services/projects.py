@@ -44,7 +44,7 @@ from archiwista.auth import (
     access_key,
 )
 from archiwista.auth.authorize import Authorizer
-from archiwista.config import AppSettings
+from archiwista.config import AppSettings, StoreConfig
 from archiwista.errors import (
     CommandRequestError,
     ConflictError,
@@ -72,6 +72,7 @@ from archiwista.project_layout import LAYOUT_MEMBER, layout_of
 from archiwista.projects import (
     PROJECT_FILE,
     ProjectDocument,
+    StoreRoot,
     area_json,
     change_project_file,
     clean_name,
@@ -80,6 +81,7 @@ from archiwista.projects import (
     read_project_file,
     remove_project_files,
     rule_text,
+    store_json,
     write_area_file,
 )
 from archiwista.projects.exports import (
@@ -177,7 +179,9 @@ def project_problems(record: ProjectRecord) -> tuple[Problem, ...]:
             )
         )
     for store in project.stores:
-        if store.store is None:
+        if store.store is None and store.root is None:
+            problems.append(_host_store_problem(project, store.producer))
+        elif store.store is None:
             problems.append(
                 _problem(
                     "unknown_store",
@@ -254,6 +258,21 @@ def _problem(code: str, project: ProjectRef, **values: object) -> Problem:
     """Return a problem of the project itself, its texts naming the project."""
     text, instruction = explain(code, project=project.name, **values)
     return Problem(code, text, instruction, project=project.key)
+
+
+def _host_store_problem(project: ProjectRef, producer: str) -> Problem:
+    """Return the ``unknown_store`` of a store the file names without ``root``.
+
+    Such a store is this host's store of the producer, the default store's
+    directory of it (ADR-066), and there is none: no default store, or one
+    without a directory of ``producer``.
+    """
+    return Problem(
+        "unknown_store",
+        message("problem.unknown_host_store", producer=producer),
+        message("fix.unknown_host_store", producer=producer),
+        project=project.key,
+    )
 
 
 def create_project(
@@ -525,7 +544,8 @@ def set_store(
     For a store that moved or is mounted at another path: the pins are
     relative to the store, so they stay (A-ADR-049 decision 7). The root is
     the producer's directory that stands for it (``StoreConfig.producer_root``,
-    A-ADR-056), written as ``written_root`` says. Logged as ``project.store``.
+    A-ADR-056), written as ``entry_root`` says: none for the default store
+    (ADR-066). Logged as ``project.store``.
 
     Raises
     ------
@@ -553,13 +573,16 @@ def set_store(
             details={"option": "store"},
         )
     directory = project_directory(project, settings)
-    written = written_root(root, directory, relative=bool(config.path_aliases))
-    entry = {"producer": producer, "root": written}
+    entry = store_json(
+        StoreRoot(producer, entry_root(settings, config, root, directory))
+    )
 
     def change(data: dict[str, Any]) -> None:
         stores = data.setdefault("stores", [])
         for item in stores:
             if isinstance(item, dict) and item.get("producer") == producer:
+                # The default store's entry names no root (ADR-066).
+                item.pop("root", None)
                 item.update(entry)
                 return
         stores.append(entry)
@@ -912,6 +935,34 @@ def written_root(store_root: Path, directory: Path, *, relative: bool) -> str:
     return str(store_root)
 
 
+def entry_root(
+    settings: AppSettings, config: StoreConfig, store_root: Path, directory: Path
+) -> str | None:
+    """Return the ``root`` a project file writes for a configured store.
+
+    ``None``, no ``root``, for the default store (ADR-066 decision 6): the
+    entry then names this host's store of the producer, wherever
+    ``nogat.toml`` puts it, so the project moves with the storage. A store
+    added by hand is written by its producer's directory ``store_root``, as
+    ``written_root`` says: a reader could not find it otherwise.
+
+    Parameters
+    ----------
+    settings : AppSettings
+        The settings in effect, with the default store (``derived.store``).
+    config : StoreConfig
+        The configured store of the entry.
+    store_root : Path
+        The producer's directory of ``config`` (``producer_root``).
+    directory : Path
+        The project directory.
+    """
+    default = settings.derived.store
+    if default is not None and config.id == default.id:
+        return None
+    return written_root(store_root, directory, relative=bool(config.path_aliases))
+
+
 def project_directory(project: ProjectRef, settings: AppSettings) -> Path:
     """Return a project's directory, refused when it left the project directories.
 
@@ -962,7 +1013,13 @@ def record_changed(
     """Record a changed project in the index as a scan reads it; return its key."""
     geo = _geo(registry)
     with IndexWriter(index_path) as writer:
-        return record_project(writer, directory, stores=settings.stores, geo=geo)
+        return record_project(
+            writer,
+            directory,
+            stores=settings.stores,
+            host_store=settings.derived.store,
+            geo=geo,
+        )
 
 
 def changed_project(

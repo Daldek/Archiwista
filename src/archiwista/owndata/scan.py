@@ -548,7 +548,8 @@ def folder_rules(
     """Return the stores' directories and every project's folder, by access key.
 
     The stores are the configured directories (store roots and data roots,
-    A-ADR-056) and the absolute store directories the projects' files name.
+    A-ADR-056) and the absolute store directories the projects' files name;
+    a store a file names without ``root`` is the default store, configured.
     """
     folders = {
         project.access_key: settings.own_data_dir(project.access_key, project.layout)[0]
@@ -561,7 +562,7 @@ def folder_rules(
         Path(entry.root)
         for project in known_projects
         for entry in project.stores
-        if os.path.isabs(entry.root)
+        if entry.root is not None and os.path.isabs(entry.root)
     ]
     return stores, folders
 

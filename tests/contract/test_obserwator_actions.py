@@ -243,6 +243,20 @@ def test_obserwator_run_of_a_stale_plan_fails_the_position(
     assert result.status == "partial"
 
 
+def test_obserwator_run_of_a_plan_given_last_years_runs_the_plan(
+    adapter: ObserwatorAdapter, root: Path
+) -> None:
+    """A plan stands for ``last_years`` too: the call is not refused, the plan runs."""
+    with standin_source():
+        plan = adapter.check("store sync", SYNC, root=root)
+        result = adapter.run(
+            "store sync", {"datasets": [HYDRO], "last_years": 1}, root=root, plan=plan
+        )
+
+    assert result.status == "ok" and not result.failed
+    assert {file.path for file in result.files} == {SLOT_2023, SLOT_2024}
+
+
 def test_obserwator_narrow_keeps_only_the_claimed_archives(
     adapter: ObserwatorAdapter, root: Path
 ) -> None:

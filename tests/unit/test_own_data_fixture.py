@@ -252,4 +252,5 @@ def test_project_inside_store_names_the_store_as_root(tmp_path: Path) -> None:
 
     assert directory.is_relative_to(store)
     (named,) = read_project_file(directory).stores
+    assert named.root is not None
     assert (directory / named.root).resolve() == store.resolve()

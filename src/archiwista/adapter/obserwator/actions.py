@@ -101,9 +101,23 @@ _PLAN = "plan"
 BESIDE_OPTIONS = frozenset({_ROOT, "output_dir", "force", _PLAN})
 # The flags of a run of Obserwator's command line (``format_command``'s ``run``).
 _RUN_FLAGS = frozenset({"check", "json", "lang"})
-# The options a plan stands for in ``store sync`` (its rule: "plan excludes
-# datasets, years, months and stations").
-_SELECTION = frozenset({"datasets", "years", "months", "stations"})
+# The options a plan stands for in ``store sync``: those its rule excludes
+# beside a plan ("plan excludes datasets, years, last_years, months, stations,
+# start, end, pace_until, pace_minutes and release").
+_SELECTION = frozenset(
+    {
+        "datasets",
+        "years",
+        "last_years",
+        "months",
+        "stations",
+        "start",
+        "end",
+        "pace_until",
+        "pace_minutes",
+        "release",
+    }
+)
 _ROOT_ROLE = "root"
 _PATH_ROLES: frozenset[str] = frozenset({"input", "output"})
 _LANGUAGES = frozenset({"en", "pl"})
@@ -314,11 +328,12 @@ def run(
 
     With ``plan``, ``store sync`` runs that plan: its document goes back to
     Obserwator as a plan file in ``cache_dir`` (outside the store, removed
-    after the run) in place of the options it stands for (datasets, years,
-    months, stations), and a position whose source changed since fails as
-    ``conflict`` (reason ``stale_plan``). Without a plan Obserwator downloads
-    what is new or missing at the source, newer versions included (it has no
-    mode that keeps the stored ones). ``files[]`` come back below the root.
+    after the run) in place of the options it stands for (``_SELECTION``, those
+    Obserwator's rule excludes beside a plan), and a position whose source
+    changed since fails as ``conflict`` (reason ``stale_plan``). Without a plan
+    Obserwator downloads what is new or missing at the source, newer versions
+    included (it has no mode that keeps the stored ones). ``files[]`` come back
+    below the root.
 
     Raises
     ------

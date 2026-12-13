@@ -77,7 +77,9 @@ def _config(root: Path, store_id: str = STORE, **aliases: str) -> StoreConfig:
 def _scan(
     writer: IndexWriter, projects: Path, *stores: StoreConfig
 ) -> ProjectScanSummary:
-    return scan_projects(writer, project_dirs=[projects], stores=stores, geo=None)
+    return scan_projects(
+        writer, project_dirs=[projects], stores=stores, host_store=None, geo=None
+    )
 
 
 def _write_project(directory: Path, root: str) -> None:
@@ -234,7 +236,9 @@ def test_scan_projects_unknown_store_matches_once_configured(
     assert unknown is not None
     assert [s.store for s in unknown.project.stores] == [None]
     assert [p.code for p in unknown.problems] == ["unknown_store"]
-    assert unknown.project.stores[0].root in unknown.problems[0].message
+    written = unknown.project.stores[0].root
+    assert written is not None
+    assert written in unknown.problems[0].message
     assert known is not None
     assert [s.store for s in known.project.stores] == ["inny"]
     assert known.problems == ()

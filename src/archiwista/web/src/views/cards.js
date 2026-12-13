@@ -39,6 +39,16 @@ export const FINAL_STATES = new Set([
 ]);
 /** States of a job that ended with its summary (`result`), as on the server. */
 export const SUMMARY_STATES = new Set(["succeeded", "partial"]);
+/** The badge of each state of a job, as „Zadania” shows it. */
+export const JOB_LEVELS = {
+  queued: "plain",
+  running: "info",
+  succeeded: "ok",
+  partial: "warn",
+  failed: "bad",
+  interrupted: "bad",
+  cancelled: "plain",
+};
 const SECONDS = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 1 });
 const SHORT_SECONDS = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 });
 const COPIED_MS = 1500;

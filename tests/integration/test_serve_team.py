@@ -40,6 +40,10 @@ CBC_CIPHERS = (
     "ECDHE-RSA-AES256-SHA384:ECDHE-ECDSA-AES128-SHA:AES128-SHA256:AES128-SHA"
 )
 
+# A client's wait for an answer: the first one of a fresh server, under coverage on a
+# busy runner, took over httpx's default 5 s (Nogat verify-candidate 48862989013).
+WAIT_S = 30.0
+
 
 def refused_start(
     paths: AppPaths, capsys: pytest.CaptureFixture[str], host: str, port: int
@@ -77,7 +81,7 @@ def test_serve_team_answers_its_origin_over_tls_only(tmp_path: Path) -> None:
     ConfigStore(paths.config_file).save(site.settings())
     add_admin(paths)
     with serving(paths, port=site.port, terminal=True) as (server, output):
-        with httpx.Client(base_url=site.origin, verify=trust) as client:
+        with httpx.Client(base_url=site.origin, verify=trust, timeout=WAIT_S) as client:
             page = client.get("/")
             api = client.get("/api/v1/health")
         with (
@@ -246,7 +250,7 @@ def test_serve_team_starts_through_the_proxy_without_a_password(
 
     with (
         team_serving(paths, site, admin=False, **proxy) as (server, _),
-        httpx.Client(base_url=site.origin, verify=trust) as client,
+        httpx.Client(base_url=site.origin, verify=trust, timeout=WAIT_S) as client,
     ):
         page = client.get("/")
 

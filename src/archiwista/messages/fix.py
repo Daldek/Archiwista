@@ -7,6 +7,26 @@ MESSAGES = {
         "correct the configuration file {path} or delete it and configure again.",
         "popraw plik konfiguracji {path} albo usuń go i skonfiguruj ponownie.",
     ),
+    "schedule_entry": Text(
+        (
+            "change the entry in „Zadania” → „Harmonogram”, or in {path} and then"
+            " run archiwista schedule reload."
+        ),
+        (
+            "zmień wpis w „Zadania” → „Harmonogram” albo w {path}, a potem"
+            " uruchom archiwista schedule reload."
+        ),
+    ),
+    "schedule_alert": Text(
+        (
+            "correct command of [schedule_alert] in {path} (a program and its"
+            " arguments, no shell), then run archiwista schedule reload."
+        ),
+        (
+            "popraw command w [schedule_alert] w {path} (program z argumentami, bez"
+            " powłoki), a potem uruchom archiwista schedule reload."
+        ),
+    ),
     "shared_settings": Text(
         (
             "correct or delete {path}, or point {variable} at another file; until"
@@ -330,6 +350,22 @@ MESSAGES = {
         (
             "Dodaj magazyn w ustawieniach (katalog {store_dir}) albo wybierz w"
             " projekcie skonfigurowany magazyn dla {producer}."
+        ),
+    ),
+    "unknown_host_store": Text(
+        (
+            "Name the data directory in nogat.toml ([nogat] data_dir, or the"
+            " producer's own root) so that the store of {producer} lies there with"
+            " its marker, keep the default store (no [[stores]] in config.toml, or"
+            " default_store = true) and start Archiwista again; or choose a"
+            " configured store for {producer} in the project."
+        ),
+        (
+            "Wskaż katalog danych w pliku nogat.toml ([nogat] data_dir albo własny"
+            " katalog producenta), tak aby był w nim magazyn {producer} ze"
+            " znacznikiem, zostaw magazyn domyślny (bez [[stores]] w config.toml"
+            " albo z default_store = true) i uruchom Archiwistę ponownie; albo"
+            " wybierz w projekcie skonfigurowany magazyn dla {producer}."
         ),
     ),
     "area_missing": Text(

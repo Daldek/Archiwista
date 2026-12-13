@@ -107,6 +107,8 @@ MATRIX: dict[Action, frozenset[str]] = {
     "users.manage": PRIVILEGED,
     "groups.manage": PRIVILEGED,
     "settings.write": PRIVILEGED,
+    # The download schedule's entries are settings too (A-ADR-065).
+    "schedule.manage": PRIVILEGED,
     "store.write": PRIVILEGED | WRITER,
     "store.scan": PRIVILEGED,
     "job.cancel": PRIVILEGED | MEMBER,

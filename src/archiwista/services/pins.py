@@ -66,6 +66,7 @@ from archiwista.projects import (
     MAX_GROUP_NAME_CHARS,
     SelectionSource,
     SetState,
+    StoreRoot,
     change_project_file,
     clean_name,
     copy_area_geojson,
@@ -73,6 +74,7 @@ from archiwista.projects import (
     group_state,
     read_project_json,
     seal_group,
+    store_json,
     unseal_group,
 )
 from archiwista.projects import document as project_document
@@ -80,9 +82,9 @@ from archiwista.services.commands import version_calls, version_commands
 from archiwista.services.project_jobs import set_closed
 from archiwista.services.projects import (
     changed_project,
+    entry_root,
     project_directory,
     record_changed,
-    written_root,
 )
 from archiwista.sources import CommandCall, GeoAdapter
 from archiwista.sources.registry import PluginRegistry
@@ -336,15 +338,15 @@ def pin_local(
         raise ValueError("versions or query is required")
     _require_few(len(chosen))
     candidates, skipped = _resolve(queries, chosen)
-    roots: dict[tuple[str, str], str] = {}
+    # The root each store's entry writes: none for the default store (ADR-066).
+    roots: dict[tuple[str, str], str | None] = {}
     for fact in candidates:
         config = settings.store(fact.store)
         root = None if config is None else config.producer_root(fact.producer)
         if config is None or root is None:
             raise NotFoundError(message("api.store_not_configured", store=fact.store))
         roots.setdefault(
-            (fact.store, fact.producer),
-            written_root(root, directory, relative=bool(config.path_aliases)),
+            (fact.store, fact.producer), entry_root(settings, config, root, directory)
         )
     selection: dict[str, Any] | None = None
     if source is not None and (versions is not None or query is not None):
@@ -886,7 +888,7 @@ def check_plan_pin(
     stores = _project_stores(data, directory, settings)
     if producer in stores:
         probe = VersionFacts(store, "", producer, None, None, None, None, None, True)
-        _require_store(data, stores, probe, "")
+        _require_store(data, stores, probe, None)
     checked: dict[str, object] = {"project": ref.key, "group": name}
     if mode != "new":
         checked[mode] = True
@@ -1016,7 +1018,7 @@ def pin_download(
     root = None if config is None else config.producer_root(producer)
     if config is None or root is None:
         raise NotFoundError(message("api.store_not_configured", store=store))
-    written = written_root(root, directory, relative=bool(config.path_aliases))
+    written = entry_root(settings, config, root, directory)
     moment = format_time(datetime.now(UTC).replace(microsecond=0))
     outcome: dict[str, object] = {}
 
@@ -1075,7 +1077,13 @@ def pin_download(
 
     change_project_file(directory, change)
     with IndexWriter(index_path) as writer:
-        record_project(writer, directory, stores=settings.stores, geo=geo)
+        record_project(
+            writer,
+            directory,
+            stores=settings.stores,
+            host_store=settings.derived.store,
+            geo=geo,
+        )
     return {
         "project": project,
         "group": group,
@@ -1223,10 +1231,18 @@ def _resolve(
 def _project_stores(
     data: dict[str, Any], directory: Path, settings: AppSettings
 ) -> dict[str, str | None]:
-    """Return the configured store each producer's entry of the file matches."""
+    """Return the configured store each producer's entry of the file matches.
+
+    An entry without ``root`` (or with ``null``) is this host's store of the
+    producer, the default store (ADR-066).
+    """
     return {
         item["producer"]: match_store(
-            item["root"], directory, item["producer"], settings.stores
+            item.get("root"),
+            directory,
+            item["producer"],
+            settings.stores,
+            host_store=settings.derived.store,
         )
         for item in data.get("stores", [])
         if isinstance(item, dict)
@@ -1237,9 +1253,12 @@ def _require_store(
     data: dict[str, Any],
     stores: dict[str, str | None],
     fact: VersionFacts,
-    root: str,
+    root: str | None,
 ) -> None:
     """Apply D-7: name the producer's store at its first pin, refuse another one.
+
+    The store's entry is written with ``root`` (``entry_root``): ``None`` for
+    the default store, whose entry names none (ADR-066).
 
     Raises
     ------
@@ -1248,7 +1267,8 @@ def _require_store(
         (``unknown_store``), or is another one (``other_store``).
     """
     if fact.producer not in stores:
-        data.setdefault("stores", []).append({"producer": fact.producer, "root": root})
+        entry = store_json(StoreRoot(fact.producer, root))
+        data.setdefault("stores", []).append(entry)
         stores[fact.producer] = fact.store
         return
     store = stores[fact.producer]

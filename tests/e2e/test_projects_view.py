@@ -231,6 +231,7 @@ def test_a_project_created_in_the_form_appears_with_its_file_on_the_disk(
     expect(value(card(page), "Magazyny")).to_contain_text(f"kartograf: {STORE_NAME}")
     (named,) = read_project_file(directory).stores
     assert named.producer == "kartograf"
+    assert named.root is not None
     assert (directory / named.root).resolve() == store.root.resolve()
     tab.assert_clean()
 

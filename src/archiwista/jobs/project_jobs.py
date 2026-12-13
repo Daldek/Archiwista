@@ -943,7 +943,11 @@ def _replace_pins(
     try:
         with IndexWriter(spec.index_path) as writer:
             record_project(
-                writer, directory, stores=spec.settings.stores, geo=_geo(job.registry)
+                writer,
+                directory,
+                stores=spec.settings.stores,
+                host_store=spec.settings.derived.store,
+                geo=_geo(job.registry),
             )
     except (ArchiwistaError, OSError, ValueError) as error:
         # The file holds the new pins; the next scan reads it again.

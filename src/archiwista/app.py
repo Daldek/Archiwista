@@ -73,6 +73,7 @@ from archiwista.api import map as map_routes
 from archiwista.api import owndata as owndata_routes
 from archiwista.api import preferences as preference_routes
 from archiwista.api import previews as preview_routes
+from archiwista.api import schedule as schedule_routes
 from archiwista.api import sessions as session_list_routes
 from archiwista.api import settings as settings_routes
 from archiwista.api import stations as station_routes
@@ -86,6 +87,7 @@ from archiwista.auth.throttle import LoginThrottle
 from archiwista.config import SettingsService
 from archiwista.index import IndexQueries
 from archiwista.jobs import JobSupervisor
+from archiwista.jobs.downloads import DownloadScheduler
 from archiwista.messages import message
 from archiwista.previews.pool import RenderPool
 from archiwista.security import (
@@ -195,6 +197,7 @@ def create_app(
     on_redeem: Callable[[TokenKind], None] | None = None,
     cache_home: Path | None = None,
     gui: Mapping[str, str] | None = None,
+    downloads: DownloadScheduler | None = None,
 ) -> FastAPI:
     """Build the Archiwista application for one server.
 
@@ -243,6 +246,10 @@ def create_app(
         them to the interface's menu „Aplikacje”, and Archiwista's own entry
         fills the start page's ``og:url`` and ``og:image``
         (``preview_tags``); none when omitted.
+    downloads : DownloadScheduler or None, optional
+        The started scheduler of the schedule's downloads
+        (``app.state.download_scheduler``): ``GET /schedule`` shows which
+        entries wait and which runs it could not start; none when omitted.
 
     Returns
     -------
@@ -285,6 +292,7 @@ def create_app(
     app.state.principals = session_principals(state, index_path)
     app.state.queries = queries
     app.state.jobs = jobs
+    app.state.download_scheduler = downloads
     app.state.previews = previews
     app.state.job_streams = job_routes.JobStreams()
     app.state.registry = registry
@@ -324,6 +332,7 @@ def create_app(
         app.include_router(availability_routes.job_router, prefix=API_PREFIX)
         app.include_router(projects.job_router, prefix=API_PREFIX)
         app.include_router(action_routes.router, prefix=API_PREFIX)
+        app.include_router(schedule_routes.router, prefix=API_PREFIX)
         app.include_router(preview_routes.job_router, prefix=API_PREFIX)
     install_openapi(app)
     if not transport.team:

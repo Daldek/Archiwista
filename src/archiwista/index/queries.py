@@ -3645,7 +3645,11 @@ def _project_ref(row: sqlite3.Row, stores: tuple[ProjectStoreRef, ...]) -> Proje
 def _project_stores(
     connection: sqlite3.Connection, projects: Sequence[int]
 ) -> dict[int, tuple[ProjectStoreRef, ...]]:
-    """Return the stores of the projects by project row id, by producer."""
+    """Return the stores of the projects by project row id, by producer.
+
+    The empty root of the index is a store the file names without one
+    (``None``, ADR-066).
+    """
     if not projects:
         return {}
     rows = connection.execute(
@@ -3658,7 +3662,7 @@ def _project_stores(
     for row in rows:
         found.setdefault(int(row["project_id"]), []).append(
             ProjectStoreRef(
-                producer=row["producer"], root=row["root"], store=row["store"]
+                producer=row["producer"], root=row["root"] or None, store=row["store"]
             )
         )
     return {project: tuple(items) for project, items in found.items()}

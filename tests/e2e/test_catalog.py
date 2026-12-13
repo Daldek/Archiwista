@@ -172,6 +172,23 @@ def address(page: Page) -> dict[str, str]:
     return dict(parse_qsl(urlsplit(page.url).query))
 
 
+def laid_out(page: Page) -> tuple[list[str], list[list[float]]]:
+    """Return the clipped texts and the rows' boxes once two readings agree.
+
+    After a resize the list measures its rows again and moves them, frames
+    after the window has its new width.
+    """
+    deadline = time.monotonic() + INDEX_TIMEOUT_S
+    last: tuple[list[str], list[list[float]]] | None = None
+    while True:
+        found = (grid(page).evaluate(CLIPPED), grid(page).evaluate(ROW_BOXES))
+        if found == last:
+            return found
+        assert time.monotonic() < deadline, f"the rows did not settle: {found}"
+        last = found
+        page.wait_for_timeout(100)
+
+
 def test_project_area_filters_catalog_files(
     serve: Serve, tab: Tab, tmp_path: Path
 ) -> None:
@@ -440,8 +457,7 @@ def test_file_rows_wrap_long_text(serve: Serve, tab: Tab, tmp_path: Path) -> Non
         page.wait_for_function(
             "(width) => document.documentElement.clientWidth === width", arg=width
         )
-        page.wait_for_timeout(100)
-        found[width] = (grid(page).evaluate(CLIPPED), grid(page).evaluate(ROW_BOXES))
+        found[width] = laid_out(page)
 
     for width, (clipped, boxes) in found.items():
         assert clipped == [], width

@@ -1355,11 +1355,12 @@ class ProjectStoreRef:
     """The store of one producer's pins as the project file writes it.
 
     ``store`` is the configured store ``root`` matches (by resolved path or
-    alias), ``None`` when none does.
+    alias), ``None`` when none does. ``root`` is ``None`` when the file names
+    none: this host's store of the producer, the default store (ADR-066).
     """
 
     producer: str
-    root: str
+    root: str | None
     store: str | None
 
 

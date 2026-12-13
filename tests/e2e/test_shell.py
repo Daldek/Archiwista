@@ -2,7 +2,8 @@
 
 A session from the one-time token of the address, the instruction without a
 session, the menu „Aplikacje” of the GUIs ``nogat.toml`` names (Nogat's kit,
-A-ADR-054), the first-run wizard, offline mode with MapLibre's worker and the
+A-ADR-054), the first-run wizard and the default store of ``nogat.toml`` it
+shows read-only (ADR-066), offline mode with MapLibre's worker and the
 packaged glyphs under the CSP, every ES module loading without errors (the
 syntax check without Node.js), in Chromium and Firefox an interface
 upgraded on the same address reaching the next visit, view modules included,
@@ -325,106 +326,74 @@ def test_first_run_wizard_saves_settings(
     tab.assert_clean()
 
 
-def test_first_run_wizard_offers_the_default_root_and_enters_it_on_a_click(
+def test_wizard_shows_the_default_store_of_nogat_toml_read_only_and_saves_without_it(
     serve: Serve, tab: Tab, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Kartograf's own store is offered under the empty field, entered by a click."""
-    store = make_store(tmp_path / "store", slots=24, seed=7)
-    monkeypatch.setenv("KARTOGRAF_ROOT", str(store.root))
+    """The default store and project directory are shown, never asked for nor sent."""
+    # Arrange: Kartograf's own store by its variable, the projects under data_dir.
+    default = make_store(tmp_path / "default", slots=24, seed=7)
+    added = make_store(tmp_path / "zespol", slots=24, seed=11)
+    data_dir = tmp_path / "nogat"
+    (data_dir / "projects").mkdir(parents=True)
+    nogat = tmp_path / "nogat.toml"
+    nogat.write_text(f'[nogat]\ndata_dir = "{data_dir}"\n', encoding="utf-8")
+    monkeypatch.setenv("NOGAT_CONFIG", str(nogat))
+    monkeypatch.setenv("KARTOGRAF_ROOT", str(default.root))
     served = serve()
     page = tab.page
     open_shell(page, served.token_url())
-    field = page.get_by_label("Katalog Kartografa")
-    offer = page.get_by_text("Kartograf zapisuje domyślnie w katalogu")
-    use = page.get_by_role("button", name="Użyj tego katalogu")
+    page.goto(f"{served.base}/?view=setup")
+    steps = page.get_by_role("list", name="Kroki kreatora")
+    shown = page.get_by_role("group", name="Magazyn domyślny z pliku nogat.toml")
+    projects = page.get_by_role("group", name="Katalogi projektów")
 
-    expect(offer).to_contain_text(str(store.root))
-    expect(offer).to_contain_text("zmienna KARTOGRAF_ROOT")
-    expect(field).to_have_value("")  # offered, not entered
+    # Act and assert: the default store read-only, no first store asked for.
+    expect(page.get_by_role("heading", name="Ustawienia")).to_be_visible()
+    expect(shown.locator("b")).to_have_text("Magazyn domyślny")
+    expect(shown.locator("code")).to_have_text("nogat")
+    expect(shown).to_contain_text(f"{default.root} (zmienna KARTOGRAF_ROOT)")
+    expect(shown.get_by_role("textbox")).to_have_count(0)
+    expect(page.get_by_label("Nazwa", exact=True)).to_have_count(0)
+    page.get_by_role("button", name="Dalej").click()
+    expect(projects).to_contain_text(
+        f"{data_dir / 'projects'} ([nogat] data_dir w pliku nogat.toml)"
+    )
+    expect(projects.get_by_role("textbox")).to_have_count(0)
+    expect(projects).not_to_contain_text("Bez katalogów projektów.")
+
+    # Act: a store of the person's own beside it.
+    steps.get_by_role("button", name=re.compile("Magazyny$")).click()
+    page.get_by_role("button", name="Dodaj magazyn").click()
     page.get_by_label("Nazwa", exact=True).fill("Zespół")
-    use.click()
-    expect(field).to_have_value(str(store.root))
-    expect(use).to_have_count(0)  # it is entered: nothing left to offer
-    for _ in range(3):
-        page.get_by_role("button", name="Dalej").click()
-    page.get_by_role("button", name="Zapisz i zindeksuj").click()
+    page.get_by_label("Katalog Kartografa").fill(str(added.root))
+    steps.get_by_role("button", name=re.compile("Zapis$")).click()
+    summary = page.get_by_role("group", name="Podsumowanie")
+    expect(summary).to_contain_text("Magazyn domyślny z pliku nogat.toml")
+    expect(summary).to_contain_text(str(default.root))
+    expect(summary).to_contain_text(str(data_dir / "projects"))
+    expect(summary).to_contain_text("Zespół")
+    with page.expect_request(
+        lambda request: (
+            request.method == "PUT" and request.url.endswith("/api/v1/settings")
+        )
+    ) as sent:
+        page.get_by_role("button", name="Zapisz ustawienia").click()
     expect(page.get_by_text("Zapisano ustawienia.")).to_be_visible()
-    expect(page.get_by_text("Magazyn „Zespół” zindeksowany")).to_be_visible(
-        timeout=60_000
-    )
+    for name in ("Magazyn domyślny", "Zespół"):
+        expect(page.get_by_text(f"Magazyn „{name}” zindeksowany")).to_be_visible(
+            timeout=60_000
+        )
+    body = sent.value.post_data_json
+    assert body is not None
+    saved = served.settings()
 
-    assert served.settings().stores == (zespol(store.root),)
-    tab.assert_clean()
-
-
-def test_first_run_wizard_offers_each_default_root_under_its_own_field(
-    serve: Serve, tab: Tab, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Kartograf's store and Obserwator's raw and data roots, each a click away."""
-    producer = pytest.importorskip("obserwator")
-    store = make_store(tmp_path / "store", slots=24, seed=7)
-    raw_root = tmp_path / "obserwator-raw"
-    data_root = tmp_path / "obserwator"
-    producer.init_store(raw_root)
-    producer.init_store(data_root, kind="data")
-    monkeypatch.setenv("KARTOGRAF_ROOT", str(store.root))
-    monkeypatch.setenv("OBSERWATOR_RAW_ROOT", str(raw_root))
-    monkeypatch.setenv("OBSERWATOR_ROOT", str(data_root))
-    served = serve()
-    page = tab.page
-    open_shell(page, served.token_url())
-    kartograf = page.get_by_label("Katalog Kartografa")
-    raw = page.get_by_label("Katalog surowy Obserwatora", exact=True)
-    data = page.get_by_label("Katalog danych Obserwatora", exact=True)
-    offers = page.locator(".field-offer")
-    kartograf_offer = offers.filter(has_text="Kartograf zapisuje domyślnie w katalogu")
-    raw_offer = offers.filter(has_text="Obserwator zapisuje domyślnie w katalogu")
-    data_offer = offers.filter(has_text="Obserwator buduje domyślnie dane w katalogu")
-    use = "Użyj tego katalogu"
-
-    expect(kartograf_offer).to_contain_text(str(store.root))
-    expect(raw_offer).to_contain_text(f"{raw_root} (zmienna OBSERWATOR_RAW_ROOT)")
-    expect(data_offer).to_contain_text(f"{data_root} (zmienna OBSERWATOR_ROOT)")
-    expect(raw).to_have_value("")  # offered, not entered
-    expect(data).to_have_value("")
-    raw_offer.get_by_role("button", name=use).click()
-    expect(raw).to_have_value(str(raw_root))
-    expect(data).to_have_value("")
-    data_offer.get_by_role("button", name=use).click()
-    expect(data).to_have_value(str(data_root))
-    expect(kartograf).to_have_value("")
-    expect(raw_offer).to_have_count(0)  # each is entered: nothing left to offer
-    expect(data_offer).to_have_count(0)
-    expect(kartograf_offer).to_have_count(1)
-    tab.assert_clean()
-
-
-@pytest.mark.parametrize("exists", [True, False], ids=["no-marker", "no-directory"])
-def test_first_run_wizard_offers_no_default_root_that_is_no_store(
-    serve: Serve,
-    tab: Tab,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    exists: bool,
-) -> None:
-    """A default root without the marker, or that is not there, is not offered."""
-    root = tmp_path / "kartograf"
-    if exists:
-        root.mkdir()
-    monkeypatch.setenv("KARTOGRAF_ROOT", str(root))
-    served = serve()
-    page = tab.page
-    with page.expect_response(re.compile(r"/api/v1/sources$")):
-        open_shell(page, served.token_url())
-    # Two frames after the answer, the page has drawn what it made of it.
-    page.evaluate(
-        "() => new Promise((done) => requestAnimationFrame(()"
-        " => requestAnimationFrame(done)))"
-    )
-
-    expect(page.get_by_label("Katalog Kartografa")).to_be_visible()
-    expect(page.get_by_role("button", name="Użyj tego katalogu")).to_have_count(0)
-    assert root.exists() == exists  # looking at it created nothing
+    # Assert: the body and config.toml hold only the person's own.
+    assert [store["id"] for store in body["stores"]] == ["zespol"]
+    assert body["project_dirs"] == []
+    assert "derived" not in body
+    assert saved.stores == (zespol(added.root),)
+    assert saved.project_dirs == ()
+    assert saved.default_store is True
     tab.assert_clean()
 
 

@@ -2995,14 +2995,16 @@ def _write_project_document(
 ) -> None:
     """Insert a project's stores, groups and pins (each pin's store by producer).
 
-    A closed group's recorded ``pins_sha256`` is compared with the digest of
-    its pins here, as the file was read (``digest_state``).
+    A store the file names without ``root`` keeps the empty text as its root
+    (ADR-066; ``project_stores.root``). A closed group's recorded
+    ``pins_sha256`` is compared with the digest of its pins here, as the file
+    was read (``digest_state``).
     """
     connection.executemany(
         "INSERT INTO project_stores (project_id, producer, root, store_id)"
         " VALUES (?, ?, ?, ?)",
         [
-            (project_id, store.producer, store.root, stores.get(store.producer))
+            (project_id, store.producer, store.root or "", stores.get(store.producer))
             for store in document.stores
         ],
     )

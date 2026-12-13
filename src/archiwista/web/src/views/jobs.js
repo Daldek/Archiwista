@@ -1,8 +1,10 @@
 /**
  * „Zadania” (docs/SPEC.md 6.2, 6.5 f and 5.6; plan v0.4 T9, ADR-047; A12 of
- * plan 2026-10-25): the queue and history of everyone's background jobs,
+ * plan 2026-10-25), in two tabs whose choice the address keeps (`tab`):
+ * „Kolejka i historia”, the queue and history of everyone's background jobs,
  * newest first, read again every 2 s while one waits or runs and every 15 s
- * otherwise, while the page is visible.
+ * otherwise, while the page is visible; and „Harmonogram” (`tab=schedule`),
+ * the download schedule (views/schedule.js, A-ADR-065).
  *
  * Each job shows its kind and what it works on, who started it, its state
  * and its progress or when it ended, the positions another download fetches
@@ -23,7 +25,7 @@
 import { cancelJob, getJobLog, listJobs, retryJob } from "../api.js";
 import { useApp } from "../context.js";
 import { bytes, int, plural, stamp } from "../format.js";
-import { useResource } from "../hooks.js";
+import { usePolled, useResource } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { jobs as L } from "../labels/jobs.js";
 import { setParams } from "../router.js";
@@ -43,20 +45,22 @@ import {
   actorName,
   Badge,
   downloadSummary,
+  JOB_LEVELS,
   JobStatus,
   loadCardStyles,
   storeName,
   TakenList,
   useJob,
 } from "./cards.js";
+import { ScheduleTab } from "./schedule.js";
 
 await Promise.all([loadCardStyles(), loadStylesheet(new URL("./jobs.css", import.meta.url))]);
 
 /** Jobs of one page, and of the longest list the view reads (the API's limit). */
 const PAGE = 50;
 const MAX_PAGE = 200;
-const BUSY_MS = 2000;
-const IDLE_MS = 15000;
+/** The tabs, the first one without `tab` in the address. */
+const TABS = ["queue", "schedule"];
 const ACTIVE = new Set(["queued", "running"]);
 /** States „Błędy” keeps: the jobs that did not succeed, but by a cancel. */
 const ERRORS = new Set(["failed", "partial", "interrupted"]);
@@ -67,99 +71,94 @@ const WRITES = "download";
 /** Kinds of a store's jobs, whose retry is an administrator's (`store.scan`), as the server's `STORE_SCAN_KINDS`. */
 const STORE_SCANS = new Set(["scan", "footprints", "link_check"]);
 const FILTERS = ["all", "active", "errors", "mine"];
-const LEVELS = {
-  queued: "plain",
-  running: "info",
-  succeeded: "ok",
-  partial: "warn",
-  failed: "bad",
-  interrupted: "bad",
-  cancelled: "plain",
-};
 
 /**
  * „Zadania” (route `jobs`).
  *
+ * @param {{route: import("../router.js").Route}} props - Parameter `tab`:
+ *   `schedule` for „Harmonogram”, the queue without it.
+ */
+export default function JobsView({ route }) {
+  const panel = useId();
+  const tab = TABS.includes(route.params.tab) ? route.params.tab : TABS[0];
+  return html`<div class=${`cards-page jobs-page${tab === "schedule" ? " jobs-wide" : ""}`}>
+    <header class="jobs-head">
+      <h1 class="view-title">${L.title}</h1>
+    </header>
+    <${JobsTabs} tab=${tab} panel=${panel} />
+    <div class="jobs-panel" role="tabpanel" id=${panel} aria-labelledby=${`${panel}-${tab}`}>
+      ${tab === "schedule" ? html`<${ScheduleTab} />` : html`<${QueueTab} route=${route} />`}
+    </div>
+  </div>`;
+}
+
+/**
+ * The tabs of the view (ARIA tabs: arrows, Home and End move between them);
+ * the chosen one lives in the address.
+ */
+function JobsTabs({ tab, panel }) {
+  const select = (name) => setParams({ tab: name === TABS[0] ? null : name }, { replace: true });
+  const key = (event) => {
+    const index = TABS.indexOf(tab);
+    const moves = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TABS.length - 1 };
+    const next = moves[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const name = TABS[(next + TABS.length) % TABS.length];
+    select(name);
+    event.currentTarget.querySelector(`[data-tab="${name}"]`)?.focus();
+  };
+  return html`<div class="fc-tabs jobs-tabs" role="tablist" aria-label=${L.tabs.label}
+    onKeyDown=${key}>
+    ${TABS.map(
+      (name) => html`<button type="button" role="tab" class="fc-tab" key=${name}
+        id=${`${panel}-${name}`} data-tab=${name} aria-selected=${name === tab ? "true" : "false"}
+        aria-controls=${panel} tabindex=${name === tab ? 0 : -1} onClick=${() => select(name)}>
+        ${L.tabs[name]}</button>`,
+    )}
+  </div>`;
+}
+
+/**
+ * „Kolejka i historia”: the newest jobs of the queue, those the filter keeps.
+ *
  * @param {{route: import("../router.js").Route}} props - Parameter `filter`:
  *   `active`, `errors` or `mine`; every job without it.
  */
-export default function JobsView({ route }) {
+function QueueTab({ route }) {
   const { session } = useApp();
   const filter = FILTERS.includes(route.params.filter) ? route.params.filter : "all";
   const [limit, setLimit] = useState(PAGE);
-  const queue = useQueue(limit);
-  const shown = queue.page ? queue.page.items.filter((job) => kept(filter, job, session)) : [];
+  const queue = usePolled(
+    (signal) => listJobs({ limit }, { signal }),
+    (page) => page.items.some((job) => ACTIVE.has(job.state)),
+    [limit],
+  );
+  const shown = queue.data ? queue.data.items.filter((job) => kept(filter, job, session)) : [];
   let list;
-  if (!queue.page) list = queue.problem ? null : html`<${Spinner} />`;
+  if (!queue.data) list = queue.problem ? null : html`<${Spinner} />`;
   else if (shown.length) {
     list = html`<ul class="jobs-list" aria-label=${L.list}>${shown.map(
       (job) => html`<${JobRow} key=${job.id} job=${job} refresh=${queue.refresh} />`,
     )}</ul>`;
   } else list = html`<p class="hint">${L.empty[filter]}</p>`;
-  return html`<div class="cards-page jobs-page">
-    <header class="jobs-head">
-      <h1 class="view-title">${L.title}</h1>
+  return html`<div class="jobs-tools">
       <${Seg} label=${L.filters_label} value=${filter}
         onChange=${(value) => setParams({ filter: value === "all" ? null : value })}
-        options=${FILTERS.map((value) => ({ value, label: L.filters[value], title: L.filter_titles[value] }))} />
-    </header>
+        options=${FILTERS.map((value) => ({
+          value,
+          label: L.filters[value],
+          title: L.filter_titles[value],
+        }))} />
+    </div>
     ${queue.problem ? html`<${ProblemView} problem=${queue.problem} />` : null}
     ${list}
-    ${queue.page?.next_cursor
+    ${queue.data?.next_cursor
       ? limit < MAX_PAGE
-        ? html`<button type="button" class="btn sm jobs-more" onClick=${() => setLimit(Math.min(MAX_PAGE, limit + PAGE))}>
-            ${L.more}</button>`
+        ? html`<button type="button" class="btn sm jobs-more"
+            onClick=${() => setLimit(Math.min(MAX_PAGE, limit + PAGE))}>${L.more}</button>`
         : html`<p class="hint">${t(L.oldest, { count: int(MAX_PAGE) })}</p>`
-      : null}
-  </div>`;
-}
-
-/**
- * The newest `limit` jobs of the queue, read again while the page is visible:
- * every 2 s while one of them waits or runs, else every 15 s; `refresh` reads
- * them at once (after a cancel or a retry).
- *
- * @param {number} limit
- * @returns {{page: import("../types.js").JobList|null,
- *   problem: import("../types.js").Problem|null, refresh: () => void}}
- */
-function useQueue(limit) {
-  const [state, setState] = useState({ page: null, problem: null });
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    let stopped = false;
-    let busy = false;
-    let timer = null;
-    const look = async () => {
-      clearTimeout(timer);
-      timer = null;
-      if (stopped || busy || document.visibilityState !== "visible") return;
-      busy = true;
-      let page = null;
-      try {
-        page = await listJobs({ limit }, { signal: controller.signal });
-        if (!stopped) setState({ page, problem: null });
-      } catch (error) {
-        if (stopped) return;
-        if (!error.problem) throw error;
-        setState((now) => ({ ...now, problem: error.problem }));
-      } finally {
-        busy = false;
-      }
-      if (stopped) return;
-      timer = setTimeout(look, page?.items.some((job) => ACTIVE.has(job.state)) ? BUSY_MS : IDLE_MS);
-    };
-    look();
-    document.addEventListener("visibilitychange", look);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      controller.abort();
-      document.removeEventListener("visibilitychange", look);
-    };
-  }, [limit, round]);
-  return { ...state, refresh: () => setRound((n) => n + 1) };
+      : null}`;
 }
 
 /** Whether a filter keeps a job. */
@@ -209,7 +208,8 @@ function JobRow({ job, refresh }) {
   const about = job.hidden ? null : subject(job, health);
   return html`<li class="jobs-item" data-job=${job.id} data-state=${job.state} aria-labelledby=${titleId}>
     <div class="jobs-row">
-      <${Badge} level=${LEVELS[job.state] ?? "plain"}>${T.common.job_state[job.state] ?? job.state}</${Badge}>
+      <${Badge} level=${JOB_LEVELS[job.state] ?? "plain"}>
+        ${T.common.job_state[job.state] ?? job.state}</${Badge}>
       <div class="jobs-main">
         <p class="jobs-title" id=${titleId}>
           <${Tech} value=${[["job", job.id], ["kind", job.kind]]}><b>${kind}</b></${Tech}>

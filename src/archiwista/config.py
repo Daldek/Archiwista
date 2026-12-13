@@ -1,9 +1,11 @@
 """Local configuration: TOML settings, local data paths, and settings service."""
 
 import ipaddress
+import json
 import logging
 import os
 import re
+import shlex
 import sys
 import tempfile
 import threading
@@ -38,10 +40,11 @@ from archiwista.basemaps import (
 )
 from archiwista.basemaps import origin as basemap_origin
 from archiwista.errors import ArchiwistaError
-from archiwista.messages import join, message, with_detail
+from archiwista.jobs.oncalendar import CalendarError, parse_calendar
+from archiwista.messages import STORED_LANG, join, message, with_detail
 from archiwista.project_layout import Layout, default_data_dir
-from archiwista.shared_settings import SharedSettings
-from archiwista.sources import SourceState
+from archiwista.shared_settings import SharedSettings, SharedValue
+from archiwista.sources import DefaultRoot, DefaultRootSource, SourceState
 from archiwista.sources.markers import (
     DATA_MARKERS,
     data_field,
@@ -120,6 +123,13 @@ STORE_DIRECTORIES = (
     *STORE_PRODUCERS,
     *(data_field(producer) for producer in STORE_PRODUCERS if producer in DATA_MARKERS),
 )
+# The store Archiwista takes from the producers' default roots and the folder of
+# the projects under ``data_dir`` of ``nogat.toml`` (ADR-066, Nogat DEV-18.7).
+DEFAULT_STORE_ID = "nogat"
+PROJECTS_DIR_NAME = "projects"
+# The member of the settings in effect that holds what ``nogat.toml`` gives;
+# never a key of ``config.toml``.
+DERIVED_KEY = "derived"
 
 
 def _directory_owner(field: str) -> tuple[str, bool]:
@@ -832,6 +842,272 @@ class TeamSettings(BaseModel):
         )
 
 
+# A producer id of a schedule entry: the ids of the plugins (``GET /sources``).
+_PRODUCER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+
+
+class ScheduleEntry(BaseModel):
+    """One scheduled run of a producer's command: a table ``[[schedule]]`` (A-ADR-065).
+
+    The run is a ``download`` job of the ``scheduler`` with the one call
+    ``command`` with ``options`` in the configured store ``store``; the
+    scheduler starts it at each elapse of ``when`` (``archiwista.jobs.downloads``).
+
+    Parameters
+    ----------
+    id : str
+        Short unique id, like a store's (``[a-z0-9][a-z0-9_-]{0,31}``).
+    name : str
+        What the run is for people, e.g. "IMGW-PIB: zbiory nocne".
+    producer : str
+        The producer whose command it runs (``obserwator``, ``kartograf``).
+    command : str
+        A command of the producer's catalog, e.g. ``store sync``.
+    options : dict[str, Any]
+        The call's options in the JSON form of the catalog, as the producer
+        normalizes them (its ``commands format`` writes its line from them);
+        never the store root, which the store gives.
+    store : str or None
+        Id of the configured store the run writes; ``None``: the first store
+        with a directory of the producer.
+    when : str
+        When it runs: systemd's ``OnCalendar`` syntax with a named zone,
+        e.g. ``*-*-* 00:30:00 UTC`` or ``Sat 07:00 Europe/Warsaw``.
+    after : str or None
+        The id of an entry whose run of the day must end first: the run
+        waits while one of that entry is queued or running.
+    catch_up : bool
+        Run once at the server's start when an elapse was missed since the
+        entry's last run, as systemd's ``Persistent=true``.
+    enabled : bool
+        ``False``: the entry is kept but not run (paused).
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str
+    name: str
+    producer: str
+    command: str
+    options: dict[str, Any] = Field(default_factory=dict)
+    store: str | None = None
+    when: str
+    after: str | None = None
+    catch_up: bool = False
+    enabled: bool = True
+
+    @field_validator("id", "after", "store")
+    @classmethod
+    def _check_id(cls, value: str | None) -> str | None:
+        if value is not None and _STORE_ID.fullmatch(value) is None:
+            raise ValueError(message("settings.store_id_pattern"))
+        return value
+
+    @field_validator("name", "command")
+    @classmethod
+    def _check_text(cls, value: str) -> str:
+        return _require_text(value)
+
+    @field_validator("producer")
+    @classmethod
+    def _check_producer(cls, value: str) -> str:
+        if _PRODUCER_ID.fullmatch(value) is None:
+            raise ValueError(message("schedule.producer_pattern"))
+        return value
+
+    @field_validator("options")
+    @classmethod
+    def _check_options(cls, value: dict[str, Any]) -> dict[str, Any]:
+        for name, option in value.items():
+            if not _json_value(option):
+                raise ValueError(message("schedule.option_value", option=name))
+        return value
+
+    @field_validator("when")
+    @classmethod
+    def _check_when(cls, value: str) -> str:
+        try:
+            parse_calendar(value)
+        except CalendarError as error:
+            raise ValueError(_validator_text(error)) from error
+        return " ".join(value.split())
+
+    @model_validator(mode="after")
+    def _not_after_itself(self) -> Self:
+        if self.after == self.id:
+            raise ValueError(message("schedule.after_itself", entry=self.id))
+        return self
+
+    def call_options(self) -> dict[str, Any]:
+        """Return a copy of the options, for a call of the command."""
+        copied: dict[str, Any] = json.loads(json.dumps(self.options))
+        return copied
+
+
+def _json_value(value: object) -> bool:
+    """Whether a value is one TOML and JSON both hold: no null, no dates."""
+    if isinstance(value, bool | int | float | str):
+        return True
+    if isinstance(value, list):
+        return all(_json_value(item) for item in value)
+    if isinstance(value, dict):
+        return all(
+            isinstance(key, str) and _json_value(item) for key, item in value.items()
+        )
+    return False
+
+
+def schedule_links_problem(entries: Sequence[ScheduleEntry]) -> str | None:
+    """Return why entries cannot stand together, ``None`` when they can.
+
+    Their ids are unique, each ``after`` names another entry, and no entry
+    waits for itself through others (a circle of ``after``).
+
+    Parameters
+    ----------
+    entries : Sequence[ScheduleEntry]
+        The entries of a schedule, in its order.
+
+    Returns
+    -------
+    str or None
+        A catalog message of the first problem found.
+    """
+    known: dict[str, ScheduleEntry] = {}
+    for entry in entries:
+        if entry.id in known:
+            return message("schedule.duplicate_id", value=entry.id)
+        known[entry.id] = entry
+    for entry in entries:
+        if entry.after is not None and entry.after not in known:
+            return message("schedule.after_unknown", entry=entry.id, after=entry.after)
+    for entry in entries:
+        chain = [entry.id]
+        current = entry
+        while current.after is not None:
+            current = known[current.after]
+            if current.id == entry.id:
+                return message("schedule.after_circle", entries=" → ".join(chain))
+            if current.id in chain:
+                break
+            chain.append(current.id)
+    return None
+
+
+def parse_schedule_entry(data: Mapping[str, object]) -> ScheduleEntry:
+    """Validate one schedule entry, describing the problems as ``parse_settings`` does.
+
+    Parameters
+    ----------
+    data : Mapping[str, object]
+        The fields of a table ``[[schedule]]``, from TOML or JSON.
+
+    Returns
+    -------
+    ScheduleEntry
+        The entry, its ``when`` with its spaces collapsed.
+
+    Raises
+    ------
+    SettingsValidationError
+        A field is missing, unknown or invalid; each problem names its field.
+    """
+    try:
+        return ScheduleEntry.model_validate(data)
+    except ValidationError as error:
+        raise SettingsValidationError(
+            [_problem_from_pydantic(item) for item in error.errors()]
+        ) from error
+
+
+class ScheduleAlert(BaseModel):
+    """The command a scheduled run that went wrong runs: ``[schedule_alert]`` (D7).
+
+    Parameters
+    ----------
+    command : str
+        A command line, split like a POSIX shell's words (``shlex``) and run
+        without a shell; it gets the job's summary as JSON on its standard
+        input when a run of the scheduler ends ``failed``, or ``partial`` after
+        a run of the same entry that ended ``partial`` too.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    command: str
+
+    @field_validator("command")
+    @classmethod
+    def _check_command(cls, value: str) -> str:
+        try:
+            words = shlex.split(value)
+        except ValueError as error:
+            raise ValueError(
+                message("schedule.alert_command_invalid", detail=str(error))
+            ) from error
+        if not words:
+            raise ValueError(message("settings.empty_text"))
+        return value
+
+    def argv(self) -> list[str]:
+        """Return the command's words, the program first."""
+        return shlex.split(self.command)
+
+
+class PathOrigin(BaseModel):
+    """Where a directory Archiwista takes from ``nogat.toml`` was found (ADR-066).
+
+    Parameters
+    ----------
+    source : {"default", "env", "dotenv", "file"}
+        The layer of the settings that gave it: the producer's own default
+        (``<data_dir>/<name>``), an environment variable, the same variable in
+        a ``.env`` file (Obserwator) or ``nogat.toml``.
+    name : str or None
+        The variable or the key that gave it (``KARTOGRAF_ROOT``,
+        ``[nogat] data_dir``); ``None`` for the producer's default.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    source: DefaultRootSource
+    name: str | None = None
+
+
+class DerivedPaths(BaseModel):
+    """The default store and project directory Archiwista takes from ``nogat.toml``.
+
+    Derived from the producers' default roots and ``data_dir`` each time the
+    settings are read (``derive_paths``) and never written to ``config.toml``
+    (ADR-066, Nogat DEV-18.7). The settings in effect carry it, so a job's
+    process takes a project's store written without ``root`` as the server
+    does.
+
+    Parameters
+    ----------
+    store : StoreConfig or None
+        The default store, ``DEFAULT_STORE_ID``: each producer's default root
+        that exists with its marker, as the producer resolves it; the first of
+        the stores in effect. ``None`` when there is none, or the file names
+        stores of its own without ``default_store = true``.
+    origins : dict[str, PathOrigin]
+        Where each directory of ``store`` came from, by its settings field.
+    project_dir : Path or None
+        ``<data_dir>/projects`` of ``nogat.toml`` when that directory exists
+        and the file does not name it: the first project directory in effect.
+    data_dir : str or None
+        The key of ``nogat.toml`` that gave the data directory of
+        ``project_dir``, e.g. ``[nogat] data_dir``.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    store: StoreConfig | None = None
+    origins: dict[str, PathOrigin] = Field(default_factory=dict)
+    project_dir: AbsolutePath | None = None
+    data_dir: str | None = None
+
+
 class AppSettings(BaseModel):
     """All user settings stored in the TOML configuration file.
 
@@ -851,9 +1127,22 @@ class AppSettings(BaseModel):
         incremental scans do not list known version directories again, so
         only a full scan notices a file deleted or added inside one.
     project_dirs : tuple[Path, ...]
-        Directories searched for producer project manifests.
+        Directories searched for producer project manifests; in the settings
+        in effect ``derived.project_dir`` first, when there is one.
     stores : tuple[StoreConfig, ...]
-        Configured stores with unique ids.
+        Configured stores with unique ids; in the settings in effect the
+        default store ``derived.store`` first, when there is one.
+    default_store : bool or None
+        Whether the default store of ``nogat.toml`` (``derived.store``) is in
+        effect beside the stores of the file (ADR-066): left out, only when
+        the file names none, so a ``[[stores]]`` written by hand keeps working
+        as before; ``True`` beside them (``SettingsService`` writes it when a
+        store is added by hand while the default store is in effect);
+        ``False`` never.
+    derived : DerivedPaths
+        What ``nogat.toml`` gives, already among ``stores`` and
+        ``project_dirs``: never a key of the file (``ConfigStore.load``
+        refuses it, ``dump_settings`` leaves it and its values out).
     basemaps : tuple[str, ...]
         The ids of the entries of Nogat's catalogue of base maps the map
         offers (``openfreemap``, ``gugik-osm``, ``gugik-ortho``), kept in the
@@ -893,6 +1182,14 @@ class AppSettings(BaseModel):
     team : TeamSettings
         Team mode, the table ``[team]``: read when the server starts, never
         shown or changed by the API (ADR-046).
+    schedule : tuple[ScheduleEntry, ...]
+        The scheduled runs of producers' commands, the tables ``[[schedule]]``
+        with unique ids, each ``after`` naming another entry and no circle of
+        them (A-ADR-065); ``PUT /settings`` keeps them, ``/schedule`` and
+        ``archiwista schedule reload`` change them.
+    schedule_alert : ScheduleAlert or None
+        The table ``[schedule_alert]``: the command a scheduled run that went
+        wrong runs; ``None``: no alert.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -911,6 +1208,8 @@ class AppSettings(BaseModel):
     )
     project_dirs: tuple[AbsolutePath, ...] = ()
     stores: tuple[StoreConfig, ...] = ()
+    default_store: bool | None = None
+    derived: DerivedPaths = Field(default_factory=DerivedPaths)
     basemaps: tuple[Annotated[str, AfterValidator(_check_catalogue_id)], ...] = Field(
         default_factory=catalogue_ids
     )
@@ -930,6 +1229,8 @@ class AppSettings(BaseModel):
         default=DEFAULT_ACTION_LOG_RETENTION_DAYS, ge=30, le=3650
     )
     team: TeamSettings = Field(default_factory=TeamSettings)
+    schedule: tuple[ScheduleEntry, ...] = ()
+    schedule_alert: ScheduleAlert | None = None
 
     @field_validator("default_project_visibility", mode="before")
     @classmethod
@@ -944,6 +1245,16 @@ class AppSettings(BaseModel):
         cls, value: tuple[StoreConfig, ...]
     ) -> tuple[StoreConfig, ...]:
         _require_unique([store.id for store in value], "settings.duplicate_store")
+        return value
+
+    @field_validator("schedule")
+    @classmethod
+    def _check_schedule(
+        cls, value: tuple[ScheduleEntry, ...]
+    ) -> tuple[ScheduleEntry, ...]:
+        problem = schedule_links_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
         return value
 
     @field_validator("basemaps")
@@ -1581,6 +1892,188 @@ def _probe_root(
     )
 
 
+def wants_default_store(saved: AppSettings) -> bool:
+    """Return whether settings as ``config.toml`` holds them take the default store.
+
+    Without ``[[stores]]`` unless ``default_store = false``, and beside them
+    only with ``default_store = true``: a file that names stores of its own
+    keeps working as before (ADR-066).
+    """
+    if saved.default_store is None:
+        return not saved.stores
+    return saved.default_store
+
+
+def derive_paths(
+    saved: AppSettings,
+    roots: Mapping[str, DefaultRoot | None],
+    data_dir: SharedValue | None,
+) -> DerivedPaths:
+    """Return the default store and project directory ``nogat.toml`` gives (ADR-066).
+
+    Parameters
+    ----------
+    saved : AppSettings
+        The settings as ``config.toml`` holds them.
+    roots : Mapping[str, DefaultRoot or None]
+        Each producer's default root by the settings field of its kind
+        (``STORE_DIRECTORIES``), as the producer resolves it from its
+        variable, ``nogat.toml`` or its default (Nogat DEV-18.1,
+        ``sources.registry.read_default_root``); used only when
+        ``wants_default_store(saved)``.
+    data_dir : SharedValue or None
+        ``data_dir`` of ``nogat.toml`` as Archiwista reads it.
+
+    Returns
+    -------
+    DerivedPaths
+        The default store of the roots that exist and hold their producer's
+        marker, none without such a root (a computer that never ran a
+        producer, a share that is not mounted); the project directory
+        ``<data_dir>/projects`` when it is a directory the file does not name.
+    """
+    found = {
+        field: root
+        for field in STORE_DIRECTORIES
+        if (root := roots.get(field)) is not None and root.exists and root.marked
+    }
+    store = None
+    if found and wants_default_store(saved):
+        store = StoreConfig.model_validate(
+            {
+                "id": DEFAULT_STORE_ID,
+                "name": message("settings.default_store_name", STORED_LANG),
+                **{field: root.path for field, root in found.items()},
+            }
+        )
+    origins = {
+        field: PathOrigin(source=root.source, name=root.name)
+        for field, root in found.items()
+        if store is not None
+    }
+    project_dir: Path | None = None
+    key: str | None = None
+    if data_dir is not None:
+        candidate = Path(data_dir.value) / PROJECTS_DIR_NAME
+        if candidate.is_dir() and candidate not in saved.project_dirs:
+            project_dir, key = candidate, data_dir.name
+    return DerivedPaths(
+        store=store, origins=origins, project_dir=project_dir, data_dir=key
+    )
+
+
+def in_effect(saved: AppSettings, derived: DerivedPaths) -> AppSettings:
+    """Return the settings in effect: the file's, with what ``nogat.toml`` gives first.
+
+    Parameters
+    ----------
+    saved : AppSettings
+        The settings as ``config.toml`` holds them.
+    derived : DerivedPaths
+        The default store and project directory (``derive_paths``).
+
+    Returns
+    -------
+    AppSettings
+        ``saved`` with the default store first among its stores, the project
+        directory first among its project directories, and ``derived``.
+
+    Raises
+    ------
+    SettingsValidationError
+        A store of the file takes the id of the default store.
+    """
+    problems = default_store_clash(saved.stores, derived)
+    if problems:
+        raise SettingsValidationError(problems)
+    stores = saved.stores if derived.store is None else (derived.store, *saved.stores)
+    project_dirs = (
+        saved.project_dirs
+        if derived.project_dir is None
+        else (derived.project_dir, *saved.project_dirs)
+    )
+    return saved.model_copy(
+        update={"stores": stores, "project_dirs": project_dirs, DERIVED_KEY: derived}
+    )
+
+
+def file_settings(
+    settings: AppSettings, derived: DerivedPaths, *, default_store: bool | None
+) -> AppSettings:
+    """Return settings as ``config.toml`` keeps them: without what nogat.toml gives.
+
+    Parameters
+    ----------
+    settings : AppSettings
+        The settings in effect or a change of them, which may carry the
+        default store and project directory back as they were given.
+    derived : DerivedPaths
+        What ``nogat.toml`` gave when the settings were read.
+    default_store : bool or None
+        ``default_store`` of the file before the change.
+
+    Returns
+    -------
+    AppSettings
+        Without the default store, the project directory of ``nogat.toml``
+        and ``derived``. ``default_store`` becomes ``True`` when the default
+        store is in effect and a store of the file's own stands beside it, so
+        that the next start takes it again.
+    """
+    stores = tuple(store for store in settings.stores if store != derived.store)
+    project_dirs = tuple(
+        path for path in settings.project_dirs if path != derived.project_dir
+    )
+    if default_store is None and derived.store is not None and stores:
+        default_store = True
+    return settings.model_copy(
+        update={
+            "stores": stores,
+            "project_dirs": project_dirs,
+            "default_store": default_store,
+            DERIVED_KEY: DerivedPaths(),
+        }
+    )
+
+
+def default_store_clash(
+    stores: Sequence[StoreConfig], derived: DerivedPaths
+) -> tuple[SettingsProblem, ...]:
+    """Return a problem for each store other than the default one with its id."""
+    if derived.store is None:
+        return ()
+    found: list[SettingsProblem] = []
+    for index, store in enumerate(stores):
+        if store.id == derived.store.id and store != derived.store:
+            field = f"stores[{index}].id"
+            detail = message("settings.default_store_id", value=store.id)
+            text = message("settings.invalid_value", field=field, detail=detail)
+            found.append(SettingsProblem("invalid_value", field, text))
+    return tuple(found)
+
+
+def _checked_change(settings: AppSettings, derived: DerivedPaths) -> AppSettings:
+    """Return a change as it is checked: what ``nogat.toml`` gives stays in effect.
+
+    The default store and project directory a change leaves out follow its
+    own, so a problem names a store or a directory by its place in the change.
+    """
+    stores = settings.stores
+    if derived.store is not None and derived.store not in stores:
+        stores = (*stores, derived.store)
+    project_dirs = settings.project_dirs
+    if derived.project_dir is not None and derived.project_dir not in project_dirs:
+        project_dirs = (*project_dirs, derived.project_dir)
+    return settings.model_copy(update={"stores": stores, "project_dirs": project_dirs})
+
+
+def _unknown_setting(field: str) -> SettingsProblem:
+    """Return the problem of a key the file may not hold, as an unknown one."""
+    detail = message("settings.unknown_key")
+    text = message("settings.invalid_value", field=field, detail=detail)
+    return SettingsProblem("invalid_value", field, text)
+
+
 class ConfigStore:
     """Read and atomically write the TOML settings file.
 
@@ -1603,16 +2096,20 @@ class ConfigStore:
         A retired setting (``RETIRED_SETTINGS``) is ignored and a ``basemaps``
         of an earlier Archiwista translated (``parse_settings``); the next save
         leaves the one out and writes the other in its new form, and
-        ``archiwista doctor`` names them until then.
+        ``archiwista doctor`` names them until then. The settings are the
+        file's own: what ``nogat.toml`` gives joins them in ``in_effect``.
 
         Raises
         ------
         SettingsValidationError
-            If the file is not valid TOML or contains invalid settings.
+            If the file is not valid TOML or contains invalid settings, among
+            them ``derived``, which only the settings in effect hold.
         """
         data = self._read()
         if data is None:
             return AppSettings()
+        if DERIVED_KEY in data:
+            raise SettingsValidationError([_unknown_setting(DERIVED_KEY)])
         return parse_settings(
             {key: value for key, value in data.items() if key not in RETIRED_SETTINGS}
         )
@@ -1706,6 +2203,10 @@ def _fsync_directory(path: Path) -> None:
 def dump_settings(settings: AppSettings) -> str:
     """Serialize settings to TOML that ``ConfigStore.load`` reads back equal.
 
+    What ``nogat.toml`` gives is never written (ADR-066): ``derived``, the
+    default store and the project directory it holds (``file_settings``), so
+    the settings in effect read back as the file's own.
+
     Parameters
     ----------
     settings : AppSettings
@@ -1715,10 +2216,15 @@ def dump_settings(settings: AppSettings) -> str:
     -------
     str
         TOML text with scalar settings first, then the table ``[team]`` unless
-        it holds the defaults, and one table per store and own base map.
+        it holds the defaults, the table ``[schedule_alert]`` when there is
+        one, and one table per store, own base map and schedule entry.
     """
-    data = settings.model_dump(mode="json")
+    kept = file_settings(
+        settings, settings.derived, default_store=settings.default_store
+    )
+    data = kept.model_dump(mode="json", exclude={DERIVED_KEY})
     team: dict[str, object] = data.pop("team")
+    alert: dict[str, object] | None = data.pop("schedule_alert")
     lines: list[str] = []
     tables: list[tuple[str, list[dict[str, object]]]] = []
     for key, value in data.items():
@@ -1732,6 +2238,11 @@ def dump_settings(settings: AppSettings) -> str:
             f"{_toml_key(name)} = {_toml_value(value)}"
             for name, value in team.items()
             if value is not None
+        )
+    if alert is not None:
+        lines.extend(("", "[schedule_alert]"))
+        lines.extend(
+            f"{_toml_key(name)} = {_toml_value(value)}" for name, value in alert.items()
         )
     for key, rows in tables:
         for row in rows:
@@ -1755,6 +2266,8 @@ def _toml_value(value: object) -> str:
         return "true" if value else "false"
     if isinstance(value, int):
         return str(value)
+    if isinstance(value, float):
+        return repr(value)
     if isinstance(value, str):
         return _toml_string(value)
     if isinstance(value, list):
@@ -1789,10 +2302,15 @@ def _toml_string(value: str) -> str:
 
 
 type SettingsListener = Callable[[AppSettings, AppSettings], None]
+type PathDeriver = Callable[[AppSettings], DerivedPaths]
 
 
 class SettingsService:
     """Hold the settings in effect, validate changes, and notify subscribers.
+
+    The settings in effect are the file's with what ``nogat.toml`` gives
+    (``in_effect``, ADR-066), derived once, when the service starts: a change
+    keeps them in effect and never writes them (``file_settings``).
 
     Parameters
     ----------
@@ -1800,13 +2318,31 @@ class SettingsService:
         Settings file.
     registry : SourceRegistryView
         Producer plugins used to probe new store directories.
+    derive : callable or None, optional
+        Returns the default store and project directory of the file's
+        settings (``default_store.deriver``); ``None`` derives nothing.
+
+    Raises
+    ------
+    SettingsValidationError
+        The file cannot be used, or a store of it takes the default store's id.
     """
 
-    def __init__(self, store: ConfigStore, registry: SourceRegistryView) -> None:
+    def __init__(
+        self,
+        store: ConfigStore,
+        registry: SourceRegistryView,
+        *,
+        derive: PathDeriver | None = None,
+    ) -> None:
         self._store = store
         self._registry = registry
         self._lock = threading.Lock()
-        self._settings = store.load()
+        # Serializes the changes made from the settings in effect (``modify``).
+        self._change_lock = threading.Lock()
+        saved = store.load()
+        self._derived = DerivedPaths() if derive is None else derive(saved)
+        self._settings = in_effect(saved, self._derived)
         self._listeners: list[SettingsListener] = []
 
     def get(self) -> AppSettings:
@@ -1820,6 +2356,10 @@ class SettingsService:
         ----------
         settings : AppSettings
             Complete new settings (``PUT /settings`` replaces all of them).
+            The default store and project directory of ``nogat.toml`` may be
+            given back as ``get`` gave them, or left out: they stay in effect
+            either way, and are never written; ``default_store`` and
+            ``derived`` are the service's own.
 
         Returns
         -------
@@ -1829,23 +2369,95 @@ class SettingsService:
         Raises
         ------
         SettingsValidationError
-            If a new or moved directory is unusable or directories are
-            nested; the file and the settings in effect stay unchanged.
+            If a new or moved directory is unusable, directories are nested
+            or a store takes the default store's id; the file and the settings
+            in effect stay unchanged.
         """
         with self._lock:
             previous = self._settings
-            problems = validate_settings(settings, self._registry, previous=previous)
+            derived = self._derived
+            problems = default_store_clash(settings.stores, derived) or (
+                validate_settings(
+                    _checked_change(settings, derived),
+                    self._registry,
+                    previous=previous,
+                )
+            )
             if problems:
                 raise SettingsValidationError(problems)
-            self._store.save(settings)
-            self._settings = settings
+            saved = file_settings(
+                settings, derived, default_store=previous.default_store
+            )
+            current = in_effect(saved, derived)
+            self._store.save(saved)
+            self._settings = current
             listeners = tuple(self._listeners)
         for listener in listeners:
             try:
-                listener(previous, settings)
+                listener(previous, current)
             except Exception:
                 logger.exception("Settings listener %r failed", listener)
-        return settings
+        return current
+
+    def modify(
+        self, change: Callable[[AppSettings], AppSettings]
+    ) -> tuple[AppSettings, AppSettings]:
+        """Change the settings in effect as ``update`` does, one change at a time.
+
+        ``change`` gets the settings in effect and returns the new ones, so two
+        changes made at once (an administrator's schedule and settings) do not
+        undo each other.
+
+        Returns
+        -------
+        tuple[AppSettings, AppSettings]
+            The settings before and after the change.
+
+        Raises
+        ------
+        SettingsValidationError
+            As ``update``, and whatever ``change`` raises; nothing changes.
+        """
+        with self._change_lock:
+            previous = self.get()
+            return previous, self.update(change(previous))
+
+    def reload_schedule(self) -> tuple[AppSettings, AppSettings]:
+        """Take the file's schedule into the settings in effect, without a restart.
+
+        The tables ``[[schedule]]`` and ``[schedule_alert]`` as the file holds
+        them now replace those in effect (``archiwista schedule reload``); the
+        other settings stay as the server read them, and the file is not
+        written. Subscribers hear of the change.
+
+        Returns
+        -------
+        tuple[AppSettings, AppSettings]
+            The settings before and after.
+
+        Raises
+        ------
+        SettingsValidationError
+            The file cannot be read or holds invalid settings; nothing changes.
+        """
+        loaded = self._store.load()
+        with self._change_lock:
+            with self._lock:
+                previous = self._settings
+                current = previous.model_copy(
+                    update={
+                        "schedule": loaded.schedule,
+                        "schedule_alert": loaded.schedule_alert,
+                    }
+                )
+                self._settings = current
+                listeners = tuple(self._listeners)
+            for listener in listeners:
+                try:
+                    listener(previous, current)
+                except Exception:
+                    logger.exception("Settings listener %r failed", listener)
+        return previous, current
 
     def subscribe(self, listener: SettingsListener) -> Callable[[], None]:
         """Call ``listener(previous, current)`` after every saved change.

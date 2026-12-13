@@ -1,12 +1,15 @@
 /**
- * Hooks shared by views: data from the API, a call of one control, media
- * queries and element sizes.
+ * Hooks shared by views: data from the API, data read again while the page is
+ * visible, a call of one control, media queries and element sizes.
  */
 
 import { useEffect, useLayoutEffect, useState } from "../vendor/preact/hooks.mjs";
 
 /** Phone layout below this width: panels as bottom sheets, navigation at the bottom. */
 export const NARROW = "(max-width: 860px)";
+/** How soon `usePolled` reads again while something waits or runs, and otherwise. */
+const BUSY_MS = 2000;
+const IDLE_MS = 15000;
 
 /**
  * Load data for a component; reload when `deps` change or on demand.
@@ -64,6 +67,59 @@ export function useAction() {
     }
   };
   return { ...state, run };
+}
+
+/**
+ * Data of the API read again while the page is visible: every 2 s while
+ * `busy` finds that something waits or runs, else every 15 s, and at once
+ * when the page shows again; `refresh` reads it at once (after a change).
+ *
+ * @template R
+ * @param {(signal: AbortSignal) => Promise<R>} read - Reads the data, usually one
+ *   `api.js` call given the signal.
+ * @param {(data: R) => boolean} busy - Whether the data will change soon.
+ * @param {Array<*>} deps - Values `read` depends on: a change reads at once.
+ * @returns {{data: R|null, problem: import("./types.js").Problem|null,
+ *   refresh: () => void}} The last data stays after a failed read, beside its
+ *   problem.
+ */
+export function usePolled(read, busy, deps) {
+  const [state, setState] = useState({ data: null, problem: null });
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let stopped = false;
+    let reading = false;
+    let timer = null;
+    const look = async () => {
+      clearTimeout(timer);
+      timer = null;
+      if (stopped || reading || document.visibilityState !== "visible") return;
+      reading = true;
+      let data = null;
+      try {
+        data = await read(controller.signal);
+        if (!stopped) setState({ data, problem: null });
+      } catch (error) {
+        if (stopped) return;
+        if (!error.problem) throw error;
+        setState((now) => ({ ...now, problem: error.problem }));
+      } finally {
+        reading = false;
+      }
+      if (stopped) return;
+      timer = setTimeout(look, data !== null && busy(data) ? BUSY_MS : IDLE_MS);
+    };
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      controller.abort();
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [...deps, round]);
+  return { ...state, refresh: () => setRound((n) => n + 1) };
 }
 
 /**

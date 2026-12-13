@@ -156,8 +156,9 @@ class DefaultRoot:
     """The directory a producer uses for a store when a call names none.
 
     Archiwista names the store in every call it makes (Decision 1 of the plan of
-    2026-10-25), so it never uses this directory for a call; it only reports it,
-    so that the wizard can offer it and ``archiwista doctor`` can show it.
+    2026-10-25), so a call never falls back on this directory; when it exists with
+    its marker, it is a directory of the default store the settings take from
+    ``nogat.toml`` (A-ADR-066), and ``archiwista doctor`` shows it.
 
     Parameters
     ----------

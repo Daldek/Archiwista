@@ -1,6 +1,7 @@
 """Installation diagnostics shown by ``archiwista doctor``."""
 
 import os
+import shutil
 import socket
 import sqlite3
 import stat
@@ -15,6 +16,7 @@ from archiwista.auth import access_key
 from archiwista.auth.passwords import sign_in_administrators
 from archiwista.config import (
     APP_NAME,
+    PROJECTS_DIR_NAME,
     AppPaths,
     AppSettings,
     ConfigStore,
@@ -22,14 +24,18 @@ from archiwista.config import (
     SettingsValidationError,
     SourceRegistryView,
     TeamSettings,
+    in_effect,
     validate_settings,
+    wants_default_store,
 )
+from archiwista.default_store import deriver
 from archiwista.errors import ProjectFileError, StateError
 from archiwista.index.projects import project_directories
 from archiwista.messages import current_language, localize, message, with_detail
 from archiwista.projects import parse_document, read_project_json
 from archiwista.projects.migration import LayoutReport, layout_report, plan_migration
 from archiwista.security import LOOPBACK_HOST, tls_problem
+from archiwista.services.schedule import schedule_problems
 from archiwista.shared_settings import CONFIG_ENV, SharedSettings, SharedValue
 from archiwista.sources import DefaultRoot, SourceState
 from archiwista.sources.markers import field_producer
@@ -125,7 +131,8 @@ def run_doctor(
         Configuration file and local data directory.
     registry : PluginRegistry
         Producer plugins, their states and, for a producer that has them, its
-        default store root and its default data root (A-ADR-056).
+        default store root and its default data root (A-ADR-056), of which
+        the default store is made (ADR-066).
     port_available : callable, optional
         Port check, replaceable in tests.
     shared : SharedSettings or None, optional
@@ -139,11 +146,16 @@ def run_doctor(
     DoctorReport
         Diagnostic lines; nothing is created in stores, project directories,
         or the local data directory. Each project of the project directories
-        is named by the names of its folders (``project_layout_checks``).
+        is named by the names of its folders (``project_layout_checks``), and
+        each entry of the download schedule is checked against its producer
+        (``schedule_checks``). The stores and project directories are those
+        in effect, with the default store and project directory of
+        ``nogat.toml`` and where they came from.
     """
     shared = SharedSettings.read() if shared is None else shared
     checks: list[DoctorCheck] = []
-    settings = _load_settings(paths, checks)
+    saved = _load_settings(paths, checks)
+    settings = _in_effect(paths, registry, shared, saved, checks)
     checks.append(shared_file_check(shared))
     states = {state.producer: state for state in registry.states()}
     used = {
@@ -171,8 +183,14 @@ def run_doctor(
                     _install_fix(producer),
                 )
             )
+    checks.extend(
+        default_store_checks(
+            settings, saved, paths.config_file, shared.value("data_dir")
+        )
+    )
     checks.extend(_store_checks(settings, registry))
     checks.extend(project_layout_checks(settings))
+    checks.extend(schedule_checks(settings, registry, paths))
     data_origin = _origin(shared.value("data_dir"), paths.data_dir)
     checks.append(_data_dir_check(paths.data_dir, data_origin))
     caches = shared.value("cache_dir")
@@ -229,6 +247,72 @@ def _load_settings(paths: AppPaths, checks: list[DoctorCheck]) -> AppSettings:
         fix = message("fix.setting_translated")
         checks.append(DoctorCheck("warning", text, fix))
     return settings
+
+
+def _in_effect(
+    paths: AppPaths,
+    registry: PluginRegistry,
+    shared: SharedSettings,
+    saved: AppSettings,
+    checks: list[DoctorCheck],
+) -> AppSettings:
+    """Return the settings in effect, or the file's with the problem that stops them."""
+    try:
+        return in_effect(saved, deriver(registry, shared)(saved))
+    except SettingsValidationError as error:
+        fix = message("fix.config", path=paths.config_file)
+        checks.extend(
+            DoctorCheck("error", problem.message, fix) for problem in error.problems
+        )
+        return saved
+
+
+def default_store_checks(
+    settings: AppSettings,
+    saved: AppSettings,
+    config_file: Path,
+    data_dir: SharedValue | None,
+) -> list[DoctorCheck]:
+    """Describe the default store of ``nogat.toml``, or why there is none (ADR-066).
+
+    Parameters
+    ----------
+    settings : AppSettings
+        The settings in effect.
+    saved : AppSettings
+        The settings as ``config_file`` holds them.
+    config_file : Path
+        ``config.toml``, which never holds what ``nogat.toml`` gives.
+    data_dir : SharedValue or None
+        ``data_dir`` of ``nogat.toml``, the parent of its project directory.
+
+    Returns
+    -------
+    list[DoctorCheck]
+        An ``ok`` line: the default store in effect, made of the producers'
+        default roots (each reported by its plugin's line with where it came
+        from); none, as no such root exists with its marker; or none, as the
+        file names stores of its own or turns it off. Another when
+        ``nogat.toml`` gives a data directory without ``projects`` in it.
+    """
+    store = settings.derived.store
+    if store is not None:
+        text = message("doctor.default_store", store=store.id, path=config_file)
+    elif wants_default_store(saved):
+        text = message("doctor.default_store_none")
+    elif saved.default_store is False:
+        text = message("doctor.default_store_off", path=config_file)
+    else:
+        text = message("doctor.default_store_own", path=config_file)
+    checks = [DoctorCheck("ok", text)]
+    if data_dir is not None and settings.derived.project_dir is None:
+        projects = Path(data_dir.value) / PROJECTS_DIR_NAME
+        if projects not in saved.project_dirs and not projects.is_dir():
+            text = message(
+                "doctor.project_dir_nogat_absent", path=projects, name=data_dir.name
+            )
+            checks.append(DoctorCheck("ok", text))
+    return checks
 
 
 def source_check(state: SourceState, *, required: bool) -> DoctorCheck:
@@ -323,9 +407,57 @@ def _store_checks(
                 path=directory.path,
             )
             checks.append(DoctorCheck("ok", text))
+    derived = settings.derived
     for index, path in enumerate(settings.project_dirs):
-        if f"project_dirs[{index}]" not in failed:
+        if f"project_dirs[{index}]" in failed:
+            continue
+        if path == derived.project_dir:
+            text = message("doctor.project_dir_nogat", path=path, name=derived.data_dir)
+        else:
             text = message("doctor.project_dir_ok", path=path)
+        checks.append(DoctorCheck("ok", text))
+    return checks
+
+
+def schedule_checks(
+    settings: AppSettings, registry: PluginRegistry, paths: AppPaths
+) -> list[DoctorCheck]:
+    """Check the download schedule and its alert's command (A-ADR-065).
+
+    Without either, no line. Each entry whose runs would be refused now (its
+    producer, command, store or options, ``services.schedule``) is an error,
+    and so is an alert's program that cannot be found.
+
+    Parameters
+    ----------
+    settings : AppSettings
+        The schedule, its alert and the stores.
+    registry : PluginRegistry
+        Producer plugins: each entry is checked by its producer's adapter.
+    paths : AppPaths
+        The configuration file the fixes name, and the areas.
+    """
+    if not settings.schedule and settings.schedule_alert is None:
+        return []
+    paused = sum(not entry.enabled for entry in settings.schedule)
+    text = message("doctor.schedule_ok", count=len(settings.schedule), paused=paused)
+    checks = [DoctorCheck("ok", text)]
+    fix = message("fix.schedule_entry", path=paths.config_file)
+    for problem in schedule_problems(registry, settings, areas=paths.areas_dir):
+        text = message(
+            "doctor.schedule_problem", field=problem.field, problem=problem.message
+        )
+        checks.append(DoctorCheck("error", text, problem.hint or fix))
+    alert = settings.schedule_alert
+    if alert is not None:
+        program = alert.argv()[0]
+        found = shutil.which(program)
+        if found is None:
+            text = message("doctor.schedule_alert_missing", program=program)
+            fix = message("fix.schedule_alert", path=paths.config_file)
+            checks.append(DoctorCheck("error", text, fix))
+        else:
+            text = message("doctor.schedule_alert_ok", program=found)
             checks.append(DoctorCheck("ok", text))
     return checks
 

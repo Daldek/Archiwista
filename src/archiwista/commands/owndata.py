@@ -58,12 +58,8 @@ from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
 from archiwista.commands import Commands, add_parser
 from archiwista.commands.previews import local_previews
-from archiwista.config import (
-    AppPaths,
-    ConfigStore,
-    SettingsService,
-    SettingsValidationError,
-)
+from archiwista.config import AppPaths, SettingsService, SettingsValidationError
+from archiwista.default_store import open_settings
 from archiwista.error_document import (
     describe,
     exception_problem,
@@ -175,7 +171,7 @@ def main(
         return refuse(validation_problem(located), err)
     with ExitStack() as stack:
         try:
-            settings = SettingsService(ConfigStore(paths.config_file), registry)
+            settings = open_settings(paths, registry)
             decisions = Authorizer(StateStore(paths.state_file), settings.get)
             previews = None
             if args.command == "file":

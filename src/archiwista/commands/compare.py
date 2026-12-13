@@ -16,7 +16,8 @@ from archiwista.api.models_compare import CompareValue, Comparison, SchemaDiff
 from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
 from archiwista.commands import Commands, add_parser
-from archiwista.config import AppPaths, ConfigStore, SettingsValidationError
+from archiwista.config import AppPaths, SettingsValidationError
+from archiwista.default_store import load_settings
 from archiwista.error_document import describe, exception_problem, refuse
 from archiwista.errors import ArchiwistaError, StateError
 from archiwista.index import IndexQueries, IndexUnsupportedError
@@ -44,7 +45,7 @@ def main(
 ) -> int:
     """Run ``compare``: ``0`` on success, ``1`` on a refusal or a failure."""
     try:
-        settings = ConfigStore(paths.config_file).load()
+        settings = load_settings(paths, registry)
         visible = Authorizer(
             StateStore(paths.state_file), lambda: settings
         ).visible_projects(LOCAL_OWNER)

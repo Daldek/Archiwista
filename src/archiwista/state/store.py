@@ -83,6 +83,7 @@ type ActionName = Literal[
     "project.set_close",
     "project.set_open",
     "settings.update",
+    "schedule.update",
     "job.start",
     "job.cancel",
     "job.retry",

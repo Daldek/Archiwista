@@ -130,7 +130,7 @@ function CommandForm({ item, commands }) {
  * @param {{id: string, option: object, value: *, invalid: boolean,
  *   onChange: (value: *) => void}} props
  */
-function OptionField({ id, option, value, invalid, onChange }) {
+export function OptionField({ id, option, value, invalid, onChange }) {
   const label = html`<${Tech} value=${[["option", option.name]]}>${option.name}</${Tech}>
     ${option.required ? html` <span class="faint">${L.required}</span>` : null}`;
   const hint = html`<span class="field-hint" id=${`${id}-hint`}>${option.description}${

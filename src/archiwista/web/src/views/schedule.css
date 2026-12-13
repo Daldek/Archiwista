@@ -1,0 +1,43 @@
+/* „Harmonogram” of „Zadania” (views/schedule.js): the download schedule and the form of an
+   entry. Tables, fields and modal windows come from styles.css, the badges, the tabs and
+   the job status from cards.css. */
+
+.schedule-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.schedule-head .hint { margin: 0; }
+.schedule-head .btn { flex: none; }
+
+.schedule-table td { vertical-align: top; overflow-wrap: anywhere; }
+.schedule-table th:last-child { width: 1%; }
+.schedule-cell { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.schedule-line { font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.schedule-sub { font-size: 11.5px; line-height: 1.4; color: var(--text-2); }
+.schedule-sub.bad { color: var(--bad-ink); }
+.schedule-sub.warn { color: var(--warn-ink); }
+.schedule-run { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.schedule-actions { display: flex; flex-wrap: wrap; gap: 4px; min-width: 200px; }
+.schedule-more > td { padding-top: 0; }
+.schedule-more .problem, .schedule-more .job-status { max-width: 960px; }
+.table-wrap tbody tr.schedule-more:hover td { background: transparent; }
+
+/* the form of an entry, in a modal window */
+.schedule-form { display: grid; gap: 12px; }
+.schedule-form .field { margin: 0; }
+.schedule-form textarea { width: 100%; min-height: 52px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; font-size: 12px; resize: vertical; }
+.schedule-form textarea:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px #eef2ff; outline: none; }
+.schedule-group { display: grid; gap: 10px; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.schedule-group > legend { padding: 0 4px; font-weight: 600; font-size: 13px; }
+.schedule-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.schedule-row > .field { flex: 1 1 150px; }
+.schedule-paste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: -4px; }
+.schedule-options { display: grid; gap: 10px; }
+.schedule-options .hint { margin: 0; }
+.schedule-option { display: grid; gap: 4px; }
+.schedule-option fieldset.field { border: 0; padding: 0; min-width: 0; }
+.schedule-option legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: 12.5px; }
+.schedule-option label.check { display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 12.5px; }
+.schedule-option label.check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.schedule-preview { margin: -4px 0 0; min-height: 1.4em; font-size: 12px; color: var(--text-2); line-height: 1.45; }
+.schedule-preview b { color: var(--text); font-weight: 600; }
+.schedule-check { display: grid; gap: 4px; }
+.schedule-check.invalid input { outline: 2px solid var(--bad); outline-offset: 1px; }
+.schedule-form .general-errors .hint { margin: 0; }
