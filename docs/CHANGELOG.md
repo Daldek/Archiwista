@@ -5,7 +5,11 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-13
+
+A minor from `develop`, Archiwista's part of Nogat's release set v0.9.0 (candidate-24, verified
+by verify-candidate run 49056540145), approved by the author on 2026-12-13 („jest zgoda na
+scalenie i wydania”).
 
 ### Added
 
@@ -75,10 +79,10 @@ command-line interface may change.
   only, each directory with where it was found, instead of asking for a first store; further
   stores and project directories are added by hand, and saving sends only those. The offer
   „Użyj tego katalogu” under an empty field is gone.
-- **Obserwator is re-pinned from the tag `v3.9.8` to `efda7db`** (extra `obserwator`), the
-  commit of its `develop` in Nogat's release set candidate-24 (its scheduled downloads, O1),
-  while its release 3.10.0 is pending (REL-5.3); its range `>=3.9.0,<4` is unchanged. The
-  release commit replaces the commit with the tag `v3.10.0`.
+- **Obserwator is pinned by the tag `v3.10.0`** (extra `obserwator`; 0.7.3 pinned the tag
+  `v3.9.8`, and `develop` the commit `efda7db` of Obserwator's `develop` in Nogat's release set
+  candidate-24, its scheduled downloads, O1, while its release 3.10.0 was pending, REL-5.3); its
+  range `>=3.9.0,<4` is unchanged.
 
 ### Fixed
 
