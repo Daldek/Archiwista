@@ -112,6 +112,7 @@ each requirement: the SPEC section named.
 - F1.3 The index state is always visible ("Index from 14:02, scan in progress: 63%"); the interface never waits for a scan. (v0.1)
 - F1.4 Work on an SMB share, also mounted read-only; a disconnected share means a banner and an unchanged index, and after reconnecting a refresh without a rebuild. (v0.1)
 - F1.5 Data sources as add-ons: without Obserwator the application works in full for Kartograf data, and the Obserwator source is explicitly "unavailable" (A-ADR-024). (v0.1)
+- F1.6 One place for paths: without stores in its own settings Archiwista takes one default store from the producers' directories under `nogat.toml`'s data directory, and its project directory `<data_dir>/projects`; a project may name its store without a path, meaning this computer's store, so it opens again after the storage moved (A-ADR-066, Nogat DEV-18.7, SPEC 5.5). (release 0.8.0)
 
 **F2. Map and area** (SPEC 5.4, 6.3)
 
@@ -148,6 +149,7 @@ each requirement: the SPEC section named.
 - F7.2 Download from a form and from a pasted `kartograf …` command. (v0.3)
 - F7.3 Background jobs: progress, producer messages unchanged, cancellation without partial versions; a server restart means "interrupted", and a retry does not download finished units. (v0.3)
 - F7.4 A freshness check of a segment, an area or a project, and "Download newer" by the same plan. (v0.3)
+- F7.5 A download schedule: entries of the producers' commands run as background downloads at set times (systemd's calendar syntax with a time zone), one after another where an entry waits for another, a missed time caught up once at the start, and a command alerting when a run fails; administrators edit the entries in the „Harmonogram” (Schedule) tab of „Zadania” (Jobs) or in the configuration file (A-ADR-065, SPEC 4.3, 9.2). (release 0.8.0)
 
 **F8. Projects** (SPEC 4.7, UC-06, UC-07)
 

@@ -73,7 +73,9 @@ of Firefox's page errors on leaving a page.
 | Nogat's GUI kit (A-ADR-054 and its errata 1 to 7) | done, in 0.3.3 | kit 1.1.0 of Nogat `4d755ee` in `web/nogat/` (byte for byte, checked against `nogat-kit.json`): the menu „Aplikacje”, the hand-off (saved as `archiwista_handoff_<subject>.json`, ECO-083), the strip `<nogat-sources>` (one line with „więcej” on a phone, Nogat ECO-080, ECO-081), the regulamin's block `chmu` (ECO-082), „Zgłoszenia” on `<nogat-admin-feedback>`; `error_registry.json` of the standard 1.1 (Nogat `975136e`, unchanged in `4d755ee`). |
 | User guide `/guide` (A-ADR-048) | done | 13 Polish slides served without a session, „Instrukcja” in the top bar; no link on the sign-in page; its pictures need taking again when the views they show change; from 0.5.1 at `/guide`, `/instrukcja` a permanent `308` (A-ADR-048 erratum 2) |
 | Nogat standard 1.1 | done | 1.0: structure and tooling (uv, `src/` layout, `scripts/gate.sh`, CI, Dependabot), English documentation, error registry (A-ADR-030); 1.1, in 0.3.3: the providers' identifiers by their national acronyms (DEV-2.5), the files Archiwista names (DEV-19.21), the strip folded on a phone (DEV-20.5), kit 1.1.0 and the error registry of 1.1; 0.4.0 follows 1.1 (1.2 is open on Nogat's `develop`, not released); the items that need the author: Open questions |
-| Test server :8090 | done | https://archiwista-test.debever.pl, user unit `archiwista-public.service`, its checkout `<data-dir>/archiwista-public/app` is at `v0.6.0` (`37993cb`). One store, `agent-tmp` („Magazyn agent-tmp”, kind share), the author's single place for downloaded data (2026-11-15): `kartograf` = `<share>/agent-tmp/kartograf` and `obserwator` = `<share>/agent-tmp/obserwator` on the NAS (CIFS), `obserwator_data` = `<data-dir>/obserwator-target/data` on the local disk (processed, served fast). Projects `h07` (4 sets, 2909 pins) and `kaczawa` (Hydrograf :8080's Kaczawa, set `2026-1`, 205 pins) use `agent-tmp`, 0 missing; one known problem (`missing_sidecar` of an `.aux.xml`). State schema 1 and index schema 1 since `1c18fb3`. Backups in `<data-dir>/archiwista-public/backup-2026-11-14-v1/`, rollback steps in `<data-dir>/archiwista-public/backup-2026-11-13/ROLLBACK.txt` |
+| Download schedule (A-ADR-065; Nogat plan `2026-12-12-archiwista-download-schedule.md`, step A1; ECO-113) | done, in 0.8.0 | `feature/download-schedule`, merged: `[[schedule]]` and `[schedule_alert]` of `config.toml`, `jobs/oncalendar.py` (systemd's `OnCalendar` with a named zone), `DownloadScheduler` and `RunPlanner` (`jobs/downloads.py`: a run per elapse, none twice, `after`, `catch_up`), `ScheduleAlerts` (`jobs/alerts.py`), `/schedule` with `schedule.manage`, `archiwista schedule list|reload`, the doctor's checks, the tab „Harmonogram” of „Zadania”; `fix/plan-selection-last-years`: a kept plan of `store sync` stands for every option of Obserwator's rule beside a plan (`_SELECTION`, `last_years` among them). Tests: `tests/unit/test_oncalendar.py`, `test_downloads.py`, `test_schedule_alerts.py`, `tests/integration/test_schedule_api.py`, `tests/e2e/test_schedule_view.py`, `tests/contract/test_obserwator_actions.py` |
+| Default store and project directory of `nogat.toml` (A-ADR-066; Nogat plan `2026-12-12-one-place-for-paths.md`, step S2; DEV-18.7) | done, in 0.8.0 | merged from `feature/download-schedule-paths` into `feature/download-schedule`: without `[[stores]]` the store `nogat` („Magazyn domyślny”) from the producers' default roots that exist with their marker, and `<data_dir>/projects` as the first project directory, derived at each start and never written (`derived` in `GET /settings`, the doctor names them); the wizard shows them read-only; a project's `stores[].root` optional within `archiwista-project/1`, none written for the default store, which Hydrograf 0.8.4 reads (its ADR-095). Test: `tests/integration/test_default_store.py` (a project without `root` opens where its store moved) |
+| Test server :8090 | done | https://archiwista-test.debever.pl, user unit `archiwista-public.service`, which runs the checkout `<data-dir>/archiwista-public/app-073` at `v0.7.3`; it is retired when Archiwista on Magazyn reads its stores (Next 0). One store, `agent-tmp` („Magazyn agent-tmp”, kind share), the author's single place for downloaded data (2026-11-15): `kartograf` = `<share>/agent-tmp/kartograf` and `obserwator` = `<share>/agent-tmp/obserwator` on the NAS (CIFS), `obserwator_data` on the private host's local disk (processed, served fast). Projects `h07` (4 sets, 2909 pins) and `kaczawa` (Hydrograf :8080's Kaczawa, set `2026-1`, 205 pins) use `agent-tmp`, 0 missing; one known problem (`missing_sidecar` of an `.aux.xml`). State schema 1 and index schema 1 since `1c18fb3`. Backups in `<data-dir>/archiwista-public/backup-2026-12-12-v073/` (the newest), rollback steps in `<data-dir>/archiwista-public/backup-2026-11-13/ROLLBACK.txt` |
 | Producers' pins | done, in 0.8.0 | Release 0.8.0, `chore/release-0.8.0`: Obserwator `v3.10.0` (extra `obserwator`, `>=3.9.0,<4`; `chore/candidate-24-pins` and `chore/candidate-24-pins-2` pinned its commit `efda7db`, its O1, while its release 3.10.0 was pending, REL-5.3) and Kartograf `v0.12.0` (`>=0.12.0,<0.13`) as in 0.7.3, in `pyproject.toml` and `uv.lock`. Release 0.7.3, `hotfix/0.7.3` (A-ADR-024 erratum 12): Obserwator `v3.9.8` (extra `obserwator`, `>=3.9.0,<4`) and Kartograf `v0.12.0` (`>=0.12.0,<0.13`) as in 0.7.2, in `pyproject.toml` and `uv.lock`. Release 0.7.2, `hotfix/0.7.2` (A-ADR-024 erratum 11, A-ADR-001 erratum 7): Kartograf `v0.12.0` (`>=0.12.0,<0.13`) and Obserwator `v3.9.7` (extra `obserwator`, `>=3.9.0,<4`). Release 0.7.1 pinned Kartograf `v0.11.0` and Obserwator `v3.9.0` (`>=3.9.0,<4`). For 0.7.0: `feature/map-extent-and-footprints` (A-ADR-064, A-ADR-024 erratum 9): Kartograf `v0.11.0` (`>=0.11.0,<0.12`); `chore/release-0.7.0` (A-ADR-024 erratum 10, A-ADR-063 erratum 1): Obserwator `v3.7.0` (extra `obserwator`, `>=3.2.0,<4`), which lists `profiles/`; both in `pyproject.toml` and `uv.lock`. Releases 0.5.1 and 0.6.0 pinned Kartograf `v0.10.1` (`>=0.10.0,<0.11`) and Obserwator `v3.5.1` (A-ADR-024 erratum 8); release 0.5.0 Kartograf `v0.10.0` and Obserwator `v3.5.0` (A-ADR-024 erratum 7); releases 0.4.1 to 0.4.4 Kartograf `v0.9.0` (`>=0.9.0,<0.10`) and Obserwator `v3.2.1`, `v3.3.0`, `v3.3.1`, `v3.3.2`; release 0.4.0 `v0.8.2` (`>=0.8.0,<0.9`) and `v3.2.0` |
 | Obserwator 3.1.0 for Nogat's release round of 2026-11-21 | done, in 0.3.3 | `chore/obserwator-3.1.0`, merged (`58f4c5c`); Obserwator 3.1.0, Kartograf `v0.8.2`; a series version of chosen stations and years (Obserwator ADR-026) is read as any version (`tests/integration/test_obserwator_subset.py`, SPEC 4.8.4), ČHMÚ's snow files and variables (SPEC 4.8.6); Nogat's `handoff-1.schema.json` of `263e83c` (Nogat plan `2026-11-19-hydrolog-0.9.0-consumers.md`, step 6). Full gate passed on `4d42cf7` (3,049 passed, 93.32 %, 3,249 s) |
 | Obserwator 3.2.0, Archiwista's A1 (Nogat ECO-084, ECO-085; A-ADR-059) | done, in 0.4.0 | `feature/obserwator-3.2.0`, merged (`24a43d6`): tier and publication of a version (`Version.tier`, `Version.publication`, the CLI's version lines, the badges of the „Katalog” and the file card; downloads unchanged, signed-in people download private versions); ČHMÚ's groundwater stations (`groundwater_kind`, the diamond, the kind filter, the location sources and the variables `H_asl`, `spring_yield`); weekly and hourly series indexed with their coverage (`index/series.py`: the week of its Monday, UTC hours; `join_months` of the monthly slots, `months` in the station and dataset answers, „Miesiące szeregu”); no hourly or weekly chart (`400 no_chart`); `skipped_series` and `series_skipped` for an unknown unit; the index completed in place at schema 1 (`initialize` gives `completed`). Tests: `tests/e2e/test_version_tiers.py`, `tests/e2e/test_groundwater_stations.py`, the fixture store `tests/fixtures/obserwator_tiers.py` (`tiers_store`) |
@@ -81,35 +83,39 @@ of Firefox's page errors on leaving a page.
 | Every format at version 1 (Nogat REL-1.4, ECO-072) | done | merged and deployed (`1c18fb3`): the state backup `archiwista-state/1` (a `/2` copy still imports), the job protocol 1, the index schema 1 (an index of another number is rebuilt) and the state schema 1 in one migration (a database numbered 5 is renumbered when it opens; schema 2 to 4 no longer opens) |
 | Project files readable by the folder's group (A-ADR-058, finding E2-01 of the scenario test of 2026-11-15) | done | merged as `800231c`: what Archiwista writes in a project's directory takes the folder's permissions instead of `umask 077`; its full gate: 3,025 passed, 2 failed only through TMPDIR in a setgid directory (E7-12, Next 14) |
 | Gate | done | 2026-11-23, `feature/obserwator-3.2.0` (0.4.0, Obserwator `v3.2.0`): the full gate passed, 3,132 passed, 93.36 %, 3,293 s. Nogat's `set verify` of candidate-11 (Obserwator `4bf0ce3`) passed; in one of its runs `tests/integration/test_jobs.py::test_worker_logs_warnings_and_errors_as_app_records_and_deletes_nothing` failed once and passed alone 5 of 5 (a race, Next 2). 2026-11-22, `chore/copies-round` (Obserwator `4bf0ce3`): the full gate passed, 3,059 passed, 93.69 %, 4,200 s. 2026-11-22, `chore/round-integration` (`37346f1`, Obserwator `de06926`): the full gate passed, 3,059 passed, 93.69 %, 4,576 s. The gates of its merged branches had failed only under load: `feat/phone-sources-strip` 17 (preview warm-up and `serve` tests, timeouts in a run of 3 h 28 min) and `fix/national-provider-names` 2 (`test_pasted_command.py` offline, `test_jobs.py::test_second_index_job_for_store_conflicts`); each passed alone on the integration branch. |
-| CI (Linux) | done | `ci.yml` runs the gate (Python 3.12, the required check, and 3.15), the suite without the extra `obserwator` and a dependency audit; every job passed on `develop` at `1c18fb3`, `7a11c76` and `747ee1f` (2026-11-14 and 2026-11-15). `live.yml` ran once, on its schedule of 2026-11-09 (`90c5ac9`), and passed (Next 9) |
+| CI (Linux) | done | `ci.yml` runs the gate (Python 3.12, the required check, and 3.15), the suite without the extra `obserwator` and a dependency audit; every job passed on `develop` at `1c18fb3`, `7a11c76` and `747ee1f` (2026-11-14 and 2026-11-15), and on `e1ff896` (the merge of `chore/release-0.8.0`, run 49079851109) on its second attempt, after one flaky e2e test failed the first (Next 2). `live.yml` ran once, on its schedule of 2026-11-09 (`90c5ac9`), and passed (Next 9) |
 | v0.5 "IMGW stations", the rest | blocked | its built part (the Obserwator source and the station views above) is in release 0.3.0 with Obserwator 3.0.0, in 0.3.3 with Obserwator 3.1.0 and in 0.4.0 with Obserwator 3.2.0; the archive badge of the stations (SPEC 9.2, 4.8.4) and the input archives of the station card need a producer capability the source interface lacks |
 | v0.6 "PL + CZ" | blocked | Kartograf KF (merged PL + CZ surface) |
 | Producer requirements behind open gaps | blocked | „U źródła” offers only NMT, NMPT and LAZ until Kartograf KD-3/KD-4 (meanwhile paste the producer's command, which „Obszar polecenia” runs on a project's area); plans show „rozmiar nieznany” until Kartograf KH; the „pobrane” badge cannot match LAZ, whose sidecar records no survey work (Kartograf `docs/PROGRESS.md` Next 30); A15 waits for Kartograf KB-7; Archiwista's later versions need KA-4, KB-1 to KB-5, KB-7, KC-1 to KC-3, KD-1 to KD-4, KH |
 | GPU measurement (v0.2) | blocked | 30 frames per second or more with 5,000 footprints needs hardware WebGL; the test account has no access to `/dev/dri/renderD128` |
 
-Branch `feature/download-schedule` (2026-12-12, not merged; Nogat plans
-`2026-12-12-archiwista-download-schedule.md` step A1 and `2026-12-12-one-place-for-paths.md`
-step S2): the download schedule of A-ADR-065 (`[[schedule]]`, `DownloadScheduler`,
-`/schedule`, `archiwista schedule list|reload`, the doctor's checks, `[schedule_alert]`, the
-view „Harmonogram” in „Zadania”) and ADR-066 whole: the default store `nogat` and the project
-directory `<data_dir>/projects` from `nogat.toml` (merged from
-`feature/download-schedule-paths`), the wizard showing them read-only, and a project's
-`stores[].root` optional within `archiwista-project/1` (none written for the default store;
-test `tests/integration/test_default_store.py`: a project without `root` opens where its store
-moved).
-
 ## Next
 
-0. The download schedule and the paths (branch `feature/download-schedule`), released in 0.8.0
-   with Obserwator's tag `v3.10.0` (O1's commit `efda7db` of Nogat's candidate-24 until that
-   release, REL-5.3); the adapter's `_SELECTION` holds O1's rule, `last_years`
-   included (`fix/plan-selection-last-years`); then the author's review. Before a
-   release of Archiwista that writes projects without `root`, Hydrograf's release that reads
-   them (its branch `feature/one-place-for-paths`, ADR-095; ADR-066 decision 6).
+0. Archiwista on Magazyn, the server that holds the data (Nogat plan
+   `2026-12-12-archiwista-on-magazyn.md`, decisions M1 to M8): M0 is done (Archiwista `v0.7.3`
+   under the author's account on Magazyn, team mode at `https://archiwista.lan`, no store yet),
+   and step M1's releases are out in Nogat's set v0.9.0 (Archiwista 0.8.0 with the schedule and
+   the paths, Obserwator 3.10.0 with O1, Hydrograf 0.8.4 with S3). Next: Archiwista 0.8.0 on
+   Magazyn; the stores and projects copied to `/magazyn/data/nogat/` (M2, M3); `nogat.toml` on
+   both hosts and Archiwista's `config.toml` without stores, so its default store and project
+   directory come from `nogat.toml` (M4, A-ADR-066); the schedule in place of the private
+   host's download timers, with Magazyn's own alert command (M5, A-ADR-065); the old test
+   server retired (M6) and a daily backup of `state.sqlite` (M7). With M4 the memory
+   measurement the author asked for on 2026-12-12 („Na razie zrobimy tylko pomiar”): the
+   runbook's `pomiar-pamieci.sh`, started before the restart, samples every 10 s the unit's
+   cgroup and each of its processes (the server, the scan, preview builds, download jobs)
+   through the first scan, the preview builds and the first scheduled night; no memory setting
+   changes (the unit has `MemoryMax=3G`) until the agent has read it.
 1. Hydrograf's admin panel cannot re-process from a store; the author moved that fix to the
    release after the first joint release (2026-11-15). Kaczawa's re-processing runs from the
    command line with project `kaczawa`, set `2026-1` (Hydrograf PROGRESS).
 2. Flaky tests, for the next release:
+   - `tests/e2e/test_compare.py::test_fade_slider_changes_opacity` failed once on `develop`
+     (CI run 49079851109, attempt 1, the gate on Python 3.12; the second attempt passed):
+     `OPACITY_B` called `getComputedStyle` on a non-Element (`TypeError: … parameter 1 is not
+     of type 'Element'`) right after the slider „Widoczność B” showed 50, so
+     `.cmp-pane.b .maplibregl-canvas` was not in the page yet; [INFERENCE] map B had not
+     created its canvas. Not fixed: the test would wait for that canvas before reading it.
    - `tests/integration/test_jobs.py::test_worker_logs_warnings_and_errors_as_app_records_and_deletes_nothing`
      failed once in Nogat's `set verify` of candidate-11 and passed alone 5 of 5: a race, not
      fixed. The earlier inference (the worker's warning „Job … interrupted” written after the
@@ -221,10 +227,10 @@ moved).
       the plan window cannot fill NMT 5 m gaps with 1 m).
     - With Obserwator: E3-02 (synoptic and climate term data are not in Obserwator's store;
       Archiwista refuses them with 400).
-15. Release 0.4.0 (A-ADR-059) is merged and tagged `v0.4.0`. Deploy it on a shared store
-    before Obserwator 3.2.0 writes captures or hourly series there (ECO-085; the test
-    server's `agent-tmp`, which runs `v0.3.1`), and run `archiwista reindex --store <store>`
-    once if Obserwator 3.2.0 wrote there first: USAGE, "Updating to 0.4.0".
+15. Done: release 0.4.0 (A-ADR-059) is merged and tagged `v0.4.0`; the test server's
+    `agent-tmp` has run later releases since (`v0.7.3` now, Status). A store Obserwator 3.2.0
+    wrote to first is rebuilt once with `archiwista reindex --store <store>`: USAGE,
+    "Updating to 0.4.0".
 16. Done: release 0.4.1 (`chore/release-0.4.1`) pins Kartograf `v0.9.0` and Obserwator
     `v3.2.1` and narrows Kartograf's range to `>=0.9.0,<0.10` (REL-2.1, REL-5.6); tagged
     `v0.4.1`.
@@ -288,10 +294,9 @@ moved).
     store's path `<share>/agent-tmp/kartograf`.
 24. Release 0.7.0 (`chore/release-0.7.0` from `develop` `05d5595`; A-ADR-064, A-ADR-024
     erratum 10): the map fixes, Kartograf `v0.11.0` and Obserwator `v3.7.0`, and the e2e
-    helper `pan_and_zoom` made robust. Next: the gate, merge into `main`, tag `v0.7.0`,
-    merge back into `develop`; the deployment is the coordinator's: after it the first start
-    completes the index, the next full scan (about 15 min) outlines the BDOT10k counties
-    from the store's PRG package, and the author opens the bare address once.
+    helper `pan_and_zoom` made robust. Done: tagged `v0.7.0` on `main` and merged back into
+    `develop`, deployed on 2026-12-07; the first start completed the index and the full scan
+    outlined every BDOT10k county from the store's PRG package (Status).
 
 ## Open questions
 

@@ -1,17 +1,19 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.7.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+a browser: release 0.8.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
 series; A-ADR-059), Nogat's shared base maps (0.5.0: `basemaps` as ids,
 `basemap_mirrors`, `basemap_extra`, the preference `basemap` an id; A-ADR-061), a
 project's English folder names (0.5.1: `layout`, `project-migrate`; A-ADR-062), the
 data root's `catchments/` and `profiles/` with the scan notice `unknown_tree` (0.6.0;
-A-ADR-063) and `extent` in the map's answers (0.7.0; A-ADR-064). It covers
-reading the catalog,
+A-ADR-063), `extent` in the map's answers (0.7.0; A-ADR-064), and the download schedule
+(`/schedule`, `schedule.manage`; A-ADR-065) with the default store and project directory of
+`nogat.toml` (`derived` in `GET /settings`, a project's store without `root`; A-ADR-066)
+(0.8.0). It covers reading the catalog,
 previews, layers, comparison, own data and project snapshots, areas, producer
-commands, plans and downloads, projects and jobs. Team mode adds sign-in, agent
+commands, plans and downloads, the download schedule, projects and jobs. Team mode adds sign-in, agent
 sessions, per-person permissions and preferences, a shared queue, file downloads
 and the action log. The agent uses `/api/v1` or `archiwista … --json`; there is
 no chat tool and no MCP server. The v0.4 LAN scenario ran with three people on

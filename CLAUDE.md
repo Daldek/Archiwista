@@ -2,7 +2,8 @@
 
 Archiwista is a web application for browsing the spatial-data stores that Kartograf writes
 and the IMGW-PIB and ČHMÚ archives that Obserwator writes, downloading into them through the
-producers' API and keeping projects in its own file (A-ADR-049), for one person on
+producers' API (on a person's command or by its download schedule, A-ADR-065) and keeping
+projects in its own file (A-ADR-049), for one person on
 `localhost` or a team on a local network (`[team]` of `config.toml`). Profile `app`
 (DEV-1.1; `ecosystem.yaml` is authoritative). Introduction: [README.md](README.md);
 specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.1:
@@ -80,14 +81,14 @@ minutes (Chromium; Firefox too).
 
 ```
 src/archiwista/
-├── app.py cli.py server.py config.py shared_settings.py doctor.py   # application, CLI entry, server, settings, nogat.toml
+├── app.py cli.py server.py config.py shared_settings.py default_store.py doctor.py   # application, CLI entry, server, settings, nogat.toml and its default store
 ├── logs.py nogat_logging.py   # logs of the CLI and the server (Nogat's module, byte for byte, A-ADR-057)
 ├── basemaps.py     # Nogat's catalogue of base maps, origins, the old [[basemaps]] translated (A-ADR-061)
 ├── api/            # HTTP routes /api/v1, models, problems (errors.py), OpenAPI (docs.py)
 ├── adapter/kartograf/ adapter/obserwator/  # the source plugins: the only importers of kartograf and obserwator
 ├── sources/        # plugin protocol, registry, shared types (archiwista.sources entry points)
 ├── index/          # local SQLite index: schema, scanner, writer, queries
-├── jobs/           # background jobs: supervisor, worker processes, scheduler
+├── jobs/           # background jobs: supervisor, worker processes, scan scheduler, download schedule (downloads, alerts, oncalendar)
 ├── previews/       # render pool, renderers per file kind, content-addressed cache, tiles
 ├── owndata/        # own project data: scan, reader, snapshots
 ├── projects/       # the project file archiwista-project/1: document, lock and writes, exports
@@ -179,7 +180,9 @@ its commands, A-ADR-050).
 - DEV-18, DEV-19: profile `tool` only; Archiwista keeps its own `config.toml` and writes no
   data files except own-data snapshots and a project's exports. Of DEV-18.1 it reads
   `data_dir`, `cache_dir`, `state_dir`, `lang` and the table `gui` of `nogat.toml` (`[archiwista]`
-  before `[nogat]`), not the `NOGAT_<KEY>` variables, and has no `config show`;
+  before `[nogat]`), not the `NOGAT_<KEY>` variables, and has no `config show`; of DEV-18.7,
+  without `[[stores]]` its default store `nogat` from the producers' default roots and the
+  project directory `<data_dir>/projects`, derived at each start and never written (A-ADR-066);
   `archiwista doctor` reports the file and each value's source (A-ADR-053, A-ADR-054). The
   shared keys `basemaps`, `basemap_mirrors` and `basemap_extra` are read from its
   `config.toml` only, never from `nogat.toml` or `NOGAT_BASEMAPS` (A-ADR-061).
