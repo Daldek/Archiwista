@@ -32,7 +32,7 @@ from archiwista.config import AppSettings, BasemapConfig, ConfigStore, StoreConf
 from archiwista.file_names import name_slug
 from archiwista.security import CSRF_HEADER
 from archiwista.sources.registry import load_registry
-from tests.fixtures.basemap_pages import credit, radio
+from tests.fixtures.basemap_pages import choose, credit
 from tests.fixtures.browser import Served, Tab, session_headers
 from tests.fixtures.local_server import local_paths, serving
 from tests.fixtures.make_store import NMT, StoreManifest, make_store
@@ -867,7 +867,10 @@ def test_no_csp_violations_compare(compare_store: CompareStore, tab: Tab) -> Non
         assert {
             ",".join(f"{float(v):g}" for v in value.split(",")) for value in rescale
         } == {common}
-    expect(page.locator(".cmp-legend")).to_contain_text("Wspólna skala barw A i B")
+    legend = page.locator(".cmp-stage > .maplibregl-ctrl-bottom-left nogat-map-legend")
+    expect(legend.locator("> section[data-part='preview-ab']")).to_contain_text(
+        "Wspólna skala barw A i B"
+    )
     modes = page.get_by_role("group", name="Porównanie na mapie")
     for mode in ("Przenikanie", "Obok siebie", "Kurtyna"):
         modes.get_by_role("button", name=mode).click()
@@ -912,7 +915,7 @@ def test_compare_draws_the_chosen_base_map_on_both_maps(
     page = open_session(tab, served)
     _, versions = version_pair(page, compare_store.store)
     page.goto(address(served, view="map"))
-    radio(page, OWN).check()
+    choose(page, OWN)
     expect(credit(page)).to_have_text(OWN_CREDIT)
     tab.settle()
     asked = len(tiles.requests)

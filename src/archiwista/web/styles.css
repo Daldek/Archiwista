@@ -382,8 +382,6 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
 .maplibregl-ctrl-attrib { font-size: 10.5px; }
 .float-card { background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); backdrop-filter: blur(6px); }
 .map-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 7px 8px 7px 12px; font-size: 12.5px; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px); }
-.legend { position: absolute; left: 12px; bottom: 34px; z-index: 2; padding: 9px 12px 10px; font-size: 11.5px; display: grid; gap: 5px; min-width: 200px; max-width: 300px; }
-.legend-row { display: flex; align-items: flex-start; gap: 7px; color: var(--text-2); line-height: 1.35; }
 .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
 .map-tooltip { position: absolute; z-index: 3; pointer-events: none; padding: 8px 10px; font-size: 12px; min-width: 190px; transform: translate(12px, 12px); }
 .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 6; padding: 10px 14px; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100% - 24px)); font-size: 12.5px; }
@@ -453,6 +451,5 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
   .drawer { top: 48px; bottom: 58px; width: 100%; }
   .pop { position: fixed; top: 52px; left: 8px; right: 8px; width: auto; }
   .toast { max-width: calc(100% - 24px); flex-wrap: wrap; }
-  .legend { bottom: 52px; left: 8px; }
   .maplibregl-ctrl-bottom-right { bottom: 44px; }
 }

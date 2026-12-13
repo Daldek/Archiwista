@@ -8,23 +8,27 @@ OpenFreeMap's TileJSON and vector tiles, GUGiK's OSM and orthophoto tiles —
 and its own base maps (``basemap_extra``), a raster one and a vector one whose
 TileJSON the server does not have.
 
-In Chromium and Firefox the legend's switcher, a radiogroup „Podkład
-kartograficzny” under „Podkłady kartograficzne”, lists the catalogue's
-entries in its order, then the own base maps, then „bez podkładu”, and opens
-on OpenFreeMap's copy; the CSP names exactly the servers' origins. The
-browser keeps a choice (``nogat-basemap``) and opens on it after a reload,
-or on the default once the settings view's step „Tryb pracy” no longer
-allows it, the copies and the own base maps kept. Offline there is no
-switcher and the CSP names no other origin.
+The switcher is the map's: the kit's button „Podkład mapy” in the map's
+top-right corner (plan 0.9.0 G6) opens a dialog holding a radiogroup
+„Podkład kartograficzny” of the catalogue's entries in its order, then the
+own base maps, then „bez podkładu”; the map opens on OpenFreeMap's copy, and
+the CSP names exactly the servers' origins. Esc and a click outside close
+the dialog and the focus returns to the button. The browser keeps a choice
+(``nogat-basemap``) and opens on it after a reload, or on the default once
+the settings view's step „Tryb pracy” no longer allows it, the copies and
+the own base maps kept. Offline there is no button, the legend says why and
+the CSP names no other origin, in Chromium and Firefox.
 
-Chromium draws them (headless Firefox has no WebGL here): the default's
-names in Polish from the packaged glyphs, its credit the catalogue's and not
-the TileJSON's, shown in full at 1440 px; a switch draws the other base map
+Only Chromium draws a map here (headless Firefox has no WebGL), so the
+button, which stands on the map, is Chromium's: the default's names in
+Polish from the packaged glyphs, its credit the catalogue's and not the
+TileJSON's, shown in full at 1440 px; a switch draws the other base map
 under the outlines and keeps the view, and „bez podkładu” asks nothing; a
 base map that does not answer, or whose TileJSON points elsewhere, is marked
 „Podkład nie odpowiada”, the map says so and shows its background and data,
-and another can be chosen; at 390 px the switcher works from the legend and
-the credit, shown when the map opens, folds behind „i” at the first drag.
+and another can be chosen. At 390 px the dialog is a sheet from the bottom
+with „Zamknij”, the legend opens folded and stays within reach above the
+credit shown when the map opens, which folds behind „i” at the first drag.
 """
 
 import json
@@ -54,22 +58,24 @@ from tests.e2e.test_map import (
 )
 from tests.fixtures.basemap_pages import (
     CATALOGUE,
+    CONTROL,
     CREDIT_BUTTON,
     CREDITS,
     FAILED,
-    GROUP,
     GUGIK_ORTHO,
     GUGIK_OSM,
     NO_BASEMAP,
     NOTE,
     OPENFREEMAP,
+    basemap_button,
+    choose,
     credit,
     entry_row,
     labels,
+    open_basemaps,
     pixel,
     radio,
     remembered,
-    switcher,
 )
 from tests.fixtures.browser import Served, Tab
 from tests.fixtures.make_store import make_store
@@ -86,6 +92,11 @@ GLYPHS = "/static/vendor/glyphs/noto-sans-regular/"
 POLISH, CYRILLIC, GEORGIAN = "256-511", "1024-1279", "4096-4351"
 WAIT_S = 30
 PHONE: ViewportSize = {"width": 390, "height": 844}
+# Whether the legend's fold button is the topmost element at a point of the page.
+FOLD_ON_TOP = """([x, y]) => Boolean(
+  document.elementFromPoint(x, y)?.closest("nogat-map-legend .nogat-map-legend-fold"))"""
+# The fold of the legend the browser keeps (the kit's ``storage-key``).
+LEGEND_FOLD = "() => localStorage.getItem('archiwista/map-legend')"
 # The deployment's own base maps: a raster one and a vector one without a TileJSON.
 OWN, OWN_CREDIT = "Kafle testowe", "© Kafle testowe"
 BROKEN, BROKEN_CREDIT = "Wektor bez kafli", "© Wektor bez kafli"
@@ -229,23 +240,32 @@ def wait_asked(server: TileServer, what: str) -> None:
         time.sleep(0.1)
 
 
-def test_basemap_switcher_lists_the_catalogue_then_own_then_none(
-    serve: Serve, engine_tab: Tab
+def test_basemap_button_top_right_lists_the_catalogue_then_own_then_none(
+    serve: Serve, tab: Tab
 ) -> None:
-    """The legend offers the copies in the catalogue's order, the own, then none."""
+    """„Podkład mapy” top right offers the copies in order, the own, then none."""
     with copies() as tiles:
         served = serve(online(tiles))
-        page = open_session(engine_tab, served)
+        page = open_session(tab, served)
         document = page.goto(f"{served.base}/?view=map")
-        expect(page.locator(".legend-basemaps")).to_have_text(
-            re.compile(rf"^{re.escape(GROUP)}\s*{re.escape(OPENFREEMAP)}")
-        )
+        button = basemap_button(page)
+        expect(button).to_have_attribute("aria-expanded", "false")
+        corner = button.bounding_box()
+        frame = map_box(page)
+        dialog = open_basemaps(page)
+        expect(button).to_have_attribute("aria-expanded", "true")
+        expect(dialog.get_by_role("heading", name=CONTROL)).to_be_visible()
         expect(labels(page)).to_have_text(OFFERED)
-        expect(switcher(page).get_by_role("radio")).to_have_count(len(OFFERED))
+        expect(dialog.get_by_role("radio")).to_have_count(len(OFFERED))
         expect(radio(page, OPENFREEMAP)).to_be_checked()
         expect(page.locator("nogat-basemaps")).not_to_have_attribute("remember", "none")
-        engine_tab.settle()
+        tab.settle()
 
+    # MapLibre's top-right corner: the button 10 px inside the map's edges.
+    assert corner is not None
+    right = frame["x"] + frame["width"]
+    assert right - corner["width"] - 20 <= corner["x"] <= right - corner["width"]
+    assert frame["y"] <= corner["y"] <= frame["y"] + 20
     assert document is not None
     policy = document.headers["content-security-policy"]
     origins = [server.origin for server in tiles.servers]
@@ -253,9 +273,39 @@ def test_basemap_switcher_lists_the_catalogue_then_own_then_none(
     assert policy_origins(policy, "connect-src") == origins
     assert not any(provider in policy for provider in PROVIDERS)
     assert remembered(page) is None
-    foreign = engine_tab.foreign_requests(served.base)
+    foreign = tab.foreign_requests(served.base)
     assert all(url.startswith(tuple(f"{o}/" for o in origins)) for url in foreign)
-    engine_tab.assert_clean()
+    tab.assert_clean()
+
+
+def test_basemap_dialog_closes_by_esc_and_a_click_outside_and_gives_the_focus_back(
+    serve: Serve, tab: Tab
+) -> None:
+    """Esc or a click beside the dialog closes it unchanged; the button has the focus."""
+    with copies() as tiles:
+        served = serve(online(tiles))
+        page = open_session(tab, served)
+        page.goto(f"{served.base}/?view=map")
+        button = basemap_button(page)
+        frame = map_box(page)
+
+        dialog = open_basemaps(page)
+        expect(radio(page, OPENFREEMAP)).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden()
+        expect(button).to_be_focused()
+        expect(button).to_have_attribute("aria-expanded", "false")
+
+        open_basemaps(page)
+        page.mouse.click(frame["x"] + 40, frame["y"] + frame["height"] / 2)
+        expect(dialog).to_be_hidden()
+        expect(button).to_be_focused()
+        expect(radio(page, OPENFREEMAP)).to_be_checked()
+        expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
+        tab.settle()
+
+    assert remembered(page) is None
+    tab.assert_clean()
 
 
 def test_basemap_default_drawn_within_the_csp_with_the_catalogues_credit(
@@ -331,10 +381,10 @@ def test_basemap_switch_draws_under_the_data_and_none_asks_nothing(
         box = map_box(page)
         middle = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
 
-        radio(page, NO_BASEMAP).check()
+        choose(page, NO_BASEMAP)
         expect(credit(page)).to_have_text("")
         bare = steady(page, middle, tinted, "the outlines on the background")
-        radio(page, GUGIK_OSM).check()
+        choose(page, GUGIK_OSM)
         expect(credit(page)).to_have_text(CREDITS[GUGIK_OSM])
         wait_asked(tiles.osm, GUGIK_OSM)
         drawn = steady(
@@ -345,7 +395,7 @@ def test_basemap_switch_draws_under_the_data_and_none_asks_nothing(
         )
         kept = position(page)
 
-        radio(page, NO_BASEMAP).check()
+        choose(page, NO_BASEMAP)
         expect(credit(page)).to_have_text("")
         page.wait_for_timeout(500)
         asked = tiles.asked()
@@ -365,36 +415,35 @@ def test_basemap_switch_draws_under_the_data_and_none_asks_nothing(
 
 
 def test_basemap_choice_is_kept_in_the_browser_across_a_reload(
-    serve: Serve, engine_tab: Tab
+    serve: Serve, tab: Tab
 ) -> None:
     """The browser keeps the chosen base map, „bez podkładu” too, and opens on it."""
     with copies() as tiles:
         served = serve(online(tiles))
-        page = open_session(engine_tab, served)
+        page = open_session(tab, served)
         page.goto(f"{served.base}/?view=map")
         expect(radio(page, OPENFREEMAP)).to_be_checked()
 
-        radio(page, GUGIK_ORTHO).check()
-        expect(radio(page, GUGIK_ORTHO)).to_be_checked()
+        choose(page, GUGIK_ORTHO)
         chosen = remembered(page)
-        engine_tab.settle()
+        tab.settle()
         page.reload()
         expect(radio(page, GUGIK_ORTHO)).to_be_checked()
         expect(radio(page, OPENFREEMAP)).not_to_be_checked()
 
-        radio(page, NO_BASEMAP).check()
+        choose(page, NO_BASEMAP)
         none = remembered(page)
-        engine_tab.settle()
+        tab.settle()
         page.reload()
         expect(radio(page, NO_BASEMAP)).to_be_checked()
-        engine_tab.settle()
+        tab.settle()
 
     assert (chosen, none) == ("gugik-ortho", "none")
-    engine_tab.assert_clean()
+    tab.assert_clean()
 
 
 def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
-    serve: Serve, engine_tab: Tab, tmp_path: Path
+    serve: Serve, tab: Tab, tmp_path: Path
 ) -> None:
     """Unticking an entry in „Tryb pracy” takes it off the map; copies and own stay.
 
@@ -405,11 +454,10 @@ def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
     with copies() as tiles:
         settings = online(tiles, stores=(zespol(store.root),))
         served = serve(settings)
-        page = open_session(engine_tab, served)
+        page = open_session(tab, served)
         page.goto(f"{served.base}/?view=map")
-        radio(page, GUGIK_ORTHO).check()
-        expect(radio(page, GUGIK_ORTHO)).to_be_checked()
-        engine_tab.settle()
+        choose(page, GUGIK_ORTHO)
+        tab.settle()
 
         page.goto(f"{served.base}/?view=setup&step=mode")
         boxes = {label: page.get_by_role("checkbox", name=label) for label in CATALOGUE}
@@ -424,13 +472,13 @@ def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
             page.get_by_role("button", name="Zapisz ustawienia").click()
         expect(page.get_by_text("Zapisano ustawienia.")).to_be_visible()
         saved = served.settings()
-        engine_tab.settle()
+        tab.settle()
 
         document = page.goto(f"{served.base}/?view=map")
         narrowed = [OPENFREEMAP, GUGIK_OSM, OWN, BROKEN, NO_BASEMAP]
         expect(labels(page)).to_have_text(narrowed)
         expect(radio(page, OPENFREEMAP)).to_be_checked()
-        engine_tab.settle()
+        tab.settle()
 
     assert saved.basemaps == ("openfreemap", "gugik-osm")
     assert saved.basemap_mirrors == settings.basemap_mirrors
@@ -439,18 +487,21 @@ def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
     assert document is not None
     origins = policy_origins(document.headers["content-security-policy"], "img-src")
     assert origins == [tiles.vector.origin, tiles.osm.origin, tiles.own.origin]
-    engine_tab.assert_clean()
+    tab.assert_clean()
 
 
-def test_basemap_offline_has_no_switcher_and_asks_nothing(
+def test_basemap_offline_has_no_button_and_the_legend_says_why(
     serve: Serve, engine_tab: Tab
 ) -> None:
-    """Offline, the copies and own base maps stay unused: no switcher, no request."""
+    """Offline the copies and own base maps stay unused: no button, no request."""
     with copies() as tiles:
         served = serve(online(tiles).model_copy(update={"offline": True}))
         page = open_session(engine_tab, served)
         document = page.goto(f"{served.base}/?view=map")
-        expect(page.get_by_text("Tryb offline: bez podkładu")).to_be_visible()
+        offline = page.locator("nogat-map-legend > section[data-part='offline']")
+        expect(offline).to_have_text(
+            "Tryb offline: bez podkładu i bez zapytań poza Archiwistę."
+        )
         page.wait_for_timeout(1000)
         engine_tab.settle()
 
@@ -460,7 +511,7 @@ def test_basemap_offline_has_no_switcher_and_asks_nothing(
     assert "connect-src 'self';" in policy
     assert tiles.asked() == [0, 0, 0, 0]
     assert engine_tab.foreign_requests(served.base) == []
-    expect(page.locator("nogat-basemaps")).to_have_count(0)
+    expect(basemap_button(page)).to_have_count(0)
     expect(page.get_by_role("radiogroup")).to_have_count(0)
     engine_tab.assert_clean()
 
@@ -476,17 +527,17 @@ def test_basemap_that_does_not_answer_is_marked_and_another_can_be_chosen(
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         outlines = counter(page).inner_text()
 
-        radio(page, BROKEN).check()
+        choose(page, BROKEN)
         expect(entry_row(page, BROKEN)).to_contain_text(FAILED)
         expect(page.locator(".map-note")).to_have_text(NOTE)
         # Nothing switches by itself: the choice stays, the map shows its
         # background and its data.
-        expect(entry_row(page, BROKEN).get_by_role("radio")).to_be_checked()
+        expect(radio(page, BROKEN)).to_be_checked()
         expect(credit(page)).to_have_text("")
         expect(counter(page)).to_have_text(outlines)
         broken = [request.path for request in tiles.own.requests]
 
-        radio(page, GUGIK_OSM).check()
+        choose(page, GUGIK_OSM)
         expect(credit(page)).to_have_text(CREDITS[GUGIK_OSM])
         wait_asked(tiles.osm, GUGIK_OSM)
         expect(page.locator(".map-note")).to_have_count(0)
@@ -524,7 +575,7 @@ def test_basemap_tilejson_with_tiles_elsewhere_is_refused_before_any_tile(
         page.goto(f"{served.base}/?view=map")
         expect(page.locator(".map-note")).to_have_text(NOTE)
         expect(entry_row(page, OPENFREEMAP)).to_contain_text(FAILED)
-        expect(entry_row(page, OPENFREEMAP).get_by_role("radio")).to_be_checked()
+        expect(radio(page, OPENFREEMAP)).to_be_checked()
         expect(page.locator(".maplibregl-canvas")).to_be_visible()
         page.wait_for_timeout(500)
 
@@ -533,8 +584,14 @@ def test_basemap_tilejson_with_tiles_elsewhere_is_refused_before_any_tile(
     tab.assert_clean()
 
 
-def test_basemap_switcher_and_credit_on_a_phone(serve: Serve, tab: Tab) -> None:
-    """At 390 px the legend's switcher works; the credit folds at the first drag."""
+def test_basemap_sheet_legend_and_credit_on_a_phone(serve: Serve, tab: Tab) -> None:
+    """At 390 px a sheet from the bottom, the folded legend in reach, the credit folds.
+
+    At the map's first view the credit is open across the map's foot, and the
+    legend, folded, stands above it: its button is the topmost element where a
+    finger presses it (question 10 of the plan of 0.9.0, Nogat issue #6). The
+    fold a person chooses is kept in the browser.
+    """
     with copies() as tiles:
         served = serve(online(tiles))
         page = tab.page
@@ -546,21 +603,35 @@ def test_basemap_switcher_and_credit_on_a_phone(serve: Serve, tab: Tab) -> None:
         expect(control).to_have_class(re.compile(r"\bmaplibregl-compact-show\b"))
         expect(credit(page)).to_be_visible()
 
-        legend = page.get_by_role("button", name="Legenda", exact=True)
-        expect(legend).to_have_attribute("aria-expanded", "false")
-        legend.click()
-        expect(radio(page, GUGIK_OSM)).to_be_in_viewport()
-        radio(page, GUGIK_OSM).check()
+        legend = page.locator(".maplibregl-ctrl-bottom-left nogat-map-legend")
+        fold = legend.get_by_role("button", name="Legenda", exact=True)
+        expect(legend).to_have_attribute("folded", "")
+        expect(fold).to_have_attribute("aria-expanded", "false")
+        expect(fold).to_be_in_viewport()
+        folded, opened = fold.bounding_box(), control.bounding_box()
+        assert folded is not None
+        topmost = page.evaluate(FOLD_ON_TOP, [folded["x"] + 8, folded["y"] + 8])
+        fold.click()
+        expect(fold).to_have_attribute("aria-expanded", "true")
+        fold.click()
+        expect(fold).to_have_attribute("aria-expanded", "false")
+        kept = page.evaluate(LEGEND_FOLD)
+
+        dialog = open_basemaps(page)
+        sheet = dialog.bounding_box()
+        dialog.get_by_role("button", name="Zamknij", exact=True).click()
+        expect(dialog).to_be_hidden()
+        expect(basemap_button(page)).to_be_focused()
+        choose(page, GUGIK_OSM)
         expect(credit(page)).to_have_text(CREDITS[GUGIK_OSM])
         wait_asked(tiles.osm, GUGIK_OSM)
-        legend.click()
-        expect(switcher(page)).to_be_hidden()
         expect(control).to_have_class(re.compile(r"\bmaplibregl-compact-show\b"))
 
         box = map_box(page)
         drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 3))
         expect(control).not_to_have_class(re.compile(r"\bmaplibregl-compact-show\b"))
         expect(credit(page)).to_be_hidden()
+        dropped = fold.bounding_box()
         toggle = control.locator(".maplibregl-ctrl-attrib-button")
         expect(toggle).to_have_attribute("title", CREDIT_BUTTON)
         toggle.click()
@@ -568,6 +639,16 @@ def test_basemap_switcher_and_credit_on_a_phone(serve: Serve, tab: Tab) -> None:
         expect(credit(page)).to_be_visible()
         expect(credit(page)).to_have_text(CREDITS[GUGIK_OSM])
         width = page.evaluate("() => document.documentElement.scrollWidth")
-        assert width <= PHONE["width"]
 
+    # The folded legend above the open credit, then at the map's foot once it folds.
+    assert opened is not None and dropped is not None
+    assert folded["y"] + folded["height"] <= opened["y"]
+    assert topmost
+    assert dropped["y"] > folded["y"]
+    assert kept == "folded"
+    # The sheet: the window's width, its bottom edge the window's.
+    assert sheet is not None
+    assert abs(sheet["x"]) < 1 and abs(sheet["width"] - PHONE["width"]) < 1
+    assert abs(sheet["y"] + sheet["height"] - PHONE["height"]) < 1
+    assert width <= PHONE["width"]
     tab.assert_clean()

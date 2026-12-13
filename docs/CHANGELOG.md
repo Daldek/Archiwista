@@ -9,6 +9,16 @@ command-line interface may change.
 
 ### Changed
 
+- **The map's corners are Nogat's** (DEV-15.19, ECO-103; plan 0.9.0 G6 to G8): top right the
+  button „Podkład mapy”, whose dialog (a sheet from the bottom on a phone) holds the base
+  maps; bottom left the kit's legend `<nogat-map-legend>`, its parts „Pliki w magazynie”,
+  the previews on the map, „Dane własne”, „Stacje”, „Obszar”, „Siatka godeł” and offline
+  mode's note, its fold kept in the browser (`archiwista/map-legend`); bottom right the zoom
+  buttons, „Pokaż cały zasięg danych”, the scale and the credit, as before. The legend no
+  longer holds the switcher. Without a base map offered, offline included, there is no
+  button. The comparison has the same corners on its stage: one button, whose choice draws
+  both maps and is kept as the map's, and one legend. On a phone the folded legend stands
+  above the credit open at the map's first view (Nogat issue #6).
 - `develop` carries the development version `0.9.0.dev0`. (REL-1.1)
 - Archiwista follows Nogat's standard 1.9 (tag `std-1.9`, Nogat `99dbb61`); `CLAUDE.md`
   records each deviation by its requirement ID. The copies of Nogat's schemas are those of the
