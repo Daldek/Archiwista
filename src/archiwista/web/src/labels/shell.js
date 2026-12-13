@@ -1,6 +1,6 @@
 /**
- * Texts of the shell: navigation, the top bar's link to the user guide, the
- * session screen, the index state banner and the view host. `nav` names every
+ * Texts of the shell: navigation, the top bar's link to the user guide and its
+ * theme button, the session screen, the index state banner and the view host. `nav` names every
  * view by its route id (routes.js) — also one outside the navigation, for the
  * page title — so a view's route line needs no text of its own.
  */
@@ -29,6 +29,12 @@ export const shell = {
   /** The top bar's link to the user guide (/guide), opened in a new tab. */
   guide: "Instrukcja",
   guide_title: "Instrukcja obsługi Archiwisty (otwiera się w nowej karcie)",
+  /** „Motyw” of the top bar: the name of the button for the theme shown; a click goes on. */
+  theme: {
+    auto: "Motyw: systemowy",
+    light: "Motyw: jasny",
+    dark: "Motyw: ciemny",
+  },
   store_title: "Magazyn „{name}” ({id}): {status}",
   session_label: "Sesja: {actor}",
   session_expires: "Sesja wygasa po 24 godzinach bez użycia (obecnie {expires_at}).",
