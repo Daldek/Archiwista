@@ -87,9 +87,11 @@ services as the HTTP routes, as the owner of the local installation
   were scanned; `archiwista doctor` exits `10` or `11` when checks fail. These
   are outcomes, not errors: no error document follows them;
 - text for people (diagnostics, the description of an error) always goes to
-  standard error, in the language `lang` of `nogat.toml` sets (Polish by
-  default; [USAGE](USAGE.md#deploy) "Deploy"), and the log, in English, goes there too; none of it
-  goes to standard output. Every command takes `--verbose` (debug) or `--quiet`
+  standard error, in the language of `--lang pl|en` (before or after the
+  command's name), else of `lang` of `nogat.toml` (Polish by default;
+  [USAGE](USAGE.md#deploy) "Deploy"), and the log, in English, goes there too; none of it
+  goes to standard output. `--lang` changes neither `--json` output nor the error
+  document, both English. Every command takes `--verbose` (debug) or `--quiet`
   (errors only),
   before or after its name, and without them the variable `ARCHIWISTA_LOG_LEVEL`
   (`debug`, `info`, `warning`, `error`) sets the level; the default is `warning`.
@@ -1377,7 +1379,7 @@ standard output), for example for `archiwista search --limit=201 --json`:
 exist only in REST: `unauthorized`, `method_not_allowed`, `rate_limited`; the
 command then exits `1`); `message` and `hint` are English, as the document is
 machine output, and the line before it, for a person, says the same in the
-language of `lang` (Polish by default); the schema's optional `command` is left
+language of `--lang`, else of `lang` of `nogat.toml` (Polish by default); the schema's optional `command` is left
 out. The schema is `schemas/nogat/error-1.schema.json`.
 
 ## 8. Recommended workflow of an agent

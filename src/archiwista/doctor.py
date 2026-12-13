@@ -31,7 +31,13 @@ from archiwista.config import (
 from archiwista.default_store import deriver
 from archiwista.errors import ProjectFileError, StateError
 from archiwista.index.projects import project_directories
-from archiwista.messages import current_language, localize, message, with_detail
+from archiwista.messages import (
+    Lang,
+    current_language,
+    localize,
+    message,
+    with_detail,
+)
 from archiwista.projects import parse_document, read_project_json
 from archiwista.projects.migration import LayoutReport, layout_report, plan_migration
 from archiwista.security import LOOPBACK_HOST, tls_problem
@@ -122,6 +128,7 @@ def run_doctor(
     *,
     port_available: Callable[[int], bool] = is_port_available,
     shared: SharedSettings | None = None,
+    lang: Lang | None = None,
 ) -> DoctorReport:
     """Diagnose plugins, stores, permissions, and the port without writing.
 
@@ -140,6 +147,9 @@ def run_doctor(
         report names it and where the data directory, the caches, the
         server's logs, the language and the GUIs of the menu „Aplikacje”
         come from (A-ADR-053, A-ADR-054, A-ADR-057).
+    lang : {"en", "pl"} or None, optional
+        The command line's ``--lang``, which the report names as the language
+        and its source instead of ``nogat.toml``'s (A-ADR-053 erratum 2).
 
     Returns
     -------
@@ -210,7 +220,7 @@ def run_doctor(
             "ok", message("doctor.logs_ok", path=paths.logs_dir, origin=logs_origin)
         )
     )
-    checks.append(_language_check(shared))
+    checks.append(_language_check(shared, lang))
     checks.append(_gui_check(shared))
     privacy = _privacy_check(paths.data_dir)
     if privacy is not None:
@@ -563,14 +573,15 @@ def _origin(given: SharedValue | None, directory: Path) -> str:
     return message("doctor.setting_default")
 
 
-def _language_check(shared: SharedSettings) -> DoctorCheck:
+def _language_check(shared: SharedSettings, lang: Lang | None) -> DoctorCheck:
     given = shared.value("lang")
-    origin = (
-        message("doctor.setting_default")
-        if given is None
-        else message("doctor.setting_file", name=given.name)
-    )
-    text = message("doctor.language", language=shared.language, origin=origin)
+    if lang is not None:
+        origin = message("doctor.setting_option", option="--lang")
+    elif given is None:
+        origin = message("doctor.setting_default")
+    else:
+        origin = message("doctor.setting_file", name=given.name)
+    text = message("doctor.language", language=lang or shared.language, origin=origin)
     return DoctorCheck("ok", text)
 
 
@@ -717,6 +728,7 @@ def doctor_main(
     out: TextIO,
     *,
     shared: SharedSettings | None = None,
+    lang: Lang | None = None,
 ) -> int:
     """Print the diagnostics and return the process exit status.
 
@@ -729,7 +741,7 @@ def doctor_main(
         ``0`` without errors, ``10`` (``partial``) when some checks failed and
         others passed, ``11`` (``failed``) when every check failed.
     """
-    report = run_doctor(paths, registry, shared=shared)
+    report = run_doctor(paths, registry, shared=shared, lang=lang)
     out.write(format_report(report))
     if not report.errors:
         return OUTCOMES["ok"]

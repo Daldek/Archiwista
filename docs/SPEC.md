@@ -1883,7 +1883,7 @@ holds one (the marker `kartograf-store.json`, `obserwator-store.json` or
 the tree is done by the producer's writer), and it creates the index.
 The wizard no longer offers a producer's default root under an empty field („Użyj tego
 katalogu”, [A-ADR-033](decisions/0033-offer-the-default-root-in-the-wizard.md)): that root is a directory of the default store.
-`archiwista doctor` prints diagnostics in the language of `lang` of `nogat.toml`, Polish by default (versions and state of source
+`archiwista doctor` prints diagnostics in the language of `--lang`, else of `lang` of `nogat.toml`, Polish by default (versions and state of source
 plugins, compatibility of producer schemas, availability of
 stores and producer directories by settings field, version of the `obserwator-store/1`
 and `obserwator-data/1` contracts, the producers' default store and data roots with the
@@ -3925,8 +3925,9 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
   the `detail` and `hint` of a job error remember the message key and values and are
   rendered in the request language on read (a row from before this change
   stays in Polish). Commands: text for a person (help, diagnostics, the line
-  before an error document) in `lang` of `nogat.toml`, Polish by default ([A-ADR-053](decisions/0053-nogat-toml.md)), the `--json` output and the
-  `archiwista-error/1` document in English.
+  before an error document) in the language of `--lang pl|en` (before or after the
+  command), else of `lang` of `nogat.toml`, Polish by default ([A-ADR-053](decisions/0053-nogat-toml.md), erratum 2), the `--json`
+  output and the `archiwista-error/1` document in English.
 - **Provider lines (Nogat DEV §20, [A-ADR-055](decisions/0055-provider-attribution.md)):** the answers with data of versions or
   stations — `GET /slots`, `GET /stores/{store}/versions/{version}`, `GET /compare`,
   `GET /map/stations`, the `GET /stations…` routes of 9.2 but the hand-off, `GET /projects`
