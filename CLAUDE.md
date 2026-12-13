@@ -6,8 +6,8 @@ producers' API (on a person's command or by its download schedule, A-ADR-065) an
 projects in its own file (A-ADR-049), for one person on
 `localhost` or a team on a local network (`[team]` of `config.toml`). Profile `app`
 (DEV-1.1; `ecosystem.yaml` is authoritative). Introduction: [README.md](README.md);
-specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.1:
-[standards/](https://github.com/Daldek/Nogat/tree/main/standards).
+specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.9`):
+[standards/](https://github.com/Daldek/Nogat/tree/std-1.9/standards).
 
 ## Critical rules
 
@@ -159,41 +159,42 @@ its commands, A-ADR-050).
 
 ## Deviations
 
-- DEV-5.2: `tests/e2e` (browser tests; one Chromium per package, so they cannot move
-  under `tests/integration`) and `tests/perf` (measurements on explicit stores) stand
-  beside the standard tree.
-- DEV-7.7: CI runs on Linux only; the Windows and macOS port is planned for v1.0 and an
-  `app` MAY run the platform matrix.
-- DEV-10.1: the gate leaves out two markers more than the standard, `perf` (the synthetic
-  store of 50,000 slots) and `smb` (a real SMB share), besides `live`.
-- DEV-15.1: about 1,100 lines of the build-free JavaScript exceed 100 columns (templates
-  and long Polish texts); there is no formatter (A-ADR-028). New lines keep the limit.
-- DEV-15.13: no page at `/admin/` and no `/admin` redirect; the view „Zgłoszenia” of the
-  app is the kit's `<nogat-admin-feedback>` on `/api/v1/admin/feedback`, behind the
-  session and the action `feedback.manage` instead of `X-Admin-Key`; Archiwista keeps no
-  statistics, so it has no „Statystyki”, and no „Stan” (A-ADR-054 erratum 3, Nogat plan
-  `2026-11-13-admin-panel` step 5).
-- DEV-16.5: the CLA is signed by a comment on the pull request, as the author's
-  `docs/CLA.md` says; the template also carries the checkbox.
-- AGI-6.2: the OpenAPI document is `/api/v1/openapi.json` (behind the session, like every
-  `/api` route) and `operationId` is the route function name; there is no command catalog.
-- DEV-18, DEV-19: profile `tool` only; Archiwista keeps its own `config.toml` and writes no
-  data files except own-data snapshots and a project's exports. Of DEV-18.1 it reads
-  `data_dir`, `cache_dir`, `state_dir`, `lang` and the table `gui` of `nogat.toml` (`[archiwista]`
-  before `[nogat]`), not the `NOGAT_<KEY>` variables, and has no `config show`; of DEV-18.7,
-  without `[[stores]]` its default store `nogat` from the producers' default roots and the
-  project directory `<data_dir>/projects`, derived at each start and never written (A-ADR-066);
-  `archiwista doctor` reports the file and each value's source (A-ADR-053, A-ADR-054). The
-  shared keys `basemaps`, `basemap_mirrors` and `basemap_extra` are read from its
-  `config.toml` only, never from `nogat.toml` or `NOGAT_BASEMAPS` (A-ADR-061).
-- ERR-4: a job that does not succeed, `reindex` and `archiwista doctor` end with the
-  outcome statuses 10, 11 and 130 and print no error document; every other refusal ends
-  standard error with the `archiwista-error/1` document.
-- AGI-3.2, AGI-4.1, AGI-4.2: `--json` output and API responses are the routes' models,
-  with no `schema` member and no result envelope; the error document alone is
-  `archiwista-error/1`.
-- AGI-6.4, AGI-9.2: the texts that are stored when they happen stay Polish whatever
-  `Accept-Language` says: the `detail` of a store's status (the `stores.detail` column
-  of the index), and the `message` of a job's notices, with the texts inside a job's
-  `result` and `error.details` (a job's `detail` and `hint` keep their key and values
-  and follow the header). Every other text of the API follows it, English by default.
+- DEV-3.6, DEV-13.6, DEV-13.7, REL-2.1, REL-2.4: no ruleset protects `main`, `develop` or `v*`,
+  merges are pushed after the gate, mostly without a pull request, and Dependabot security
+  updates and private vulnerability reporting are off; the author decides (PROGRESS).
+- DEV-5.2: `tests/e2e` (browser tests, one Chromium per package) and `tests/perf` (measurements
+  on explicit stores) stand beside the standard tree.
+- DEV-7.7, REL-7.1: CI and support are Linux only until the Windows and macOS port of v1.0.
+- DEV-10.1: the gate also leaves out `perf` (a store of 50,000 slots) and `smb` (an SMB share).
+- DEV-15.1: about 1,100 JavaScript lines exceed 100 columns, with no formatter (A-ADR-028).
+- DEV-15.3: no copy of Nogat's `tokens.css` and no dark theme yet (an Archiwista plan, PROGRESS).
+- DEV-15.13: no `/admin/` page; „Zgłoszenia” is `<nogat-admin-feedback>` on `/api/v1/admin/feedback`
+  behind the session and `feedback.manage`, no `X-Admin-Key`, no statistics (A-ADR-054 erratum 3).
+- DEV-15.17: „Polecenia producenta” and the schedule's form build a producer's command with
+  Archiwista's own fields, not `<nogat-command-form>` (ECO-093: its own plan, step A1).
+- DEV-15.19: `<nogat-basemaps>` stands in the map's legend card and the legend is Archiwista's
+  own; kit 1.5.0's corners wait for the next minor (ECO-103, A1; A-ADR-054 erratum 12).
+- DEV-16.5: the CLA is signed by a comment on the pull request (`docs/CLA.md`).
+- DEV-18, DEV-19 (profile `tool`): its own `config.toml`; of `nogat.toml` it reads `data_dir`,
+  `cache_dir`, `state_dir`, `lang` and `gui` (`[archiwista]` before `[nogat]`), not the
+  `NOGAT_<KEY>` variables, with no `config show` (the doctor names each source, A-ADR-053);
+  `basemaps`, `basemap_mirrors` and `basemap_extra` only from `config.toml` (A-ADR-061).
+- DEV-18.2, DEV-18.7: without `[[stores]]` its store `nogat` comes from the producers' default
+  roots and its projects from `<data_dir>/projects`, never written (A-ADR-066); its index,
+  state database, job logs and scratch lie in `<data_dir>/archiwista`, not in `state_dir`.
+- DEV-20.5, DEV-20.12, DEV-20.14: the strip declares no `screen-lines`, so the lines of
+  CAMELS-PL (LK), Copernicus Marine, SMHI, Syke and FMI stay in its dialog; of Copernicus
+  Marine's use only the action log's `file.download` keeps a record.
+- REL-1.1: `develop` keeps the released version between releases, no `.devN` (REL-1.4).
+- REL-2.3, REL-3.1: not on PyPI; the distribution is `archiwista`, and CI builds no wheel.
+- AGI-4.1, AGI-4.2: `--json` output and API responses are the routes' models, with no `schema`
+  member and no result envelope; the error document alone is `archiwista-error/1`.
+- AGI-6.2, AGI-6.6: `/api/v1/openapi.json` is behind the session, has no `servers`, names an
+  operation by its route function and is tested route by route, not against OpenAPI 3.1.
+- AGI-6.4, AGI-9.2: texts stored when they happen stay Polish (a store status's `detail`, a job
+  notice's `message`, the texts in a job's `result` and `error.details`); the CLI has no `--lang`.
+- AGI-6.7: no `GET /api/v1/server` (`nogat-server/1`).
+- AGI-6.9: team mode listens on an address of the computer with TLS (A-ADR-046);
+  `trusted_proxies` is empty by default; `Location` is an absolute path (`/api/v1/jobs/<id>`).
+- AGI-6.10: Archiwista's own jobs: 64-bit ids; `kind`, `params`, the result in the job, no
+  `schema`, `tool`, `command`, `/result` or `job_expired`; two running network jobs a person.

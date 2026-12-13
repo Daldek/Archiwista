@@ -1972,7 +1972,7 @@ Archiwista never writes to a store itself: a download goes through the producer'
 |---|---|
 | [Kartograf](https://github.com/Daldek/Kartograf) | writes the stores that Archiwista reads; the only importer of it is the adapter in `src/archiwista/adapter/kartograf/` |
 | [Obserwator](https://github.com/Daldek/Obserwator) | writes the IMGW-PIB and ČHMÚ archives, series and station catalogs; an optional plugin (`archiwista[obserwator]`), imported only by the adapter in `src/archiwista/adapter/obserwator/` |
-| [Nogat](https://github.com/Daldek/Nogat) | the ecosystem: the standard 1.1 that this repository follows and the error registry |
+| [Nogat](https://github.com/Daldek/Nogat) | the ecosystem: the standard 1.9 (tag `std-1.9`) that this repository follows, with the deviations in `CLAUDE.md`, and the error registry |
 | QGIS | analysis and editing of the files that Archiwista shows; the QGIS plugin is in the Kartograf repository |
 
 ## Errors and exit codes

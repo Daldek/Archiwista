@@ -9,7 +9,7 @@ History: [`CHANGELOG.md`](CHANGELOG.md), state:
 [`USAGE.md`](USAGE.md), [`AGENT_API.md`](AGENT_API.md).
 Measurements and acceptance: [`reports/v0.2-measurements.md`](reports/v0.2-measurements.md),
 [`reports/v0.3-measurements.md`](reports/v0.3-measurements.md);
-standards: [`CLAUDE.md`](../CLAUDE.md) and the Nogat standard 1.1.
+standards: [`CLAUDE.md`](../CLAUDE.md) (its deviations) and the Nogat standard 1.9 (tag `std-1.9`).
 
 Every claim about the behaviour of the system describes the **code** in this repository
 (`src/`, `tests/`), not a plan or a spec. Requirements and scope are in
@@ -1525,8 +1525,8 @@ Sans Regular from openmaptiles/fonts 2.0 (OFL-1.1; ranges U+0000–U+02FF,
 U+0400–U+04FF and U+2000–U+20FF). `vendor/vendor.json` lists every file
 with its SHA-256 sum, source and license; `tests/unit/test_vendor_integrity.py`
 rejects a file that is changed, missing or not listed (the same for
-`api/swagger/`). `nogat/` is Nogat's GUI kit 1.4.2 of Nogat `18a9f81` (A-ADR-054
-errata 1 to 9, Nogat DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15 to DEV-15.17, DEV-19.21, DEV-20.5, ECO-064, ECO-065, ECO-067, ECO-068, ECO-071, ECO-079 to ECO-083, ECO-087, ECO-089, ECO-092, ECO-099), copied whole, byte for byte
+`api/swagger/`). `nogat/` is Nogat's GUI kit 1.5.0 of the tag `std-1.9` (Nogat `99dbb61`; A-ADR-054
+errata 1 to 12, Nogat DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15 to DEV-15.17, DEV-15.19, DEV-19.21, DEV-20.5, ECO-064, ECO-065, ECO-067, ECO-068, ECO-071, ECO-079 to ECO-083, ECO-087, ECO-089, ECO-092, ECO-099, ECO-103), copied whole, byte for byte
 and never edited: `nogat-app-menu.js` and `.css` (the element `<nogat-app-menu>`, the
 menu „Aplikacje”), `nogat-handoff.js` (the hand-off's labels, file name and text, the
 clipboard with its field, the download, the envelope check), `nogat-sources.js` and
@@ -1544,7 +1544,9 @@ the switcher `<nogat-basemaps>` with the MapLibre adapter, which `map/style.js`,
 `canvas.js` and `compare.js` import and the map view and the version comparison style with
 `nogat-basemaps.css`), `nogat-chart.js` and `.css` (the kit's chart module, A-ADR-060: every
 chart over axes, through `chart.js` `KitChart`), `nogat-command-form.js` and `.css` (the kit's
-command form, which no page loads), `nogat-kit.json` (the kit's version
+command form, which no page loads), `nogat-map-legend.js` and `.css` (the kit's map legend
+`<nogat-map-legend>` and its MapLibre control, which no page loads; the base-map control of
+`nogat-basemaps.js`, `maplibreBasemapControl`, is not used either), `nogat-kit.json` (the kit's version
 and the SHA-256 of each file, which the same test checks), `marks/` (the marks of
 Archiwista, Hydrograf, Hydrolog and Obserwator, which the menu shows; Archiwista's is the
 pages' icon), `og-image.png` (the social preview image, 1200 × 630, Nogat's
