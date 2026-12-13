@@ -138,10 +138,11 @@ scan's warning `unknown_tree`) is tagged `v0.6.0` on `main` and merged into `dev
    `ARCHIWISTA_LIVE_ACTIONS` its store and action tests skip there (Next 8 runs them).
 10. Use `kartograf.testing` instead of the hand-made `tests/fixtures/make_store.py` where
     it covers the case (DEV-10.6).
-11. Adopt the ecosystem's visual identity (Nogat `design/`, plan
-    `docs/plans/2026-11-01-visual-identity.md` in Nogat) once the author approves it, by
-    an Archiwista plan: `tokens.css` and the dark theme (the favicon is the kit mark since
-    0.5.1, step A1s of Nogat's plan `2026-12-02-social-preview-images.md`).
+11. The plan of 0.9.0, [`2026-12-13-archiwista-0.9.0.md`](plans/2026-12-13-archiwista-0.9.0.md),
+    approved on 2026-12-13 with its ten questions answered as recommended: the index, job logs,
+    scratch and caches under `state_dir` and `cache_dir`, the server's daily copy of the state,
+    `GET /api/v1/server`, `--lang`, Nogat's `tokens.css` and the dark theme, and the kit's map
+    corners; the kit's command form (G3) only once Nogat's kit and Obserwator close its gaps.
 12. AGI-4.1: a top-level `schema` (`archiwista-<kind>/1`) in every API response and
     `--json` output, added with the catalog work (the author's decision of 2026-11-09);
     until then the deviation of `CLAUDE.md` (AGI-3.2, AGI-4.1, AGI-4.2) stands.
