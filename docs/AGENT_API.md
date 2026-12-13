@@ -106,7 +106,9 @@ indented two spaces.
 
 The CLI downloads data and writes a store only through a job: a `download` (`jobs
 start download`) or `jobs retry` of one. The commands `users`,
-`groups`, `share` and `state` (permission administration) are described by
+`groups`, `share` and `state` (permission administration and the state database's copies:
+`state export`, `state import`, and `state backup [--output FILE]`, which writes a copy of the
+whole state database at once as the server does every day, [A-ADR-067](decisions/0067-local-state-under-state-dir.md)) are described by
 `archiwista --help`. For a team server (v0.4) `archiwista users password ID
 [--temporary] [--stdin]` sets an account's password at the server's terminal
 (typed twice without echo, or one line of standard input; never an argument,
@@ -1369,6 +1371,15 @@ command then exits `1`); `message` and `hint` are English, as the document is
 machine output, and the line before it, for a person, says the same in the
 language of `lang` (Polish by default); the schema's optional `command` is left
 out. The schema is `schemas/nogat/error-1.schema.json`.
+
+Every command but `archiwista doctor` first moves what Archiwista 0.8 kept in its data folder
+(the index, the job logs, the scratch and the caches) to `<state_dir>/archiwista` and
+`<cache_dir>/archiwista`, once ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)). It may then refuse before doing its own work:
+`conflict`, reason `local_state_in_use` (an Archiwista 0.8 process still uses the files; stop
+it and run the command again), or `io_error` with the reason `no_space`, `copy_check_failed`
+or `move_failed`. `archiwista serve` refuses to start with `io_error`, reason
+`sqlite_on_share`, when its SQLite files would lie on an SMB share where SQLite cannot write
+(`details`: `path`, `key` of `nogat.toml`, `mount`, `filesystem`).
 
 ## 8. Recommended workflow of an agent
 

@@ -29,8 +29,11 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   `src/archiwista/adapter/obserwator/`) imports its package, and the Obserwator adapter never
   imports `pyarrow` (contract tests check it).
 - The producer's store is read-only for Archiwista: writes only through the producer's
-  API. No SQLite or Archiwista files on a network share or in the store; the index,
-  the preview cache and the job history are local and rebuildable. The one exception
+  API. Archiwista writes no SQLite file over a network share and none in the store: the
+  index, the job logs and the preview cache lie on a local disk in `<state_dir>/archiwista`
+  and `<cache_dir>/archiwista`; `state.sqlite`, which cannot be rebuilt, lies in
+  `<data_dir>/archiwista`, copied daily into `<data_dir>/backup/archiwista`, and
+  `archiwista serve` refuses to start when it lies on an SMB share (A-ADR-067). The one exception
   is user data written on the user's command in the project folder (the project file
   `archiwista-project.json` with its area files in `areas/` and the exports
   `exports/<name>/` with their ZIPs, A-ADR-049; own-data snapshots in
@@ -82,6 +85,7 @@ minutes (Chromium; Firefox too).
 ```
 src/archiwista/
 ├── app.py cli.py server.py config.py shared_settings.py default_store.py doctor.py   # application, CLI entry, server, settings, nogat.toml and its default store
+├── local_state.py  # the move of 0.8's local state to state_dir and cache_dir, SQLite on a share (A-ADR-067)
 ├── logs.py nogat_logging.py   # logs of the CLI and the server (Nogat's module, byte for byte, A-ADR-057)
 ├── basemaps.py     # Nogat's catalogue of base maps, origins, the old [[basemaps]] translated (A-ADR-061)
 ├── api/            # HTTP routes /api/v1, models, problems (errors.py), OpenAPI (docs.py)
@@ -106,8 +110,8 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
   `src/archiwista/web/` runs `tests/e2e` too; `perf` and `smb` run with `--no-cov`. Every
   test runs isolated from the producers' settings (`tests/fixtures/isolation.py`): pass
   every producer call a store root, as a file left in the canary tree fails the test; a
-  test that needs another value sets it itself, and one that runs the real
-  `archiwista serve` sets `XDG_STATE_HOME` beside `XDG_DATA_HOME`.
+  test that needs another value sets it itself, and one that runs a real `archiwista`
+  process sets `XDG_STATE_HOME` and `XDG_CACHE_HOME` beside `XDG_DATA_HOME`.
 - **Public surface**: Archiwista is an application, not a library. Public are the HTTP
   API `/api/v1` (SPEC 9), the `archiwista` command and the source interface for
   plugins (entry-point group `archiwista.sources`, A-ADR-024; `archiwista.sources`
@@ -180,8 +184,7 @@ its commands, A-ADR-050).
   `NOGAT_<KEY>` variables, with no `config show` (the doctor names each source, A-ADR-053);
   `basemaps`, `basemap_mirrors` and `basemap_extra` only from `config.toml` (A-ADR-061).
 - DEV-18.2, DEV-18.7: without `[[stores]]` its store `nogat` comes from the producers' default
-  roots and its projects from `<data_dir>/projects`, never written (A-ADR-066); its index,
-  state database, job logs and scratch lie in `<data_dir>/archiwista`, not in `state_dir`.
+  roots and its projects from `<data_dir>/projects`, never written (A-ADR-066).
 - DEV-20.5, DEV-20.12, DEV-20.14: the strip declares no `screen-lines`, so the lines of
   CAMELS-PL (LK), Copernicus Marine, SMHI, Syke and FMI stay in its dialog; of Copernicus
   Marine's use only the action log's `file.download` keeps a record.
