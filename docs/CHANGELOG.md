@@ -75,6 +75,10 @@ command-line interface may change.
   only, each directory with where it was found, instead of asking for a first store; further
   stores and project directories are added by hand, and saving sends only those. The offer
   „Użyj tego katalogu” under an empty field is gone.
+- **Obserwator is re-pinned from the tag `v3.9.8` to `a18a1ae`** (extra `obserwator`), the
+  commit of its `develop` in Nogat's release set candidate-24 (its scheduled downloads, O1),
+  while its release 3.10.0 is pending (REL-5.3); its range `>=3.9.0,<4` is unchanged. The
+  release commit replaces the commit with the tag `v3.10.0`.
 
 ### Fixed
 
