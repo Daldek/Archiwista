@@ -160,7 +160,7 @@
             "runoff": {"model": "curve-number", "tc_method": "kirpich", "amc": "II", "uh_model": "scs"},
             "rainfall": {
               "kind": "design",
-              "hietogram_type": "beta",
+              "hyetograph_type": "beta",
               "total_mm": 105.0,
               "duration_min": 720.0,
               "alpha": 2.0,
@@ -223,7 +223,7 @@
         "timestep_min": 10,
         "rainfall": {
           "kind": "design",
-          "hietogram_type": "beta",
+          "hyetograph_type": "beta",
           "total_mm": 105.0,
           "duration_min": 720.0,
           "alpha": 2.0,

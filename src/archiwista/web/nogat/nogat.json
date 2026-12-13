@@ -1,11 +1,11 @@
 {
-  "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6, DEV-15.18; A-ADR-054). The marks and the social preview image og-image.png are listed here, each byte-identical to its source at the commit (the image's own 'commit' where it names one); the kit's files (design/kit/: the app menu, the hand-off, the command form, the sources strip, the base maps and their catalogue, the chart, the admin panel, the regulamin and the rest of kit 1.4.2) are copied byte for byte beside them with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
+  "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6, DEV-15.18; A-ADR-054). The marks and the social preview image og-image.png are listed here, each byte-identical to its source at the commit (the image's own 'commit' where it names one); the kit's files (design/kit/: the app menu, the hand-off, the command form, the sources strip, the base maps and their catalogue, the map legend, the chart, the admin panel, the regulamin and the rest of kit 1.5.0) are copied byte for byte beside them with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
   "source": "https://github.com/Daldek/Nogat",
-  "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+  "commit": "99dbb61a9cc0c48c321e961884aefe6cb327316c",
   "kit": {
     "manifest": "nogat-kit.json",
-    "version": "1.4.2",
-    "sha256": "bebcd6188bf5ad03e73670cd5f57d77f8ced5fefc356c04da6097f92091cbf88"
+    "version": "1.5.0",
+    "sha256": "b358e4ef7cbb66242bf457b616a9daa13d7ddfc38ff50f93b8a98086b8bd4a52"
   },
   "files": {
     "og-image.png": {

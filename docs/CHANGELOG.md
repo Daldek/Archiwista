@@ -5,6 +5,24 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Changed
+
+- Archiwista follows Nogat's standard 1.9 (tag `std-1.9`, Nogat `99dbb61`); `CLAUDE.md`
+  records each deviation by its requirement ID. The copies of Nogat's schemas are those of the
+  tag: `error_registry.json` of the standard numbered 1.9 (`_errors.py` generated again; the
+  codes are unchanged), `result-1.schema.json`, `commands-1.schema.json` and the newly copied
+  `command-list-1.schema.json` with the optional `computation_version` (CMP-2.9), and
+  `handoff-1.schema.json`, whose examples name Hydrolog's fields in English. Archiwista's
+  answers and errors do not change.
+- **Nogat's kit 1.5.0** (Nogat ECO-103; A-ADR-054 erratum 12) is copied whole, byte for byte,
+  from the tag `std-1.9` into `src/archiwista/web/nogat/` (was 1.4.2): it adds the map legend
+  `<nogat-map-legend>` and the base-map control of `nogat-basemaps.js`, which no page uses
+  yet, and the regulamin templates' new blocks. The map and its switcher do not change.
+- CI: the dependency audit leaves out the distributions of Statystyk, Meteorolog, Oceanolog,
+  Szkarpawa and Koga with the ecosystem's other ones (Nogat's template).
+
 ## [0.8.0] - 2026-12-13
 
 A minor from `develop`, Archiwista's part of Nogat's release set v0.9.0 (candidate-24, verified
