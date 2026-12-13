@@ -282,6 +282,10 @@ MESSAGES = {
         "{name} of nogat.toml",
         "{name} w pliku nogat.toml",
     ),
+    "setting_option": Text(
+        "the option {option}",
+        "opcja {option}",
+    ),
     "shared_file": Text(
         "Settings of the Nogat tools: {path} ({origin}; {state})",
         "Ustawienia narzędzi Nogat: {path} ({origin}; {state})",
