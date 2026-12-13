@@ -12,8 +12,9 @@ text.
 The language of a call is its ``lang`` argument, else the language of the
 running context (`language`, `current_language`); it is English until a
 context chooses another one. The API chooses the language of a request from
-its ``Accept-Language`` (English without it), the command line Polish for the
-person and English under ``--json`` (machine output, AGI-9.2). A text that is
+its ``Accept-Language`` (English without it), the command line the person's
+(``--lang``, else ``lang`` of ``nogat.toml``, Polish by default) and English
+under ``--json`` (machine output, AGI-9.2). A text that is
 stored (the status of a store, the notices and the error of a job) is written
 in `STORED_LANG`, and a job keeps the key and values of its error beside it.
 

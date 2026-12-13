@@ -90,6 +90,18 @@ MESSAGES = {
         "show only errors on stderr (error level)",
         "pokaż na stderr tylko błędy (poziom error)",
     ),
+    "lang_help": Text(
+        (
+            "language of the text for a person: pl (Polish) or en (English); beats"
+            " lang of nogat.toml, Polish without either; --json output and the error"
+            " document stay English"
+        ),
+        (
+            "język tekstu dla człowieka: pl (polski) lub en (angielski); wygrywa z lang"
+            " z pliku nogat.toml, bez obu polski; wynik --json i dokument błędu"
+            " zostają angielskie"
+        ),
+    ),
     "log_options_exclusive": Text(
         "the --verbose and --quiet options are mutually exclusive",
         "opcje --verbose i --quiet wykluczają się",

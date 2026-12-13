@@ -6,7 +6,7 @@ talks to the team's origin over https from a person's computer, and sessions
 use the cookie of team mode.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Literal
@@ -103,6 +103,7 @@ def running_api(
     jobs: JobSupervisor | None = None,
     login_throttle: LoginThrottle | None = None,
     settings: SettingsService | None = None,
+    gui: Mapping[str, str] | None = None,
 ) -> Iterator[Api]:
     """Serve the application over ``paths`` (index and state database).
 
@@ -111,7 +112,8 @@ def running_api(
     ``login_throttle`` (the wait after failed sign-ins, e.g. on a test
     clock) replaces the application's own. ``settings`` replaces the service
     of the configuration file alone, e.g. with what ``nogat.toml`` gives
-    (``default_store.open_settings``).
+    (``default_store.open_settings``). ``gui`` is the table ``[nogat.gui]``
+    of ``nogat.toml``; none when omitted.
     """
     initialize(paths.index_file)
     state = StateStore(paths.state_file)
@@ -127,6 +129,7 @@ def running_api(
         areas_dir=paths.areas_dir,
         login_throttle=login_throttle,
         jobs=jobs,
+        gui=gui,
     )
     transport = app.state.transport
     if transport.team:

@@ -64,8 +64,8 @@ _PERSON_LANGUAGE: ContextVar[Lang] = ContextVar(
 def person_language(lang: Lang) -> Iterator[None]:
     """Write the line of a refusal for a person in ``lang`` inside the block.
 
-    The command line sets it once from ``lang`` of ``nogat.toml`` (A-ADR-053);
-    outside the block the line is Polish.
+    The command line sets it once from ``--lang``, else ``lang`` of
+    ``nogat.toml`` (A-ADR-053); outside the block the line is Polish.
 
     Parameters
     ----------
