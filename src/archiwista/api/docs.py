@@ -37,7 +37,9 @@ answer's `csrf_token`, which only this answer holds. Every other request,
 reads included, sends the header `X-Archiwista-CSRF` equal to `csrf_token`.
 Without a session every route answers `401 session_required`, without the
 header (or with another token) `403 csrf_rejected`. `DELETE /api/v1/session`
-ends the session.
+ends the session. `GET /api/v1/server` (Nogat's `nogat-server/1`: the version,
+the API's base, the interface's address and what this server serves) and
+`GET /api/v1/session/methods` answer without a session.
 
 **Identifiers.** Stores are named by their configured id, slots and versions
 by their path in the store, projects by their id; only the file card's
@@ -75,7 +77,10 @@ the language of the answer. The texts a job or a scan stores while it runs
 (notices, a store's status) are Polish.
 """
 _TAGS = [
-    {"name": "health", "description": "Versions, producer plugins, index state."},
+    {
+        "name": "health",
+        "description": "Versions, producer plugins, index state, what is served.",
+    },
     {"name": "stores", "description": "Configured stores and their state."},
     {"name": "catalog", "description": "Products, search, file cards, versions."},
     {"name": "map", "description": "Footprints in a map view and sheet grids."},

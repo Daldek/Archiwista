@@ -33,6 +33,11 @@ each copy as current, behind or modified.
   it, and their payload against Hydrolog's `../hydrolog/hydrolog-series-1.schema.json`
   (Hydrolog `src/hydrolog/schemas/` at commit `35054bf` of `feature/series-handoff`; SHA-256
   `39570da20717c28b482bc66e6ede800714b6b92e810278976a8017736f9053c2`).
+- `server-1.schema.json` (Nogat `schemas/exchange/server-1.schema.json`, last changed in
+  `d18e117`; SHA-256
+  `6ff125d7af03ee4a943b37f747237d78d67c52f1f54ed8f571f7b8edcce57936`): `nogat-server/1`,
+  what the server serves, the answer of `GET /api/v1/server` (AGI-6.7; A-ADR-046 erratum
+  3); `tests/contract/test_server_document.py` validates Archiwista's answer against it.
 - `record-1.schema.json` (Nogat `schemas/log/record-1.schema.json`, last changed in
   `f370afe`; SHA-256
   `cac452bd338054916d7837820053b0a5ed8f5a076a33f95ed0448ded170984d0`): `nogat-log/1`, one

@@ -7,6 +7,22 @@ command-line interface may change.
 
 ## [Unreleased]
 
+### Added
+
+- **`GET /api/v1/server`** (Nogat AGI-6.7; [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 3): what this server serves,
+  as Nogat's `nogat-server/1`, answered without a session in local and team mode (also
+  `HEAD`), so Latarnik and Goniec can read it before a sign-in. One service: Archiwista's
+  version as `/health` reports it, `api` `{"1": "/api/v1"}`, `gui` Archiwista's entry of
+  `[nogat.gui]` (else `/`) and the capabilities it serves (`stores`, `map`, `previews`,
+  `projects`, `jobs`, `schedule`, `commands`, and `stations` with the Obserwator plugin). The
+  schema is copied byte for byte from `std-1.9` into `schemas/nogat/server-1.schema.json`.
+- **`--lang pl|en`** on the command line (Nogat AGI-9.2; [A-ADR-053](decisions/0053-nogat-toml.md) erratum 2), before or after the
+  command (`archiwista --lang en doctor`, `archiwista doctor --lang en`): the help, usage
+  errors, a command's text for a person (the doctor's too, which names the option as the
+  language's source) and the line before an error document in that language, beating `lang`
+  of `nogat.toml`; Polish stays the default. `--json` output and the error document stay
+  English.
+
 ### Changed
 
 - `develop` carries the development version `0.9.0.dev0`. (REL-1.1)
@@ -23,6 +39,12 @@ command-line interface may change.
   yet, and the regulamin templates' new blocks. The map and its switcher do not change.
 - CI: the dependency audit leaves out the distributions of Statystyk, Meteorolog, Oceanolog,
   Szkarpawa and Koga with the ecosystem's other ones (Nogat's template).
+
+### Fixed
+
+- The error document of a usage error is English whatever the person's language: the text of a
+  refused value (`--port 0`, a `--options` that is no JSON object) was Polish in it under
+  `lang = "pl"`.
 
 ## [0.8.0] - 2026-12-13
 

@@ -87,9 +87,11 @@ services as the HTTP routes, as the owner of the local installation
   were scanned; `archiwista doctor` exits `10` or `11` when checks fail. These
   are outcomes, not errors: no error document follows them;
 - text for people (diagnostics, the description of an error) always goes to
-  standard error, in the language `lang` of `nogat.toml` sets (Polish by
-  default; [USAGE](USAGE.md#deploy) "Deploy"), and the log, in English, goes there too; none of it
-  goes to standard output. Every command takes `--verbose` (debug) or `--quiet`
+  standard error, in the language of `--lang pl|en` (before or after the
+  command's name), else of `lang` of `nogat.toml` (Polish by default;
+  [USAGE](USAGE.md#deploy) "Deploy"), and the log, in English, goes there too; none of it
+  goes to standard output. `--lang` changes neither `--json` output nor the error
+  document, both English. Every command takes `--verbose` (debug) or `--quiet`
   (errors only),
   before or after its name, and without them the variable `ARCHIWISTA_LOG_LEVEL`
   (`debug`, `info`, `warning`, `error`) sets the level; the default is `warning`.
@@ -124,9 +126,19 @@ account's sessions; no answer and no log holds a password or its hash (`GET
 
 The server listens on `127.0.0.1` only (port `8090` by default, the setting
 `port`; a team server: below). Every request `/api/*` except the token exchange,
-`GET /session/methods`, the sign-ins `POST /session/login` and `POST
+`GET /session/methods`, `GET /server`, the sign-ins `POST /session/login` and `POST
 /session/proxy` (team mode only, `409 local_mode` else) and the pages of
 `/api/docs` needs a session.
+
+Before a session, `GET /server` (also `HEAD`, from 0.9.0) tells a client what this
+server serves, as Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`):
+one service, `{"tool": "archiwista", "version": "0.9.0", "api": {"1": "/api/v1"},
+"capabilities": [...], "gui": "/"}`. `version` is the one of `GET /health`, `api` is
+relative to the server's address, `gui` is Archiwista's entry of `[nogat.gui]` of
+`nogat.toml` (else `/`), and `capabilities` name only what this server serves:
+`stores`, `map`, `previews`, `projects`, `jobs`, `schedule`, `commands`, and
+`stations` while the Obserwator plugin is available. It names no provider and no
+terms; those come with the data answers.
 
 1. The owner starts the server: `archiwista serve --no-browser`.
 2. The agent takes a one-time token: `archiwista token --json` →
@@ -1367,7 +1379,7 @@ standard output), for example for `archiwista search --limit=201 --json`:
 exist only in REST: `unauthorized`, `method_not_allowed`, `rate_limited`; the
 command then exits `1`); `message` and `hint` are English, as the document is
 machine output, and the line before it, for a person, says the same in the
-language of `lang` (Polish by default); the schema's optional `command` is left
+language of `--lang`, else of `lang` of `nogat.toml` (Polish by default); the schema's optional `command` is left
 out. The schema is `schemas/nogat/error-1.schema.json`.
 
 ## 8. Recommended workflow of an agent

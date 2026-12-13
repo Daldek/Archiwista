@@ -1883,7 +1883,7 @@ holds one (the marker `kartograf-store.json`, `obserwator-store.json` or
 the tree is done by the producer's writer), and it creates the index.
 The wizard no longer offers a producer's default root under an empty field („Użyj tego
 katalogu”, [A-ADR-033](decisions/0033-offer-the-default-root-in-the-wizard.md)): that root is a directory of the default store.
-`archiwista doctor` prints diagnostics in the language of `lang` of `nogat.toml`, Polish by default (versions and state of source
+`archiwista doctor` prints diagnostics in the language of `--lang`, else of `lang` of `nogat.toml`, Polish by default (versions and state of source
 plugins, compatibility of producer schemas, availability of
 stores and producer directories by settings field, version of the `obserwator-store/1`
 and `obserwator-data/1` contracts, the producers' default store and data roots with the
@@ -3925,8 +3925,9 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
   the `detail` and `hint` of a job error remember the message key and values and are
   rendered in the request language on read (a row from before this change
   stays in Polish). Commands: text for a person (help, diagnostics, the line
-  before an error document) in `lang` of `nogat.toml`, Polish by default ([A-ADR-053](decisions/0053-nogat-toml.md)), the `--json` output and the
-  `archiwista-error/1` document in English.
+  before an error document) in the language of `--lang pl|en` (before or after the
+  command), else of `lang` of `nogat.toml`, Polish by default ([A-ADR-053](decisions/0053-nogat-toml.md), erratum 2), the `--json`
+  output and the `archiwista-error/1` document in English.
 - **Provider lines (Nogat DEV §20, [A-ADR-055](decisions/0055-provider-attribution.md)):** the answers with data of versions or
   stations — `GET /slots`, `GET /stores/{store}/versions/{version}`, `GET /compare`,
   `GET /map/stations`, the `GET /stations…` routes of 9.2 but the hand-off, `GET /projects`
@@ -3943,7 +3944,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 - **Filters** in the query have the names of the interface filters (6.6); an area
   in the query as `bbox` + `bbox_crs`, in the body as GeoJSON (WGS84) or an
   area identifier.
-- **Security:** no CORS; every `/api` request (except the token exchange, the sign-ins and `GET /session/methods`),
+- **Security:** no CORS; every `/api` request (except the token exchange, the sign-ins, `GET /session/methods` and `GET /server`),
   including reads, requires a session and the `X-Archiwista-CSRF` header with the session's
   CSRF token (10.1); clients without a browser (scripts, the agent) use the same
   session and header; in team mode — the session of a logged-in person and a role (10.2).
@@ -4048,6 +4049,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (user decision
 | `POST /feedback` | any session: a report of "Zgłoś uwagę" (Hydrograf's mechanism and limits): `message` (1 to 5,000 characters, blank refused), `contact` (at most 200), `page_url` (at most 500), `diagnostics` (any JSON object of at most 100,000 characters as compact JSON: the interface's last 50 events, the view and its parameters, the environment; never a request body, a token or a file's content) → `201 {id, status: "ok"}`; kept with the account that sent it (none for the local owner) and the `User-Agent` (cut to 500); over a limit `400 validation_error`; not logged |
 | `GET /admin/feedback`, `PATCH /admin/feedback/{id}`, `DELETE /admin/feedback/{id}` | administrator (`feedback.manage`), the core feedback API of Nogat DEV-15.13 behind Archiwista's own role check, every answer `Cache-Control: no-store` (as every answer under `/admin/`): the reports newest first (`limit` 1–200, default 50; `offset`) as `{items, total, unread_count}`, each report `{id, created_at, message, context, is_read}` with `context` `{user_id, contact, page_url, user_agent, diagnostics}`; marking one read or unread (`{is_read}`, a strict boolean; answers the report); deleting one (`{"status": "deleted"}`); an unknown report `404 not_found`, reason `feedback_not_found`; the view "Zgłoszenia" (6.5), the kit's `<nogat-admin-feedback>` |
 | `GET /health` | versions of Archiwista, Kartograf and Obserwator, state of stores (producers' directories, a running job), index, the preview cache and the last scan of own data |
+| `GET /server` | without a session, in local and team mode (from 0.9.0; Nogat AGI-6.7, [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 3), also `HEAD`: Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`) with one service, `tool` `archiwista`, its `version` as `/health` reports it, `api` `{"1": "/api/v1"}` (relative), `gui` Archiwista's entry of `[nogat.gui]` of `nogat.toml`, else `/`, and `capabilities`, each only when served: `stores`, `map`, `previews` (with the render pool), `projects`, `jobs`, `schedule` and `commands` (with the background jobs), `stations` (while the Obserwator plugin is available); no `instance`, `terms`, `attribution` or `terms_notice`; Latarnik and Goniec read it before a sign-in |
 
 ### 9.3 Examples
 
@@ -4542,7 +4544,7 @@ over TLS.
   an agent script) passes only with a session and the CSRF header — also
   for reads. UI files (the page `/`, the user guide `/guide` of [A-ADR-048](decisions/0048-the-user-guide.md), its old path `/instrukcja`, and
   `/static/…`) do not require a session, `/api/*` (except the
-  token exchange, the files of `/api/docs` in local mode, and from v0.4 `GET /session/methods` and the two sign-in routes of 10.2)
+  token exchange, the files of `/api/docs` in local mode, from v0.4 `GET /session/methods` and the two sign-in routes of 10.2, and from 0.9.0 `GET /server`)
   does.
 - **Further sessions (external agent):** a single-use token valid for 5 min
   is issued by the owner's browser session (`POST /api/v1/session/tokens`)
