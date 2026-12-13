@@ -46,7 +46,7 @@
 .own-plan-line.warn { background: var(--warn-bg); color: var(--warn-ink); }
 .own-plan-line.bad { background: var(--bad-bg); color: var(--bad-ink); }
 .own-plan-note { margin: 0; }
-.own-plan-note textarea { min-height: 64px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: var(--radius-md); font: inherit; resize: vertical; width: 100%; }
+.own-plan-note textarea { min-height: 64px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; resize: vertical; width: 100%; }
 .own-plan-note textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
 .own-plan-actions { display: flex; justify-content: space-between; gap: 8px; }
 .own-plan-actions .btn:only-child { margin-left: auto; }
