@@ -29,3 +29,5 @@
 - A project with an entry without `root` is an invalid file to Archiwista 0.7.3 or older and to a Hydrograf without its ADR-095 (rule `required` at `/stores/<i>/root`): every host that opens a project must run a release that reads such entries before Archiwista writes them there.
 - The server and every command that reads stores load the producers' plugins at start to read their default roots (about 3 s cold for Kartograf and Obserwator), unless the file names stores of its own.
 - The default store is re-derived only at a start: a root that appears later, or a share mounted after the start, joins it at the next start.
+
+**Erratum 1 (2026-12-13, release 0.8.0, Nogat's release set v0.9.0):** released in 0.8.0 together with Hydrograf 0.8.4, which reads a project's store without `root` as this host's Kartograf store (its ADR-095: `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves), so the third consequence's order holds within the set: a host that opens such a project needs Archiwista 0.8.0 or newer, and Hydrograf 0.8.4 or newer.
