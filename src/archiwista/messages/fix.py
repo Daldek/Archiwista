@@ -195,8 +195,26 @@ MESSAGES = {
         ),
     ),
     "data_dir": Text(
-        "grant write permission to the local data directory.",
-        "nadaj prawo zapisu do katalogu danych lokalnych.",
+        "grant write permission to the data folder.",
+        "nadaj prawo zapisu do folderu danych.",
+    ),
+    "state_copies": Text(
+        (
+            "start archiwista serve and look for the copy's errors in its log, or"
+            " write a copy with archiwista state backup."
+        ),
+        (
+            "uruchom archiwista serve i poszukaj błędów kopii w jej dzienniku albo"
+            " zapisz kopię poleceniem archiwista state backup."
+        ),
+    ),
+    "copies_unwritable": Text(
+        "grant Archiwista's account write permission to {path} or its parent.",
+        "nadaj kontu Archiwisty prawo zapisu do {path} albo folderu nad nim.",
+    ),
+    "state_dir_space": Text(
+        "free space there, or name a folder with room as state_dir in nogat.toml.",
+        "zwolnij tam miejsce albo wskaż folder z miejscem jako state_dir w nogat.toml.",
     ),
     "data_dir_open": Text(
         (

@@ -56,9 +56,11 @@ Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.12.0` and `v3.10.0
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
 (version and schemas, for Kartograf `kartograf-meta/1` and `kartograf-store/1`) and their
 default roots, the default store (or why there is none), every store and project directory,
-the schedule, the local data directory (write access, access of other accounts), team mode
-(`[team]`) and the free port, and names where the data directory, the caches, the server's
-logs, the language of the command line and the GUIs of the menu „Aplikacje” come from. Each
+the schedule, Archiwista's own folders (write access, access of other accounts, SQLite on an
+SMB share, files waiting for the move of 0.9.0, the newest copy of the state database), team
+mode (`[team]`) and the free port, and names where the data folder, the state folder, the
+caches, the copies of the state database, the language of the command line and the GUIs of the
+menu „Aplikacje” come from. Each
 line is one check, and every problem has a line telling how to fix it, for example the
 command that installs a missing package; before the first start, the missing settings file
 and store are only warnings.
@@ -337,6 +339,75 @@ through Archiwista, and the page allows exactly those servers (its CSP: with eve
 base map and allows none. A saved change of these settings or of offline mode reloads the
 page. A file Archiwista saved names the base maps it offers, so one that a later version of
 the catalogue adds appears once it is ticked in „Tryb pracy”.
+
+### Updating to 0.9.0 (local state under `state_dir`)
+
+Archiwista 0.9.0 keeps in its data folder `<data_dir>/archiwista` only what cannot be rebuilt:
+the state database `state.sqlite` and the areas' files `areas/`. The index `index.sqlite`, the
+job logs `jobs/` and the processes' scratch `work/` lie in `<state_dir>/archiwista` (by default
+`~/.local/state/nogat/archiwista`) beside the server's logs, and the caches `previews/` and
+`cache/` in `<cache_dir>/archiwista` (by default `~/.cache/nogat/archiwista`), both on a local
+disk ([A-ADR-067](decisions/0067-local-state-under-state-dir.md); "Deploy" below). As administrator:
+
+1. Check the free space where the state folder and the caches will lie: room for the index
+   (as large as `index.sqlite` is now) and the previews (up to `preview_cache_limit_gb`, 20 GB
+   by default). To put them elsewhere, name `state_dir` and `cache_dir` in `nogat.toml`. Copy
+   the state database once by hand, as 0.8 has no `archiwista state backup`:
+   `sqlite3 <data-dir>/state.sqlite ".backup '<backup-dir>/state.sqlite'"` (the copy holds the
+   password hashes: keep it secret).
+2. Stop `archiwista serve` and every `archiwista` command, install 0.9.0 with
+   `uv sync --locked --all-extras` on the `v0.9.0` tag, and start the server. The first
+   `archiwista` command other than `archiwista doctor` moves the files out of the data folder:
+   a rename on one file system, or across file systems a checked copy (the index and the
+   preview cache's database through SQLite's backup, then `PRAGMA quick_check`) after which
+   the old files are deleted; `work/` is deleted, as it holds only the scratch of ended
+   processes. The index is not rebuilt: whoever is signed in stays signed in, and the job
+   history, the areas and the kept plans stay. The command prints nothing about the move; one
+   record `archiwista.local_state` in the server's application log names the paths, the sizes and
+   the seconds it took. A copy across file systems takes minutes for a large index: moving an
+   index of 1.8 GB from an SSD to an HDD took 6 to 8 minutes, almost all of it checking the
+   copy, and the command itself a few seconds more.
+   - While an Archiwista 0.8 process still works over the data folder, or another process
+     holds the index, the command refuses and nothing moves: „Archiwista wciąż działa na …
+     (proces …): jej indeks, logi zadań i pamięć podręczna nie są przenoszone do …” (or „Inny
+     proces trzyma bazę …”), `conflict` with the reason `local_state_in_use` and the hint
+     „Zatrzymaj archiwista serve i każde polecenie archiwista, potem uruchom je ponownie.”
+     A command left running in another terminal counts too.
+   - When a target on another file system has less free space than the files to copy there
+     and 10 % more, it refuses with `io_error`, reason `no_space` („… ma … wolnego miejsca,
+     mniej niż … do skopiowania i 10% zapasu: nic nie jest przenoszone”): free space there,
+     or name folders with room as `state_dir` and `cache_dir` in `nogat.toml`.
+   - A move that a full disk or a crash interrupts is completed by the next start.
+3. Check with `archiwista doctor`. It prints a line for each folder with the setting that
+   placed it: „Folder danych (baza stanu, obszary)”, „Folder stanu (indeks, logi zadań, katalogi
+   robocze, dzienniki serwera usuwane po 14 dniach)”, „Pamięć podręczna (podglądy, pamięć
+   producentów)” and „Kopie bazy stanu (codzienne, przez 30 dni)” with the newest copy and its
+   age. Before the move it notes „Wciąż w folderze danych …: index.sqlite, jobs/, …; następne
+   polecenie archiwista inne niż doctor przeniesie je do folderu stanu i pamięci podręcznej”
+   (`[INFO]`). It warns when the newest copy is more than two days old, when there is none
+   though the server ran on an earlier day, when the folder of the copies cannot be written,
+   and when the state folder has less free space than the index (a rebuild writes a second
+   copy).
+4. The server copies the state database by itself ("Team server", "Backup of accounts and the
+   log" below): at its start, when the newest copy is more than 24 hours old, and every day at
+   04:30, into `<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite`, kept 30 days.
+   `archiwista state backup` writes one at once. A systemd unit that copied `state.sqlite` with
+   `sqlite3` is no longer needed: disable it.
+5. `archiwista serve` now refuses to start when the state database's folder, the state folder
+   or the caches lie on an SMB share where SQLite cannot write from Linux (a `cifs` or `smb3`
+   mount without the option `posix`), and `archiwista doctor` reports it as an error: „… leży
+   na udziale … (… bez opcji posix), gdzie SQLite nie może zapisywać z Linuksa”, `io_error` with
+   the reason `sqlite_on_share` and the hint „Uruchom Archiwistę na komputerze, który
+   przechowuje dane, albo ustaw [archiwista] data_dir w nogat.toml na katalog lokalny.” (or
+   `state_dir`, `cache_dir`, whichever folder it is).
+
+**Going back to 0.8.x.** Stop the server; move `<state_dir>/archiwista/index.sqlite` and
+`<state_dir>/archiwista/jobs/` back into `<data_dir>/archiwista/` (`mv`, or `cp` across file
+systems: a stopped server leaves a consistent file); start 0.8.x. The caches may stay: 0.8 reads
+them where `nogat.toml` names `cache_dir`, and otherwise starts empty caches in the data folder.
+The copies in `<data_dir>/backup/archiwista/` mean nothing to 0.8. Without moving the index
+back, 0.8 builds a new one by a full scan, which signs everyone out and loses the job history,
+the areas and the kept plans.
 
 ### Updating to 0.8.0 (download schedule and shared data paths)
 
@@ -1823,6 +1894,19 @@ permission log) imports too. A state database written by an Archiwista older tha
 2026-11-04 (schema 2 to 4, 0.1.0 and 0.2.0 included) no longer opens: export it with
 that Archiwista and import the copy into an empty database.
 
+**Daily copy of the state database** ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)). `archiwista serve` copies the whole file
+`state.sqlite`, the feedback reports included, with SQLite's online backup at its start when
+the newest copy is more than 24 hours old, and every day at 04:30 local time, into
+`<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite` (without `data_dir` in `nogat.toml`,
+`~/.local/share/nogat/backup/archiwista/`). Each copy is checked (`PRAGMA quick_check`), has
+mode `0600` and is as secret as the passwords. The server deletes its own copies older than
+30 days, only names of the form `state-YYYY-MM-DD.sqlite`; other files in that folder stay. A
+copy that fails is an error in the server's log, and the server tries again the next day.
+`archiwista state backup` writes a copy at once, for example before an upgrade: today's
+`state-YYYY-MM-DD.sqlite` in that folder, or the file `--output FILE`; it says „Zapisano kopię
+bazy stanu: … (tryb 0600). Zawiera skróty haseł: trzymaj ją w tajemnicy.” Restoring is putting
+a copy back in place of `state.sqlite` while the server is stopped.
+
 ## Feedback ("Zgłoś uwagę")
 
 **Sending.** "Zgłoś uwagę" in the top bar (on a phone its speech-bubble icon) opens a
@@ -1860,21 +1944,25 @@ each report `{id, created_at, message, context, is_read}`), `PATCH
 `sqlite3 <data-dir>/state.sqlite "SELECT id, created_at, user_id, message FROM
 feedback ORDER BY id DESC"` lists them.
 
-**Backing them up.** `archiwista state export` does not hold the reports. Copy the
-whole state database with SQLite's online backup, safe while the server runs:
-`sqlite3 <data-dir>/state.sqlite ".backup '<backup-dir>/state.sqlite'"`. The copy
-holds the password hashes too: keep it as secret as the export (mode `0600`).
-Restoring is putting the copy back in place while the server is stopped.
+**Backing them up.** `archiwista state export` does not hold the reports. The server's
+daily copy of the whole state database holds them, and `archiwista state backup` writes one
+at once, safe while the server runs ("Team server", "Daily copy of the state database"
+above). The copy holds the password hashes too: keep it as secret as the export (mode
+`0600`). Restoring is putting the copy back in place while the server is stopped.
 
 ## When something does not work
 
 - `archiwista doctor` checks the installation, the source plugins, the
   stores and the port, and gives a repair for every problem. It also names
   `nogat.toml`, the settings file the Nogat tools share, and where the data
-  directory, the caches, the server's logs, the language of the command line and
+  folder, the state folder (the index, job logs, scratch and the server's logs),
+  the caches, the copies of the state database, the language of the command line and
   the GUIs of the menu „Aplikacje” come from (`data_dir`, `cache_dir`,
   `state_dir`, `lang` and `gui` of the file, else the defaults; "Deploy" below,
-  [A-ADR-053](decisions/0053-nogat-toml.md), [A-ADR-054](decisions/0054-nogat-gui-kit.md), [A-ADR-057](decisions/0057-nogat-server-logs.md)). A file Archiwista cannot use stops every
+  [A-ADR-053](decisions/0053-nogat-toml.md), [A-ADR-054](decisions/0054-nogat-gui-kit.md), [A-ADR-057](decisions/0057-nogat-server-logs.md), [A-ADR-067](decisions/0067-local-state-under-state-dir.md)). It reports as an error a folder of
+  SQLite files on an SMB share where SQLite cannot write, which `archiwista serve`
+  refuses too, and warns when the daily copy of the state database stopped
+  ("Updating to 0.9.0" above). A file Archiwista cannot use stops every
   other command until it is corrected. It names each project of the project
   directories by its folder names ([A-ADR-062](decisions/0062-english-project-folders.md)): the old ones, which `archiwista
   project-migrate` moves; the new ones, which only Archiwista 0.5.1 or newer and
@@ -1921,28 +2009,30 @@ Archiwista itself writes nothing in a store: from v0.3 a download goes through t
 | What | Where | Rebuildable |
 |---|---|---|
 | settings `config.toml` | `~/.config/archiwista/` | the wizard or the "Ustawienia" (Settings) view |
-| index `index.sqlite` | `~/.local/share/archiwista/` | yes: `archiwista reindex` |
-| state database `state.sqlite`: accounts and their password hashes, groups, project sharing, preferences, the action log, the feedback reports | `~/.local/share/archiwista/` | **no**: back up with `archiwista state export` (a secret, mode `0600`), restore with `state import`; the feedback reports are not in that export: copy the file with `sqlite3 ~/.local/share/archiwista/state.sqlite ".backup '<backup-dir>/state.sqlite'"` (a secret too: it holds the password hashes) |
-| `cache/`: the producer plugins' caches, e.g. unit boundaries (TERYT, KU) and Kartograf's metadata of availability checks | `~/.local/share/archiwista/`, or `<cache_dir>/archiwista/` | yes, from the network |
-| `jobs/`: logs of background jobs (90 days, 1 GB at most) | `~/.local/share/archiwista/` | not needed for work |
+| index `index.sqlite`: the stores' contents, projects, own files, areas, job history, kept plans, the sessions' token hashes | `~/.local/state/nogat/archiwista/`, or `<state_dir>/archiwista/` | yes: `archiwista reindex`, which signs everyone out and loses the job history, the areas and the kept plans |
+| state database `state.sqlite`: accounts and their password hashes, groups, project sharing, preferences, the action log, the feedback reports | `~/.local/share/archiwista/`, or `<data_dir>/archiwista/` | **no**: the server's daily copy (below), `archiwista state backup` at once; `archiwista state export` (a secret, mode `0600`, without the feedback reports) and `state import` move accounts between installations |
+| `state-YYYY-MM-DD.sqlite`: the daily copies of the state database, 30 days (a secret: they hold the password hashes) | `~/.local/share/nogat/backup/archiwista/`, or `<data_dir>/backup/archiwista/` | the copies themselves |
+| `cache/`: the producer plugins' caches, e.g. unit boundaries (TERYT, KU) and Kartograf's metadata of availability checks | `~/.cache/nogat/archiwista/`, or `<cache_dir>/archiwista/` | yes, from the network |
+| `jobs/`: logs of background jobs (90 days, 1 GB at most) | `~/.local/state/nogat/archiwista/`, or `<state_dir>/archiwista/` | not needed for work |
+| `work/`: scratch directories of the processes that read files | `~/.local/state/nogat/archiwista/`, or `<state_dir>/archiwista/` | yes, deleted when the process ends |
 | `logs/`: the server's logs (below), one file per kind and UTC day, deleted 14 days after its date | `~/.local/state/nogat/archiwista/`, or `<state_dir>/archiwista/` | not needed for work |
-| `areas/`: copies of the area files that were loaded | `~/.local/share/archiwista/` | load the file again |
-| `previews/`: thumbnails, tiles, local COGs and the LRU account `cache.sqlite` | `~/.local/share/archiwista/`, or `<cache_dir>/archiwista/` | yes, a content-addressed cache, 20 GB by default |
+| `areas/`: copies of the area files that were loaded | `~/.local/share/archiwista/`, or `<data_dir>/archiwista/` | load the file again |
+| `previews/`: thumbnails, tiles, local COGs and the LRU account `cache.sqlite` | `~/.cache/nogat/archiwista/`, or `<cache_dir>/archiwista/` | yes, a content-addressed cache, 20 GB by default |
 | `<data folder>/.versions/`: consistent snapshots with `snapshot.json` (`.wersje/` with `migawka.json` in a project not yet migrated) | the project directory the user chose | **no**: copy with the project |
 
 **`nogat.toml`.** Archiwista reads five keys of the settings file the Nogat tools share (the path in `NOGAT_CONFIG`, else `~/.config/nogat/nogat.toml`; [A-ADR-053](decisions/0053-nogat-toml.md), [A-ADR-054](decisions/0054-nogat-gui-kit.md)), each from the table `[archiwista]` before `[nogat]`. A value comes from the first of: Archiwista's own setting, `nogat.toml`, the built-in default (the directories of the table above, Polish, no menu).
 
 | Key | What it changes |
 |---|---|
-| `data_dir` | the data of the table above (all but `config.toml`) lie in `<data_dir>/archiwista/`, as each tool keeps its data in `<data_dir>/<tool>`; the producers' default roots come from the same file (`<data_dir>/kartograf`, `<data_dir>/obserwator-raw` and `<data_dir>/obserwator`, unless the producer's own setting names another), and so do the default store they make without `[[stores]]` and the project directory `<data_dir>/projects` ("Start" above), which the wizard shows read-only |
-| `cache_dir` | `cache/` and `previews/` lie in `<cache_dir>/archiwista/`; no project's data folder may overlap them |
-| `state_dir` | the server's logs lie in `<state_dir>/archiwista/logs/`; by default the user state directory of `nogat`, `~/.local/state/nogat` |
+| `data_dir` | the state database and `areas/` lie in `<data_dir>/archiwista/`, as each tool keeps its data in `<data_dir>/<tool>`, and the daily copies of the state database in `<data_dir>/backup/archiwista/`; the producers' default roots come from the same file (`<data_dir>/kartograf`, `<data_dir>/obserwator-raw` and `<data_dir>/obserwator`, unless the producer's own setting names another), and so do the default store they make without `[[stores]]` and the project directory `<data_dir>/projects` ("Start" above), which the wizard shows read-only |
+| `cache_dir` | `cache/` and `previews/` lie in `<cache_dir>/archiwista/`; by default the user cache directory of `nogat`, `~/.cache/nogat`; no project's data folder may overlap them |
+| `state_dir` | the index, `jobs/`, `work/` and the server's logs lie in `<state_dir>/archiwista/`; by default the user state directory of `nogat`, `~/.local/state/nogat`; no project's data folder may overlap it |
 | `lang` | `pl` or `en`: the text for a person on the command line (help, a command's output, the line before an error document) unless a command's `--lang` says otherwise; `--json` output stays English and the API follows each request's `Accept-Language` |
 | `gui` | the table of the ecosystem's GUIs of this deployment, their registry names with their addresses, e.g. `[nogat.gui]` with `hydrolog = "http://127.0.0.1:8070/"` and `archiwista = "http://127.0.0.1:8090/"` (absolute, or a path on this host): the top bar's menu „Aplikacje” (Nogat's kit) lists them and opens each in its own tab, and „Do Hydrologa” of the station card links „Otwórz Hydrologa” after a copy; without another GUI there is no menu. With Archiwista's own absolute address the start page's Open Graph tags name `og:url` (that address with the request's query) and `og:image` (`static/nogat/og-image.png` under it), which are left out without it or with a path on this host (Nogat DEV-15.18). `archiwista serve` reads it at its start |
 
-A path is absolute after `~` is expanded. The `NOGAT_<KEY>` variables are not read: the data directory holds the state database, which cannot be rebuilt. Without the file nothing moves. A file Archiwista cannot use (not TOML, a key with a value that is not valid, a `gui` that is not a table of addresses, a file `NOGAT_CONFIG` names that does not exist) stops every command but `archiwista doctor`, which reports it. Setting `data_dir` later starts Archiwista on an empty directory: move the files of the old one there first, while the server is stopped.
+A path is absolute after `~` is expanded. The `NOGAT_<KEY>` variables are not read: the data directory holds the state database, which cannot be rebuilt. Without the file the data folder stays the user data directory of `archiwista`. A file Archiwista cannot use (not TOML, a key with a value that is not valid, a `gui` that is not a table of addresses, a file `NOGAT_CONFIG` names that does not exist) stops every command but `archiwista doctor`, which reports it. Setting `data_dir` later starts Archiwista on an empty data folder: move `state.sqlite` and `areas/` of the old one there first, while the server is stopped. Archiwista's SQLite files must lie on a disk of the computer that runs it: `archiwista serve` refuses to start when the folder of `state.sqlite`, the state folder or the caches lie on an SMB share without the mount option `posix` (`io_error`, reason `sqlite_on_share`; "Updating to 0.9.0" above).
 
-The local data directory has mode `0700` and the `archiwista` commands run with `umask 077`: other accounts of the computer cannot read the index or the state database. What Archiwista writes in a project's directory (the project file, `areas/`, `exports/`) gets the permissions of its folder instead ([A-ADR-058](decisions/0058-project-files-take-the-folders-permissions.md)): in a `2750` folder of a group, `0640` files the group reads, as Hydrograf's bootstrap does; keep the folder `0700` to keep the projects private.
+The data folder, the state folder and the folder of the copies have mode `0700`, and the `archiwista` commands run with `umask 077`: other accounts of the computer cannot read the index, the state database or its copies. What Archiwista writes in a project's directory (the project file, `areas/`, `exports/`) gets the permissions of its folder instead ([A-ADR-058](decisions/0058-project-files-take-the-folders-permissions.md)): in a `2750` folder of a group, `0640` files the group reads, as Hydrograf's bootstrap does; keep the folder `0700` to keep the projects private.
 
 **Logs** (Nogat DEV-12.4 to DEV-12.9, [A-ADR-057](https://github.com/Daldek/Archiwista/blob/main/docs/decisions/0057-nogat-server-logs.md)). `archiwista serve` keeps three logs as JSON Lines of `nogat-log/1` (`schemas/nogat/record-1.schema.json`) in `<state_dir>/archiwista/logs/`, `~/.local/state/nogat/archiwista/logs/` by default, one file per kind and UTC day (`access-YYYY-MM-DD.jsonl`, `app-…`, `lifecycle-…`), and deletes each file 14 days after its date, at the start and at every midnight UTC. The access log has one record per request, the refusals of the security checks included: `method`, `path` with its query (the values of tokens, keys, search texts and names dropped), `status`, `bytes`, `duration_ms`, `agent` (`browser`, `bot`, `script` or `none`, never the User-Agent itself) and a random `request_id` that the client never gets; the interface's files (`/static/…`) and the map tiles answered below 400 are left out. No log holds an IP address or a cookie. The application log has the warnings and errors of the server and of its job and render processes (a job's own log stays in „Dziennik” of the job); the lifecycle log has the start (the origin, the listening address, the mode and whether the server serves TLS, never a token), the stop and the deletions. Standard error, and so the journal of a service, gets only the lifecycle records and the errors reduced to their type, whatever `--verbose`, `--quiet` or `ARCHIWISTA_LOG_LEVEL` say. The command that reads them, oldest first, without the routine requests (`<state_dir>` is `~/.local/state/nogat` unless `nogat.toml` names another):
 
@@ -1974,7 +2064,7 @@ jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' <state_d
 | What the source has for a kept area and a product: the last report with a row per year (coverage label, ranked variants, store badge), a check at the source | `archiwista availability show AREA --product PRODUCT [--store STORE]`, `availability check AREA --product PRODUCT [--force]` | `GET /availability`, `POST /availability` (a report younger than seven days, else a background job) |
 | Rebuild the index | `archiwista reindex [--store STORE]` (a full scan in the foreground) | `POST /stores/{store}/scan` (a background job) |
 | One-time session address, for example for an agent | `archiwista token [--json \| --revoke-all]` | `POST /session/tokens` |
-| Accounts, groups, project sharing, state backup | `archiwista users`, `groups`, `share`, `state export` and `state import` | `/users`, `/groups`, `/projects/{project}/access`; the backup: none |
+| Accounts, groups, project sharing, state backup | `archiwista users`, `groups`, `share`, `state export`, `state import` and `state backup [--output FILE]` (a copy of the state database at once, as the server's daily one) | `/users`, `/groups`, `/projects/{project}/access`; the backup: none |
 | Feedback ("Zgłoś uwagę" in the top bar): send a report; administrators read, mark and delete them in the view "Zgłoszenia" (or with `sqlite3 state.sqlite "SELECT id, created_at, user_id, message FROM feedback ORDER BY id DESC"`) | none | `POST /feedback`, `GET /admin/feedback`, `PATCH`/`DELETE /admin/feedback/{id}` |
 
 The read commands work without a running server: they use the local index and the services that the HTTP routes use. Building a preview, preparing previews ahead, scanning own data, making a snapshot and checking the availability at the source run as jobs in worker processes, in the foreground in the CLI and in the background in the server. The log goes to standard error, never to standard output; `--verbose` (debug) or `--quiet` (errors only), before or after the command name, sets its level, and without them the variable `ARCHIWISTA_LOG_LEVEL` (`debug`, `info`, `warning`, `error`; default `warning`) does. `archiwista serve` follows that level until it serves; then it keeps its own logs (above), whatever the level.

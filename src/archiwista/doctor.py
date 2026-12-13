@@ -1,4 +1,14 @@
-"""Installation diagnostics shown by ``archiwista doctor``."""
+"""Installation diagnostics shown by ``archiwista doctor``.
+
+Besides the plugins, the stores and the settings, the report names each of
+Archiwista's folders with the setting that placed it (the data folder, the
+state folder, the caches and the copies of the state database with the newest
+one), and checks them (A-ADR-067): an error when SQLite files would lie on an
+SMB mount where SQLite cannot write, a note while files still wait in the data
+folder for the move to the state folder and the caches, warnings for copies
+that stopped, a folder of copies that cannot be written, and a state folder
+with less room than its index.
+"""
 
 import os
 import shutil
@@ -8,6 +18,7 @@ import stat
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, TextIO
 
@@ -16,6 +27,8 @@ from archiwista.auth import access_key
 from archiwista.auth.passwords import sign_in_administrators
 from archiwista.config import (
     APP_NAME,
+    BACKUP_DIR_NAME,
+    MOUNTINFO_PATH,
     PROJECTS_DIR_NAME,
     AppPaths,
     AppSettings,
@@ -31,6 +44,7 @@ from archiwista.config import (
 from archiwista.default_store import deriver
 from archiwista.errors import ProjectFileError, StateError
 from archiwista.index.projects import project_directories
+from archiwista.local_state import former_paths, pending, share_problems
 from archiwista.messages import (
     Lang,
     current_language,
@@ -52,8 +66,12 @@ from archiwista.sources.registry import (
     source_fix,
 )
 from archiwista.state import read_users
+from archiwista.state.backup import StateCopy, newest_copy
 
-type CheckLevel = Literal["ok", "warning", "error"]
+type CheckLevel = Literal["ok", "note", "warning", "error"]
+
+# The newest copy of the state database this old is a warning.
+COPY_WARNING_AGE = timedelta(days=2)
 
 REQUIRED_PRODUCERS = frozenset({"kartograf"})
 
@@ -128,6 +146,7 @@ def run_doctor(
     *,
     port_available: Callable[[int], bool] = is_port_available,
     shared: SharedSettings | None = None,
+    mountinfo: Path = MOUNTINFO_PATH,
     lang: Lang | None = None,
 ) -> DoctorReport:
     """Diagnose plugins, stores, permissions, and the port without writing.
@@ -135,7 +154,7 @@ def run_doctor(
     Parameters
     ----------
     paths : AppPaths
-        Configuration file and local data directory.
+        Configuration file and Archiwista's folders.
     registry : PluginRegistry
         Producer plugins, their states and, for a producer that has them, its
         default store root and its default data root (A-ADR-056), of which
@@ -144,9 +163,11 @@ def run_doctor(
         Port check, replaceable in tests.
     shared : SharedSettings or None, optional
         ``nogat.toml`` as the command read it; read now when omitted. The
-        report names it and where the data directory, the caches, the
-        server's logs, the language and the GUIs of the menu „Aplikacje”
-        come from (A-ADR-053, A-ADR-054, A-ADR-057).
+        report names it and where the data folder, the state folder, the
+        caches, the copies of the state database, the language and the GUIs
+        of the menu „Aplikacje” come from (A-ADR-053, A-ADR-054, A-ADR-067).
+    mountinfo : Path, optional
+        Linux mount table, replaceable in tests (``directory_checks``).
     lang : {"en", "pl"} or None, optional
         The command line's ``--lang``, which the report names as the language
         and its source instead of ``nogat.toml``'s (A-ADR-053 erratum 2).
@@ -155,7 +176,7 @@ def run_doctor(
     -------
     DoctorReport
         Diagnostic lines; nothing is created in stores, project directories,
-        or the local data directory. Each project of the project directories
+        or Archiwista's folders. Each project of the project directories
         is named by the names of its folders (``project_layout_checks``), and
         each entry of the download schedule is checked against its producer
         (``schedule_checks``). The stores and project directories are those
@@ -201,30 +222,13 @@ def run_doctor(
     checks.extend(_store_checks(settings, registry))
     checks.extend(project_layout_checks(settings))
     checks.extend(schedule_checks(settings, registry, paths))
-    data_origin = _origin(shared.value("data_dir"), paths.data_dir)
-    checks.append(_data_dir_check(paths.data_dir, data_origin))
-    caches = shared.value("cache_dir")
-    caches_origin = (
-        message("doctor.setting_caches_default")
-        if paths.cache_home is None
-        else _origin(caches, paths.cache_home)
-    )
-    checks.append(
-        DoctorCheck(
-            "ok", message("doctor.caches_ok", path=paths.caches, origin=caches_origin)
-        )
-    )
-    logs_origin = _origin(shared.value("state_dir"), paths.logs_dir.parent)
-    checks.append(
-        DoctorCheck(
-            "ok", message("doctor.logs_ok", path=paths.logs_dir, origin=logs_origin)
-        )
-    )
+    checks.extend(directory_checks(paths, shared, mountinfo=mountinfo))
     checks.append(_language_check(shared, lang))
     checks.append(_gui_check(shared))
-    privacy = _privacy_check(paths.data_dir)
-    if privacy is not None:
-        checks.append(privacy)
+    privacy = [_privacy_check(paths.data_dir)]
+    if paths.local_state != paths.data_dir:
+        privacy.append(_privacy_check(paths.local_state, state=True))
+    checks.extend(check for check in privacy if check is not None)
     checks.extend(team_checks(settings.team))
     admins = team_admin_check(settings.team, paths.state_file)
     if admins is not None:
@@ -566,11 +570,188 @@ def shared_file_check(shared: SharedSettings) -> DoctorCheck:
     return DoctorCheck("ok", text)
 
 
-def _origin(given: SharedValue | None, directory: Path) -> str:
-    """Name the setting that gave ``directory``: ``nogat.toml``'s, else the default."""
-    if given is not None and directory == Path(given.value) / APP_NAME:
+def directory_checks(
+    paths: AppPaths, shared: SharedSettings, *, mountinfo: Path = MOUNTINFO_PATH
+) -> list[DoctorCheck]:
+    """Describe Archiwista's folders and check them (A-ADR-067).
+
+    Parameters
+    ----------
+    paths : AppPaths
+        The folders.
+    shared : SharedSettings
+        ``nogat.toml``, whose key placed each folder, else the default.
+    mountinfo : Path, optional
+        Linux mount table, replaceable in tests.
+
+    Returns
+    -------
+    list[DoctorCheck]
+        A line per folder with the setting that placed it: the data folder
+        (an error when it cannot be written), the state folder, the caches,
+        and the copies of the state database with the newest one and its
+        age. Then an error per folder of SQLite files on an SMB mount where
+        SQLite cannot write (``archiwista serve`` refuses to start), a note
+        while files wait in the data folder for the move, and warnings: the
+        newest copy more than two days old, or none though the server ran on
+        an earlier day (its lifecycle logs); a folder of copies that cannot
+        be written; a state folder with less free space than the index.
+    """
+    data = shared.value("data_dir")
+    copies = _origin(data, paths.backup_dir, BACKUP_DIR_NAME, APP_NAME)
+    newest = newest_copy(paths.backup_dir)
+    checks = [
+        _data_dir_check(paths.data_dir, _origin(data, paths.data_dir, APP_NAME)),
+        DoctorCheck(
+            "ok",
+            message(
+                "doctor.state_dir_ok",
+                path=paths.local_state,
+                origin=_origin(shared.value("state_dir"), paths.local_state, APP_NAME),
+            ),
+        ),
+        DoctorCheck(
+            "ok",
+            message(
+                "doctor.caches_ok",
+                path=paths.caches,
+                origin=_origin(shared.value("cache_dir"), paths.caches, APP_NAME),
+            ),
+        ),
+        _copies_check(paths.backup_dir, copies, newest),
+    ]
+    checks.extend(
+        DoctorCheck("error", problem.text(), problem.hint())
+        for problem in share_problems(paths, mountinfo=mountinfo)
+    )
+    waiting = pending(paths)
+    if waiting:
+        items = ", ".join(
+            entry.name + ("/" if entry.is_dir() else "") for entry in waiting
+        )
+        text = message("doctor.move_pending", path=paths.data_dir, items=items)
+        checks.append(DoctorCheck("note", text))
+    checks.extend(_copy_warnings(paths, newest))
+    space = _state_space_check(paths)
+    if space is not None:
+        checks.append(space)
+    return checks
+
+
+def _origin(given: SharedValue | None, directory: Path, *within: str) -> str:
+    """Name the setting that gave ``directory``: ``nogat.toml``'s, else the default.
+
+    ``within`` is the place of the folder under the key's directory.
+    """
+    if given is not None and directory == Path(given.value).joinpath(*within):
         return message("doctor.setting_file", name=given.name)
     return message("doctor.setting_default")
+
+
+def _copies_check(
+    directory: Path, origin: str, newest: StateCopy | None
+) -> DoctorCheck:
+    """Return the line of the copies of the state database, with the newest one."""
+    if newest is None:
+        return DoctorCheck(
+            "ok", message("doctor.copies_none", path=directory, origin=origin)
+        )
+    text = message(
+        "doctor.copies_ok",
+        path=directory,
+        origin=origin,
+        name=newest.path.name,
+        age=_age(datetime.now(UTC) - newest.written_at),
+    )
+    return DoctorCheck("ok", text)
+
+
+def _copy_warnings(paths: AppPaths, newest: StateCopy | None) -> list[DoctorCheck]:
+    """Warn of copies that stopped and of a folder of copies that cannot be written."""
+    now = datetime.now(UTC)
+    fix = message("fix.state_copies")
+    warnings = []
+    if newest is not None:
+        age = now - newest.written_at
+        if age > COPY_WARNING_AGE:
+            text = message("doctor.copies_old", name=newest.path.name, age=_age(age))
+            warnings.append(DoctorCheck("warning", text, fix))
+    else:
+        since = _served_since(paths.logs_dir)
+        if since is not None and since < now.date():
+            text = message(
+                "doctor.copies_missing", path=paths.backup_dir, day=since.isoformat()
+            )
+            warnings.append(DoctorCheck("warning", text, fix))
+    if not _writable(paths.backup_dir):
+        text = message("doctor.copies_unwritable", path=paths.backup_dir)
+        fix = message("fix.copies_unwritable", path=paths.backup_dir)
+        warnings.append(DoctorCheck("warning", text, fix))
+    return warnings
+
+
+def _served_since(logs_dir: Path) -> date | None:
+    """Return the oldest day of the server's lifecycle logs (UTC), if any.
+
+    Only ``archiwista serve`` writes lifecycle records (``start``, ``stop``),
+    one file ``lifecycle-YYYY-MM-DD.jsonl`` per day, kept 14 days.
+    """
+    days = []
+    for path in logs_dir.glob("lifecycle-????-??-??.jsonl"):
+        try:
+            days.append(date.fromisoformat(path.stem.removeprefix("lifecycle-")))
+        except ValueError:
+            continue
+    return min(days, default=None)
+
+
+def _state_space_check(paths: AppPaths) -> DoctorCheck | None:
+    """Warn when the state folder has less free space than the index.
+
+    A rebuild of the index writes a second copy beside the first.
+    """
+    index = paths.index_file
+    if not index.exists():
+        index = former_paths(paths).index_file
+    try:
+        size = index.stat().st_size
+        free = shutil.disk_usage(_nearest(paths.local_state)).free
+    except OSError:
+        return None
+    if free >= size:
+        return None
+    text = message(
+        "doctor.state_dir_space",
+        path=paths.local_state,
+        free=_megabytes(free),
+        size=_megabytes(size),
+    )
+    return DoctorCheck("warning", text, message("fix.state_dir_space"))
+
+
+def _age(age: timedelta) -> str:
+    """Return an age in hours under two days, else in days."""
+    hours = max(0, int(age.total_seconds() // 3600))
+    if hours < 48:
+        return message("doctor.age_hours", hours=hours)
+    return message("doctor.age_days", days=hours // 24)
+
+
+def _megabytes(size: int) -> str:
+    return f"{-(-size // 1_000_000)} MB"
+
+
+def _nearest(path: Path) -> Path:
+    """Return ``path`` or the nearest of its parents that exists."""
+    while not path.exists() and path.parent != path:
+        path = path.parent
+    return path
+
+
+def _writable(directory: Path) -> bool:
+    """Whether this account can create ``directory`` or write into it."""
+    existing = _nearest(directory)
+    return existing.is_dir() and os.access(existing, os.W_OK | os.X_OK)
 
 
 def _language_check(shared: SharedSettings, lang: Lang | None) -> DoctorCheck:
@@ -596,28 +777,31 @@ def _gui_check(shared: SharedSettings) -> DoctorCheck:
 
 
 def _data_dir_check(data_dir: Path, origin: str) -> DoctorCheck:
-    existing = data_dir
-    while not existing.exists() and existing.parent != existing:
-        existing = existing.parent
-    if existing.is_dir() and os.access(existing, os.W_OK | os.X_OK):
+    if _writable(data_dir):
         text = message("doctor.data_dir_ok", path=data_dir, origin=origin)
         return DoctorCheck("ok", text)
     text = message("doctor.data_dir_unwritable", path=data_dir)
     return DoctorCheck("error", text, message("fix.data_dir"))
 
 
-def _privacy_check(data_dir: Path) -> DoctorCheck | None:
-    """Warn when other accounts of the computer may enter the local data (POSIX)."""
+def _privacy_check(folder: Path, *, state: bool = False) -> DoctorCheck | None:
+    """Warn when other accounts of the computer may enter a local folder (POSIX).
+
+    The data folder (``state`` false) or the state folder.
+    """
     if os.name != "posix":
         return None
     try:
-        mode = stat.S_IMODE(data_dir.stat().st_mode)
+        mode = stat.S_IMODE(folder.stat().st_mode)
     except OSError:
         return None
     if not mode & 0o077:
         return None
-    text = message("doctor.data_dir_open", path=data_dir, mode=f"{mode:04o}")
-    return DoctorCheck("warning", text, message("fix.data_dir_open", path=data_dir))
+    if state:
+        text = message("doctor.state_dir_open", path=folder, mode=f"{mode:04o}")
+    else:
+        text = message("doctor.data_dir_open", path=folder, mode=f"{mode:04o}")
+    return DoctorCheck("warning", text, message("fix.data_dir_open", path=folder))
 
 
 def team_checks(team: TeamSettings) -> list[DoctorCheck]:

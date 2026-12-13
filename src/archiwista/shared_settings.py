@@ -8,18 +8,22 @@ that file, each from the table ``[archiwista]`` before the table ``[nogat]``. A
 value comes from the first of: Archiwista's own setting, ``nogat.toml``, the
 built-in default.
 
-- ``data_dir``: Archiwista's local data (the index, the state database, the jobs,
-  the areas) lies in ``<data_dir>/archiwista``, as each tool's data lies in
-  ``<data_dir>/<tool>`` (DEV-18.2); by default in the user data directory of
-  ``archiwista``. The producers find their default store roots,
-  ``<data_dir>/kartograf`` and ``<data_dir>/obserwator``, in the same file.
+- ``data_dir``: Archiwista's data folder (the state database, the areas) lies in
+  ``<data_dir>/archiwista``, as each tool's data lies in ``<data_dir>/<tool>``
+  (DEV-18.2), and the server's daily copies of the state database in
+  ``<data_dir>/backup/archiwista`` (DEV-18.7, A-ADR-067); by default in the user
+  data directory of ``archiwista``, the copies in that of ``nogat``. The
+  producers find their default store roots, ``<data_dir>/kartograf`` and
+  ``<data_dir>/obserwator``, in the same file.
 - ``cache_dir``: the caches (the preview cache ``previews/`` and the producers'
-  ``cache/``) lie in ``<cache_dir>/archiwista``; by default in the local data
-  directory.
-- ``state_dir``: the state kept between runs, the server's logs (Nogat DEV-12.6:
-  access, application and lifecycle records), lies in ``<state_dir>/archiwista``;
-  by default in the user state directory of ``nogat``
-  (``platformdirs.user_state_path("nogat")``, ``~/.local/state/nogat`` on Linux).
+  ``cache/``) lie in ``<cache_dir>/archiwista``; by default in the user cache
+  directory of ``nogat`` (``platformdirs.user_cache_path("nogat")``,
+  ``~/.cache/nogat`` on Linux).
+- ``state_dir``: the local state (the index, the job logs, the processes'
+  scratch directories and the server's logs, Nogat DEV-12.6) lies in
+  ``<state_dir>/archiwista``; by default in the user state directory of
+  ``nogat`` (``platformdirs.user_state_path("nogat")``, ``~/.local/state/nogat``
+  on Linux). ``archiwista.local_state`` moves an older layout there.
 - ``lang``: the language of the text for a person on the command line, ``pl`` or
   ``en``; Polish by default. Archiwista's own settings come first: ``--json``
   output is English, and the API follows each request's ``Accept-Language``

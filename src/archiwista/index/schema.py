@@ -1,9 +1,9 @@
 """Local SQLite index: schema, connection settings and rebuild on change.
 
 The index (A-ADR-002) lives only on the local disk (``index.sqlite`` in the
-user data directory), never on a share. It is a cache rebuilt from the
-producers' files, so a different ``SCHEMA_VERSION`` (``PRAGMA
-user_version``) means an atomic rebuild instead of a migration (SPEC 4.4):
+local state, ``<state_dir>/archiwista``, A-ADR-067), never on a share. It is a
+cache rebuilt from the producers' files, so a different ``SCHEMA_VERSION``
+(``PRAGMA user_version``) means an atomic rebuild instead of a migration (SPEC 4.4):
 every object is dropped and the current schema created in one transaction,
 which readers in other processes see either before or after. Until the first
 release every format is version 1 (Nogat REL-1.4, ECO-072), so an index

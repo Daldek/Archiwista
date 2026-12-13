@@ -15,9 +15,10 @@ Routers reach the shared objects through ``request.app.state``: ``settings``
 (``SettingsService``), ``transport`` (``Transport``: local or team mode, built
 once from the settings the server started with), ``sessions``
 (``SessionStore``), ``login_throttle`` (``LoginThrottle``: the wait after
-failed sign-ins), ``index_path``, ``authorizer`` (``Authorizer`` over the
+failed sign-ins), ``paths`` (the server's ``AppPaths``) with ``index_path``
+(its index), ``authorizer`` (``Authorizer`` over the
 state database), ``queries`` (``IndexQueries``), ``registry`` (the producer
-plugins), the last three also as dependencies of
+plugins), the last three and ``paths`` also as dependencies of
 ``archiwista.api.dependencies``, ``jobs`` (``JobSupervisor``, ``None``
 without background jobs, which leaves out their routes), ``job_streams``
 (open job event streams, which the server ends as it stops), ``previews``
@@ -86,7 +87,7 @@ from archiwista.areas import AreaFiles, prune_area_copies
 from archiwista.auth import passwords
 from archiwista.auth.authorize import Authorizer
 from archiwista.auth.throttle import LoginThrottle
-from archiwista.config import SettingsService
+from archiwista.config import AppPaths, SettingsService
 from archiwista.index import IndexQueries
 from archiwista.jobs import JobSupervisor
 from archiwista.jobs.downloads import DownloadScheduler
@@ -187,17 +188,15 @@ def create_app(
     *,
     port: int,
     settings: SettingsService,
-    index_path: Path,
+    paths: AppPaths,
     state: StateStore,
     registry: PluginRegistry,
-    areas_dir: Path,
     sessions: SessionStore | None = None,
     login_throttle: LoginThrottle | None = None,
     web_dir: Path = WEB_DIR,
     jobs: JobSupervisor | None = None,
     previews: RenderPool | None = None,
     on_redeem: Callable[[TokenKind], None] | None = None,
-    cache_home: Path | None = None,
     gui: Mapping[str, str] | None = None,
     downloads: DownloadScheduler | None = None,
 ) -> FastAPI:
@@ -211,16 +210,17 @@ def create_app(
         Settings in effect; each response's CSP follows their current value.
         Their table ``[team]`` gives the transport (``app.state.transport``):
         local mode, or team mode with its origin, TLS and trusted proxies.
-    index_path : Path
-        Local index (catalog, projects, hashes of one-time session tokens).
+    paths : AppPaths
+        The server's directories: the index (catalog, projects, hashes of
+        one-time session tokens) in the local state, the copies of uploaded
+        area files (``AppPaths.areas_dir``; those older than 7 days are
+        deleted at start-up, ``app.state.area_files``), and the directories
+        no project's data folder may overlap (``AppPaths.own_dirs``).
     state : StateStore
         State database: accounts, groups and project access (A-ADR-029).
     registry : PluginRegistry
         Producer plugins: their states, and adapters for requests needing a
         producer (project status, sheet grids, areas in another CRS).
-    areas_dir : Path
-        Copies of uploaded area files (``AppPaths.areas_dir``); those older
-        than 7 days are deleted at start-up (``app.state.area_files``).
     sessions : SessionStore or None, optional
         Live sessions; a new, empty store with the limits of the mode when
         omitted.
@@ -238,10 +238,6 @@ def create_app(
     on_redeem : Callable[[TokenKind], None] or None, optional
         Called with the token's kind after a one-time token starts a session,
         e.g. ``archiwista serve`` deleting the browser's launch file.
-    cache_home : Path or None, optional
-        The directory of the caches when it lies apart from the index's
-        (``AppPaths.cache_home``, ``<cache_dir>/archiwista`` of
-        ``nogat.toml``): no project's data folder may overlap it.
     gui : Mapping of str to str or None, optional
         The GUIs of the deployment by registry name (``[nogat.gui]`` of
         ``nogat.toml``), read once like ``[team]``: ``GET /session`` gives
@@ -258,6 +254,7 @@ def create_app(
     FastAPI
         The application, ready for Uvicorn or a test client.
     """
+    index_path = paths.index_file
     queries = IndexQueries(index_path)
     # The table [team] is read once: changing it needs a restart (ADR-046).
     transport = Transport.of(settings.get(), port)
@@ -266,7 +263,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        prune_area_copies(areas_dir)
+        prune_area_copies(paths.areas_dir)
         if transport.team:
             # An unknown account's first sign-in costs no hash besides its
             # verification (ADR-046 decision 5; review of v0.4, D10).
@@ -287,8 +284,8 @@ def create_app(
     app.state.transport = transport
     app.state.sessions = sessions
     app.state.login_throttle = login_throttle or LoginThrottle()
+    app.state.paths = paths
     app.state.index_path = index_path
-    app.state.cache_home = cache_home
     app.state.authorizer = Authorizer(state, settings.get)
     # Who sessions act as now: the middleware's check and the session routes.
     app.state.principals = session_principals(state, index_path)
@@ -298,7 +295,7 @@ def create_app(
     app.state.previews = previews
     app.state.job_streams = job_routes.JobStreams()
     app.state.registry = registry
-    app.state.area_files = AreaFiles(areas_dir)
+    app.state.area_files = AreaFiles(paths.areas_dir)
     app.state.on_redeem = on_redeem
     app.state.gui = dict(gui or {})
     app.state.area_refreshes = area_routes.AreaRefreshes()

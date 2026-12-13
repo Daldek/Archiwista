@@ -20,7 +20,10 @@ the owner; once an hour, the first time at the start, a tick also prunes old
 jobs (``JobSupervisor.prune``: routine scans and routine ``own_scan`` runs
 after 48 hours) and the entries of the action log older than
 ``action_log_retention_days`` (``StateStore.prune_actions``, logged as
-``log.prune``). With the setting ``preview_warm_after_scan`` on, a store whose
+``log.prune``); each tick first writes the daily copy of the state database
+when one is due (``StateBackups``: at the start when the newest is more than
+24 hours old, then at 04:30 local time; A-ADR-067). With the setting
+``preview_warm_after_scan`` on, a store whose
 newest succeeded scan indexed new versions gets a ``preview_warm`` job of
 those versions (``since`` the scan's start), once per scan and only while
 no job writes the store's index (ADR-041).
@@ -46,6 +49,7 @@ from archiwista.index import IndexQueries, ScanMode
 from archiwista.jobs.availability import all_empty, store_unreachable
 from archiwista.jobs.supervisor import JobRecord, JobSupervisor, ScanHistory
 from archiwista.state import StateStore
+from archiwista.state.backup import StateBackups
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +179,9 @@ class ScanScheduler:
     state : StateStore or None, optional
         The state database whose action log a tick prunes; none pruned
         without it.
+    backups : StateBackups or None, optional
+        The daily copy of the state database, which each tick writes when it
+        is due; none without it.
     """
 
     def __init__(
@@ -187,6 +194,7 @@ class ScanScheduler:
         tick_s: float = TICK_S,
         probe_timeout_s: float = PROBE_TIMEOUT_S,
         state: StateStore | None = None,
+        backups: StateBackups | None = None,
     ) -> None:
         self._jobs = jobs
         self._settings = settings
@@ -195,6 +203,7 @@ class ScanScheduler:
         self._tick_s = tick_s
         self._probe_timeout_s = probe_timeout_s
         self._state = state
+        self._backups = backups
         self._started_at = datetime.now(UTC)
         self._pruned_at: datetime | None = None
         self._stop = threading.Event()
@@ -226,7 +235,7 @@ class ScanScheduler:
         self._queries.close()
 
     def tick(self, now: datetime | None = None) -> tuple[JobRecord, ...]:
-        """Plan once and submit the scans and warm-ups due; prune hourly.
+        """Copy the state when due, plan once, submit what is due; prune hourly.
 
         Parameters
         ----------
@@ -240,6 +249,8 @@ class ScanScheduler:
         """
         moment = now or datetime.now(UTC)
         settings = self._settings.get()
+        if self._backups is not None:
+            self._backups.tick(moment)
         self._jobs.recover()
         if self._pruned_at is None or moment - self._pruned_at >= PRUNE_INTERVAL:
             self._jobs.prune(now=moment)

@@ -108,6 +108,9 @@ def team_paths(tmp_path: Path) -> AppPaths:
     return AppPaths(
         config_file=tmp_path / "config" / "archiwista" / "config.toml",
         data_dir=tmp_path / "data" / "archiwista",
+        cache_home=tmp_path / "cache" / "nogat" / "archiwista",
+        state_home=tmp_path / "state" / "nogat" / "archiwista",
+        backup_home=tmp_path / "data" / "nogat" / "backup" / "archiwista",
     )
 
 
@@ -515,6 +518,8 @@ def test_the_command_line_ends_the_sessions_of_a_running_server(
         **os.environ,
         "XDG_CONFIG_HOME": str(tmp_path / "config"),
         "XDG_DATA_HOME": str(tmp_path / "data"),
+        "XDG_STATE_HOME": str(tmp_path / "state"),
+        "XDG_CACHE_HOME": str(tmp_path / "cache"),
     }
 
     # Act

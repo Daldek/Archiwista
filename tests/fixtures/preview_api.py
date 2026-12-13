@@ -188,10 +188,9 @@ def serve_previews(
         app = create_app(
             port=PORT,
             settings=settings,
-            index_path=paths.index_file,
+            paths=paths,
             state=state,
             registry=registry,
-            areas_dir=paths.areas_dir,
             jobs=jobs,
             previews=pool,
         )

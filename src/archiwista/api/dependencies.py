@@ -2,8 +2,8 @@
 
 ``create_app`` keeps one ``Authorizer`` (``app.state.authorizer``), one
 ``IndexQueries`` (``app.state.queries``), the settings
-(``app.state.settings``) and the producer plugins (``app.state.registry``);
-the server's data directory is the index's (``app_paths``).
+(``app.state.settings``), the producer plugins (``app.state.registry``) and
+the server's directories (``app.state.paths``, ``app_paths``).
 A route takes the projects the current principal sees with
 ``visible_projects`` and passes them to the index queries and services,
 which filter; routes never filter themselves (A-ADR-029). A route that
@@ -13,8 +13,6 @@ of station data or gives copy paths takes the principal's own preferences
 (``principal_preferences``): their year types and path aliases.
 """
 
-import os
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -48,16 +46,13 @@ def settings_service(request: Request) -> SettingsService:
 
 
 def app_paths(request: Request) -> AppPaths:
-    """Return the server's directories: the index's and the caches'.
+    """Return the server's directories (``AppPaths``), given by ``create_app``.
 
-    Only these count here (the folder rules, the process's work directory);
+    The folder rules, the process's work directory and the caches use them;
     the settings come from the settings service.
     """
-    index_path: Path = request.app.state.index_path
-    cache_home: Path | None = request.app.state.cache_home
-    return AppPaths(
-        config_file=Path(os.devnull), data_dir=index_path.parent, cache_home=cache_home
-    )
+    value: AppPaths = request.app.state.paths
+    return value
 
 
 def plugin_registry(request: Request) -> PluginRegistry:

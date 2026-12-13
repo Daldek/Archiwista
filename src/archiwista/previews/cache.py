@@ -1,7 +1,7 @@
 """Preview cache: objects by content with LRU accounting (plan v0.2, decision 3).
 
-``<data_dir>/previews/`` (``AppPaths.previews_dir``, mode ``0700``, never on a
-share or in a store) keeps what render processes make, by content::
+``<cache_dir>/archiwista/previews/`` (``AppPaths.previews_dir``, mode ``0700``,
+never on a share or in a store) keeps what render processes make, by content::
 
     objects/<key[:2]>/<key>/<renderer>-r<version>/    one object (CacheKey):
         info.json, cog.tif, source.gpkg, thumb-<style>-<size>[-<frame>].png,
@@ -444,7 +444,7 @@ def tile_name(style: str, z: int, x: int, y: int, params: str | None = None) -> 
 
 
 class PreviewCache:
-    """The preview cache of one data directory, shared by its processes.
+    """The preview cache of one installation, shared by its processes.
 
     One SQLite connection per instance, used by one thread at a time; the
     instance may be shared by threads.

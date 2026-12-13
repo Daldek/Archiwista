@@ -24,6 +24,8 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
     monkeypatch.delenv("NOGAT_CONFIG")
     return tmp_path
 
@@ -37,27 +39,40 @@ def _nogat_toml(path: Path, text: str) -> Path:
 def test_app_paths_default_keeps_the_platform_directories_without_nogat_toml(
     home: Path,
 ) -> None:
-    """No file: data and caches stay in Archiwista's own platform directory."""
+    """No file: the data in Archiwista's platform directory, the rest in Nogat's."""
     # Act
     shared = SharedSettings.read()
     paths = AppPaths.default(shared)
 
     # Assert
+    state = home / "xdg-state" / "nogat" / "archiwista"
+    caches = home / "xdg-cache" / "nogat" / "archiwista"
     assert shared.path == home / "xdg-config" / "nogat" / "nogat.toml"
     assert (shared.exists, shared.problem, dict(shared.values)) == (False, None, {})
     assert paths.config_file == home / "xdg-config" / "archiwista" / "config.toml"
     assert paths.data_dir == home / "xdg-data" / "archiwista"
-    assert paths.previews_dir == home / "xdg-data" / "archiwista" / "previews"
-    assert paths.cache_dir == home / "xdg-data" / "archiwista" / "cache"
+    assert paths.state_file == home / "xdg-data" / "archiwista" / "state.sqlite"
+    assert (paths.index_file, paths.jobs_dir, paths.work_dir, paths.logs_dir) == (
+        state / "index.sqlite",
+        state / "jobs",
+        state / "work",
+        state / "logs",
+    )
+    assert (paths.previews_dir, paths.cache_dir) == (
+        caches / "previews",
+        caches / "cache",
+    )
+    assert paths.backup_dir == home / "xdg-data" / "nogat" / "backup" / "archiwista"
     assert shared.language == "pl"
 
 
 def test_app_paths_default_takes_the_directories_of_nogat_toml(home: Path) -> None:
-    """``data_dir`` and ``cache_dir`` give ``<dir>/archiwista``; config.toml stays."""
+    """Each key gives ``<dir>/archiwista``, the copies ``<data_dir>/backup/…``."""
     # Arrange
     _nogat_toml(
         home / "xdg-config" / "nogat" / "nogat.toml",
-        '[nogat]\ndata_dir = "~/nogat-data"\ncache_dir = "/var/cache/nogat"\n',
+        '[nogat]\ndata_dir = "~/nogat-data"\ncache_dir = "/var/cache/nogat"\n'
+        'state_dir = "/var/lib/nogat"\n',
     )
 
     # Act
@@ -65,14 +80,39 @@ def test_app_paths_default_takes_the_directories_of_nogat_toml(home: Path) -> No
 
     # Assert
     data = home / "home" / "nogat-data" / "archiwista"
+    state = Path("/var/lib/nogat/archiwista")
     assert paths.config_file == home / "xdg-config" / "archiwista" / "config.toml"
-    assert (paths.index_file, paths.state_file, paths.jobs_dir) == (
-        data / "index.sqlite",
+    assert (paths.state_file, paths.areas_dir) == (
         data / "state.sqlite",
-        data / "jobs",
+        data / "areas",
+    )
+    assert (paths.index_file, paths.jobs_dir, paths.work_dir) == (
+        state / "index.sqlite",
+        state / "jobs",
+        state / "work",
     )
     assert paths.previews_dir == Path("/var/cache/nogat/archiwista/previews")
     assert paths.cache_dir == Path("/var/cache/nogat/archiwista/cache")
+    assert paths.backup_dir == home / "home" / "nogat-data" / "backup" / "archiwista"
+    assert paths.own_dirs == (data, state, paths.cache_dir, paths.previews_dir)
+
+
+def test_app_paths_without_homes_keeps_everything_in_the_data_directory(
+    tmp_path: Path,
+) -> None:
+    """Paths a test builds never reach the user's directories: one tree each."""
+    # Act
+    paths = AppPaths(config_file=tmp_path / "config.toml", data_dir=tmp_path / "data")
+
+    # Assert
+    data = tmp_path / "data"
+    assert (paths.local_state, paths.caches) == (data, data)
+    assert (paths.index_file, paths.jobs_dir, paths.previews_dir) == (
+        data / "index.sqlite",
+        data / "jobs",
+        data / "previews",
+    )
+    assert paths.backup_dir == data / "backup"
     assert paths.own_dirs == (data, paths.cache_dir, paths.previews_dir)
 
 

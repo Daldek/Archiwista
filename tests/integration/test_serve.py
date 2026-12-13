@@ -77,6 +77,38 @@ def test_serve_refuses_non_loopback_host(
     assert not paths.data_dir.exists()
 
 
+def test_serve_refuses_sqlite_on_an_smb_share(tmp_path: Path) -> None:
+    """Its SQLite files on cifs without ``posix``: ``io_error``, nothing created."""
+    # Arrange
+    paths = local_paths(tmp_path)
+    share = Path(os.path.realpath(tmp_path)) / "data"
+    mountinfo = tmp_path / "mountinfo"
+    mountinfo.write_text(
+        "22 1 8:1 / / rw - ext4 /dev/sda1 rw\n"
+        f"40 22 0:50 / {share} rw,relatime - cifs //nas/dane rw,vers=3.1.1,soft\n",
+        encoding="utf-8",
+    )
+    out, err = io.StringIO(), io.StringIO()
+
+    # Act
+    status = server_module.serve_main(
+        paths, NoSources(), out, err, port=free_port(), mountinfo=mountinfo
+    )
+
+    # Assert
+    document = refusal(out.getvalue(), err.getvalue(), status)
+    assert (document["code"], document["details"]["reason"]) == (
+        "io_error",
+        "sqlite_on_share",
+    )
+    assert (document["details"]["key"], document["details"]["mount"]) == (
+        "data_dir",
+        str(share),
+    )
+    assert "[archiwista] data_dir" in document["hint"]
+    assert not paths.data_dir.exists()
+
+
 def test_serve_prints_fragment_url_on_a_terminal(tmp_path: Path) -> None:
     """On a terminal the address carries a one-time token the server exchanges."""
     with serving(local_paths(tmp_path), terminal=True) as (server, output):
@@ -135,6 +167,7 @@ def test_serve_stops_by_itself_at_sigterm(tmp_path: Path) -> None:
         "XDG_CONFIG_HOME": str(tmp_path / "config"),
         "XDG_DATA_HOME": str(tmp_path / "data"),
         "XDG_STATE_HOME": str(tmp_path / "state"),
+        "XDG_CACHE_HOME": str(tmp_path / "cache"),
     }
     logs = tmp_path / "state" / "nogat" / "archiwista" / "logs"
     console = Path(sys.executable).with_name("archiwista")
