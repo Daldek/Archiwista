@@ -9,6 +9,7 @@ command-line interface may change.
 
 ### Changed
 
+- `develop` carries the development version `0.9.0.dev0`. (REL-1.1)
 - Archiwista follows Nogat's standard 1.9 (tag `std-1.9`, Nogat `99dbb61`); `CLAUDE.md`
   records each deviation by its requirement ID. The copies of Nogat's schemas are those of the
   tag: `error_registry.json` of the standard numbered 1.9 (`_errors.py` generated again; the
