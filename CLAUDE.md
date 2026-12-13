@@ -185,7 +185,6 @@ its commands, A-ADR-050).
 - DEV-20.5, DEV-20.12, DEV-20.14: the strip declares no `screen-lines`, so the lines of
   CAMELS-PL (LK), Copernicus Marine, SMHI, Syke and FMI stay in its dialog; of Copernicus
   Marine's use only the action log's `file.download` keeps a record.
-- REL-1.1: `develop` keeps the released version between releases, no `.devN` (REL-1.4).
 - REL-2.3, REL-3.1: not on PyPI; the distribution is `archiwista`, and CI builds no wheel.
 - AGI-4.1, AGI-4.2: `--json` output and API responses are the routes' models, with no `schema`
   member and no result envelope; the error document alone is `archiwista-error/1`.
