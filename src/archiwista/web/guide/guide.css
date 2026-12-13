@@ -1,7 +1,8 @@
 /* Archiwista - the user guide (/guide, app.py GUIDE_PATH): 16:9 slides on a
    computer, one column on a phone (the interface's 860 px), one page of 13.333 x 7.5 in
-   each when printed. Colours, fonts and shadows are the interface's tokens of
-   styles.css, loaded first; the CSP allows no inline style or script. */
+   each when printed, in the light or the dark theme (theme-init.js). Colours, type and
+   shadows are Nogat's tokens (nogat/tokens.css) and the interface's styles.css, loaded first;
+   the CSP allows no inline style or script. */
 
 :root {
   /* A slide fills the window at 16:9; every size inside it is a share of its width. */
@@ -22,7 +23,7 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
   flex-direction: column;
   gap: calc(var(--u) * 1.4);
   overflow: hidden;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--text);
   border-radius: calc(var(--u) * 0.8);
   box-shadow: var(--shadow-lg);
@@ -34,11 +35,11 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
   position: absolute;
   inset: 0 0 auto;
   height: calc(var(--u) * 0.6);
-  background: linear-gradient(90deg, var(--accent-2) 0 74%, var(--ok) 74%);
+  background: linear-gradient(90deg, var(--accent) 0 74%, var(--ok) 74%);
 }
 .g-slide h1, .g-slide h2, .g-slide h3, .g-slide p { margin: 0; }
 .g-slide h2 { font-size: calc(var(--u) * 3.2); line-height: 1.12; letter-spacing: -0.03em; color: var(--accent); }
-.g-kicker { font-size: calc(var(--u) * 1.2); font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--accent-2); }
+.g-kicker { font-size: calc(var(--u) * 1.2); font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--accent); }
 .g-lead { max-width: 82%; font-size: calc(var(--u) * 2.1); line-height: 1.35; }
 .g-minor { max-width: 82%; font-size: calc(var(--u) * 1.3); color: var(--text-2); }
 .g-footer {
@@ -56,8 +57,8 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
 }
 
 /* the title slide: the colours of the Archiwista mark */
-.g-dark { color: #fff; background: linear-gradient(135deg, #4338ca, #312e81); }
-.g-dark::before { background: linear-gradient(90deg, #a5b4fc 0 74%, var(--ok) 74%); }
+.g-dark { color: var(--rail-ink-active); background: linear-gradient(135deg, var(--rail-active), var(--rail-bg)); }
+.g-dark::before { background: linear-gradient(90deg, var(--rail-ink) 0 74%, var(--ok) 74%); }
 .g-dark::after {
   content: "";
   position: absolute;
@@ -65,19 +66,18 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
   bottom: -52%;
   width: 48%;
   aspect-ratio: 1;
-  border: calc(var(--u) * 2.4) solid rgba(255, 255, 255, 0.06);
+  border: calc(var(--u) * 2.4) solid color-mix(in srgb, var(--rail-ink-active) 6%, transparent);
   border-radius: 50%;
   pointer-events: none;
 }
-.g-dark .g-kicker { color: #a5b4fc; }
-.g-dark .g-lead { color: #e0e7ff; }
-.g-dark .g-minor { color: #c7d2fe; }
-.g-dark .g-footer { color: #c7d2fe; }
+.g-dark .g-kicker { color: var(--rail-ink); }
+.g-dark .g-lead { color: var(--code-text); }
+.g-dark .g-minor { color: var(--rail-ink); }
+.g-dark .g-footer { color: var(--rail-ink); }
 .g-title { display: flex; align-items: center; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 6); line-height: 1.05; letter-spacing: -0.045em; }
-.g-mark { width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); border-radius: calc(var(--u) * 1.7); border: calc(var(--u) * 0.2) solid rgba(255, 255, 255, 0.35); }
-.g-mark svg { width: 58%; height: 58%; }
-.g-dev { align-self: flex-start; padding: 0.4em 0.9em; border: calc(var(--u) * 0.25) solid #a5b4fc; border-radius: 999px; font-size: calc(var(--u) * 2.1); font-weight: 800; letter-spacing: 0.04em; }
-.g-rule { width: 12%; height: calc(var(--u) * 0.5); border-radius: 99px; background: var(--ok); }
+.g-mark { display: block; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
+.g-dev { align-self: flex-start; padding: 0.4em 0.9em; border: calc(var(--u) * 0.25) solid var(--rail-ink); border-radius: var(--radius-pill); font-size: calc(var(--u) * 2.1); font-weight: 800; letter-spacing: 0.04em; }
+.g-rule { width: 12%; height: calc(var(--u) * 0.5); border-radius: var(--radius-pill); background: var(--ok); }
 
 /* ---------- content: grids, cards, steps, notes, pictures ---------- */
 .g-grid { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); gap: calc(var(--u) * 1.6); }
@@ -104,10 +104,10 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
   gap: calc(var(--u) * 0.4);
   padding: calc(var(--u) * 1) calc(var(--u) * 1.5);
   background: var(--accent-soft);
-  border-left: calc(var(--u) * 0.4) solid var(--accent-2);
+  border-left: calc(var(--u) * 0.4) solid var(--accent);
   border-radius: calc(var(--u) * 1);
 }
-.g-label { font-size: calc(var(--u) * 1.1); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-2); }
+.g-label { font-size: calc(var(--u) * 1.1); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .g-steps { margin: 0; padding: 0; list-style: none; }
 /* a step like the numbered steps of the panel „Wybór”: the number beside its title and text */
 .g-step {
@@ -116,16 +116,16 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
   align-content: start;
   gap: calc(var(--u) * 0.3) calc(var(--u) * 1.3);
   padding: calc(var(--u) * 1.1) calc(var(--u) * 1.5);
-  background: var(--panel);
-  border: 1px solid #c7d2fe;
+  background: var(--surface);
+  border: 1px solid var(--accent-line);
   border-radius: calc(var(--u) * 1.2);
   box-shadow: 0 0 0 calc(var(--u) * 0.3) var(--accent-soft);
 }
 .g-step .g-num { grid-row: 1 / 3; }
 .g-step strong { font-size: calc(var(--u) * 1.7); line-height: 1.2; color: var(--accent); }
-.g-num { display: grid; place-items: center; width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); border-radius: 50%; background: var(--accent); color: #fff; font-size: calc(var(--u) * 1.6); font-weight: 700; }
+.g-num { display: grid; place-items: center; width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: calc(var(--u) * 1.6); font-weight: 700; }
 .g-note { padding: calc(var(--u) * 0.9) calc(var(--u) * 1.4); background: var(--ok-bg); border-left: calc(var(--u) * 0.4) solid var(--ok); border-radius: calc(var(--u) * 0.8); font-size: calc(var(--u) * 1.3); line-height: 1.3; }
-.g-key { padding: 0 0.3em; font-family: var(--mono); font-size: 0.85em; color: var(--text-2); background: #fff; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; white-space: nowrap; }
+.g-key { padding: 0 0.3em; font-family: var(--font-mono); font-size: 0.85em; color: var(--text-2); background: var(--surface); border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: var(--radius-xs); white-space: nowrap; }
 /* A picture is a link to itself at full size; it keeps its proportions inside its cell. */
 .g-zoom { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-width: 0; min-height: 0; }
 .g-shot {
@@ -136,7 +136,7 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
   max-height: 100%;
   min-width: 0;
   min-height: 0;
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--line-2);
   border-radius: calc(var(--u) * 0.8);
   box-shadow: var(--shadow);
@@ -147,36 +147,36 @@ body.g-body { height: auto; min-height: 100%; background: var(--line); }
 /* ---------- a phone: one column, the text at its own size ---------- */
 @media screen and (max-width: 860px) {
   .g-deck { gap: 12px; padding: 8px 0 16px; }
-  .g-slide { width: calc(100% - 16px); max-width: 640px; height: auto; padding: 26px 18px 18px; gap: 14px; border-radius: 10px; font-size: 16px; }
+  .g-slide { width: calc(100% - 16px); max-width: 640px; height: auto; padding: 26px 18px 18px; gap: 14px; border-radius: var(--radius-lg); font-size: var(--text-site); }
   .g-slide::before { height: 5px; }
-  .g-slide h2 { font-size: 26px; }
-  .g-kicker { font-size: 12px; }
-  .g-lead { max-width: none; font-size: 19px; }
-  .g-minor { max-width: none; font-size: 15px; }
-  .g-title { gap: 14px; font-size: 40px; }
-  .g-mark { width: 52px; height: 52px; border-width: 2px; border-radius: 14px; }
-  .g-dev { border-width: 2px; font-size: 16px; }
+  .g-slide h2 { font-size: var(--text-xl); }
+  .g-kicker { font-size: var(--text-sm); }
+  .g-lead { max-width: none; font-size: var(--text-lg); }
+  .g-minor { max-width: none; font-size: var(--text-md); }
+  .g-title { gap: 14px; font-size: var(--text-2xl); }
+  .g-mark { width: 52px; height: 52px; }
+  .g-dev { border-width: 2px; font-size: var(--text-md); }
   .g-rule { width: 20%; height: 5px; }
   .g-grid { flex: none; display: flex; flex-direction: column; gap: 12px; }
   .g-column { gap: 12px; }
-  .g-card, .g-step { gap: 8px; padding: 14px 16px; border-radius: 8px; }
+  .g-card, .g-step { gap: 8px; padding: 14px 16px; border-radius: var(--radius-md); }
   .g-card { border-left-width: 4px; }
   .g-step { box-shadow: none; }
-  .g-step strong { font-size: 18px; }
-  .g-label { font-size: 12px; }
-  .g-num { width: 30px; height: 30px; font-size: 15px; }
-  .g-note { padding: 10px 12px; border-left-width: 4px; font-size: 16px; }
+  .g-step strong { font-size: var(--text-lg); }
+  .g-label { font-size: var(--text-sm); }
+  .g-num { width: 30px; height: 30px; font-size: var(--text-md); }
+  .g-note { padding: 10px 12px; border-left-width: 4px; font-size: var(--text-site); }
   .g-zoom { display: block; }
   .g-shot { width: 100%; max-height: none; }
   .g-shots { gap: 12px; }
-  .g-footer { position: static; margin-top: 4px; font-size: 11px; }
+  .g-footer { position: static; margin-top: 4px; font-size: var(--text-xs); }
 }
 
 /* ---------- printing: one slide a page ---------- */
 @page { size: 13.333in 7.5in; margin: 0; }
 @media print {
   :root { --slide-w: 13.333in; }
-  body.g-body { background: #fff; }
+  body.g-body { background: var(--surface); }
   .g-deck { display: block; padding: 0; }
   .g-slide { margin: 0; border-radius: 0; box-shadow: none; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .g-slide:last-child { break-after: auto; }

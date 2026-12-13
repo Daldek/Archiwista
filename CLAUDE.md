@@ -167,7 +167,6 @@ its commands, A-ADR-050).
 - DEV-7.7, REL-7.1: CI and support are Linux only until the Windows and macOS port of v1.0.
 - DEV-10.1: the gate also leaves out `perf` (a store of 50,000 slots) and `smb` (an SMB share).
 - DEV-15.1: about 1,100 JavaScript lines exceed 100 columns, with no formatter (A-ADR-028).
-- DEV-15.3: no copy of Nogat's `tokens.css` and no dark theme yet (an Archiwista plan, PROGRESS).
 - DEV-15.13: no `/admin/` page; „Zgłoszenia” is `<nogat-admin-feedback>` on `/api/v1/admin/feedback`
   behind the session and `feedback.manage`, no `X-Admin-Key`, no statistics (A-ADR-054 erratum 3).
 - DEV-15.17: „Polecenia producenta” and the schedule's form build a producer's command with

@@ -1510,15 +1510,16 @@ address in `[nogat.gui]` (`app.state.gui`), `og:url` (that address with the requ
 and `og:image` (`static/nogat/og-image.png` under it, with its type, size and alt), else
 nothing; the request's `Host` is never used, and the `ETag` is the filled page's.
 
-**Files.** `index.html` (`<html lang="pl" data-theme="light">`: Archiwista's one light theme,
-so the kit's stylesheets keep their light colours, [A-ADR-061](decisions/0061-nogat-shared-base-maps.md); no inline scripts: the
+**Files.** `index.html` (`<html lang="pl">`: first `theme-init.js`, which sets `data-theme` from
+the browser's `nogat-theme` before the first paint, [A-ADR-068](decisions/0068-nogat-visual-identity.md); no inline scripts: the
 `description` and the Open Graph tags of DEV-15.18 after the title, the icon
-`/static/nogat/marks/archiwista.svg` (the kit mark, DEV-15.3), `<link>`s to `/static/styles.css`,
+`/static/nogat/marks/archiwista.svg` (the kit mark, DEV-15.3), `<link>`s to `/static/nogat/tokens.css`, `/static/styles.css`,
 `/static/nogat/nogat-app-menu.css` and `/static/nogat/nogat-sources.css`, `<script type="module" src="/static/src/boot.js">`
 and the template `#boot-failed`, the message when the interface did not load),
-`styles.css` (tokens, shell, shared components), `guide/` (the user
+`styles.css` (shell and shared components over Nogat's tokens, and the one block of the map's
+data colours, each light and dark), `src/theme.js` (the theme: „Motyw”, `themeColors`), `guide/` (the user
 guide in Polish: `index.html`, a page of slides without a script, `guide.css` over the
-tokens of `styles.css`, and its WebP pictures; "Instrukcja" in the top bar opens it),
+tokens, in both themes, and its WebP pictures; "Instrukcja" in the top bar opens it),
 `vendor/` with pinned libraries: Preact 10.29.8 (MIT), htm 3.1.1
 (Apache-2.0), MapLibre GL JS 6.14.0 (BSD-3-Clause, ESM release), glyphs of Noto
 Sans Regular from openmaptiles/fonts 2.0 (OFL-1.1; ranges U+0000–U+02FF,
