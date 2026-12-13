@@ -1,6 +1,6 @@
 # Plan: Archiwista 0.9.0, local state under `state_dir`, the GUI on Nogat's kit and tokens, `GET /api/v1/server` and `--lang`
 
-Approved: not yet. The plan waits for the author's answers to the open questions at its end.
+Approved: 2026-12-13, the author („Wszystko wg rekomendacji”): the plan, and questions 1 to 10 as recommended. The release of 0.9.0 waits for the author's approval in Nogat's next release round.
 
 Requirements: the Nogat standard 1.9 (tag `std-1.9`, commit `99dbb61`): [DEV-18.2, DEV-18.7](https://github.com/Daldek/Nogat/blob/std-1.9/standards/DEVELOPMENT_STANDARDS.md) (parts 1 and 4), DEV-15.3, DEV-15.6, DEV-15.17, DEV-15.19, [AGI-6.7, AGI-6.9, AGI-9.2](https://github.com/Daldek/Nogat/blob/std-1.9/standards/AGENT_INTERFACE.md), ECO-093, ECO-103, DEV-17.2, DEV-17.4, REL-1.1. Also the author's decisions of 2026-12-13 on the audit of standard 1.9, whose items 4, 5, 6, 7, 11 and 13 are approved for this plan. Nogat plans: [`2026-12-12-archiwista-on-magazyn.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-12-12-archiwista-on-magazyn.md) (M1 to M8), [`2026-12-12-one-place-for-paths.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-12-12-one-place-for-paths.md) (S0, SQLite over SMB), [`2026-12-05-map-controls.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-12-05-map-controls.md) (step A1) and [`2026-11-01-visual-identity.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-11-01-visual-identity.md) (step 5). [PROGRESS](../PROGRESS.md) Next 11. Archiwista's [A-ADR-029](../DECISIONS.md#adr-029-store-write-role-and-project-sharing), [A-ADR-053](../decisions/0053-nogat-toml.md), [A-ADR-054](../decisions/0054-nogat-gui-kit.md), [A-ADR-057](../decisions/0057-nogat-server-logs.md), [A-ADR-061](../decisions/0061-nogat-shared-base-maps.md), [A-ADR-065](../decisions/0065-download-schedule.md) and [A-ADR-066](../decisions/0066-default-store-and-projects-from-nogat-toml.md).
 
@@ -24,7 +24,7 @@ One minor release, 0.9.0, removes or narrows six deviations that `CLAUDE.md` rec
 7. Wygląd: `tokens.css` Nogata, granatowy akcent zamiast indygo, ciemny motyw z przełącznikiem i znak Archiwisty w górnym pasku (zrzuty 16, 17 i 18).
 8. „Polecenia producenta” i formularz harmonogramu dostają `<nogat-command-form>`. Prototyp (zrzuty 14 i 15) pokazał dwie luki: zbiory danych w polu tekstowym i brak `one_of` w katalogu Obserwatora.
 9. Dochodzą też `GET /api/v1/server` bez logowania, dla Latarnika i Gońca, oraz globalna opcja `--lang pl|en` w wierszu poleceń.
-10. Do decyzji jest 10 pytań na końcu planu. Najważniejsze, z rekomendacją „tak”: przenieść też pamięć podręczną, wbudować kopię stanu w serwer i wydać formularz poleceń dopiero z poprawionym zestawem.
+10. Autor odpowiedział 13.12.2026 na wszystkie 10 pytań zgodnie z rekomendacją: pamięć podręczna przechodzi razem z indeksem, kopia stanu jest wbudowana w serwer, a formularz poleceń wchodzi do 0.9.0 tylko wtedy, gdy zestaw Nogata i Obserwator usuną luki.
 
 ## Facts (2026-12-13, `develop` `2769e37`, Archiwista 0.8.0)
 
@@ -107,7 +107,7 @@ What the prototypes leave undone (the literal colours, the data colours of the m
 | 17 | [tokens, dark](2026-12-13-archiwista-0.9.0/17-map-tokens-dark.webp) | the dark theme with the base map repainted (`repaintMaplibreBasemap`); MapLibre's zoom buttons are still unreadable (G3) |
 | 18 | [„Harmonogram”, dark](2026-12-13-archiwista-0.9.0/18-schedule-tokens-dark.webp) | a table, badges and buttons in the dark theme |
 
-## Decisions [proposed]
+## Decisions
 
 ### Local state
 
@@ -316,6 +316,8 @@ The upgrade, outside Obserwator's night (01:15 to 06:15) and with no job running
 - **Taking the guide's pictures again** costs time; the e2e helpers already take them.
 
 ## Open questions
+
+Answered by the author on 2026-12-13 („Wszystko wg rekomendacji”): each of the ten as its recommendation says.
 
 1. **The caches too.** Should `previews/` and `cache/` move to `<cache_dir>/archiwista` (by default `~/.cache/nogat/archiwista`) in the same move? *Recommended:* yes. DEV-18.2 and DEV-18.7 part 1 put caches there, and today they land in the shared data folder on Magazyn. The previews are moved, not rebuilt. *Alternative:* keep today's rule (in the data folder unless `nogat.toml` names `cache_dir`) and record it as a deviation.
 2. **The daily copy of the state.** Built into the server (04:30 and at start, 30 days, `archiwista state backup`), or the runbook's systemd unit with `sqlite3`? *Recommended:* built in. DEV-18.7 part 3 forbids a unit to name a data directory, the copy works the same on every host, and the doctor checks it. *Alternative:* the unit, with its path fixed to `/magazyn/data/nogat/archiwista/state.sqlite`.
