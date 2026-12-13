@@ -365,8 +365,8 @@ disk ([A-ADR-067](decisions/0067-local-state-under-state-dir.md); "Deploy" below
    history, the areas and the kept plans stay. The command prints nothing about the move; one
    record `archiwista.local_state` in the server's application log names the paths, the sizes and
    the seconds it took. A copy across file systems takes minutes for a large index: moving an
-   index of 1.8 GB from an SSD to an HDD took about 6 minutes, most of it checking the copy,
-   and that first command took about 13 minutes in all; the same command then took 3 s.
+   index of 1.8 GB from an SSD to an HDD took 6 to 8 minutes, almost all of it checking the
+   copy, and the command itself a few seconds more.
    - While an Archiwista 0.8 process still works over the data folder, or another process
      holds the index, the command refuses and nothing moves: „Archiwista wciąż działa na …
      (proces …): jej indeks, logi zadań i pamięć podręczna nie są przenoszone do …” (or „Inny
