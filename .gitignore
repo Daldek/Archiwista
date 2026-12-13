@@ -21,3 +21,6 @@ local-cache/
 
 # Secrets (DEV-13.1)
 .env
+
+# Obsidian vault settings (docs/ opened as a vault)
+.obsidian/

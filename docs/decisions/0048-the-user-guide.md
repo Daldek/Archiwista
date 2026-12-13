@@ -3,7 +3,7 @@
 **Date:** 2026-10-31
 **Status:** proposed (accepted when the author approves and merges `feature/instrukcja`)
 
-**Context:** People new to Archiwista, and to a team server, need a short guide in the language of the interface that shows its real workflows. Hydrograf, an application of the same ecosystem, publishes such a guide as a static page of slides at `/instrukcja`, opened by „Instrukcja” in its top bar. Archiwista's interface is one page at `/` whose views are addressed by `?view=…`, with its files under `/static/…`; every `/api/*` request needs a session and the interface files need none (SPEC 10.1); every answer carries a CSP that allows only the server's own scripts and stylesheets, so no inline style or script, and no framing; a browser reads a page outside `/api/` from another site only as a top-level navigation (Fetch Metadata, `security.origin_rejection`). The top bar is the one place shared by local and team mode: the account menu exists in team mode only.
+**Context:** People new to Archiwista, and to a team server, need a short guide in the language of the interface that shows its real workflows. Hydrograf, an application of the same ecosystem, publishes such a guide as a static page of slides at `/instrukcja`, opened by „Instrukcja” in its top bar. Archiwista's interface is one page at `/` whose views are addressed by `?view=…`, with its files under `/static/…`; every `/api/*` request needs a session and the interface files need none ([SPEC 10.1](../SPEC.md#101-local-mode-default)); every answer carries a CSP that allows only the server's own scripts and stylesheets, so no inline style or script, and no framing; a browser reads a page outside `/api/` from another site only as a top-level navigation (Fetch Metadata, `security.origin_rejection`). The top bar is the one place shared by local and team mode: the account menu exists in team mode only.
 
 **Options:**
 - Where: A) a page of its own at `/instrukcja`, its files under `/static/guide/`; B) the same page at an English path, `/guide`; C) a view of the interface, `?view=guide`; D) a document of the repository only.
@@ -19,7 +19,7 @@
 
 **Consequences:**
 - Anyone who reaches the server reads the guide without signing in; it shows nothing the interface files do not already show (the sign-in page, the code and labels of every view).
-- The guide is a document in Polish, outside the message catalogs: its texts change with the interface by hand, and the labels it names are the interface's, checked when it is written. USAGE.md stays the full description, in English.
+- The guide is a document in Polish, outside the message catalogs: its texts change with the interface by hand, and the labels it names are the interface's, checked when it is written. [USAGE.md](../USAGE.md) stays the full description, in English.
 - `/instrukcja` is a page of the application, not of the API (no OpenAPI operation). Tests: `tests/unit/test_security.py` (no session, headers, revalidation, a link from another site), `tests/contract/test_package_data.py` (its files ship in the wheel), `tests/e2e/test_guide.py` (the link, every picture, the CSP, a phone's width, a team server before and after a sign-in).
 
 **Erratum 1 (2026-11-14, audit against the code):** `feature/instrukcja` reached `develop` on 2026-11-03 with the stack of `feature/archiwista-projects`, merged by the author's decision (`6f1caef`): the decision is accepted.

@@ -16,7 +16,7 @@ command-line interface may change.
   `command-list-1.schema.json` with the optional `computation_version` (CMP-2.9), and
   `handoff-1.schema.json`, whose examples name Hydrolog's fields in English. Archiwista's
   answers and errors do not change.
-- **Nogat's kit 1.5.0** (Nogat ECO-103; A-ADR-054 erratum 12) is copied whole, byte for byte,
+- **Nogat's kit 1.5.0** (Nogat ECO-103; [A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 12) is copied whole, byte for byte,
   from the tag `std-1.9` into `src/archiwista/web/nogat/` (was 1.4.2): it adds the map legend
   `<nogat-map-legend>` and the base-map control of `nogat-basemaps.js`, which no page uses
   yet, and the regulamin templates' new blocks. The map and its switcher do not change.
@@ -31,7 +31,7 @@ scalenie i wydania”).
 
 ### Added
 
-- **A download schedule** (A-ADR-065; Nogat plan `2026-12-12-archiwista-download-schedule.md`,
+- **A download schedule** ([A-ADR-065](decisions/0065-download-schedule.md); Nogat plan `2026-12-12-archiwista-download-schedule.md`,
   step A1): `[[schedule]]` tables of `config.toml` (`id`, `name`, `producer`, `command`,
   `options`, `store`, `when` in systemd's `OnCalendar` syntax with a named zone, `after`,
   `catch_up`, `enabled`) run each producer's command as a `download` job of the actor
@@ -54,7 +54,7 @@ scalenie i wydania”).
   wpis”, whose form takes the command from the producer's catalog or a pasted line, offers
   patterns of when with a free field and a preview of the next runs, and sets „Po
   zakończeniu wpisu” and catching up after the server's start.
-- The default store and project directory from `nogat.toml` (A-ADR-066, Nogat DEV-18.7):
+- The default store and project directory from `nogat.toml` ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md), Nogat DEV-18.7):
   without `[[stores]]` in `config.toml`, Archiwista takes one store, `nogat` („Magazyn
   domyślny”), from the producers' default roots as Kartograf and Obserwator resolve them
   through `nogat.toml` (Kartograf's store root, Obserwator's raw root and data root), each
@@ -77,7 +77,7 @@ scalenie i wydania”).
 - `default_root` and `default_data_root` of `GET /sources` and `archiwista sources` are no
   longer only an offer: a root that exists with its marker is a directory of the default
   store when the settings take it.
-- **A project's store may name no `root`** (A-ADR-066 decision 6, A-ADR-049 erratum 12; Nogat
+- **A project's store may name no `root`** ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md) decision 6, [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 12; Nogat
   plan `2026-12-12-one-place-for-paths.md`, question 2, step S2): within
   `archiwista-project/1` an entry of `stores` without `root` (or with `"root": null`) is this
   computer's store of the producer, the default store's directory of it, which the producer
@@ -93,7 +93,7 @@ scalenie i wydania”).
   `feature/one-place-for-paths`, its ADR-095, in progress): Hydrograf's release comes before a
   release of Archiwista that writes them.
 - **The settings wizard shows the default store and project directory of `nogat.toml`**
-  (A-ADR-066 decision 5): „Magazyn domyślny z pliku nogat.toml” and „Katalog domyślny”, read
+  ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md) decision 5): „Magazyn domyślny z pliku nogat.toml” and „Katalog domyślny”, read
   only, each directory with where it was found, instead of asking for a first store; further
   stores and project directories are added by hand, and saving sends only those. The offer
   „Użyj tego katalogu” under an empty field is gone.
@@ -108,7 +108,7 @@ scalenie i wydania”).
   plan** (`datasets`, `years`, `last_years`, `months`, `stations`, `start`, `end`,
   `pace_until`, `pace_minutes` and `release`; was `datasets`, `years`, `months` and
   `stations`): a person's download or a schedule entry whose options carry `last_years`
-  (Obserwator's O1, A-ADR-065) runs its plan instead of being refused (`validation_error`).
+  (Obserwator's O1, [A-ADR-065](decisions/0065-download-schedule.md)) runs its plan instead of being refused (`validation_error`).
 
 ## [0.7.3] - 2026-12-11
 
@@ -128,7 +128,7 @@ approved by the author on 2026-12-11: the producers' pins of the set (REL-6.4), 
 ### Changed
 
 - **Kartograf is re-pinned from the tag `v0.11.0` to `v0.12.0`, and Archiwista reads only
-  Kartograf 0.12: `SUPPORTED_VERSIONS` is `>=0.12.0,<0.13`** (was `>=0.11.0,<0.12`; A-ADR-024
+  Kartograf 0.12: `SUPPORTED_VERSIONS` is `>=0.12.0,<0.13`** (was `>=0.11.0,<0.12`; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)
   erratum 11), so a Kartograf 0.11 installed beside Archiwista is reported incompatible by
   `archiwista doctor` and `GET /sources` (`source_incompatible`). Kartograf 0.12.0 adds the group
   `sea` and the state territories of five countries and changes nothing Archiwista calls.
@@ -145,7 +145,7 @@ attribution API Obserwator made public in 3.9.0.
 
 ### Added
 
-- **For plugins, `archiwista.sources.ProviderCatalogAdapter`** (A-ADR-055 erratum 6): a
+- **For plugins, `archiwista.sources.ProviderCatalogAdapter`** ([A-ADR-055](decisions/0055-provider-attribution.md) erratum 6): a
   producer declares its station providers, their names for people and the lines of each origin
   of their data (`ProviderCatalog`, `OriginLines`); the registry hands them to
   `archiwista.providers` as it loads the plugin.
@@ -181,15 +181,15 @@ attribution API Obserwator made public in 3.9.0.
 Changes since 0.6.0: release 0.7.0, a minor from `develop` (REL-2.1), requested by the author
 on 2026-12-06, merge and release approved by the author on 2026-12-06 (Archiwista map fixes:
 merge and release) and by the author's delegation to Fable on 2026-12-06 („Wszystkie pytania
-rozwiaz wg rekomendacji Fable.”; plan `2026-12-06-map-extent-and-footprints.md`): the map
+rozwiaz wg rekomendacji Fable.”; plan [`2026-12-06-map-extent-and-footprints.md`](plans/2026-12-06-map-extent-and-footprints.md)): the map
 opens on the whole extent of the data, and a file of one administrative unit is drawn as its
-unit (A-ADR-064). Kartograf is pinned at `v0.11.0` and Obserwator at `v3.7.0`. On a copy of
+unit ([A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)). Kartograf is pinned at `v0.11.0` and Obserwator at `v3.7.0`. On a copy of
 the test server's index the first start completed the index in 0.52 s and the next full scan
 took 923 s and outlined all 56 BDOT10k counties from the store's PRG package.
 
 ### Added
 
-- **„Pokaż cały zasięg danych”** (A-ADR-064 decision 5): a button of the map right above the
+- **„Pokaż cały zasięg danych”** ([A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md) decision 5): a button of the map right above the
   zoom buttons frames everything the filters match, the file footprints, the stations and the
   project's own files, at any time; Poland and Czechia when nothing matches.
 - **`extent` in `GET /map/footprints` and `GET /map/stations`** (decision 1):
@@ -213,7 +213,7 @@ took 923 s and outlined all 56 BDOT10k counties from the store's PRG package.
   again.
 - **Breaking: Kartograf is re-pinned from the tag `v0.10.1` to `v0.11.0`, and Archiwista reads
   only Kartograf 0.11: `SUPPORTED_VERSIONS` is `>=0.11.0,<0.12`** (was `>=0.10.0,<0.11`;
-  A-ADR-024 erratum 9), so a Kartograf 0.10 installed beside Archiwista is reported
+  [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 9), so a Kartograf 0.10 installed beside Archiwista is reported
   incompatible by `archiwista doctor` and `GET /sources` (`source_incompatible`). The local
   memory of units is `unit_extents.sqlite` (`UnitExtentCache`), with each unit's boundary;
   the `unit_bboxes.sqlite` of 0.6.0 and older is deleted when the Kartograf source starts.
@@ -224,7 +224,7 @@ took 923 s and outlined all 56 BDOT10k counties from the store's PRG package.
   danych”) write no `center` and `zoom` and remove any, and a resize of the map (a panel
   folded, the window) writes none, so opening `/` no longer becomes `/?center=…&zoom=…`.
 - **Obserwator (extra `obserwator`) is re-pinned from the tag `v3.5.1` to `v3.7.0`** (REL-6.4;
-  A-ADR-024 erratum 10, A-ADR-063 erratum 1). It lists its data root's `profiles/`, so the
+  [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 10, [A-ADR-063](decisions/0063-obserwator-catchments-and-profiles.md) erratum 1). It lists its data root's `profiles/`, so the
   scan lists Copernicus Marine's profiles as versions of a slot per dataset and month instead
   of the store's problem `unknown_entry` (`profiles`), and Copernicus Marine's archives, series
   and station catalog as versions; these have no data origin in Archiwista, so an export of
@@ -235,7 +235,7 @@ took 923 s and outlined all 56 BDOT10k counties from the store's PRG package.
   envelope; the next full scan (the scheduler's, daily by default, „Pełny skan” or
   `archiwista reindex`) gives such files their units' boundaries from the store's packages,
   and „Uzupełnij obrysy jednostek” fetches the boundaries of units the store's packages lack
-  (USAGE, "Updating to 0.7.0").
+  ([USAGE](USAGE.md#updating-to-070-unit-outlines-and-kartograf-011), "Updating to 0.7.0").
 
 ### Fixed
 
@@ -254,20 +254,20 @@ Changes since 0.5.1: release 0.6.0, a minor from `develop` (REL-2.1), step A1 of
 `fable-pending-2026-12-06.md` (action S14), approved by the author's delegation to Fable on
 2026-12-06 („Wszystkie pytania rozwiaz wg rekomendacji Fable.”; Nogat ECO-085): Archiwista
 reads the trees `catchments/` and `profiles/` of Obserwator's data root, and a tree it does not
-place no longer fails a scan (A-ADR-063). Obserwator stays at `v3.5.1` and Kartograf at
+place no longer fails a scan ([A-ADR-063](decisions/0063-obserwator-catchments-and-profiles.md)). Obserwator stays at `v3.5.1` and Kartograf at
 `v0.10.1`. Deploy it before Obserwator 3.7.0 writes `profiles/` into a shared store.
 
 ### Added
 
 - **Copernicus Marine's profiles in the data root's `profiles/`** (Obserwator's ADR-047, its
-  branch `feature/cmems`; A-ADR-063 decision 3): with an Obserwator that lists them, each
+  branch `feature/cmems`; [A-ADR-063](decisions/0063-obserwator-catchments-and-profiles.md) decision 3): with an Obserwator that lists them, each
   profile dataset and month is a slot (`profiles/versions/<slug>/<YYYY-MM>`, key
   `profiles:<dataset>:<YYYY-MM>`, the dataset its segment) whose versions are listed, its
   current version the one Obserwator names in the data root, like the months of an hourly
   series; no coverage and no station are read from them. The Obserwator installed with
   Archiwista (3.5.1) does not know the tree: it reports `profiles/` as the store's problem
   `unknown_entry`, and the scan completes.
-- **The scan's warning `unknown_tree`** (A-ADR-063 decision 4, Nogat ECO-085): a slot that a
+- **The scan's warning `unknown_tree`** ([A-ADR-063](decisions/0063-obserwator-catchments-and-profiles.md) decision 4, Nogat ECO-085): a slot that a
   store's directory lists in a tree Archiwista places in the other directory, such as a tree
   a later Obserwator adds to its data root, is left out of the index and never asked about,
   and the scan goes on. Its job gives one warning per directory and tree („Katalog … zawiera
@@ -278,7 +278,7 @@ place no longer fails a scan (A-ADR-063). Obserwator stays at `v3.5.1` and Karto
 
 ### Fixed
 
-- **A store whose Obserwator data root holds `catchments/` is scanned again** (A-ADR-063
+- **A store whose Obserwator data root holds `catchments/` is scanned again** ([A-ADR-063](decisions/0063-obserwator-catchments-and-profiles.md)
   decision 2). Obserwator 3.4.0 and newer build the CAMELS-PL catchments of IMGW-PIB's gauges
   there (its ADR-037); Archiwista 0.5.0 and 0.5.1 took that tree for one of the raw root,
   asked the raw root for the catchments' current version and abandoned every scan of the
@@ -306,7 +306,7 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
 
 - **`archiwista project-migrate PROJEKT [--check] [--json]`** and its route `POST
   /api/v1/projects/{project}/migration` (`{"check": true}` to plan only; the answer
-  `ProjectMigration`; A-ADR-062 decision 5, Nogat plan E8): moves a project written by 0.5.0
+  `ProjectMigration`; [A-ADR-062](decisions/0062-english-project-folders.md) decision 5, Nogat plan E8): moves a project written by 0.5.0
   or older to the English folder names, for its owner or an administrator (`project.write`),
   offline, logged as `project.migrate`.
   - **The plan** (`--check`, DEV-19.10) names each folder (`snapshots` in the data folder,
@@ -333,7 +333,7 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
     in `details.paths`, every pair in `details.conflicts`): keep one of the two and run the
     command again. A run stopped midway leaves a project 0.5.1 reads; running it again
     completes it, and a finished project is `unchanged`.
-- **`archiwista doctor` names each project's layout** (A-ADR-062 decision 6, E8): in the old
+- **`archiwista doctor` names each project's layout** ([A-ADR-062](decisions/0062-english-project-folders.md) decision 6, E8): in the old
   names, which `project-migrate` moves; in the new names, migrated or new, which only
   Archiwista 0.5.1 or newer and Hydrograf 0.8.1 or newer read; and, as a warning, mixed
   (an interrupted migration, a folder moved by hand, or folders an older Archiwista wrote into
@@ -344,7 +344,7 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
   the folder of each snapshot, within its version 1 (a project indexed before is read again
   once).
 - **The start page carries the social preview tags of Nogat standard 1.7** (DEV-15.18, ECO-102;
-  A-ADR-054 erratum 11), so a link to a public Archiwista on LinkedIn shows its card: a
+  [A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 11), so a link to a public Archiwista on LinkedIn shows its card: a
   `description`, `og:type` `website`, `og:site_name` and `og:title` „Archiwista”,
   `og:description` (the image's English tagline „Browse and manage Kartograf and Obserwator
   data stores”) and `twitter:card` `summary_large_image`. With Archiwista's own absolute
@@ -358,7 +358,7 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
 ### Changed
 
 - **A project's folders are English, within `archiwista-project/1`** (Nogat ECO-101 and its
-  bounded exception to ECO-085, DEV-2.6, E7, E9, E15; A-ADR-062, A-ADR-049 erratum 11):
+  bounded exception to ECO-085, DEV-2.6, E7, E9, E15; [A-ADR-062](decisions/0062-english-project-folders.md), [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 11):
   `obszary/` → `areas/`, `eksport/` → `exports/` (with `exports/<name>.zip`), the default data
   folder `dane/` → `data/`, `<data folder>/.wersje/` → `.versions/` and a snapshot's
   `migawka.json` → `snapshot.json`; `area.path` and the plan groups' calls name
@@ -394,7 +394,7 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
 - **The texts that name a project's folders** (the interface's dialogs of a project's area,
   export and deletion, the CLI's help and messages, the API's descriptions) name the
   project's own ones, by its `layout`; their Polish wording is otherwise unchanged.
-- **An export's category folders are English** (Nogat DEV-2.6, E3, E10; A-ADR-049 erratum
+- **An export's category folders are English** (Nogat DEV-2.6, E3, E10; [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum
   10): a new export puts Kartograf's products into `OBLIQUE_ORTO`, `INTENSITY`, `CONTOURS`,
   `BOUNDARIES`, `ADDRESSES`, `PRG_SPECIAL`, `GEOMORPHOLOGY`, `CADASTRE`, `BUILDINGS`,
   `MESH_3D`, `TREES`, `NAMES`, `WORLD_NAMES`, `MAPS`, `GEODETIC_CONTROL` and `GEOID` (were
@@ -404,24 +404,24 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
   proper names (`NMT`, `ORTO`, `BDOT`, `ZABAGED`, `RCN`, `IMGW`…) stay. Exports written before
   keep their folders, as their `README.txt` names them; writing an export of the same name
   again replaces it with the new folders.
-- **The user guide is at `/guide`** (Nogat DEV-2.6, E5; A-ADR-048 erratum 2): „Instrukcja” in
+- **The user guide is at `/guide`** (Nogat DEV-2.6, E5; [A-ADR-048](decisions/0048-the-user-guide.md) erratum 2): „Instrukcja” in
   the top bar opens `/guide`, and the old address `/instrukcja` answers `308 Permanent
   Redirect` with the relative `Location: guide` (a query string kept), for good, so links and
   bookmarks keep working and the address bar shows the new one. It needs no session, as the
   guide. The guide's twelve pictures under `/static/guide/` have English names
   (`01-map.webp` … `12-log.webp`); its text is unchanged.
-- **Nogat's kit 1.4.2** (Nogat ECO-101; A-ADR-054 erratum 10) is copied whole, byte for byte,
+- **Nogat's kit 1.4.2** (Nogat ECO-101; [A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 10) is copied whole, byte for byte,
   from Nogat `d18e117` into `src/archiwista/web/nogat/` (was 1.4.1): the strip's line of the
   terms has the class `nogat-sources-terms` (was `nogat-sources-regulamin`) and the kit's
   comments name a GUI's terms `terms.html`. Archiwista serves no regulamin, so nothing it
   shows changes.
-- **The favicon is Archiwista's kit mark** (Nogat DEV-15.3; A-ADR-054 erratum 11): the
+- **The favicon is Archiwista's kit mark** (Nogat DEV-15.3; [A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 11): the
   interface and the guide link `/static/nogat/marks/archiwista.svg`, byte for byte Nogat's
   `design/marks/archiwista.svg`, instead of Archiwista's own indigo stack, whose file
   `/static/favicon.svg` is deleted (`404`; no page linked it any more, so no alias).
 - **Kartograf is re-pinned from the tag `v0.10.0` to `v0.10.1` and Obserwator (extra
   `obserwator`) from `v3.5.0` to `v3.5.1`,** the tags of Nogat's release set candidate-20
-  (REL-5.1, REL-6.4; A-ADR-024 erratum 8). Both patches change their GUIs only, so the ranges
+  (REL-5.1, REL-6.4; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 8). Both patches change their GUIs only, so the ranges
   stay `>=0.10.0,<0.11` and `>=3.2.0,<4`, which admit them. **Migration:** `uv sync --locked
   --all-extras` installs them.
 
@@ -429,12 +429,12 @@ older. Upgrade every Archiwista that reads a project folder, and Hydrograf to 0.
 
 Changes since 0.4.4: release 0.5.0, Archiwista's part of Nogat's release set v0.7.0
 (candidate-19, approved by the author on 2026-12-01): Nogat's kit 1.4.1 with its shared base
-maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obserwator `v3.5.0`.
+maps ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)) and its chart module ([A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md)), Kartograf `v0.10.0` and Obserwator `v3.5.0`.
 
 ### Added
 
 - **The base maps of Nogat's shared catalogue** (kit 1.4.1's `nogat-basemaps.json`, Nogat
-  DEV-15.15, ECO-089; A-ADR-061): „OpenFreeMap szary” (the default), „OSM GUGiK szary (tylko
+  DEV-15.15, ECO-089; [A-ADR-061](decisions/0061-nogat-shared-base-maps.md)): „OpenFreeMap szary” (the default), „OSM GUGiK szary (tylko
   Polska)” and, new, „Ortofotomapa GUGiK”, GUGiK's two in Poland's box, never the default.
   - **The switcher** of the map's legend card, Nogat's `<nogat-basemaps>` under „Podkłady
     kartograficzne”, replaces the select „Podkład”: radios („Podkład kartograficzny”) for
@@ -451,7 +451,7 @@ maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obser
   - The comparison of versions draws, under both sides, the base map the map view opens on,
     through the kit, and folds its credit as the map does, up to 860 px only (before at any
     width).
-- **Settings `basemap_mirrors` and `basemap_extra`** (A-ADR-061). `basemap_mirrors` serves a
+- **Settings `basemap_mirrors` and `basemap_extra`** ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)). `basemap_mirrors` serves a
   catalogue entry from the deployment's own copy, drawn as the entry, its origin in the CSP
   in the provider's place: a TileJSON for `openfreemap`, a tile template or a WMS with
   `{bbox-epsg-3857}` for GUGiK's. `basemap_extra` holds the deployment's own base maps
@@ -469,12 +469,12 @@ maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obser
   so a Kartograf 0.9 installed beside Archiwista is reported incompatible by `archiwista
   doctor` and `GET /sources` (`source_incompatible`).** Obserwator (extra `obserwator`) is
   re-pinned from the tag `v3.3.2` to `v3.5.0`; its range stays `>=3.2.0,<4` (REL-5.6, REL-6.4;
-  A-ADR-024 erratum 7). A version Kartograf 0.10.0 stores carries in its sidecar the provider
+  [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 7). A version Kartograf 0.10.0 stores carries in its sidecar the provider
   line G, SG or Z (GUGiK, ISRIC SoilGrids, ČÚZK) or CAMELS-PL's full citation, which
   Archiwista shows as the version's attribution; versions stored before keep their text.
   **Migration:** `uv sync --locked --all-extras` installs them.
 - **The charts are Nogat's kit chart module** (`nogat-chart.js`, Nogat DEV-15.16, ECO-090;
-  A-ADR-060): the station card's „Wykres” and the comparison of stations draw with it
+  [A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md)): the station card's „Wykres” and the comparison of stations draw with it
   instead of Archiwista's own SVG (`ChartPlot` and `TimeAxis` go), with the same gestures as
   every GUI of the ecosystem.
   - **The wheel alone no longer zooms**: it scrolls the page. Ctrl with the wheel (or a
@@ -494,12 +494,12 @@ maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obser
     extreme's days, half-year and incompleteness. A legend names each variable's colour.
   - Dates stay `RRRR.MM.DD`; the chart takes the kit's light colours until Archiwista adopts
     Nogat's `tokens.css`.
-- **Nogat's kit 1.4.1** (A-ADR-054 erratum 9) is copied whole, byte for byte, from Nogat
+- **Nogat's kit 1.4.1** ([A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 9) is copied whole, byte for byte, from Nogat
   `1fc158e` into `src/archiwista/web/nogat/` (was 1.4.0): the kit's base maps keep one whose
   first tile fails while its others load, where 1.4.0 dropped it. `error_registry.json` is
   that of the standard numbered 1.5 (`_errors.py` generated again; the codes are unchanged).
 - **`basemaps` holds the ids of Nogat's catalogue** (`openfreemap`, `gugik-osm`,
-  `gugik-ortho`; A-ADR-061), in the catalogue's order, every entry when unset, `[]` none; an
+  `gugik-ortho`; [A-ADR-061](decisions/0061-nogat-shared-base-maps.md)), in the catalogue's order, every entry when unset, `[]` none; an
   unknown id stops `archiwista serve`, and `PUT /settings` answers it with `400`
   (`invalid_settings`). In `GET`/`PUT /settings` `basemaps` is a list of ids, and the own
   base maps are `basemap_extra`, each with an `id` and an `attribution`.
@@ -519,7 +519,7 @@ maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obser
   mapy.” (was „… albo adres podkładu w ustawieniach.”), and nothing switches by itself;
   choosing it again asks for it again.
 - **A `basemaps` of tables, as an earlier Archiwista wrote it, is read translated**
-  (A-ADR-061). **Migration:** nothing to do by hand. A list of exactly the two base maps
+  ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)). **Migration:** nothing to do by hand. A list of exactly the two base maps
   Archiwista built in (every file the wizard saved holds it) becomes unset: every catalogue
   entry, the orthophoto included. Otherwise a table whose kind and address are a catalogue
   entry's becomes its id, and every other table an own base map in `basemap_extra`, its `id`
@@ -536,14 +536,14 @@ maps (A-ADR-061) and its chart module (A-ADR-060), Kartograf `v0.10.0` and Obser
   computer's owner made before is not used: the map opens on „OpenFreeMap szary” until a new
   choice. A script sends `basemaps` as ids and its own base maps as `basemap_extra` (tables
   in `basemaps` of `PUT /settings` are refused, `400`, `invalid_request`), and the
-  preference `basemap` as an id (USAGE, "Updating to 0.5.0").
+  preference `basemap` as an id ([USAGE](USAGE.md#updating-to-050-nogats-shared-base-maps), "Updating to 0.5.0").
 
 ### Removed
 
 - Archiwista's own grey vector style with the page's TileJSON check and WMS template
   (`map/style.js`), and `DEFAULT_BASEMAPS` (`config.py`): the kit draws every base map, in
   its grey style with Polish names in the packaged glyphs, and its catalogue names the
-  default (A-ADR-061). The select „Podkład” goes with them.
+  default ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)). The select „Podkład” goes with them.
 
 ## [0.4.4] - 2026-11-29
 
@@ -553,7 +553,7 @@ chart. Kartograf stays `v0.9.0` and Obserwator `v3.3.2`.
 
 ### Changed
 
-- **Nogat's kit 1.4.0** (Nogat ECO-099; A-ADR-054 erratum 8) is copied whole, byte for byte,
+- **Nogat's kit 1.4.0** (Nogat ECO-099; [A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 8) is copied whole, byte for byte,
   from Nogat `3d68439` into `src/archiwista/web/nogat/` (was 1.1.0).
   - The strip of the providers' lines knows PIG-PIB's line W (Nogat ECO-092): a PIG-PIB
     version shown with its sidecar's attribution puts „Źródło: PIG-PIB, CC BY 4.0” in the
@@ -592,7 +592,7 @@ candidate-17: Obserwator 3.3.1 by tag.
 ### Changed
 
 - **Obserwator (extra `obserwator`) is re-pinned from the tag `v3.3.0` to `v3.3.1`** (REL-5.1,
-  REL-6.4); its range stays `>=3.2.0,<4`, which admits it (REL-5.6; A-ADR-024 erratum 5).
+  REL-6.4); its range stays `>=3.2.0,<4`, which admits it (REL-5.6; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 5).
   Kartograf stays `v0.9.0`. **Migration:** `uv sync --locked --all-extras` installs it.
 
 ## [0.4.2] - 2026-11-25
@@ -604,7 +604,7 @@ registry.
 ### Changed
 
 - **Obserwator (extra `obserwator`) is re-pinned from the tag `v3.2.1` to `v3.3.0`** (REL-5.1);
-  its range stays `>=3.2.0,<4`, which admits it (REL-5.6; A-ADR-024 erratum 4). Kartograf stays
+  its range stays `>=3.2.0,<4`, which admits it (REL-5.6; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 4). Kartograf stays
   `v0.9.0`. Every version of PIG-PIB's groundwater (`pl.pig.*`) and of Gdańskie Wody
   (`pl.gdanskiewody.*`, off in Obserwator by default) is listed as Obserwator lists it, as a
   known dataset of Poland with its current version, and PIG-PIB's catalog is its provider's.
@@ -631,24 +631,24 @@ Changes since 0.4.0: the producers of Nogat's release round of 2026-11-25 by tag
   Kartograf 0.9: the adapter's `SUPPORTED_VERSIONS` is `>=0.9.0,<0.10` (was `>=0.8.0,<0.9`), so a
   Kartograf 0.8 installed beside Archiwista is reported incompatible by `archiwista doctor`
   and `GET /sources` (`source_incompatible`).** Obserwator (extra `obserwator`) is re-pinned
-  from the tag `v3.2.0` to `v3.2.1`; its range stays `>=3.2.0,<4` (REL-5.6; A-ADR-024
+  from the tag `v3.2.0` to `v3.2.1`; its range stays `>=3.2.0,<4` (REL-5.6; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)
   erratum 3). **Migration:** `uv sync --locked --all-extras` installs them.
 
 ## [0.4.0] - 2026-11-23
 
 Changes since 0.3.3: release 0.4.0, Archiwista's part (A1) of Obserwator 3.2.0 (Nogat
-ECO-084, ECO-085; A-ADR-059). It reads the additions within version 1 of Obserwator's
+ECO-084, ECO-085; [A-ADR-059](decisions/0059-obserwator-3.2.0.md)). It reads the additions within version 1 of Obserwator's
 formats: the tiers and captures of operational data (its ADR-030), the hourly series kept
 as one version per month (ADR-031) and ČHMÚ's groundwater (ADR-032). Kartograf stays
 `v0.8.2`, and Nogat's standard stays 1.1. The index stays at schema version 1 and is
 completed in place. Deploy 0.4.0 before Obserwator 3.2.0 writes captures or hourly series
 to shared roots, and run `archiwista reindex --store <store>` once for a store Obserwator
-3.2.0 wrote to first (USAGE, "Updating to 0.4.0").
+3.2.0 wrote to first ([USAGE](USAGE.md#updating-to-040-obserwator-320), "Updating to 0.4.0").
 
 ### Added
 
 - **A version shows its tier and publication state (Nogat ECO-084; Obserwator ADR-030 D6;
-  A-ADR-059).** `Version` of the API (the rows of `GET /slots`, `versions` of the file
+  [A-ADR-059](decisions/0059-obserwator-3.2.0.md)).** `Version` of the API (the rows of `GET /slots`, `versions` of the file
   card `GET /stores/{store}/slots/{slot}`, `version` of `GET /stores/{store}/versions/{version}`)
   has `tier` (`telemetry` or `operational`: data that are not the provider's verified
   archive) and `publication` (`public` or `private`: the state of the version's source when
@@ -678,7 +678,7 @@ to shared roots, and run `archiwista reindex --store <store>` once for a store O
   `spring_yield` [l/s] („wydajność źródła”) are named on the card and in tooltips.
   Groundwater data take the year type remembered for meteo data (the hint reads „…
   zapamiętywany dla danych meteorologicznych i wód podziemnych”).
-- **Weekly and hourly series are indexed with their coverage (A-ADR-059).** A series of
+- **Weekly and hourly series are indexed with their coverage ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)).** A series of
   weeks (ČHMÚ's `cz.chmu.groundwater_weekly`) counts calendar weeks, Monday to Sunday, and
   a week belongs to the year of its Monday; a series of hours (`pl.imgw.hydro_subdaily`,
   `cz.chmu.hydro_subdaily`) counts UTC hours. `time_unit` of the station and dataset answers
@@ -708,14 +708,14 @@ to shared roots, and run `archiwista reindex --store <store>` once for a store O
   reads only it: the adapter's `SUPPORTED_VERSIONS` is `>=3.2.0,<4` (was `>=3.1.0,<4`), so
   an Obserwator 3.1 installed beside Archiwista is reported incompatible by `archiwista
   doctor` and `GET /sources` (`source_incompatible`).** Kartograf stays `v0.8.2`.
-  **Migration:** `uv sync --locked --all-extras` installs it (USAGE, "Updating to 0.4.0").
+  **Migration:** `uv sync --locked --all-extras` installs it ([USAGE](USAGE.md#updating-to-040-obserwator-320), "Updating to 0.4.0").
 - **The first start completes the index in place.** The index stays at schema version 1:
   `versions.tier`, `versions.publication`, `stations.groundwater_kind`, the table
   `skipped_series` and the column `series_catalogs.months` are additions within version 1,
   and `series_catalogs` is rebuilt in place with its rows for the units `week` and `hour`.
   Nothing is emptied (the job history stays) and no full scan is needed; versions of
   Obserwator 3.2.0 that an older Archiwista indexed get their tier and publication from one
-  `archiwista reindex --store <store>` (USAGE, "Updating to 0.4.0").
+  `archiwista reindex --store <store>` ([USAGE](USAGE.md#updating-to-040-obserwator-320), "Updating to 0.4.0").
 - **No chart of an hourly or weekly series.** The station card's chart offers daily,
   monthly and annual series only, also when the address names an hourly or weekly one;
   `GET /stations/{code}/series` with `dataset` of such a series and `GET /stations/compare`
@@ -749,7 +749,7 @@ a page error in Firefox.
   `cz.chmu.meteo_now` and `chmi_meteo_stations` `cz.chmu.meteo_stations`; `static` and
   `user` stay, and the „Katalog” labels them as before. The plugin interface's
   `DataOrigin` values `chmi_file` and `chmi_processed` are `chmu_file` and
-  `chmu_processed` (A-ADR-055 erratum 5). Obserwator's CSVs end with `attribution` and
+  `chmu_processed` ([A-ADR-055](decisions/0055-provider-attribution.md) erratum 5). Obserwator's CSVs end with `attribution` and
   `terms_notice` alone, which Archiwista did not read. **Migration:** the old names are
   not read or translated. The raw root stays: Obserwator 3.1.0 reads its archives' older
   sidecars under the new key and provider (their raw `dataset` stays as written). Build a
@@ -759,7 +759,7 @@ a page error in Firefox.
   analyses build --root NEW`), set it as the store's `obserwator_data` („Katalog danych
   Obserwatora”), then rebuild the index with `archiwista reindex --store <store>`; pin a
   project's ČHMÚ series and catalog versions of the old data root again from the new one
-  (A-ADR-032 erratum 3; USAGE, "Updating to 0.3.3").
+  ([A-ADR-032](decisions/0032-imgwtools-source.md) erratum 3; [USAGE](USAGE.md#updating-to-033-obserwator-310), "Updating to 0.3.3").
 - **IMGW-PIB's provider id is `IMGW` (Nogat ECO-082 as extended on 2026-11-21, DEV-2.5;
   Obserwator 3.1.0), a fix of 0.3.3.** The provider `IMGW-PIB` is `IMGW` in the API's
   `provider`, the filters `?provider=`/`--provider`, a station's reference
@@ -774,7 +774,7 @@ a page error in Firefox.
   interface (a station's badge, its card, the lists, the comparison, the timeline, the
   chart's annual note, a dataset's chip) and the command line's text name the providers
   „IMGW-PIB” and „ČHMÚ” by their ids, where they showed the id before; the attribution
-  lines are unchanged (A-ADR-032 erratum 4).
+  lines are unchanged ([A-ADR-032](decisions/0032-imgwtools-source.md) erratum 4).
   **Migration:** as for ČHMÚ above: `IMGW-PIB` is not read or translated, the index is
   rebuilt from a data root Obserwator 3.1.0 built (it reads the raw root's stored sidecars
   with the provider `IMGW-PIB` as `IMGW`), a script that passes `--provider IMGW-PIB`
@@ -807,7 +807,7 @@ a page error in Firefox.
   the file in `eksport/` keeps the name the person gave; the hand-off is the kit's
   (below). `project-export`'s folders and ZIP, a stored file sent as it is and a CLI
   `--output` keep their names.
-- **Nogat's kit 1.1.0** (Nogat ECO-081; A-ADR-054 errata 5 to 7) is copied whole, byte for
+- **Nogat's kit 1.1.0** (Nogat ECO-081; [A-ADR-054](decisions/0054-nogat-gui-kit.md) errata 5 to 7) is copied whole, byte for
   byte, from Nogat `4d755ee` into `src/archiwista/web/nogat/` (was 1.0.0).
   - On a phone (up to 860 px) the strip of the providers' lines of a view or a card is one
     line, its lines cut with an ellipsis, followed by „więcej”, which unfolds them in place
@@ -865,7 +865,7 @@ Changes since 0.3.1, to be released as 0.3.2: defect fixes only.
   last year with a maximum; the gaps between stay `null`, and a range asked is kept as
   before (a bound asked beyond the values ends the default one there).
 - **„Projekty” shows the providers' lines of the data its projects pin (G01-1 of the scenario
-  test of 2026-11-15/16; A-ADR-055, Nogat DEV-20.5).** The list and the card of „Projekty”
+  test of 2026-11-15/16; [A-ADR-055](decisions/0055-provider-attribution.md), Nogat DEV-20.5).** The list and the card of „Projekty”
   showed the sets and their pinned versions without the strip of sources and „Źródła i
   warunki” that every other view with data has, and neither `GET /projects` nor
   `GET /projects/{project}` carried the lines. Both answers now have `attribution` and
@@ -883,7 +883,7 @@ Changes since 0.3.1, to be released as 0.3.2: defect fixes only.
   share is mounted with `seal` and the CIFS client's default `rsize` and `wsize` of 4 MiB,
   so the kernel encrypts each request in one contiguous buffer of 64 KiB, and on the busy
   test computer, its memory fragmented, it refused one (`page allocation failure: order:4`
-  in `crypt_message`): `close()` of the file Kartograf copied into the store failed. USAGE
+  in `crypt_message`): `close()` of the file Kartograf copied into the store failed. [USAGE](USAGE.md)
   ("Team server", "When something does not work") and the LAN runbook now mount such a
   share with `rsize=1048576,wsize=1048576`, whose buffer of 16 KiB the kernel does not
   refuse. Archiwista itself is unchanged.
@@ -901,7 +901,7 @@ Changes since 0.3.1, to be released as 0.3.2: defect fixes only.
   and finds `0640` files and `2750` directories of that group, which another account of the
   group (Hydrograf's bootstrap) reads. Archiwista itself is unchanged.
 - **An interface test of the year buttons no longer fails under load (Next 2 of
-  `docs/PROGRESS.md`, the gate of 2026-11-15).** `test_year_buttons_select_layer_and_tiles`
+  [`docs/PROGRESS.md`](PROGRESS.md), the gate of 2026-11-15).** `test_year_buttons_select_layer_and_tiles`
   opened the map with an area and no position and took the count of every outline once the
   address had stood still for 0.6 s. The map frames the area only when both the map and the
   area's answer are there, so when that answer came late the count taken was the home view's
@@ -909,7 +909,7 @@ Changes since 0.3.1, to be released as 0.3.2: defect fixes only.
   obrysów w widoku”). The test now waits until the address's centre lies in the area before
   it takes the count. The interface is unchanged.
 - **The interface starts when one of its files could not be fetched (Next 2 of
-  `docs/PROGRESS.md`, the gate of 2026-11-10; `web/src/boot.js`).** The interface is about
+  [`docs/PROGRESS.md`](PROGRESS.md), the gate of 2026-11-10; `web/src/boot.js`).** The interface is about
   forty ES modules that the browser fetches at once over six connections, and Chromium
   cancels the requests still waiting when the computer's network changes
   (`net::ERR_NETWORK_CHANGED`: a VPN, another Wi-Fi network, a container started on the
@@ -965,7 +965,7 @@ Changes since 0.3.0, to be released as 0.3.1: defect fixes only.
   command that cannot open the jobs says „Nie można odczytać zadań” instead of „Nie można
   uruchomić zadania”.
 - **A closed set keeps the project's area (E7-01 of the scenario test of 2026-11-15/16;
-  A-ADR-049 erratum 9).** `PUT /projects/{project}/area` and `archiwista project-area` changed
+  [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 9).** `PUT /projects/{project}/area` and `archiwista project-area` changed
   or cleared the area of a project holding a closed set and answered `200`, while the set kept
   its digest (`digest_state: ok`), so Hydrograf would bootstrap the closed set over the new
   area. Another area or none is now refused while the project holds a closed set: `409
@@ -984,12 +984,12 @@ Changes since 0.3.0, to be released as 0.3.1: defect fixes only.
 
 The first tagged release, a member of the first joint release of the Nogat ecosystem
 (Nogat release set candidate-6). One release holds v0.3 "Actions", v0.4 "Team", the
-projects in Archiwista's own file (A-ADR-049) and the built part of v0.5 "IMGW stations"
+projects in Archiwista's own file ([A-ADR-049](decisions/0049-projects-in-archiwista.md)) and the built part of v0.5 "IMGW stations"
 (decision D2 of Nogat's plan `2026-10-31-archiwista-projects.md`); an entry marked "v0.4"
 belongs to "Team". It needs Kartograf 0.8.0 and, for the extra `obserwator`, Obserwator
 3.0.0.
 
-Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
+Known limitations, deferred to the next release ([`docs/PROGRESS.md`](PROGRESS.md#next), Next 14):
 
 - Changing the area of a project with a closed set is accepted and leaves the set's digest
   `ok` (E7-01).
@@ -1010,7 +1010,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
 
 ### Added
 
-- Nogat's server logs (Nogat DEV-12.4 to DEV-12.9, ECO-066; A-ADR-057): `archiwista serve`
+- Nogat's server logs (Nogat DEV-12.4 to DEV-12.9, ECO-066; [A-ADR-057](decisions/0057-nogat-server-logs.md)): `archiwista serve`
   keeps an access, an application and a lifecycle log as JSON Lines of `nogat-log/1` in
   `<state_dir>/archiwista/logs/<kind>-YYYY-MM-DD.jsonl` (UTC dates) and deletes each file
   14 days after its date, at the start and at every midnight UTC. `state_dir` is a new key
@@ -1030,7 +1030,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `schemas/nogat/record-1.schema.json`, both from Nogat `f370afe`; the README gives the
   `jq` command that reads the logs.
 
-- Obserwator's data root beside its raw root in a store (A-ADR-056; Obserwator's ADR-017,
+- Obserwator's data root beside its raw root in a store ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md); Obserwator's ADR-017,
   Nogat plan `2026-11-12-station-data-and-analyses` D5, R2): the new store field
   `obserwator_data` (`config.toml`, `GET`/`PUT /settings` `StoreSettings.obserwator_data`,
   „Katalog danych Obserwatora” in the wizard and „Ustawienia”) names the directory of
@@ -1043,11 +1043,11 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `default_data_root` (Obserwator's `store_root(kind="data")`), which the wizard offers
   under the empty data-root field and `archiwista doctor` prints; source plugins may
   answer the new optional capability `DataRootAdapter` (`probe_data`,
-  `default_data_root`; in `archiwista.sources`). The guide (USAGE) has the steps for an
+  `default_data_root`; in `archiwista.sources`). The guide ([USAGE](USAGE.md)) has the steps for an
   administrator.
 
 - The lines of the state borders a station catalog was checked against (Nogat DEV-20.9,
-  DEV-20.11, ECO-068; A-ADR-055 erratum 3): where a station's place (a position or the
+  DEV-20.11, ECO-068; [A-ADR-055](decisions/0055-provider-attribution.md) erratum 3): where a station's place (a position or the
   reason it has none) comes from Obserwator's catalog, its GUGiK line „Źródło: Główny
   Urząd Geodezji i Kartografii – GUGiK, PRG (wytworzono …, pozyskano …); dane
   przetworzone” and its ČÚZK line for RÚIAN are carried as the catalog writes them, with
@@ -1057,7 +1057,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the strip, which shows them short („Źródło: GUGiK (PRG)”, „Źródło: ČÚZK, CC BY 4.0”).
 
 - The lines the data providers' terms require, with every product of their data
-  (A-ADR-055; Nogat ECO-060, DEV §20): the source of IMGW-PIB's data and, once processed,
+  ([A-ADR-055](decisions/0055-provider-attribution.md); Nogat ECO-060, DEV §20): the source of IMGW-PIB's data and, once processed,
   the mark of processing, with the hydrological service hydro.imgw.pl named where station
   positions are shown; PMAXTP's source, mark and monograph; ČHMÚ's credit with CC BY 4.0
   and what was done; then the IMGW-PIB terms of use and the addresses of the terms that
@@ -1084,7 +1084,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `provider` (the organisation that publishes the data), `written_by` (the package that
   wrote the file) and `producer_version`, each `None` when the producer does not know it.
 
-- „Aplikacje” in the top bar (A-ADR-054; Nogat ECO-058, DEV-15.4, plan
+- „Aplikacje” in the top bar ([A-ADR-054](decisions/0054-nogat-gui-kit.md); Nogat ECO-058, DEV-15.4, plan
   `2026-11-12-gui-links-and-handoff` step 6): Nogat's menu of the ecosystem's GUIs, the
   same in each of them, lists the GUIs the deployment names in the table `gui` of
   `nogat.toml` (`[nogat.gui]`, e.g. `hydrolog = "http://127.0.0.1:8070/"`; an address
@@ -1097,7 +1097,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the hand-off module, the marks) is copied byte for byte into
   `src/archiwista/web/nogat/`, checked against its own `nogat-kit.json`.
 
-- Archiwista reads `nogat.toml`, the settings file the Nogat tools share (A-ADR-053; the
+- Archiwista reads `nogat.toml`, the settings file the Nogat tools share ([A-ADR-053](decisions/0053-nogat-toml.md); the
   author's decision of 2026-11-09): the path in `NOGAT_CONFIG`, else
   `~/.config/nogat/nogat.toml`, each key from `[archiwista]` before `[nogat]`. A value
   comes from the first of: Archiwista's own setting, `nogat.toml`, the built-in default.
@@ -1115,7 +1115,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `shared_settings`); `archiwista doctor` names the file and where the data directory,
   the caches and the language come from.
 
-- A station's series handed to Hydrolog (A-ADR-052; Nogat plan
+- A station's series handed to Hydrolog ([A-ADR-052](decisions/0052-station-series-to-hydrolog.md); Nogat plan
   `2026-11-05-archiwista-series-to-hydrolog`): „Do Hydrologa” under the chart of the
   station card chooses the data („wartości dobowe” of a series of days, or „maksima
   roczne (pełne lata hydrologiczne)”) and the variable, whatever chart is shown, and its
@@ -1131,8 +1131,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   unchanged into `schemas/nogat/handoff-1.schema.json` and
   `schemas/hydrolog/hydrolog-series-1.schema.json`.
 
-- Charts of monthly series and of annual extremes on the station card (A-ADR-051, plan
-  `docs/plans/2026-11-05-monthly-annual-charts.md`): a series of months
+- Charts of monthly series and of annual extremes on the station card ([A-ADR-051](decisions/0051-monthly-and-annual-charts.md), plan
+  [`docs/plans/2026-11-05-monthly-annual-charts.md`](plans/2026-11-05-monthly-annual-charts.md)): a series of months
   (`pl.imgw.hydro_monthly`) is drawn per quantity, H, Q or T, the monthly mean as the line
   inside the band from the monthly minimum to the maximum, as IMGW-PIB publishes them;
   „Roczne (z charakterystyk półrocznych)” draws, per hydrological year, the annual maximum
@@ -1146,7 +1146,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   station card's answer names its charts (`charts`). The source interface gains
   `SeriesValuesAdapter.statistics_of`, `SeriesValues.occurrences` and `Statistic`.
 
-- Obserwator's commands (A-ADR-050, plan `docs/plans/2026-11-05-obserwator-actions.md`):
+- Obserwator's commands ([A-ADR-050](decisions/0050-obserwator-commands.md), plan [`docs/plans/2026-11-05-obserwator-actions.md`](plans/2026-11-05-obserwator-actions.md)):
   IMGW-PIB and ČHMÚ data are fetched and refreshed from Archiwista as Kartograf's are.
   The Obserwator source offers the commands that write its store, `store sync` (the
   archives of datasets and years, then their series), `store catalog` (a provider's
@@ -1182,7 +1182,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`feedback.manage`; others `403 permission_denied`, logged), `404` (reason
   `feedback_not_found`) for an unknown report. `archiwista state export` does not
   hold the reports: back up `state.sqlite` with SQLite's `.backup` to keep them.
-- Sets in the making (A-ADR-049 erratum 6): a project's set is open, "w budowie",
+- Sets in the making ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 6): a project's set is open, "w budowie",
   while it is built from several plan windows and hand-picked versions of one
   producer, and closed once complete. "Zamknij zestaw" freezes it and writes
   `closed_at`, `closed_by` and `pins_sha256`, the SHA-256 of the lines
@@ -1213,7 +1213,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   is rebuilt once (`SCHEMA_VERSION` 17: the sets' states and digests, the pins'
   calls).
 - A producer's call runs on an area of Archiwista, for example a project's
-  (A-ADR-049 erratum 5): `POST /commands/area` and `archiwista commands area PRODUCENT
+  ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 5): `POST /commands/area` and `archiwista commands area PRODUCENT
   POLECENIE [--options JSON] --area-id OBSZAR` take a call and an area of `/areas`
   (drawn, uploaded, or a project's `area.area_id`) and answer the call with the area in
   place of the options that named one (a sheet, a box, a geometry file, a TERYT
@@ -1228,7 +1228,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   optional capability `AreaCommandAdapter` (`with_area`; `AreaCommand`, `AreaWay`), which
   Kartograf's adapter has; the hint of a refused file path (`path_outside_root`) points
   to it.
-- The web interface offers a project's area wherever an area is chosen (A-ADR-049
+- The web interface offers a project's area wherever an area is chosen ([A-ADR-049](decisions/0049-projects-in-archiwista.md)
   erratum 5): "Obszar projektu" in the map's step 1 (the projects the session sees whose
   area file is in order; the area's card names the project, and the local state, the
   check at the source and the downloads work on it), the same choice in the Katalog's
@@ -1241,7 +1241,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   it. A project's card gains "Pliki obszaru w Katalogu" and a line counting the store's
   files in the area ("Pliki w obszarze: …").
 - A project's export unpacks a version stored as a ZIP that holds exactly one raster
-  (A-ADR-049 erratum 4; GUGiK's NMT of 2020, `pl.gugik.nmt_xyz_5m`: one XYZ grid per
+  ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 4; GUGiK's NMT of 2020, `pl.gugik.nmt_xyz_5m`: one XYZ grid per
   sheet; also one ASC or GeoTIFF; the rule of previews, `formats.raster_member`): the
   raster lands in its category folder under the member's own name, its bytes
   unchanged, and `README.txt` gives its size and SHA-256 and "rozpakowany z <ZIP>, suma
@@ -1253,7 +1253,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   missing from the grid are nodata.
 - "Usuń projekt…" on a project's card, `DELETE /projects/{project}` and `archiwista
   project-delete PROJEKT --yes` remove a project from Archiwista, never data
-  (A-ADR-049 erratum 2): under the project's lock only `archiwista-project.json`, the
+  ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 2): under the project's lock only `archiwista-project.json`, the
   area files of `obszary/` and `eksport/` go, `dane/` with `.wersje/` and every
   other file stay, and the directory goes only when it is then empty; the project's
   access entry and index rows go, no store is touched. The owner or an administrator
@@ -1284,7 +1284,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the sets' data into the folders `NMT`, `BDOT`, `ORTO`… of `eksport/<nazwa>/` with
   `README.txt`, offers "Utwórz też plik ZIP", and an export with a ZIP file has "Pobierz
   ZIP" in the list (`GET /projects/{project}/exports/{name}/zip`).
-- The command of a stored version (A-ADR-049 decision 10, plan P4):
+- The command of a stored version ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 10, plan P4):
   `archiwista version-command MAGAZYN WERSJA` and `GET
   /stores/{store}/versions/{version}/command` answer the producer's call that selects
   the version again (`producer`, `command`, `options` without the store root) and its
@@ -1299,7 +1299,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the producer is asked). The source interface gains `VersionCommandAdapter`
   (`command_for_version(version, *, root)`) and `ActionAdapter.run(..., upgrade=)`, the
   update mode a re-pin runs in.
-- The jobs over a project's groups (A-ADR-049 decisions 11 and 12, plan P4):
+- The jobs over a project's groups ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decisions 11 and 12, plan P4):
   `archiwista project-verify PROJEKT [ZESTAW …]`, `project-check`, `project-repin PROJEKT
   ZESTAW` and `project-restore`, and `POST /projects/{project}/jobs` (`kind` `verify`,
   `check`, `repin` or `restore`, `groups` left out for every group), start the job kinds
@@ -1318,7 +1318,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   project; re-pinning and restoring need `project.write` and `store.write`, asked again
   on a retry. One job of a project runs at a time. Pinning what the store holds now
   keeps each version's command in the index at once.
-- Pinning versions into a project's groups (A-ADR-049, P3): `archiwista project-pin`,
+- Pinning versions into a project's groups ([A-ADR-049](decisions/0049-projects-in-archiwista.md), P3): `archiwista project-pin`,
   `project-unpin`, the routes `POST /projects/{project}/groups`, `…/pins`, `…/unpin` and
   `DELETE …/groups/{group}`, and `jobs start download … --pin PROJEKT --pin-group ZESTAW`
   (`POST /jobs` `pin`), which pins what a successful download leaves. In the web:
@@ -1326,7 +1326,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   and "Usuń grupę" on the project's card, and the plan window's option "Dodaj do
   projektu" with the pin's outcome in the download's result.
 
-- A project's exports (A-ADR-049 decision 13 and its erratum 1): "Eksportuj…" on the
+- A project's exports ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 13 and its erratum 1): "Eksportuj…" on the
   project's card, `archiwista project-export PROJEKT NAZWA [--group ZESTAW …] [--zip]`
   and `POST /projects/{project}/exports` (`{name, groups?, zip?}`) write
   `eksport/<name>/` in the project directory, a complete set of input data to hand over
@@ -1351,7 +1351,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `ExportFolderAdapter` (`export_folder(product, dataset_key)`), the category folder of
   a producer's versions. The QGIS project stays v1.1.
 
-- A project's activity (A-ADR-049 decision 14, plan P5): "Aktywność" at the end of the
+- A project's activity ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 14, plan P5): "Aktywność" at the end of the
   project's card, `archiwista project-activity PROJEKT [--limit N] [--cursor ID]` and
   `GET /projects/{project}/activity` (`ProjectActivity`) show what was done to the
   project and its jobs from the action log, newest first: who created, changed,
@@ -1362,7 +1362,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   target and by a job's project), migrated on start. The log's action names in the
   web gain "przypięcie wersji" and "odpięcie wersji".
 
-- The project card's jobs (SPEC 6.5 g, A-ADR-049 decisions 11 and 12, plan P5):
+- The project card's jobs ([SPEC 6.5](SPEC.md#65-views-sketches) g, [A-ADR-049](decisions/0049-projects-in-archiwista.md) decisions 11 and 12, plan P5):
   "Weryfikuj" and "Sprawdź aktualizacje" of the project and "Sprawdź aktualizacje",
   "Przepnij" and "Przywróć brakujące" of each group start the project's jobs and
   follow them on the card; when one ends the card is read again and each pin is
@@ -1379,7 +1379,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   session may change. The guide's slide on projects and its picture describe the
   new card.
 
-- The user guide (A-ADR-048): "Instrukcja" in the top bar, its icon alone on a phone,
+- The user guide ([A-ADR-048](decisions/0048-the-user-guide.md)): "Instrukcja" in the top bar, its icon alone on a phone,
   opens `/instrukcja` in a new tab, a short guide in Polish of twelve slides with
   pictures of this interface: the window and its views, an area and what the store
   holds, the Catalog and the file card, the availability at the source and the plan
@@ -1395,7 +1395,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   separate computers and an SMB store. The live LAN run has not yet occurred;
   these materials do not constitute release approval.
 
-- Team mode, its settings and where the server listens (v0.4, ADR-046): the table
+- Team mode, its settings and where the server listens (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)): the table
   `[team]` of `config.toml` (`enabled`, `origin`, `tls_cert`, `tls_key`,
   `trusted_proxies`, `proxy_user_header`, `proxy_autocreate`) is read when the server
   starts; `GET /settings` does not show it and `PUT /settings` writes it back as it
@@ -1418,14 +1418,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   cookie is `__Host-archiwista_session` with `Secure`, and `/api/docs` is not
   served. The client address (logs, limits, sessions) is the peer, or behind trusted
   proxies the right-most `X-Forwarded-For` address that is no trusted proxy. Local
-  mode is unchanged. USAGE "Team server" shows Caddy and nginx configurations.
-- The action log (v0.4, ADR-047) replaces the permission log in the state database
+  mode is unchanged. [USAGE](USAGE.md#team-server) "Team server" shows Caddy and nginx configurations.
+- The action log (v0.4, [ADR-047](decisions/0047-team-shared-work.md)) replaces the permission log in the state database
   (state schema 3; the migration keeps every entry, with the outcome `ok`): each entry
   also records the client address, the outcome (`ok`, `denied` or `failed`) and
   details, and a trigger refuses to change an entry. The state database gains a table
   of password hashes, the time before which an account's sessions end, and the
   preferences of each person.
-- Passwords of accounts for team mode (v0.4, ADR-046). `archiwista users password ID
+- Passwords of accounts for team mode (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)). `archiwista users password ID
   [--temporary] [--stdin]` sets one at the server's terminal (typed twice without
   echo, or one line of standard input), and `POST /users/{user_id}/password` lets an
   administrator give a person a temporary password that the server generates and
@@ -1446,14 +1446,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   hint names `archiwista users add ID --role admin` and `archiwista users password
   ID`); `archiwista doctor` names those administrators, reading the state database
   without creating or upgrading it.
-- Sessions of team mode (v0.4, ADR-046): a session ends after 8 hours without
+- Sessions of team mode (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)): a session ends after 8 hours without
   requests and 7 days after its start at the latest (local mode keeps a day without
   requests; an agent's session ends 12 hours after its start in both modes). Setting
   a password or ending an account's sessions also ends the sessions of one-time tokens
   issued before, even when they are exchanged later, and a new session ends the one
   whose cookie the request carried. In team mode `POST /session/tokens` and
   `archiwista token` give addresses of the team's origin.
-- Signing in to team mode (v0.4, ADR-046): `GET /session/methods` tells how a session
+- Signing in to team mode (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)): `GET /session/methods` tells how a session
   starts; `POST /session/login` signs in with an account and its password (an
   unknown account, a wrong password, a disabled account and one without a password
   all answer `401 login_failed` after one password verification; a correct temporary
@@ -1472,10 +1472,10 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   groups, how the session started, `password_change_required` and `team`. `archiwista
   token --user ID` issues an agent's token for an account (required in team mode).
   Sign-ins, failures, signing out, password changes, ended sessions and tokens are in
-  the action log. `429` problems of the API carry `details.retry_after_s`. AGENT_API
-  section 2 shows a script's sign-in and an agent's token on a team server, and USAGE
+  the action log. `429` problems of the API carry `details.retry_after_s`. [AGENT_API](AGENT_API.md)
+  section 2 shows a script's sign-in and an agent's token on a team server, and [USAGE](USAGE.md#team-server)
   "Team server" signing in, sessions and the wait.
-- Signing in through the company's reverse proxy (v0.4, ADR-046): with
+- Signing in through the company's reverse proxy (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)): with
   `proxy_user_header`, `POST /session/proxy` signs in as the enabled account that a
   trusted proxy names in that header (trimmed and lower-cased; no password and no
   wait), and `GET /session/methods` answers `proxy: true` for a request that came
@@ -1484,9 +1484,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   reason `unknown_proxy_user` or `disabled`. Every later request of such a session
   must come from a trusted proxy naming the same person, else the session ends. The
   header from any other address is ignored and logged (`session.proxy_header_ignored`,
-  once an hour per address). USAGE "Team server" shows Caddy (`forward_auth`,
+  once an hour per address). [USAGE](USAGE.md#team-server) "Team server" shows Caddy (`forward_auth`,
   `header_up`) and nginx (`auth_request`, `proxy_set_header`).
-- The sign-in page of a team server (v0.4, ADR-046): without a session the interface
+- The sign-in page of a team server (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)): without a session the interface
   asks `GET /session/methods` and, in team mode, shows "Logowanie" instead of the
   local session screen: the account and the password ("Pokaż" shows it; the fields
   carry `autocomplete` for password managers and allow pasting), one message for
@@ -1495,7 +1495,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the person. A temporary password opens "Zmień hasło tymczasowe" before the shell
   (the refusals at their fields: `wrong_password`, `password_policy`, a repeated
   password that differs), and a session that ends leads back to the sign-in.
-- The account menu of a team server (v0.4, ADR-046): the person's name in the top bar
+- The account menu of a team server (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)): the person's name in the top bar
   opens the name, the roles and groups of now (the session read again), "Zmień
   hasło…" (left out for a sign-in through the proxy), "Sesje…" (`GET /sessions`:
   each session of the account and its agents with the browser, the address and its
@@ -1504,7 +1504,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   keeps the session chip. A request refused because a new session replaced its token
   meanwhile (a password change, a sign-in in another tab) no longer ends the page's
   session.
-- "Konta" (accounts) for administrators (v0.4, ADR-046), at the bottom of the
+- "Konta" (accounts) for administrators (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)), at the bottom of the
   navigation of a session with the role `admin` only: every account with its roles,
   groups, password state and its end, and state; "Nowe konto" (`POST /users`) opens
   the new account's card, which offers the temporary password first (`POST
@@ -1512,13 +1512,13 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   saves the roles, ends the sessions (`DELETE /users/{user_id}/sessions`), disables
   and enables the account and removes it after a confirmation; `409 last_admin` shows
   at its control. In local mode the passwords and sessions are left out.
-- "Grupy" (groups) for administrators (v0.4, ADR-046), beside "Konta": every group
+- "Grupy" (groups) for administrators (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)), beside "Konta": every group
   with its name and members (`GET /groups`, named after `GET /users`); "Nowa grupa"
   (`POST /groups`: the identifier, the name and the members), "Członkowie…" (`PUT
   /groups/{group_id}/members`, a checkbox for every account) and "Usuń…" (`DELETE
   /groups/{group_id}` after a confirmation that its members stop seeing the projects
   shared only with it); a refusal shows in the window that asked.
-- Projects of every person (v0.4, ADR-039 erratum 3, A-ADR-029 erratum 2): any
+- Projects of every person (v0.4, [ADR-039](decisions/0039-project-changes.md) erratum 3, [A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2): any
   signed-in person or their agent creates a project where none is yet (`POST
   /projects`, `archiwista project-init`) and the account owns it, at the visibility of
   `default_project_visibility`; the action log records `project.create` with the
@@ -1535,7 +1535,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `Retry-After`, a retry too; a waiting scan of the folder is joined, and the
   computer's owner is not limited. `GET /directory` (any session) lists the enabled
   accounts and the groups, with their ids and names, to share a project with.
-- The sharing screen of a project (v0.4, SPEC 6.5 r, A-ADR-029 erratum 2):
+- The sharing screen of a project (v0.4, [SPEC 6.5](SPEC.md#65-views-sketches) r, [A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2):
   "Udostępnij…" on the project card, for its owner and administrators (others see it
   disabled with the reason), opens "Udostępnianie": the owner with "Przekaż…" (give the
   project to another account), who sees it ("wszyscy", "wybrane osoby" and "wybrane
@@ -1547,7 +1547,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   projekt…" is every person's. Without the role `admin` the Store view's "Odśwież",
   "Pełny skan" and "Uzupełnij obrysy jednostek" and the file card's "Potwierdź bieżącą
   wersję" are disabled with the reason.
-- The shared queue (v0.4, ADR-047): a download with a plan claims the positions it
+- The shared queue (v0.4, [ADR-047](decisions/0047-team-shared-work.md)): a download with a plan claims the positions it
   downloads when it starts, and a download of another person (or another job) that
   planned some of them leaves them to that job: its result lists them as `taken`
   (`path`, `unit`, `job`, `actor`), a notice `taken_by_job` names the job and the
@@ -1559,13 +1559,13 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`SCHEMA_VERSION` 14: `job_claims`), the job protocol is `PROTOCOL_VERSION` 11, and
   a plugin that offers its commands (`ActionAdapter`) also narrows a plan
   (`narrow(plan, paths)`).
-- Limits per person in the queue (v0.4, ADR-047): a person, with the jobs of their
+- Limits per person in the queue (v0.4, [ADR-047](decisions/0047-team-shared-work.md)): a person, with the jobs of their
   agents, runs at most `network_jobs_per_person` network jobs at once (2 by default;
   the scheduler is no person); further ones wait in the queue and none is refused.
   When a network place frees, the oldest waiting job of the person with the fewest
   running network jobs takes it, and a change of the setting takes effect at once.
   The server's limit of two network jobs stays.
-- The view "Zadania" (v0.4, ADR-047; sketch f of SPEC 6.5): the queue and history of
+- The view "Zadania" (v0.4, [ADR-047](decisions/0047-team-shared-work.md); sketch f of [SPEC 6.5](SPEC.md#65-views-sketches)): the queue and history of
   everyone's background jobs, newest first, with the filters "Wszystkie", "Trwa",
   "Błędy" and "Moje" kept in the address. Each job shows its state, kind and what it
   works on, who started it ("Ty", a person, "… (agent)", "harmonogram"), its progress
@@ -1580,7 +1580,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   dostępu", who and its progress only. The list is read every 2 s while a job waits
   or runs, else every 15 s, only while the page is visible, up to the 200 newest
   jobs; the navigation shows the number of running jobs next to "Zadania".
-- File download over HTTP (v0.4, ADR-047): `GET /stores/{store}/versions/{version}/file`,
+- File download over HTTP (v0.4, [ADR-047](decisions/0047-team-shared-work.md)): `GET /stores/{store}/versions/{version}/file`,
   `GET /projects/{project}/files/{file_id}/file` and `GET
   …/files/{file_id}/snapshots/{label}/file` (also `HEAD`) send the file of a version,
   of an own file and of a snapshot, one file of a set by `?member=` (the new `members`
@@ -1598,7 +1598,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   last scan read `409 own_file_changed`. A link of the
   interface passes without `X-Archiwista-CSRF` (`Sec-Fetch-Site` `same-origin` or
   `none`); every other request keeps the header.
-- "Pobierz plik" (v0.4, ADR-047): next to a version's title in the file card it saves
+- "Pobierz plik" (v0.4, [ADR-047](decisions/0047-team-shared-work.md)): next to a version's title in the file card it saves
   the version's file, in the card of an own file the working file or the snapshot
   chosen on its timeline, and "Pliki zestawu" in the metadata saves each file of a
   Shapefile or a MapInfo TAB by its name: the browser's download of a plain link,
@@ -1606,7 +1606,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   unavailable, for a version gone from the store, a working file missing from the disk
   and a snapshot that is not valid. The fix of a document without a preview (PDF, TXT)
   points to it.
-- The action log records more (v0.4, A-ADR-047): who started, retried or cancelled a
+- The action log records more (v0.4, [A-ADR-047](decisions/0047-team-shared-work.md)): who started, retried or cancelled a
   job (`job.start`, `job.retry` with `retry_of`, `job.cancel`; the job's kind, store
   and project; a request that joined an active job has `joined`; never the
   scheduler's jobs), changed the settings (`settings.update` with the settings that
@@ -1617,7 +1617,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   are logged as the local owner's. Every hour, the first time at the server's start,
   entries older than `action_log_retention_days` are deleted and the deletion is
   logged (`log.prune` with `before` and `count`).
-- Reading and exporting the action log (v0.4, A-ADR-047), for administrators only
+- Reading and exporting the action log (v0.4, [A-ADR-047](decisions/0047-team-shared-work.md)), for administrators only
   (`log.read`; a refusal is logged): `GET /log` and `archiwista log list` give a page
   newest first with `total` and `next_cursor`, filtered by `actor`, `action` (a name
   or a group's prefix such as `session.`), `outcome`, `target`, `since` and `until`
@@ -1626,7 +1626,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   formula begins with `'`), the command to standard output or to `--output` (mode
   `0600`). An export is logged first (`log.export` with its filters, format and
   count) and holds the entries before it.
-- The view "Dziennik" (v0.4, A-ADR-047; sketch s of SPEC 6.5), at the bottom of the
+- The view "Dziennik" (v0.4, [A-ADR-047](decisions/0047-team-shared-work.md); sketch s of [SPEC 6.5](SPEC.md#65-views-sketches)), at the bottom of the
   navigation of administrators only (`ViewRoute.admin`; anyone else who opens it gets
   the `403` of `GET /log`): the action log 50 entries a page, newest first, with when,
   who, the action, its target, the outcome and the client's address; the filters
@@ -1634,7 +1634,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   dnia" kept in the address; "Dalej" and "Wstecz"; a row opens the state before and
   after, the details, the session and the kind of actor; "Eksportuj CSV" and
   "Eksportuj JSON Lines" save the entries the filters select as a file.
-- Preferences and path aliases of each person (v0.4, ADR-047 decision 6 and erratum 1):
+- Preferences and path aliases of each person (v0.4, [ADR-047](decisions/0047-team-shared-work.md) decision 6 and erratum 1):
   `GET /api/v1/preferences` and `PUT /api/v1/preferences` (any session, its own; an
   agent's are its account's, the computer owner's in local mode) hold `year_types`,
   `basemap` (a configured name, `""` for none, `null` for the first configured one;
@@ -1644,8 +1644,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   station cards, own files, folders and snapshots) gains `personal`, the path through
   the person's first alias that holds it (`null` without one); an alias only changes
   the paths shown and copied, never the paths the routes take. A change is not logged.
-- "Moje ścieżki…" in the account menu of a team server (v0.4, ADR-047 decision 6;
-  sketch o of SPEC 6.5): the person's path aliases, a prefix on the server ("Na
+- "Moje ścieżki…" in the account menu of a team server (v0.4, [ADR-047](decisions/0047-team-shared-work.md) decision 6;
+  sketch o of [SPEC 6.5](SPEC.md#65-views-sketches)): the person's path aliases, a prefix on the server ("Na
   serwerze") with the same place on their computer ("U mnie"), at most 20, saved with
   "Zapisz" (`PUT /api/v1/preferences`; the server's refusal is shown). The file card,
   the station card, an own file with its snapshot plan and a project's data folder
@@ -1662,7 +1662,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   value, label, longest gap, full years, location) and each provider's formula.
   "Zmienna" switches the variable and "Dodaj stację" finds another station of the
   dataset by name, river or code; a sixth station cannot be added. The card keeps the
-  chart's range when it opens the comparison. (ADR-045 decision 13, plan I8.6)
+  chart's range when it opens the comparison. ([ADR-045](decisions/0045-station-views.md) decision 13, plan I8.6)
 
 - `GET /api/v1/stations/compare` and `archiwista stations compare --station … --station …
   --dataset … --variable …`: one variable of 2 to 5 stations (each
@@ -1673,7 +1673,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   and facts as on its card (in `year_type`), with its location, series version and
   IMGW formula. A station without the series or the variable keeps its place with
   `null` ("brak danych"); no station with the variable is `400 unknown_variable`.
-  (ADR-045 decision 12, plan I8.6)
+  ([ADR-045](decisions/0045-station-views.md) decision 12, plan I8.6)
 
 - The chart of the station card, its default tab "Wykres": one or two variables of a
   station's series ("Druga zmienna" on the right axis for another unit), over the
@@ -1684,7 +1684,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   address; `Home` or "Cały okres" gives the whole period back). A gap breaks the line
   and is a grey band, never interpolated: the bands are the gaps the coverage label
   counts in the card's year type, so "luki 92%" shows its band. Published extremes
-  are dots and an accumulated sum a diamond, each with its date. (ADR-045 and its
+  are dots and an accumulated sum a diamond, each with its date. ([ADR-045](decisions/0045-station-views.md) and its
   erratum 1, plan I8.5)
 
 - The station card: a click on a station's point on the map, a row of the Catalog's
@@ -1698,7 +1698,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   "Pochodzenie" and "Szczegóły techniczne", and the IMGW formula with "Kopiuj
   atrybucję". `GET /api/v1/stations/{code}` gains `paths`: each series file on this
   computer and as mounted on others. Enter on a row of the station list opens the
-  card; `M` shows the station on the map. (ADR-045, plan I8.5)
+  card; `M` shows the station on the map. ([ADR-045](decisions/0045-station-views.md), plan I8.5)
 
 - `GET /api/v1/stations/{code}/series` and `archiwista stations series CODE --variable …`:
   one or two variables of a station's series as a chart, for display only. Up to
@@ -1711,7 +1711,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   formula. `dataset` chooses the series (by default the one with every variable),
   `from` and `to` the range (by default the variables' known span, so a label's
   longest gap lies in it), `version` must be the current one (`409` otherwise).
-  (ADR-045 and its erratum 1, plan I8.4)
+  ([ADR-045](decisions/0045-station-views.md) and its erratum 1, plan I8.4)
 
 - Plugins: the optional capability `SeriesValuesAdapter` (`archiwista.sources`) reads a
   station's values of a series version for a chart (`read_values`, one `SeriesValues` a
@@ -1719,9 +1719,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   extremes) and names, from the producer's registry, the dataset of the half-year
   characteristics and the characteristics that hold a variable's extremes
   (`characteristics_dataset`, `extremes_of`). The Obserwator adapter reads with
-  `obserwator.read_series`. (ADR-045, plan I8.4)
+  `obserwator.read_series`. ([ADR-045](decisions/0045-station-views.md), plan I8.4)
 
-- "Oś czasu" of the stations in the Catalog, beside "Lista" (ADR-045, plan I8.3): the
+- "Oś czasu" of the stations in the Catalog, beside "Lista" ([ADR-045](decisions/0045-station-views.md), plan I8.3): the
   stations of one dataset with the filters of the list, a row per station with the
   years of one variable ("Wiersz stacji", the map's "Kolor punktów") that expands into
   a row per variable. A year is green when every unit has a value, lighter the fewer
@@ -1737,8 +1737,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   of `GET /stations`; `variable` keeps the stations with a value of each variable and
   only their rows. For a person the command draws a line of year cells per variable
   with its label. A page of 200 water gauges with H, Q and T over 75 years is answered
-  within 300 ms (p95). (ADR-045, plan I8.3)
-- The Catalog lists the stations of an Obserwator product (ADR-045, plan I8.2): a row
+  within 300 ms (p95). ([ADR-045](decisions/0045-station-views.md), plan I8.3)
+- The Catalog lists the stations of an Obserwator product ([ADR-045](decisions/0045-station-views.md), plan I8.2): a row
   per station with a line per variable of its series (the symbol with the fill of its
   coverage, the label and the full years), the code, the river with its hydrographic
   code and the location's source, along rivers or by name ("Wzdłuż rzek", "Nazwa") and
@@ -1751,14 +1751,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   address and remembers the choice for the family in the person's preferences.
   "Ukryte przez filtry pokrycia: N" counts what the coverage chips hide. Enter or a
   click shows a located station on the map.
-- `GET /api/v1/stations` and `archiwista stations list` take `q` and `sort` (ADR-045, plan
+- `GET /api/v1/stations` and `archiwista stations list` take `q` and `sort` ([ADR-045](decisions/0045-station-views.md), plan
   I8.2). `q` finds a station whose name or river contains the text, whatever the case
   of the letters (`łódź` finds `Łódź`), or whose code begins with it; no character is a
   wildcard. `sort=river`, now the default, lists the stations along rivers (by the
   river's hydrographic code, so a tributary follows its river, then by the station's
   place on the provider's list, then by name); `sort=name` keeps the order by name, the
   only one until now. A cursor belongs to its search and order.
-- The year type is remembered for hydro and for meteo data (P15, ADR-045, plan I8.2):
+- The year type is remembered for hydro and for meteo data (P15, [ADR-045](decisions/0045-station-views.md), plan I8.2):
   `year_types` of each person's preferences (`GET /api/v1/preferences`; hydro
   hydrological, meteo calendar by default), changed by `PUT /api/v1/preferences`. The
   station routes and `archiwista stations` (as the computer's owner) number the years
@@ -1766,7 +1766,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   without a dataset or a station type, takes the type remembered for hydro data (until
   now each family kept its own default there). A `year_type` in the request wins and
   changes nothing; half-year characteristics stay in hydrological years.
-- Stations on the map (ADR-045, plan I8.1). A product of Obserwator shows its stations in
+- Stations on the map ([ADR-045](decisions/0045-station-views.md), plan I8.1). A product of Obserwator shows its stations in
   place of outlines: the shape says the station type (a triangle for a water gauge, a
   square for a climatological or synoptic station, a circle for a precipitation post),
   the colour and fill the coverage of the "Kolor punktów" variable (green solid, orange
@@ -1784,8 +1784,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   default, the label of its current series version and its variables (key, unit,
   half-year period). `GET /stations`, `GET /map/stations` and `archiwista stations list`
   take the repeatable `meteo_kind` (`synoptic`, `climate`, `precipitation`), and the
-  counts follow it. (ADR-045, plan I8.1)
-- Downloads run in the background (ADR-043). The plan window is modal only while it
+  counts follow it. ([ADR-045](decisions/0045-station-views.md), plan I8.1)
+- Downloads run in the background ([ADR-043](decisions/0043-downloads-in-the-background.md)). The plan window is modal only while it
   plans and asks to confirm; once a download starts it floats in a corner and "Zwiń"
   (minimise), "Zamknij" (close) and `Esc` hide or close it without cancelling
   anything, so the map and the other views stay usable. "Pobieranie 2/6 · 45%" in the
@@ -1807,7 +1807,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   tests weekly; Dependabot updates the pinned actions. Nothing has run yet.
   (DEV-7.7, DEV-10.3, DEV-13.6)
 - `SECURITY.md` (private vulnerability reporting, scope); `CONTRIBUTING.md` describes
-  `uv sync --locked`, the gate, the CLA and where to report security issues, and
+  `uv sync --locked`, the gate, the [CLA](CLA.md) and where to report security issues, and
   the pull request template is `.github/PULL_REQUEST_TEMPLATE.md` with the gate
   and CLA checkboxes. (DEV-13.7, DEV-16.2, DEV-16.4)
 - `--verbose` (debug) and `--quiet` (errors only) on every command, before or after its
@@ -1827,7 +1827,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `default`, `env`, `dotenv` (Obserwator reads `.env`) or `file`, `name`, `exists`, `marked`, `message`; `null` for a source
   without one); `/health` leaves it out (it is polled; the report is on demand). Kartograf
   and Obserwator give the root with `store_root()`, which reads no store. `archiwista doctor` prints the root, the layer of the settings that gave it
-  and whether it exists and is a store. (DEV-19.2, ADR-033)
+  and whether it exists and is a store. (DEV-19.2, [ADR-033](decisions/0033-offer-the-default-root-in-the-wizard.md))
 - The Obserwator source behind the extra `archiwista[obserwator]`: one plugin,
   `obserwator`, reads a store root of Obserwator for both of its providers, IMGW-PIB and
   ČHMÚ (archives, series and station catalogs as versions, the producer's own problems,
@@ -1853,7 +1853,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   Kartograf directory of the same store is still scanned and probed, and a store whose
   every source is unavailable starts no scan; the notice does not keep a routine scan
   from being forgotten. Files of an Obserwator directory are indexed as versions of their
-  slots (the entry on the index of Obserwator slots below). (SPEC 5.5, 5.8)
+  slots (the entry on the index of Obserwator slots below). ([SPEC 5.5](SPEC.md#55-configuration-and-startup), 5.8)
 - A producer directory that lies inside a store of any producer, or holds one, is refused
   as `root_nested` at its own field: an ancestor of the directory holds `kartograf-store.json`
   or `obserwator-store.json`, or a directory up to two levels below it does (no link is
@@ -1873,7 +1873,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   new signal) is kept as the history of its slot (`IndexQueries.observations`) and is
   neither a version, a current version nor part of any count; a record the producer no
   longer lists is forgotten. A producer that lists no segments can describe the ones
-  its entries name (`SegmentDescriptionAdapter`). (SPEC 4.3, ADR 0032)
+  its entries name (`SegmentDescriptionAdapter`). ([SPEC 4.3](SPEC.md#43-local-index), ADR 0032)
 - The index knows the current version of an Obserwator slot, which no link names: at the end
   of a scan Obserwator is asked (`current_version`; the capability `CurrentVersionAdapter`)
   for the slots the scan touched (a version written, back or gone, a problem found or
@@ -1884,14 +1884,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   current version and the clean-up report counts only the versions before it as unused.
   A version directory without its sidecar (`missing_sidecar`, a download in progress or an
   interrupted one) is no version and is explained as a non-critical, usually temporary
-  problem; a sidecar of another schema (`unknown_schema`) has its own text. (SPEC 4.4,
+  problem; a sidecar of another schema (`unknown_schema`) has its own text. ([SPEC 4.4](SPEC.md#44-build-and-refresh),
   4.8.1, ADR 0032)
 - A scan of one segment (`segment` of `POST /stores/{store}/scan`) goes only to the data
   source that owns the segment in the index (`IndexQueries.segment_producers`), so a
   Kartograf segment is never offered to the Obserwator directory of the same store; a name
   the index does not know goes to the sources that scan by segment, as it did before.
   Obserwator reads only its whole directory (its dataset is a label), so a job that names a segment
-  it owns fails as `unsupported` before anything is scanned. (SPEC 4.4, ADR 0032)
+  it owns fails as `unsupported` before anything is scanned. ([SPEC 4.4](SPEC.md#44-build-and-refresh), ADR 0032)
 - The index keeps the stations of each provider's current station catalog
   (`SCHEMA_VERSION` 10: an existing index is rebuilt when it is opened and filled by the
   next full scan): after a scan of the whole store the catalog of IMGW-PIB and the one of
@@ -1902,7 +1902,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   R*Tree `station_points`. A station is its store, provider and code as text, so the
   codes of the two providers never collide, and a new catalog version replaces the
   provider's stations at once. A catalog Obserwator refuses leaves its provider without
-  stations and the scan says so (notice `stations_unreadable`). (SPEC 4.3, 4.4, 4.8.1,
+  stations and the scan says so (notice `stations_unreadable`). ([SPEC 4.3](SPEC.md#43-local-index), 4.4, 4.8.1,
   ADR 0032)
 - The index keeps the coverage of each dataset's current series of stations
   (`SCHEMA_VERSION` 11: an existing index is rebuilt when it is opened and filled by the
@@ -1915,9 +1915,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   calendar years (half-year characteristics: hydrological only) from the gap lists:
   its units, the known ones and those with a value, so a year without a station file
   is unknown, never a gap. A listing Obserwator refuses leaves its dataset without
-  coverage and the scan says so (notice `series_unreadable`). (SPEC 4.3, 4.4, 4.8.4,
+  coverage and the scan says so (notice `series_unreadable`). ([SPEC 4.3](SPEC.md#43-local-index), 4.4, 4.8.4,
   ADR 0032)
-- The coverage labels of SPEC 4.8.4 come from the index alone, never from a series file:
+- The coverage labels of [SPEC 4.8.4](SPEC.md#484-coverage-and-series-labels) come from the index alone, never from a series file:
   `IndexQueries.station_coverage` gives each variable of a station's series its label
   in a range of years (by default from the dataset's first year to the last published
   one) and a year type (by default hydrological for hydro and calendar for meteo;
@@ -1927,9 +1927,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   most two ranges, else "· nieznane: 136 lat"), and the row details: full years, the
   runs of gaps and those over 30 days, the units with a value and the accumulated sums.
   The text is written in the language of the request from the catalog `series.*`.
-  (SPEC 4.8.4, A-ADR-021, ADR 0032)
+  (SPEC 4.8.4, [A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series), ADR 0032)
 - The stations over HTTP, from the index alone: `GET /stations` pages the stations of
-  both providers by name with the filters of SPEC 9.2 (`store`, `provider`, `kind`,
+  both providers by name with the filters of [SPEC 9.2](SPEC.md#92-resources) (`store`, `provider`, `kind`,
   `active`, `river_code` with `river_scope`, `dataset` (the dataset key), `variable`,
   `coverage` such as `Q:continuous` and `min_complete_years` such as `Q:30`, both
   repeatable and needing `dataset`, `years`, `year_type`, `location`, `limit`,
@@ -1938,7 +1938,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`location.on_boundary`; `boundary=false` leaves them out). Each station has its
   location and each series with its version, file, SHA-256, licence and the formula
   IMGW requires, each variable labelled (P16); `counts` has `located`, `boundary`,
-  `unlocated` (after the attribute and coverage filters, never placed in an area, SPEC
+  `unlocated` (after the attribute and coverage filters, never placed in an area, [SPEC](SPEC.md)
   4.3 point 3) and `hidden` (the stations a coverage filter hid, which it labels before
   the page is cut). `GET /stations/{code}` is the station's card, `GET
   /stations/{code}/coverage` each variable year by year in R (`full`, `fraction`,
@@ -1957,7 +1957,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   routes' answers, a refusal the routes' problem as the `archiwista-error/1` document
   (exit 6 without Obserwator); without it, Polish lines for a person: each station with
   the label of every variable of its series and the counters of the whole result, or
-  the card with its facts, location, series and licence. (AGENT_API, ADR 0032
+  the card with its facts, location, series and licence. ([AGENT_API](AGENT_API.md), ADR 0032
   decision 13)
 - The projects of Obserwator: the project directories are searched for
   `imgw-project.json` beside `kartograf-project.json` after a scan of a store with an
@@ -1971,8 +1971,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   each manifest's store and state, and on a card of two manifests "Manifest
   producenta" chooses the manifest its actions act on. Obserwator has no project
   actions yet: an action on its manifest is refused (`422`, `no_project_actions`;
-  v0.5). (SPEC 4.7, ADR 0032 decision 14)
-- The producers' commands as data, for people and agents (ADR-034): `GET /commands` and
+  v0.5). ([SPEC 4.7](SPEC.md#47-projects), ADR 0032 decision 14)
+- The producers' commands as data, for people and agents ([ADR-034](decisions/0034-producer-commands-as-data.md)): `GET /commands` and
   `archiwista commands list` list the commands of every producer whose plugin offers
   them (Kartograf's catalog of `list_commands` and `command_schema`; `producer` keeps
   one) with their options (JSON type, whether required, the allowed values and their
@@ -1992,9 +1992,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   on a store without its store (`store_required`, `store_without_producer`; `404` for an
   unknown store). A producer whose plugin is missing refuses only its own commands
   (`503 source_unavailable`), one without commands answers `422 unsupported`
-  (`no_commands`). Nothing of this uses the network or writes. (SPEC 9.2, SPEC 12
+  (`no_commands`). Nothing of this uses the network or writes. ([SPEC 9.2](SPEC.md#92-resources), [SPEC 12](SPEC.md#12-requirements-for-kartograf-and-obserwator)
   KB-1 to KB-4, ADR-034)
-- The availability at the source, as a background job (ADR-035): the job `availability`
+- The availability at the source, as a background job ([ADR-035](decisions/0035-availability-at-the-source.md)): the job `availability`
   asks the producer what the source has for a kept area and a product (Kartograf's
   `check_availability` for NMT, NMPT and LAZ in PL and CZ: years, variants, the sheets
   and campaigns a download takes, the land in full sheets) and keeps the report in the
@@ -2006,8 +2006,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `metadata.db` in `cache/kartograf/` of the data directory, never Kartograf's default;
   the area goes to Kartograf as the envelope of its polygon in EPSG:2180 (EPSG:5514 for
   an area only in CZ), with the country `pl`, `cz` or `auto`. The producer's notices
-  become the job's. (SPEC 5.6, 6.3, D5, ADR-035)
-- The availability at the source over HTTP and the command line (ADR-035): `POST
+  become the job's. ([SPEC 5.6](SPEC.md#56-background-jobs), 6.3, D5, ADR-035)
+- The availability at the source over HTTP and the command line ([ADR-035](decisions/0035-availability-at-the-source.md)): `POST
   /availability` (`{area_id, product, producer?, force?}`; `archiwista availability check
   AREA --product PRODUCT [--producer ID] [--force]`) answers a kept report younger than
   seven days at once (`200`, the model `AvailabilityInfo`: the area, `checked_at`, the
@@ -2019,9 +2019,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`archiwista availability show …`) returns the last report of an area and a product
   without the network, `404` without one. An unknown area is `404`, a producer whose
   plugin is missing `503`, a product the producer does not check `422 unsupported`
-  (`no_availability`, the products it checks in `details.allowed`). (SPEC 6.3, 9.2,
+  (`no_availability`, the products it checks in `details.allowed`). ([SPEC 6.3](SPEC.md#63-main-flow-area--product--availability), 9.2,
   ADR-035)
-- The rows of an availability report (SPEC 6.3, 6.4, ADR-010, ADR-017): every
+- The rows of an availability report ([SPEC 6.3](SPEC.md#63-main-flow-area--product--availability), 6.4, [ADR-010](DECISIONS.md#adr-010-year-coverage-labels-and-the-store-badge), [ADR-017](DECISIONS.md#adr-017-grouped-variants-without-file-format)): every
   `AvailabilityInfo` of `GET` and `POST /availability` and of `archiwista availability`
   has `rows`, one per year of each country, with the coverage label of its best variant
   as text in the language of the request ("pełne", "pełne · 2 kampanie", "częściowe ·
@@ -2035,7 +2035,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   danych". The command's text prints a line per year. A store that is not configured is
   `404`. The badge does not tell height systems apart (Kartograf names no store segment
   of a combination; a request in the plan).
-- The plan of a download, as a background job (ADR-036): the job `check` asks the
+- The plan of a download, as a background job ([ADR-036](decisions/0036-the-plan-of-a-run.md)): the job `check` asks the
   producer what a run of a command of its catalog would do in a configured store
   (Kartograf's `check_command` with `root=` the store's directory, never its default
   root, and Archiwista's metadata cache): each position with its status (`current`,
@@ -2046,13 +2046,13 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the job's result has the counts, the size of the positions to download with
   `size_complete`, the producer's command line of the run (`kartograf … --root …`) and the
   store. It needs the network: offline mode refuses it before a job exists (`409
-  conflict`, `offline_mode`). (SPEC 5.6, 6.5, 12.2 KB-5, ADR-036)
+  conflict`, `offline_mode`). ([SPEC 5.6](SPEC.md#56-background-jobs), 6.5, 12.2 KB-5, ADR-036)
 - A job may end `partial`: it did part of its work, and its `result` names what failed (a
   plan some of whose positions the source could not tell about: `result.failed`). It is a
   final state with a result and no error; a command following such a job exits 10. A plan
   with none of its positions checked fails the job (`source_unavailable`, reason
   `check_failed`). A client that lists the final states of a job must add `partial`.
-  (ERR §1, ADR-036)
+  (ERR §1, [ADR-036](decisions/0036-the-plan-of-a-run.md))
 - `POST /jobs` starts a job of a command of a producer's catalog on a configured store,
   kind `check` for now (the plan of a run, `202` with the job), and `GET /jobs/{job}/plan`
   returns the plan a `check` job kept (`ActionPlanInfo`: the counts, `todo`, the size or
@@ -2065,7 +2065,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   producer read them. `archiwista jobs start check PRODUCENT POLECENIE --store ID
   [--options JSON]` runs the job in the foreground and prints it as it ended (exit 0, 10
   for `partial`), `archiwista jobs plan ZADANIE` prints the plan; `--json` gives the
-  route's model. (SPEC 9.2, ADR-036)
+  route's model. ([SPEC 9.2](SPEC.md#92-resources), [ADR-036](decisions/0036-the-plan-of-a-run.md))
 - A producer plugin that offers its commands (`ActionAdapter`) also runs them in a store:
   `run(command, options, *, root, plan, on_progress, on_notice)` returns the
   producer-neutral `ActionResult` (`files[]` below the store root with `path`,
@@ -2075,8 +2075,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   by. The Kartograf adapter calls `run_command` with `root=` the store's directory,
   Archiwista's metadata cache and, for the plan of a check, `update="upgrade", plan=…`;
   a plain file (`written`, `replaced`) or one outside the store is `data_error`, reason
-  `broken_contract`. (SPEC 12.2 KB-5, ADR-037)
-- The download, as a background job (ADR-037): the job `download` runs a command of a
+  `broken_contract`. ([SPEC 12.2](SPEC.md#122-kb--command-catalog-and-generic-invocation) KB-5, [ADR-037](decisions/0037-the-run-of-a-command.md))
+- The download, as a background job ([ADR-037](decisions/0037-the-run-of-a-command.md)): the job `download` runs a command of a
   producer's catalog in a configured store (Kartograf's `run_command` with `root=` the
   store's directory), with `plan_job` the plan a `check` job kept (`update="upgrade"`: only
   its positions to download; one whose source changed since is a failed item,
@@ -2087,7 +2087,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   cancelled or stopped, it reads the slots of the units it named again first. A run with
   failed units ends `partial`, one with none done fails (reason `run_failed`). A download
   of the call an active download of the store runs starts with the warning notice
-  `overlapping_job`. Offline mode refuses it before a job exists. (SPEC 5.6, 12.2 KB-5,
+  `overlapping_job`. Offline mode refuses it before a job exists. ([SPEC 5.6](SPEC.md#56-background-jobs), 12.2 KB-5,
   ADR-037)
 - `POST /jobs` starts a download too (`"kind": "download"`, optionally `"plan_job"`: the
   `check` job whose kept plan the run runs), and `archiwista jobs start download PRODUCENT
@@ -2097,20 +2097,20 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   session or an agent token (which has the roles of the person who issued it) gets `403`
   (`permission_denied`) and no job is recorded; a plan needs no such permission. A
   `plan_job` the session does not see, or one that kept no plan, is `404`; one of another
-  store, command or options is `409` (`plan_mismatch`). (SPEC 9.2, 10.2, SPEC 13 v0.3
-  criterion 7, ADR-037)
+  store, command or options is `409` (`plan_mismatch`). ([SPEC 9.2](SPEC.md#92-resources), 10.2, [SPEC 13](SPEC.md#13-roadmap-v01--v10-mvp--v1x) v0.3
+  criterion 7, [ADR-037](decisions/0037-the-run-of-a-command.md))
 - Every combination of an availability report has `commands`, the producer's own command
   lines that download it (Kartograf's `download_hint`, without the program name and the
   store), and every variant of a row names them by format (`commands`): `POST
   /commands/parse` reads a line into the call that `POST /jobs` plans and runs, so the
   interface needs no knowledge of a producer's flags. A report kept before reads with no
   commands. `GET /sources` and `archiwista sources --json` list for each producer the
-  products whose availability at the source it checks (`availability`). (SPEC 6.3,
-  ADR-035)
+  products whose availability at the source it checks (`availability`). ([SPEC 6.3](SPEC.md#63-main-flow-area--product--availability),
+  [ADR-035](decisions/0035-availability-at-the-source.md))
 - `POST` and `GET /session` say whether the session may write the stores now
   (`store_write`: the role `store_writer` or the setting `store_write_for_all`, read at
   each request like `roles`): the permission `POST /jobs` asks of a download, known to a
-  client before it asks. (SPEC 9.2, 10.2)
+  client before it asks. ([SPEC 9.2](SPEC.md#92-resources), 10.2)
 - The map's panel "Wybór" has a fourth step, "U źródła": a product whose availability a
   producer checks (`GET /sources`) and the target store, the area's last report with its
   date (`GET /availability`), "Sprawdź u źródła" and "Sprawdź ponownie" (the
@@ -2129,8 +2129,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the report and disables both actions; without a kept report, offline, the step says it
   cannot ask the source and points to "Stan lokalny", which shows what of the area the
   store holds ("lokalnie 76% obszaru"). A job that ended `partial` shows its summary
-  too. (SPEC 6.3, 6.4, 6.5 h, 10.3, UC-02; plan A10, A11)
-- Job controls (ADR-038): `POST /jobs/{job}/cancel` cancels a job that waits (at once,
+  too. ([SPEC 6.3](SPEC.md#63-main-flow-area--product--availability), 6.4, 6.5 h, 10.3, UC-02; plan A10, A11)
+- Job controls ([ADR-038](decisions/0038-job-controls.md)): `POST /jobs/{job}/cancel` cancels a job that waits (at once,
   without a worker) or runs (it ends `cancelled` when its worker has stopped, within the
   stop timeout of 30 s) and answers `202` with the job as it is then; only whoever started
   the job or an administrator may (`403 permission_denied` otherwise, the new permission
@@ -2147,8 +2147,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `403`. A job the session does not see is `404` for all three. `archiwista jobs list`
   (the filters of `GET /jobs`), `jobs show`, `jobs cancel`, `jobs retry` (in the
   foreground, as `jobs start`) and `jobs log` give the routes' models with `--json`.
-  (SPEC 5.6, 9.2; plan A6)
-- Projects created and changed through their producer (ADR-039): `POST /projects`
+  ([SPEC 5.6](SPEC.md#56-background-jobs), 9.2; plan A6)
+- Projects created and changed through their producer ([ADR-039](decisions/0039-project-changes.md)): `POST /projects`
   (`producer`, `path`, `store`) has the producer write a new project's manifest in a
   project directory of the settings or at most four levels below one, where the next scan
   finds it (`400 project_not_discoverable` in a hidden directory, a store or deeper; `403
@@ -2168,14 +2168,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`no_project_actions`). `archiwista project-init PRODUCER DIR --store STORE`,
   `project-add PROJECT NAME COMMAND [--options JSON] [--producer PRODUCER]`,
   `project-remove PROJECT NAME` and `project-status PROJECT` give the routes' models with
-  `--json`. (SPEC 4.7, 9.2; plan A7)
+  `--json`. ([SPEC 4.7](SPEC.md#47-projects), 9.2; plan A7)
 - A lock of a project's manifest that stays past the producer's wait (Kartograf's
   `.kartograf-project.lock`, left by a change that was interrupted while it wrote) is
   named: creating a project and adding or removing a task answer `409 conflict` with the
   reason `project_locked`, the lock's path in `details.lock`, the producer's own text and
   the instruction to remove the directory when no program is changing the project.
-  Archiwista never removes it. (SPEC 5.6, 14; plan A8, ADR-040)
-- The jobs of a project (ADR-040): `POST /projects/{project}/jobs` (`kind` `download`,
+  Archiwista never removes it. ([SPEC 5.6](SPEC.md#56-background-jobs), 14; plan A8, [ADR-040](decisions/0040-project-jobs.md))
+- The jobs of a project ([ADR-040](decisions/0040-project-jobs.md)): `POST /projects/{project}/jobs` (`kind` `download`,
   `repin`, `check` or `verify`; optionally `tasks`, every task when left out, exactly one
   for a repin) answers `202` with the job and `Location`. `download` has the producer
   download and pin the tasks not downloaded yet and restore missing pinned versions in
@@ -2192,9 +2192,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `archiwista project-download PROJECT [TASK ...]`, `project-repin PROJECT TASK`,
   `project-check PROJECT [TASK ...]` and `project-verify PROJECT [TASK ...]` run the job
   in the foreground and print the route's `JobDetail` with `--json` (exit `0`, `10`
-  partial, `11` failed, `130`); the interface names the four kinds of jobs. (SPEC 4.7,
-  5.6, 9.2, SPEC 13 v0.3 criterion 7; plan A8)
-- The job `preview_warm` prepares the first look at current versions ahead (ADR-041):
+  partial, `11` failed, `130`); the interface names the four kinds of jobs. ([SPEC 4.7](SPEC.md#47-projects),
+  5.6, 9.2, [SPEC 13](SPEC.md#13-roadmap-v01--v10-mvp--v1x) v0.3 criterion 7; plan A8)
+- The job `preview_warm` prepares the first look at current versions ahead ([ADR-041](decisions/0041-preview-warm-up.md)):
   the preview pane's thumbnail and the map's tiles at the file's smallest zoom, of the
   versions its filters select (`store`, `product`, `segment`, `project` with its own
   data, `area_id`), in a render process of its own at the lowest CPU priority, within
@@ -2203,9 +2203,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   and a warning, and ends `partial` (also when a file failed). It never builds a local
   COG (`needs_build` counts the files waiting for one), uses no network and reads the
   stores only; a second warm-up finds the work ready without reading the store. `GET
-  /jobs` and `archiwista jobs show` show it; the job protocol is version 9. (SPEC 5.6,
-  5.7, SPEC 13 v0.3 criterion 8; plan A9)
-- A warm-up of previews on request (ADR-041): `POST /previews/warm` (optional `store`,
+  /jobs` and `archiwista jobs show` show it; the job protocol is version 9. ([SPEC 5.6](SPEC.md#56-background-jobs),
+  5.7, [SPEC 13](SPEC.md#13-roadmap-v01--v10-mvp--v1x) v0.3 criterion 8; plan A9)
+- A warm-up of previews on request ([ADR-041](decisions/0041-preview-warm-up.md)): `POST /previews/warm` (optional `store`,
   `product`, `segment`, `project`, `area_id`; no body: every store's current versions)
   answers `202` with the `preview_warm` job and `Location`, and `archiwista preview-warm
   [--store] [--product] [--segment] [--project] [--area-id]` runs it in the foreground
@@ -2214,14 +2214,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   does not see and an area the index does not keep are `404` before a job. A project's
   own data is warmed only with `project`, and that job is shown only to those who see
   the project. The setting `preview_warm_after_scan` (off by default) has the scheduler
-  warm the versions a store's scan has just indexed, once per scan. (SPEC 5.7, 9.2,
-  SPEC 13 v0.3 criterion 8; plan A9)
+  warm the versions a store's scan has just indexed, once per scan. ([SPEC 5.7](SPEC.md#57-previews), 9.2,
+  [SPEC 13](SPEC.md#13-roadmap-v01--v10-mvp--v1x) v0.3 criterion 8; plan A9)
 - Each project of `GET /projects`, of a store's `GET /stores/{store}` and the card of
   `GET /projects/{project}` say whether the session may change the project now
   (`project_write`: its owner or an administrator, read at each request like `roles`):
   the permission adding and removing tasks and a project's download and repin ask, known
   to a client before it asks; `archiwista projects` and `project` print it with
-  `--json`. (SPEC 9.2, 10.2; plan A11, A13)
+  `--json`. ([SPEC 9.2](SPEC.md#92-resources), 10.2; plan A11, A13)
 - "U źródła" takes a pasted producer's command ("Wklej polecenie producenta", with or
   without an area; UC-15): the producer is the line's first word when it names an
   installed producer, else the step's; the producer reads the line and checks it without
@@ -2236,8 +2236,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   pozycji"). The option is disabled with the reason for a variant of several commands, a
   store without a project of the producer and a session that may change none. A project's
   job in a window shows its tasks by outcome or its files by state, and a failed job its
-  instruction (the producer's lock). (SPEC 6.5 h, 10.3, UC-15; plan A11, ADR-042)
-- The Projects view acts on projects through their producer (SPEC 6.5 g, UC-06): the list
+  instruction (the producer's lock). ([SPEC 6.5](SPEC.md#65-views-sketches) h, 10.3, UC-15; plan A11, [ADR-042](decisions/0042-actions-in-the-interface.md))
+- The Projects view acts on projects through their producer ([SPEC 6.5](SPEC.md#65-views-sketches) g, UC-06): the list
   has a column "Producent" and "Nowy projekt…" (the producer, a store with its directory
   and the project's directory in a project directory of the settings, `POST /projects`; a
   refusal of the directory or the store shows at its field). The card
@@ -2252,8 +2252,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   in the manifest, no permission to write the stores (`store_write`), offline mode for a
   check, a download and a repin, a job of the project running. A lock of the manifest that
   an interrupted change left shows with the instruction naming it. The card's line that
-  Archiwista only shows a project is gone. (SPEC 6.5 g, 10.2, UC-06; plan A13, ADR-042)
-- The acceptance of v0.3 "Actions" (SPEC 13): `tests/e2e/test_acceptance_v03.py` walks
+  Archiwista only shows a project is gone. (SPEC 6.5 g, 10.2, UC-06; plan A13, [ADR-042](decisions/0042-actions-in-the-interface.md))
+- The acceptance of v0.3 "Actions" ([SPEC 13](SPEC.md#13-roadmap-v01--v10-mvp--v1x)): `tests/e2e/test_acceptance_v03.py` walks
   UC-01 with the stand-in producer and UC-06 over Kartograf's fixture project without the
   network and asserts criteria 3, 4, 5 and 7 on the whole path;
   `tests/integration/test_live_actions.py` (marker `live`, opted in by
@@ -2261,9 +2261,9 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   Archiwista and through Kartograf's command line and compares the versions, SHA-256,
   sidecars and pins (criterion 1), cancels a project's download after its first sheet
   (criterion 2) and walks UC-01 and UC-06 against GUGiK (criterion 6). The report
-  `docs/reports/v0.3-measurements.md` gives criterion 8 (the first thumbnail of a warmed
-  version p95 4.1 ms on a local disk) and the evidence of every criterion; USAGE and
-  AGENT_API describe 0.3. (SPEC 13 v0.3; plan A14)
+  [`docs/reports/v0.3-measurements.md`](reports/v0.3-measurements.md) gives criterion 8 (the first thumbnail of a warmed
+  version p95 4.1 ms on a local disk) and the evidence of every criterion; [USAGE](USAGE.md) and
+  [AGENT_API](AGENT_API.md) describe 0.3. (SPEC 13 v0.3; plan A14)
 
 ### Changed
 
@@ -2288,23 +2288,23 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `pl.imgw.warnings_meteo_archive` and `pl.imgw.actinometric` (Obserwator ADR-023; not
   indexed). A meteo station of the current synop series, `synop` in Obserwator's station
   catalog, is indexed as `synoptic`, so the map shows it as „stacja synoptyczna” and
-  `meteo_kind=synoptic` finds it (SPEC 4.8).
+  `meteo_kind=synoptic` finds it ([SPEC 4.8](SPEC.md#48-imgw-data-datasets-stations-series)).
 
 - ČHMÚ's processing line no longer says how the data were processed (Nogat ECO-071,
-  DEV-20.3, DEV-20.4; A-ADR-055 erratum 4): every answer, view, command output, hand-off,
+  DEV-20.3, DEV-20.4; [A-ADR-055](decisions/0055-provider-attribution.md) erratum 4): every answer, view, command output, hand-off,
   CSV and export with processed ČHMÚ data carries „Dane ČHMÚ zostały przetworzone” once,
   instead of „… (normalizacja i zmiana formatu)” or „… (normalizacja i zmiana formatu,
   zestawienia i wykresy)”. A line „Dane ČHMÚ zostały przetworzone (…)” of an older product,
   whatever its words in parentheses, is read as that line and merges with it. The lines are
   chosen when they are read, so no store or index needs a rebuild (an export written
   before keeps its `ATTRIBUTION.txt`). Nogat's GUI kit 0.7.1 of `f5e9697` is copied whole
-  into `src/archiwista/web/nogat/` (A-ADR-054 erratum 4): its strip reads an older ČHMÚ
+  into `src/archiwista/web/nogat/` ([A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 4): its strip reads an older ČHMÚ
   line as the new one, and its regulamin template stays version 1.0, corrected in place.
 
 - Documentation audited against the code of 2026-11-14: README, `CLAUDE.md`'s maps,
-  SPEC, ARCHITECTURE, USAGE, AGENT_API, PRD and SCOPE state what the code does (the Nogat
+  [SPEC](SPEC.md), [ARCHITECTURE](ARCHITECTURE.md), [USAGE](USAGE.md), [AGENT_API](AGENT_API.md), [PRD](PRD.md) and [SCOPE](SCOPE.md) state what the code does (the Nogat
   standard 1.0, the routes, models, commands, exit codes, job kinds, index and state
-  schemas and the views as they are); `docs/PROGRESS.md` holds only Status, Next and Open
+  schemas and the views as they are); [`docs/PROGRESS.md`](PROGRESS.md) holds only Status, Next and Open
   questions (Nogat DOC-6.1); ADRs whose facts changed have errata dated 2026-11-14, and the
   decisions accepted by the merge of 2026-11-03 say so in the index.
 
@@ -2341,7 +2341,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   założenia”, „Zero wodowskazu” and „Kilometr rzeki”, with hydro.imgw.pl's line among the
   catalog's lines; a catalog without them leaves the three empty.
 - **Breaking:** Obserwator is re-pinned from `f9f4ee79` to `0591b82`, which keeps a store
-  in two roots (its ADR-015 and ADR-017; A-ADR-056). Archiwista runs only Obserwator's
+  in two roots (its ADR-015 and ADR-017; [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)). Archiwista runs only Obserwator's
   `store sync`, into the raw root: `series build` and `store catalog` leave
   `GET /commands`, „Polecenia producenta” and the plan window, and Obserwator builds the
   series and station catalogs itself, offline. A project's pins of series and station
@@ -2357,14 +2357,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`wrong_root`). The `stores.roots` JSON of the index is keyed by settings field.
 - **Breaking (`archiwista serve`):** the option `--access-log` is removed with Uvicorn's
   access log and its `token=` redaction: the server always writes its own access log
-  (Added, A-ADR-057). Drop the option from a command line or a service unit; the logs are
+  (Added, [A-ADR-057](decisions/0057-nogat-server-logs.md)). Drop the option from a command line or a service unit; the logs are
   in `<state_dir>/archiwista/logs/`. The one-time address
   (`http://127.0.0.1:<port>/#token=…`), and in team mode the origin, goes to standard
   output only when it is a terminal: run by a service manager, whose journal keeps
   standard output, the server prints nothing there; the browser it opens, or an address
   from `archiwista token`, starts a session.
 - „Zgłoszenia” is Nogat's kit view `<nogat-admin-feedback>` (kit 0.7.0, Nogat DEV-15.13,
-  ECO-067; A-ADR-054 erratum 3) with Archiwista's sign-in and roles: „Nieprzeczytane: N z
+  ECO-067; [A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 3) with Archiwista's sign-in and roles: „Nieprzeczytane: N z
   M”, „Tylko nieprzeczytane”, „Oznacz jako przeczytane” and back, „Usuń” after a
   confirmation, each report's context folded under „Kontekst”. **Breaking (API):** a
   report of `GET /admin/feedback` and `PATCH /admin/feedback/{id}` is `{id, created_at,
@@ -2374,7 +2374,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `Cache-Control: no-store`. Nogat's GUI kit 0.7.0 of `229ade3` is copied whole into
   `src/archiwista/web/nogat/`.
 
-- The providers' terms are linked, no longer restated (A-ADR-055 erratum 2; Nogat ECO-065):
+- The providers' terms are linked, no longer restated ([A-ADR-055](decisions/0055-provider-attribution.md) erratum 2; Nogat ECO-065):
   the line „Dane pochodzą z serwisu hydrologicznego IMGW-PIB https://hydro.imgw.pl” and the
   summary of the IMGW-PIB terms of use („Dane IMGW-PIB można wykorzystywać
   nieodpłatnie…”) are gone from every answer, view, command output, hand-off, CSV and
@@ -2389,8 +2389,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   before keeps its `ATTRIBUTION.txt`). The guide's card „Warunki IMGW-PIB” no longer quotes
   the summary. Nogat's GUI kit 0.6.0 of `b46eb5b` is copied whole into
   `src/archiwista/web/nogat/`, and `schemas/nogat/handoff-1.schema.json` is Nogat's of
-  `b46eb5b` (A-ADR-054 erratum 2, A-ADR-052 erratum 3).
-- The data providers' lines take less room on screen (A-ADR-055 erratum 1; Nogat DEV-20.5,
+  `b46eb5b` ([A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 2, [A-ADR-052](decisions/0052-station-series-to-hydrolog.md) erratum 3).
+- The data providers' lines take less room on screen ([A-ADR-055](decisions/0055-provider-attribution.md) erratum 1; Nogat DEV-20.5,
   ECO-064): each view and card has one compact strip, Nogat's `<nogat-sources>`, in place
   of the blocks „Źródło danych i warunki”. It shows only the source, the mark of
   processing (and PMAXTP's) and „Źródło: ČHMÚ, CC BY 4.0” with „ČHMÚ” and „CC BY 4.0”
@@ -2405,10 +2405,10 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   9 → 2 / 11 → 3. The answers, the command line, the hand-off, the exports and the CSV
   keep every line in full. Nogat's GUI kit is copied whole into
   `src/archiwista/web/nogat/` (0.6.0, above), with `nogat-sources.js` and `.css` and the
-  regulamin files `nogat-terms.*` (A-ADR-054 erratum 1).
+  regulamin files `nogat-terms.*` ([A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 1).
 - **Breaking:** `attribution` of `GET /stations/{code}/series` (`StationChart`) and of
   `GET /stores/{store}/versions/{version}` (`VersionCard`) is an array of lines, no longer
-  the sidecar's string, and both answers gain `terms_notice` (A-ADR-055, DEV-20.6): the
+  the sidecar's string, and both answers gain `terms_notice` ([A-ADR-055](decisions/0055-provider-attribution.md), DEV-20.6): the
   lines of the data's origin (an IMGW-PIB archive as published gives its source alone, a
   series the source and the mark of processing, a station catalog the hydrological
   service too), and for a producer that names no origin (Kartograf) the sidecar's
@@ -2416,11 +2416,11 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   replaced by „Źródło danych i warunki”, the lines „Licencja …:” of the command line by
   the block „Źródła danych i warunki korzystania:”, and the export README's section
   „Źródła danych” by „Źródła danych i warunki korzystania” with the terms after the
-  lines (A-ADR-045 erratum 3, A-ADR-049 erratum 7).
+  lines ([A-ADR-045](decisions/0045-station-views.md) erratum 3, [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 7).
 - The copy of Nogat's `handoff-1.schema.json` is Nogat's of `develop` `55a2d4b`, which
-  allows `attribution` and `terms_notice` (A-ADR-052 erratum 2).
-- „Do Hydrologa” of the station card hands off through Nogat's kit (A-ADR-052 erratum 1,
-  A-ADR-054), as Hydrograf and Hydrolog do: „Plik przekazania” saves
+  allows `attribution` and `terms_notice` ([A-ADR-052](decisions/0052-station-series-to-hydrolog.md) erratum 2).
+- „Do Hydrologa” of the station card hands off through Nogat's kit ([A-ADR-052](decisions/0052-station-series-to-hydrolog.md) erratum 1,
+  [A-ADR-054](decisions/0054-nogat-gui-kit.md)), as Hydrograf and Hydrolog do: „Plik przekazania” saves
   `<subject>.handoff.json` with `\/:*?"<>|` and control characters as `-`, runs of white
   space as one space and the ends trimmed, in 2-space JSON with a final newline (the
   document is the same; `archiwista stations handoff` prints it as before); the notes
@@ -2440,7 +2440,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   GeoPackage) are known segments of the index, `unrecognized` with the previous pin, so
   their versions can be searched and pinned in a project's set; Obserwator changes
   wording only.
-- A re-pin and a restore of a project's set confirm the plan of the set's check (ADR-042
+- A re-pin and a restore of a project's set confirm the plan of the set's check ([ADR-042](decisions/0042-actions-in-the-interface.md)
   erratum 2, option H; the author's decision of 2026-11-09): `POST
   /projects/{project}/jobs` takes `plan_job` with `repin` and `restore` (`archiwista
   project-repin` and `project-restore` take `--plan JOB`), the `project_check` job whose
@@ -2505,14 +2505,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   with that marker alone, is `foreign_store` (Nogat ECO-057).
 - Kartograf is re-pinned to `eab8612d` (`pyproject.toml`, `uv.lock`; the supported range is
   unchanged): `--geometry` selects the sheets each feature's geometry meets, not its
-  envelope's, and reads GeoJSON (Kartograf ADR-058; A-ADR-035 erratum 2).
+  envelope's, and reads GeoJSON (Kartograf ADR-058; [A-ADR-035](decisions/0035-availability-at-the-source.md) erratum 2).
 - The plan window of a download has one "Zamknij" instead of "Zwiń" and "Zamknij" (the
   author's decision of 2026-10-31). Once a download started, "Zamknij" and `Esc` only
   hide the window, while the download runs and after it ended: "Pokaż okno planu" in
   the list under the top bar's "Pobieranie" and a toast's "Pokaż wynik" show it again
   with its progress or result until the download is removed from the list. The old
   "Zamknij" let the window go for good.
-- Projects are to become Archiwista's own (A-ADR-049; the author's decision of 2026-10-31,
+- Projects are to become Archiwista's own ([A-ADR-049](decisions/0049-projects-in-archiwista.md); the author's decision of 2026-10-31,
   ECO-054): a project directory will hold `archiwista-project.json`
   (`archiwista-project/1`), written only by Archiwista under its lock
   `.archiwista-project.lock`, with a name, a description, an area in `obszary/`, the store of
@@ -2523,11 +2523,11 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   project's activity from the action log, and exports of the pinned data (the QGIS
   export stays v1.1). Kartograf and Obserwator remove their project
   manifests (`kartograf-project.json`, `imgw-project.json`), which Archiwista will no longer
-  read or migrate. SPEC (4.7, 8.4, 9.2, 13 "Projects"), SCOPE and PRD describe it, A-ADR-039
-  and A-ADR-040 are superseded, and `docs/plans/2026-10-31-archiwista-projects.md` builds it
+  read or migrate. [SPEC](SPEC.md) (4.7, 8.4, 9.2, 13 "Projects"), [SCOPE](SCOPE.md) and [PRD](PRD.md) describe it, [A-ADR-039](decisions/0039-project-changes.md)
+  and [A-ADR-040](decisions/0040-project-jobs.md) are superseded, and [`docs/plans/2026-10-31-archiwista-projects.md`](plans/2026-10-31-archiwista-projects.md) builds it
   in the phases P2 to P6, released together with v0.3 and v0.4.
 
-- **Breaking:** the producers are re-pinned to their commits without projects (A-ADR-049,
+- **Breaking:** the producers are re-pinned to their commits without projects ([A-ADR-049](decisions/0049-projects-in-archiwista.md),
   plan P4): Kartograf `dbcfe5bb` and IMGWTools (now Obserwator) `8cd6844c`
   (`pyproject.toml`, `uv.lock`;
   the supported ranges are unchanged); their project manifests and functions are gone.
@@ -2537,7 +2537,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `TASK_OUTCOMES`: a plugin implements `VersionCommandAdapter` instead. The local index
   is rebuilt (schema 16) by the next scan.
 
-- **Breaking:** projects are Archiwista's own file (A-ADR-049, plan P2): a project is a
+- **Breaking:** projects are Archiwista's own file ([A-ADR-049](decisions/0049-projects-in-archiwista.md), plan P2): a project is a
   directory holding `archiwista-project.json`, and the producers' manifests
   (`kartograf-project.json`, `imgw-project.json`) are no longer read; a directory with only
   such a manifest is no project. `archiwista project-init KATALOG [--name NAZWA]
@@ -2563,7 +2563,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the producer. The local index is rebuilt (schema 15): its project files are read again
   by the next scan. `archiwista doctor` no longer names `kartograf-project/1`.
 
-- **Breaking:** the Projects view follows the project file (A-ADR-049, plan P2): the list
+- **Breaking:** the Projects view follows the project file ([A-ADR-049](decisions/0049-projects-in-archiwista.md), plan P2): the list
   shows each project's description, the store of each producer, its groups, pinned and
   missing versions, and an invalid or newer file with the reason; "Nowy projekt…" asks
   the directory, a name, a description and an optional area file (copied into the
@@ -2577,7 +2577,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   card says "Przypięta w: {project} ({group})"; the Store view lists a project with its
   pinned and missing versions.
 
-- Pinning what the store holds (A-ADR-049 decisions 7 and 8, plan P3): `archiwista
+- Pinning what the store holds ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decisions 7 and 8, plan P3): `archiwista
   project-pin PROJEKT ZESTAW (--version MAGAZYN:WERSJA … | --query JSON) [--from …]
   [--add]` / `POST /projects/{project}/groups` and `…/groups/{group}/pins` pin named
   versions, older ones too, or the versions of a catalog query into a local group,
@@ -2590,7 +2590,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`other_store`) and a project store matching no configured one (`unknown_store`).
   The action log has `project.pin` and `project.unpin`.
 
-- A download pins what it leaves into a new project group (A-ADR-049 decision 9, plan
+- A download pins what it leaves into a new project group ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 9, plan
   P3): `POST /jobs` with `"pin": {"project", "group"}` / `archiwista jobs start
   download … --pin PROJEKT --pin-group ZESTAW` needs `project.write` of the project
   too and is refused before a job as a new group is (a taken or invalid name,
@@ -2603,12 +2603,12 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the project in `GET /jobs?project=`, and `job.start` in the log names the project
   and the group.
 
-- **Breaking:** the year types are each person's preference (v0.4, ADR-047 erratum 1):
+- **Breaking:** the year types are each person's preference (v0.4, [ADR-047](decisions/0047-team-shared-work.md) erratum 1):
   `year_types` left `GET` and `PUT /api/v1/settings`, and `PUT
   /api/v1/settings/year-types` is removed; use `PUT /api/v1/preferences`. A
   `year_types` table in `config.toml` is ignored, left out of the file at the next
   change of the settings, and `archiwista doctor` names it as a warning until then.
-- The basemap chosen in the map's legend is the person's preference (v0.4, ADR-047
+- The basemap chosen in the map's legend is the person's preference (v0.4, [ADR-047](decisions/0047-team-shared-work.md)
   decision 6): it comes back in every browser the person signs in from, and the
   browser's `localStorage` no longer keeps it. The map asks for no basemap before the
   choice is read.
@@ -2616,8 +2616,8 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   /stores/{store}/scan`, `/footprints`, `/link-check`, and their retry) and a retry of
   the scan of every project's data folder need the role `admin` (the new action
   `store.scan`; `403 permission_denied` otherwise); the scheduler scans on its own.
-  (v0.4, A-ADR-029 erratum 2)
-- `GET /jobs` lists every job of the queue (v0.4, ADR-047 decision 3): a job only of
+  (v0.4, [A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2)
+- `GET /jobs` lists every job of the queue (v0.4, [ADR-047](decisions/0047-team-shared-work.md) decision 3): a job only of
   projects the session does not see, left out before, is listed with `hidden: true`
   (a new field of `JobDetail`), its kind, store, who, state, times and progress
   counts, and empty `params`, `session`, `result` and `error`; its own address, its
@@ -2626,7 +2626,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   hashes (`passwords`), the preferences (`preferences`) and the action log (`actions`,
   instead of `permission_log`), and each account's `sessions_revoked_at`. The copy is
   a secret: the file gets mode `0600`. `archiwista state import` reads `/2` and still
-  `/1`, whose log entries become `ok` entries of the action log. (ADR-047)
+  `/1`, whose log entries become `ok` entries of the action log. ([ADR-047](decisions/0047-team-shared-work.md))
 - A page of stations with the labels of their series is read faster (plan I8.3): the
   years of the page come from the index as plain rows, and a label goes over a
   variable's years once. `GET /api/v1/stations?dataset=…&limit=200` over 200 water gauges
@@ -2635,13 +2635,13 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   name only.
 - Kartograf is pinned at `a4b92916`, and the adapter uses what it asked for (plan, Requests):
   the probe of a store is Kartograf's `store_state(root)`, not a copy of its judgement by file
-  name (`adapter/kartograf/marker.py` is gone; ADR-031 erratum 1): the reasons keep their names,
+  name (`adapter/kartograf/marker.py` is gone; [ADR-031](decisions/0031-judge-the-store-marker-in-the-adapter.md) erratum 1): the reasons keep their names,
   the parent of a store is now `foreign_store` (Kartograf's `nested_store`) and a directory with
   other files `not_a_store`, a refused marker or nested store carries Kartograf's own text, and
   an unreadable marker is `error`; a task is added with `run_command("project add", …)`, which
-  converts a box itself (ADR-039 erratum 2); a lock that stays is recognised by Kartograf's reason
+  converts a box itself ([ADR-039](decisions/0039-project-changes.md) erratum 2); a lock that stays is recognised by Kartograf's reason
   `project_locked` and the path it gives, no longer by the directory beside the manifest
-  (ADR-040 erratum 2).
+  ([ADR-040](decisions/0040-project-jobs.md) erratum 2).
 - **Breaking:** a project is its directory, with the manifest of one producer or of
   both (ADR 0032 decision 14). `GET /projects` items and the card `GET
   /projects/{project}` (and `archiwista projects`, `project … --json`) lose
@@ -2661,7 +2661,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   existing index is rebuilt when it is opened and filled by the next full scan).
 - **Breaking:** a `check` or `download` job takes `calls` (1 to 1000 `{"command",
   "options"}` of one producer) instead of `command` and `options`, so all the lines of a
-  report's row, or of a pasted list, are one check and one download (ADR-044): `POST /jobs`,
+  report's row, or of a pasted list, are one check and one download ([ADR-044](decisions/0044-one-job-per-row.md)): `POST /jobs`,
   `archiwista jobs start RODZAJ PRODUCENT --store ID --call JSON [--call JSON …]`.
   `GET /jobs/{job}/plan` returns the totals and the plan of each call; a refused call is
   named by `details.call`; `plan_job` must have the same calls in the same order (`409
@@ -2671,14 +2671,14 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   of 32 stand-in lines plans in 0.66 s instead of 11.55 s.
 - A job worker starts lighter: `archiwista.jobs` loads its names on first use and the
   preview runners import their modules when they run, so a worker imports 51 Archiwista
-  modules instead of 83 (0.365 s instead of 0.530 s) (ADR-044, option C).
+  modules instead of 83 (0.365 s instead of 0.530 s) ([ADR-044](decisions/0044-one-job-per-row.md), option C).
 - The plan of a row of an availability report ("Pobierz…") right after the report asks GUGiK
   nothing: the adapter's `check` opens Archiwista's metadata cache with
   `refresh_ttl_seconds=PLAN_REFRESH_TTL_S` (one hour), and Kartograf `082cd9b0` (ADR-056)
   plans NMT, NMPT and LAZ hints from the index answers the report cached; a report older than
   the hour, the CZ part and every run still ask the source. Kartograf's recorded Kraków
   report: 288 requests for the checks of its 34 hints before, none after, the same positions.
-  (ADR-036 erratum 1)
+  ([ADR-036](decisions/0036-the-plan-of-a-run.md) erratum 1)
 - `GET /map/sheets` items carry `zone`: the PL-2000 zone (5-8) of the powiats the sheet lies
   over, `null` in PL-1992; the `geometry` of a PL-2000 sheet that a zone boundary cuts is its
   part inside its zone (a `Polygon` or `MultiPolygon`). The adapter's `sheet_grid` takes
@@ -2705,7 +2705,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   checks fail. The interface sends `Accept-Language: pl` and reads the new members.
   The registry and the Nogat JSON schemas are vendored in `schemas/nogat/`;
   `scripts/generate_errors.py` generates `archiwista._errors`, which a contract test
-  compares with the generator's output. `docs/AGENT_API.md` is English and lists the
+  compares with the generator's output. [`docs/AGENT_API.md`](AGENT_API.md) is English and lists the
   codes. (ERR-1 to ERR-6, AGI-6.3, DEV-11.1)
 - **Breaking:** the `error` of a job (`GET /jobs/{id}`, `GET /jobs`, the final `state`
   event of the SSE stream) has a code of the error registry, like a problem, and the
@@ -2738,13 +2738,13 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   written when it happens stays Polish: the `detail` of a store that is not available,
   and the `message` of the notices of a job (deviation AGI-6.4 of `CLAUDE.md`).
   (AGI-6.4, AGI-9.2)
-- All documents are English (`docs/CLA.md`, the author's legal text, excepted); the Polish
+- All documents are English ([`docs/CLA.md`](CLA.md), the author's legal text, excepted); the Polish
   interface labels stay in quotes with the English meaning beside them. The README follows
-  the order of DOC-2.1 for an app, `docs/PROGRESS.md` has the three sections of the
+  the order of DOC-2.1 for an app, [`docs/PROGRESS.md`](PROGRESS.md) has the three sections of the
   standard, `docs/DEVELOPMENT_STANDARDS.md` is gone (the project rules are in `CLAUDE.md`),
-  the plans of v0.1 and v0.2 are in `docs/plans/`, ADR-030 is the first decision in
+  the plans of v0.1 and v0.2 are in `docs/plans/`, [ADR-030](decisions/0030-adopt-the-nogat-standard-2-1.md) is the first decision in
   `docs/decisions/` and `docs/IMGWTOOLS_REQUIREMENTS.md` is removed (Obserwator 3.0.0 meets
-  it; SPEC 12.7 keeps the identifiers). (DEV-2.1, DEV-1.3, DEV-17.4, ECO-005, DOC-2.1,
+  it; [SPEC 12.7](SPEC.md#127-imgw--requirements-for-obserwator) keeps the identifiers). (DEV-2.1, DEV-1.3, DEV-17.4, ECO-005, DOC-2.1,
   DOC-3.1, DOC-6.1, DOC-8.2)
 - **Breaking for developers:** the environment is managed by uv. `uv sync --locked`
   replaces the pip installation from `requirements.lock`, which is removed;
@@ -2766,7 +2766,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   as an invalid project with Kartograf's message until Kartograf writes it again. The
   source states `kartograf-store/1` among the schemas it reads. (ECO-051)
 - **Breaking:** a Kartograf directory needs its marker, `kartograf-store.json` (DEV-19.12,
-  DEV-19.13; ADR-031). A directory that has the layout of a store (a file below a known
+  DEV-19.13; [ADR-031](decisions/0031-judge-the-store-marker-in-the-adapter.md)). A directory that has the layout of a store (a file below a known
   segment) and no marker is refused: the store is `unavailable`, a scan job fails with
   `store_unavailable`, reason `no_marker` and the hint `run once: kartograf store init
   --root <path>`, `PUT /settings` answers `400` with the same reason and hint at
@@ -2786,7 +2786,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   `kartograf-store.json` and the product directories (usually `data`), and no longer "its
   `--output` directory": the hint of the wizard (its example, `/mnt/nas/kartograf`, no longer
   ends in `/data`), the description of the `kartograf` setting in the OpenAPI document, the
-  README, USAGE and the SPEC. The SPEC also has the names of the data-output convention:
+  README, [USAGE](USAGE.md) and the [SPEC](SPEC.md). The SPEC also has the names of the data-output convention:
   the argument and manifest key `root`, `set_project_root`, the envelope `kartograf-result/1`
   of `run_command` (it has no `cancel` yet), and for Obserwator `OBSERWATOR_REFERENCE_DIR`, the
   statuses `new` and `unchanged` and the marker fields `tool`, `created_at` and
@@ -2807,7 +2807,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
 
 ### Fixed
 
-- A project is readable by the group of its folder (A-ADR-058; scenario finding E2-01).
+- A project is readable by the group of its folder ([A-ADR-058](decisions/0058-project-files-take-the-folders-permissions.md); scenario finding E2-01).
   `umask 077`, which keeps the local data private, also made the project file,
   `obszary/*.geojson`, `eksport/` and its ZIPs `0600` files in `0700` directories whatever
   the service's `UMask`, so Hydrograf's bootstrap, another account of the folder's group,
@@ -2837,7 +2837,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   card opened, say) left the old entries in the list until the card was opened again.
 
 - „Kopiuj do Hydrologa” of the station card copies on a plain-HTTP address of the
-  network too (A-ADR-054): where the browser has no Clipboard API, or refuses it, the
+  network too ([A-ADR-054](decisions/0054-nogat-gui-kit.md)): where the browser has no Clipboard API, or refuses it, the
   hand-off's text appears selected in a field under the buttons, with „Przeglądarka nie
   pozwoliła skopiować: tekst przekazania jest zaznaczony, naciśnij Ctrl+C.”; before, the
   button failed without a word.
@@ -2896,7 +2896,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   area as GeoJSON in WGS84 (RFC 7946, `<data-dir>/areas/<id>.geojson`, the same bytes as a
   project's area file) and passes it as Kartograf's geometry, which selects by its shape;
   command lines accept only such a file as a path, and pinned plan calls name the project's
-  `obszary/<id>.geojson` (its area file, else a copy) (A-ADR-035 erratum 2, A-ADR-049
+  `obszary/<id>.geojson` (its area file, else a copy) ([A-ADR-035](decisions/0035-availability-at-the-source.md) erratum 2, [A-ADR-049](decisions/0049-projects-in-archiwista.md)
   erratum 3).
 - The Katalog cut the text of its rows with an ellipsis: in "Produkt i wariant" a DTM's
   name ("Digital Terrain Model 1 m (ASC grid) · PL-1992 · EVRF2007") ended right after
@@ -2913,7 +2913,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   the year layer `POST /projects/{project}/groups` and `…/groups/{group}/pins` accept
   `from` `local_state` with `versions`; its selection in `archiwista-project.json` has
   no `query` (required for `catalog` only).
-- Pinning versions of two producers of one store in one request (a local group, A-ADR-049
+- Pinning versions of two producers of one store in one request (a local group, [A-ADR-049](decisions/0049-projects-in-archiwista.md)
   decision 1) wrote the first producer's directory as the second one's `stores[]` root,
   so the project's Obserwator pins showed `unknown` and a later Obserwator pin was
   refused with
@@ -3056,7 +3056,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   index). Before, a scan followed such a link anywhere the server could read. `PUT
   /projects/{project}/data-dir` saves the folder as its real path, so a link it was
   given through cannot move it later; only an administrator's folder elsewhere lies
-  outside the project. (A-ADR-029 erratum 2)
+  outside the project. ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2)
 - The previews of an own file and of its snapshots are read only from a data folder
   that the rules of its scan let be read now, as its download is: before, a data folder
   replaced by a symbolic link out of its project after its scan was read through the
@@ -3094,25 +3094,25 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   (`local`): a startup token left from a run in local mode, or an agent's token
   `archiwista token` issued without `--user`, is `401 session_required`. Before, such
   a token opened a session with the owner's roles, administrator included, though a
-  team has no local owner (review of v0.4, D4; ADR-046 decision 3).
+  team has no local owner (review of v0.4, D4; [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) decision 3).
 - Every file download that sends the file's first byte is logged (`file.download`):
   the answer decides it as it decides what to send, so a `Range` from byte 0 however
   written (`bytes=00-`, `bytes=1-,0-0`, `bytes=-SIZE`), an `If-Range` that no longer
   matches and more than 100 ranges, which send the whole file, are logged too.
   Before, only a `Range` written `bytes=0-…` counted, so the others streamed the whole
-  file unlogged (review of v0.4, D5; ADR-047 decision 5).
+  file unlogged (review of v0.4, D5; [ADR-047](decisions/0047-team-shared-work.md) decision 5).
 - A sign-in with a password whose hash has other parameters than the server's (e.g.
   weaker ones from an earlier argon2-cffi) replaces that hash by one of the current
   parameters; only the hash changes: the password stays temporary with its end, no
   session ends, and a password set meanwhile is not overwritten. Before, the hash was
-  kept, though ADR-046 decision 4 and SPEC 10.2 promise the replacement (review of
+  kept, though [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) decision 4 and [SPEC 10.2](SPEC.md#102-team-mode-and-permissions-model-from-v01-login-from-v04-extensions-from-v11-and-v12) promise the replacement (review of
   v0.4, D8).
 - In team mode the last administrator who can sign in (enabled, with a password that
   has not expired, or any enabled one when the proxy names people) cannot be
   disabled, removed or lose the role (`409 last_admin`). Before, any other enabled
   administrator counted, one without a password too, so the only one who could sign
   in could be disabled and nobody could administer the team from the network until
-  the next start refused with `team_no_admin` (review of v0.4, D9; ADR-046 erratum 2).
+  the next start refused with `team_no_admin` (review of v0.4, D9; [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 2).
 - TLS in the server sets its own floor: TLS 1.2 or newer, and in TLS 1.2 only ciphers
   with ECDHE and AEAD (`security.tls_context`, given to Uvicorn through
   `ssl_context_factory`; the start's check of the files loads the same context).
@@ -3131,7 +3131,7 @@ Known limitations, deferred to the next release (`docs/PROGRESS.md`, Next 14):
   first sign-in with a name that has no password costs one verification, as every
   other failed sign-in does. Before, that first sign-in after each start also made
   the hash, so its time told that the name had no password (review of v0.4, D10;
-  ADR-046 decision 5).
+  [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) decision 5).
 
 ## [0.2.0] - 2026-10-20
 
@@ -3191,7 +3191,7 @@ Known limitations:
 
 Release "Browser": the first release, a local browser of the Kartograf store,
 read-only. It needs Kartograf 0.8.0 with the public store read API (KA-1 to
-KA-6, `docs/SPEC.md` 12.1), at that time from the branch
+KA-6, [`docs/SPEC.md` 12.1](SPEC.md#121-ka--store-reading)), at that time from the branch
 `feat/archiwista-store-api` of the Kartograf repository (installation:
 `README.md`).
 
@@ -3260,24 +3260,24 @@ Known limitations:
 - **Command line:** `doctor`, `status`, `sources`, `search`, `entry`,
   `version`, `projects`, `project` with `--json` in the schema of the API
   response, `reindex`, `token` for an agent session.
-- **Permissions** (A-ADR-029): a local state database (accounts, groups,
+- **Permissions** ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)): a local state database (accounts, groups,
   shares, change log), the roles `admin` and `store_writer`, the project
   visibility `public` / `users` / `group` / `private` in the services, the API
   and the CLI; the commands `users`, `groups`, `share`, `state export` /
   `state import` and their HTTP routes.
-- **Source plugins** (A-ADR-024): adapters from the `archiwista.sources` entry
+- **Source plugins** ([A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)): adapters from the `archiwista.sources` entry
   points, the Kartograf adapter, source states; a missing or incompatible
   producer version is `503 source_unavailable` / `source_incompatible` with a
   repair description, not a server failure.
-- Documentation: `docs/USAGE.md` (views), `docs/AGENT_API.md` (scripts and AI
-  agents), `docs/reports/v0.1-measurements.md` (measurements and acceptance).
-- Performance: the targets of SPEC 4.5 are met on a synthetic store of 50,000
+- Documentation: [`docs/USAGE.md`](USAGE.md) (views), [`docs/AGENT_API.md`](AGENT_API.md) (scripts and AI
+  agents), [`docs/reports/v0.1-measurements.md`](reports/v0.1-measurements.md) (measurements and acceptance).
+- Performance: the targets of [SPEC 4.5](SPEC.md#45-performance) are met on a synthetic store of 50,000
   slots through a real `archiwista serve` (SSD: measured on the release code;
   SMB 3: run 3). First full scan 48.3 s on SSD and 225.6 s on the share;
   incremental scan 12.4 s and 74.7 s; view refresh (p95) 408 ms and 1.83 s;
   list, search and card at most 143 ms (p95, threshold 200 ms), footprints
   198 ms (threshold 300 ms); peak server RSS 168 to 179 MiB with a 256 MB
-  index. Method and all figures: `docs/reports/v0.1-measurements.md`.
+  index. Method and all figures: [`docs/reports/v0.1-measurements.md`](reports/v0.1-measurements.md).
 
 ### Security
 

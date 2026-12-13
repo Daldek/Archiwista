@@ -2,7 +2,7 @@
 
 Approved: 2026-11-05, the author („ok”); P1 to P4 on `feature/monthly-annual-charts`, P5 (smoke on :8090) after the author's merge. Written on 2026-11-05 at the author's request („Chciałbym, żeby dla danych miesięcznych i rocznych też były wizualizacje. Nie jest to wykonywanie skomplikowanych obliczeń, tylko wyszukanie max i min, więc na potrzeby wizualizacji śmiało może to robić Archiwista. Dane półroczne pomijamy”), with the author's answers of the same day: the annual values come from the half-year characteristics, an incomplete year shows its value with a mark, only the maximum and the minimum, the station card first and the comparison later.
 
-Requirements: SPEC 5.7, 6.7 and 9.2 (`GET /stations/{code}/series`); A-ADR-045 decisions 9 and 11 (the chart of a series; half-year characteristics are markers, never a line, `400 half_year_chart`); SCOPE 1.3 and PRD P17 (Archiwista computes no statistics). DEV-17.2, DEV-17.4.
+Requirements: [SPEC 5.7](../SPEC.md#57-previews), 6.7 and 9.2 (`GET /stations/{code}/series`); [A-ADR-045](../decisions/0045-station-views.md) decisions 9 and 11 (the chart of a series; half-year characteristics are markers, never a line, `400 half_year_chart`); [SCOPE](../SCOPE.md) 1.3 and [PRD](../PRD.md) P17 (Archiwista computes no statistics). DEV-17.2, DEV-17.4.
 
 ## Goal
 
@@ -32,7 +32,7 @@ A station that has only half-year characteristics (the case of 152160140 POZNAŃ
 | D5 | **Display only.** The values are found at read time in the chart service and are never stored, indexed, exported, pinned or written into a project; the API marks them derived (`derived: "annual_extremes"` with the rule in its description) and the chart's caption says „roczne maksimum i minimum wyznaczone przez Archiwistę z charakterystyk półrocznych IMGW-PIB”. |
 | D6 | **API and CLI.** `GET /stations/{code}/series` gains `resolution`: `unit` (default, unchanged, `half_year_chart` stays) or `annual` (requires a half-year series of the station, else `400 no_annual_source`; `year_type` must be hydrological, else `400 annual_year_type`); its points carry `max` and `min` each with `value`, `start`, `end`, `occurrences`, and `partial` naming the missing half. `archiwista stations series --resolution annual` prints the same. Both answer in the model of the route (AGI-3.2 deviation). |
 | D7 | **The card's default.** The tab picks the daily series, else the monthly one, else the annual chart; the series selector lists „Roczne (z charakterystyk półrocznych)” beside the series. The message „Stacja nie ma szeregu…” stays for a station with none of the three. |
-| D8 | **Docs.** A new A-ADR-051 amends A-ADR-045 decisions 9 and 11 and the boundary of SCOPE 1.3 / PRD P17: „for display, Archiwista finds the annual maximum and minimum of a hydrological year in the half-year characteristics; it computes no other statistic”. SPEC 5.7, 6.7, 9.2, AGENT_API, USAGE, the guide's slide on stations and CHANGELOG follow. |
+| D8 | **Docs.** A new [A-ADR-051](../decisions/0051-monthly-and-annual-charts.md) amends [A-ADR-045](../decisions/0045-station-views.md) decisions 9 and 11 and the boundary of [SCOPE](../SCOPE.md) 1.3 / [PRD](../PRD.md) P17: „for display, Archiwista finds the annual maximum and minimum of a hydrological year in the half-year characteristics; it computes no other statistic”. [SPEC 5.7](../SPEC.md#57-previews), 6.7, 9.2, [AGENT_API](../AGENT_API.md), [USAGE](../USAGE.md), the guide's slide on stations and [CHANGELOG](../CHANGELOG.md) follow. |
 
 Out of scope: the comparison of stations (`station-compare.js`; next step), the timeline, half-year characteristics drawn as their own line, annual values from daily or monthly series, meteorological data.
 
@@ -43,7 +43,7 @@ Out of scope: the comparison of stations (`station-compare.js`; next step), the 
 | P1 | D2, D3, D5, D6: the service finds the annual extremes; the route and the CLI take `resolution`; refusals `no_annual_source`, `annual_year_type` in the error registry mapping and the message catalog | integration tests on a store of `obserwator.testing` with half-year characteristics: greater/lesser half, equal halves (spans joined, occurrences added), one half missing (partial), none (gap), a refused calendar year, CLI equal to HTTP |
 | P2 | D1: monthly series per quantity with its band; downsampling of the band | integration test on a monthly store of `obserwator.testing`; e2e: the band and the line of a monthly chart |
 | P3 | D4, D7: the web chart's „Roczne”, its hollow partial points and tooltips, the card's default | e2e (Chromium): a station with half-year characteristics only opens on the annual chart; a partial year's tooltip |
-| P4 | D8: A-ADR-051, SPEC, SCOPE, PRD, AGENT_API, USAGE, guide, CHANGELOG, PROGRESS | `scripts/gate.sh` |
+| P4 | D8: [A-ADR-051](../decisions/0051-monthly-and-annual-charts.md), [SPEC](../SPEC.md), [SCOPE](../SCOPE.md), [PRD](../PRD.md), [AGENT_API](../AGENT_API.md), [USAGE](../USAGE.md), guide, [CHANGELOG](../CHANGELOG.md), [PROGRESS](../PROGRESS.md) | `scripts/gate.sh` |
 | P5 | Smoke on :8090 after the author's merge: 152160140 annual chart 2000–2025 (2024: Q max 223 m³/s on 2024-03-02, winter; Q min 32.7 m³/s on 18–19 August, summer, 2 occurrences), 150210080 with partial years 2019 to 2021, and a monthly chart after `store sync` of `pl.imgw.hydro_monthly` | the card in a browser, `archiwista stations series 152160140 --resolution annual` |
 
 ## Risks
@@ -63,9 +63,9 @@ Out of scope: the comparison of stations (`station-compare.js`; next step), the 
 
 ## Results
 
-P1 to P4 built on 2026-11-05 on `feature/monthly-annual-charts` (stacked on `fix/distinct-notices`); A-ADR-051.
+P1 to P4 built on 2026-11-05 on `feature/monthly-annual-charts` (stacked on `fix/distinct-notices`); [A-ADR-051](../decisions/0051-monthly-and-annual-charts.md).
 
 - P1, P2: `services/series_chart.py` (`annual_chart`, `annual_points`, `annual_gaps`, the monthly band in `chart_values`), `api/stations.py` and `api/models_stations.py` (`resolution`, `derived`, `charts`), `commands/stations.py`, the adapter's `statistics_of`. `tests/integration/test_station_statistics_api.py` over a store of IMGW-PIB's layout built by Obserwator's own `sync_store` (`tests/fixtures/obserwator_statistics.py`; `obserwator.testing` holds one station's 2024 with equal halves only).
 - P3: `views/station-chart.js` (the chip „Roczne (z charakterystyk półrocznych)”, the maximum solid and the minimum dashed, hollow partial points, the note „Wykres roczny: zawsze lata hydrologiczne”, the monthly band), `views/station.js`. `tests/e2e/test_station_chart.py`: the monthly band, a station with half-year characteristics only opening on the annual chart, a partial year's tooltip (Chromium and Firefox, 6 passed).
 - A local smoke on a copy of the test server's Obserwator store: 152160140 POZNAŃ-MOST ROCHA draws H, Q and T 2000–2025 as annual maxima and minima.
-- P4: A-ADR-051, SPEC 1.3, 5.7, 6.7, 9.2 and P17, SCOPE, PRD F11.3, AGENT_API, USAGE, ARCHITECTURE, CHANGELOG. The guide (`/instrukcja`) has no slide on stations yet, so D8's guide change has nothing to amend.
+- P4: [A-ADR-051](../decisions/0051-monthly-and-annual-charts.md), [SPEC 1.3](../SPEC.md#13-boundaries-what-archiwista-is-not), 5.7, 6.7, 9.2 and P17, [SCOPE](../SCOPE.md), [PRD](../PRD.md) F11.3, [AGENT_API](../AGENT_API.md), [USAGE](../USAGE.md), [ARCHITECTURE](../ARCHITECTURE.md), [CHANGELOG](../CHANGELOG.md). The guide (`/instrukcja`) has no slide on stations yet, so D8's guide change has nothing to amend.
