@@ -99,10 +99,10 @@ moved).
 ## Next
 
 0. The download schedule and the paths (branch `feature/download-schedule`): the pin of
-   Obserwator at O1's release (`last_years` in the adapter's `_SELECTION`), then the author's
-   review. Before a release of Archiwista that writes projects without `root`, Hydrograf's
-   release that reads them (its branch `feature/one-place-for-paths`, ADR-095; ADR-066
-   decision 6).
+   Obserwator at O1's release (the adapter's `_SELECTION` holds O1's rule, `last_years`
+   included, since `fix/plan-selection-last-years`), then the author's review. Before a
+   release of Archiwista that writes projects without `root`, Hydrograf's release that reads
+   them (its branch `feature/one-place-for-paths`, ADR-095; ADR-066 decision 6).
 1. Hydrograf's admin panel cannot re-process from a store; the author moved that fix to the
    release after the first joint release (2026-11-15). Kaczawa's re-processing runs from the
    command line with project `kaczawa`, set `2026-1` (Hydrograf PROGRESS).

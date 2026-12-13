@@ -76,6 +76,14 @@ command-line interface may change.
   stores and project directories are added by hand, and saving sends only those. The offer
   „Użyj tego katalogu” under an empty field is gone.
 
+### Fixed
+
+- **A kept plan of `store sync` stands for every option Obserwator's rule excludes beside a
+  plan** (`datasets`, `years`, `last_years`, `months`, `stations`, `start`, `end`,
+  `pace_until`, `pace_minutes` and `release`; was `datasets`, `years`, `months` and
+  `stations`): a person's download or a schedule entry whose options carry `last_years`
+  (Obserwator's O1, A-ADR-065) runs its plan instead of being refused (`validation_error`).
+
 ## [0.7.3] - 2026-12-11
 
 A patch from the tag `v0.7.2`, Archiwista's part of Nogat's release set v0.8.0 (candidate-23),
