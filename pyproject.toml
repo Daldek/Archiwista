@@ -60,7 +60,7 @@ dependencies = [
 [project.optional-dependencies]
 # The IMGW-PIB and ČHMÚ source (plan 2026-10-25, I1): archives, series and station
 # catalogs of an Obserwator store (the tool IMGWTools renamed, Nogat ECO-057).
-# Obserwator 3.10.0, the commit a18a1ae of its `develop` in Nogat's release set
+# Obserwator 3.10.0, the commit efda7db of its `develop` in Nogat's release set
 # candidate-24, pinned while its release 3.10.0 is pending (REL-5.3; 0.7.3 pinned the tag
 # v3.9.8, 0.7.2 v3.9.7, 0.7.1 v3.9.0, 0.7.0 v3.7.0, 0.5.1 to 0.6.0 v3.5.1, 0.5.0 v3.5.0),
 # keeps a store in two roots,
@@ -81,7 +81,7 @@ dependencies = [
 # `archiwista.adapter.obserwator` (REL-5.6), `>=3.9.0,<4` (was `>=3.2.0,<4`: the adapter imports the attribution API of 3.9.0).
 # The release commit replaces the commit with the tag v3.10.0.
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@a18a1aef3fe194f232842164225acc7014c90bea",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@efda7db6ca3ce5029ddbebc7360d6e7286ab5427",
 ]
 
 [dependency-groups]
