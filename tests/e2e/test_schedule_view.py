@@ -148,7 +148,7 @@ def test_schedule_view_lists_an_entry_and_an_administrator_changes_the_schedule(
     expect(form.get_by_label("Wzór")).to_have_value("daily")
     expect(form.get_by_label("Godzina")).to_have_value("00:30")
     expect(form.get_by_label("Strefa czasowa")).to_have_value("UTC")
-    expect(form.get_by_label("years")).to_have_value("2025, 2026")
+    expect(form.get_by_label("years", exact=True)).to_have_value("2025, 2026")
     form.get_by_label("Nadrób pominięte po starcie serwera").check()
     form.get_by_role("button", name="Zapisz").click()
 
@@ -175,7 +175,7 @@ def test_schedule_view_lists_an_entry_and_an_administrator_changes_the_schedule(
     expect(
         dialog.get_by_text("Wczytano polecenie obserwator · store sync.")
     ).to_be_visible()
-    expect(dialog.get_by_label("years")).to_have_value("2024")
+    expect(dialog.get_by_label("years", exact=True)).to_have_value("2024")
     dialog.get_by_label("Wzór").select_option("weekly")
     dialog.get_by_label("Dzień tygodnia").select_option("Sat")
     dialog.get_by_label("Godzina").fill("07:00")
