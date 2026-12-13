@@ -17,11 +17,12 @@
  * whose TileJSON or first tiles fail leaves the map and `onFailure` says so;
  * nothing switches by itself.
  *
- * The choice: outside team mode the kit's switcher keeps it in the browser
- * (`localStorage` `nogat-basemap`); in team mode it is the account's
- * preference `basemap` (A-ADR-047 decision 6), an id, `""` for „bez
- * podkładu” or `null` for the default. Either way the map opens on it while
- * it is offered, else on the first allowed catalogue entry marked as a
+ * The choice, made with the switcher of „Podkład mapy” in the map's top-right
+ * corner (map/corners.js): outside team mode the kit's switcher keeps it in
+ * the browser (`localStorage` `nogat-basemap`); in team mode it is the
+ * account's preference `basemap` (A-ADR-047 decision 6), an id, `""` for
+ * „bez podkładu” or `null` for the default. Either way the map opens on it
+ * while it is offered, else on the first allowed catalogue entry marked as a
  * default, else on „bez podkładu” (Nogat's B3).
  */
 
@@ -152,8 +153,8 @@ export function preferenceOf(id) {
 /**
  * The base map a map opens on, as the kit's switcher shows it: the choice
  * while it is offered, else the first catalogue entry marked as a default,
- * else „bez podkładu”. Asked of a switcher not on the page, so it is the same
- * wherever a map is drawn (the version comparison has no switcher).
+ * else „bez podkładu”. Asked of a switcher not on the page, before the map's
+ * own switcher has entries, so it is the same in every view of a map.
  *
  * @param {import("../types.js").BasemapEntry[]} entries - What the map offers.
  * @param {boolean} team - Team mode: the account's preference, not the browser's.

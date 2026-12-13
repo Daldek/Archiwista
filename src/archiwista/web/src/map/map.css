@@ -89,31 +89,44 @@
 .pick-item .mono { overflow-wrap: anywhere; }
 .pick-list p { margin: 0 4px; font-size: var(--text-sm); }
 
-/* legend (legend.js) */
-.legend-title { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; font-size: var(--text-sm); color: var(--text); }
-.legend-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-xs); }
-.legend-rows { display: grid; gap: 5px; margin-top: 4px; }
-.legend-rows[hidden] { display: none; }
-.map-legend.closed { min-width: 0; }
-.legend-row .sw { margin-top: 1px; }
+/* ---------- the corners (corners.js): „Podkład mapy” top right, the legend bottom left ---------- */
+/* The legend's home (legend.js): the kit's <nogat-map-legend> stands here, bottom left, until the
+   map's legend control moves it into the map's corner, and for good when the map cannot be drawn. */
+.map-legend-home { position: absolute; left: 10px; bottom: 10px; z-index: 2; }
+/* With the year buttons top left the legend keeps to the map's lower half, under them; the kit's
+   control would give it the map's height. A value on the element itself wins over the control's. */
+.map-canvas { container-type: size; }
+.map-canvas:has(.layer-strip) nogat-map-legend { --nogat-map-legend-max-height: calc(50cqh - 46px); }
+/* Up to 860 px MapLibre's compact credit is open at the map's first view, until the first drag
+   folds it behind „i”, and spans the map's foot, where it covered the folded legend: the legend's
+   corner stands above an open credit of two lines. Archiwista's own rule until a kit release keeps
+   the corner clear itself (Nogat issue #6, https://github.com/Daldek/Nogat/issues/6). */
+@media (max-width: 860px) {
+  .maplibregl-map:has(.maplibregl-ctrl-attrib.maplibregl-compact-show) .maplibregl-ctrl-bottom-left,
+  .cmp-stage:has(.maplibregl-ctrl-attrib.maplibregl-compact-show) > .maplibregl-ctrl-bottom-left { bottom: 54px; }
+}
+/* The notes over the map leave the top-right corner to „Podkład mapy”. */
+:is(.map-canvas, .cmp-stage):has(.nogat-basemap-control:not([hidden])) .map-notes { max-width: min(620px, calc(100% - 112px)); }
+
+/* the legend's parts (legend.js, previews.js, own.js): the map's swatches, the stations' symbols */
 .sw-footprint { background: color-mix(in srgb, var(--map-footprint) 14%, transparent); border: 1.5px solid var(--map-footprint); }
 .sw-cells { background: linear-gradient(90deg, color-mix(in srgb, var(--map-cell) 12%, transparent), color-mix(in srgb, var(--map-cell) 60%, transparent)); border: 1px solid var(--map-paper); }
 .sw-area { background: color-mix(in srgb, var(--map-area) 8%, transparent); border: 2px solid var(--map-area); }
 .sw-sheet { border: 1px dashed var(--map-sheet); }
-/* The kit's switcher of base maps (nogat-basemaps.css draws its radios). */
-.legend-basemaps { display: grid; gap: 4px; margin-top: 6px; }
-.legend-basemaps-title { margin: 0; color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
-.legend-basemaps nogat-basemaps { font-size: var(--text-sm); }
-.legend-note { margin: 4px 0 0; color: var(--text-2); line-height: 1.4; }
-.legend-note.warn { color: var(--warn-ink); }
-.map-legend { max-height: calc(50% - 46px); overflow-y: auto; }
-/* previews in the legend (previews.js VersionLegend, LayerLegend) */
-.legend-section { display: grid; gap: 6px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
-.legend-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text); }
-.legend-close { width: 24px; height: 24px; }
+.nogat-legend-note.legend-warn { color: var(--warn-ink); }
+/* A part of buttons, notes and a preview's legend (previews.js, own.js): a gap between them, and
+   the button closing a preview right of the subheading. */
+.legend-section { position: relative; display: grid; gap: 6px; }
+.legend-section > .nogat-map-legend-label { margin: 0; padding-right: 28px; }
+.legend-section > :is(ul, .nogat-legend-note) { margin: 0; }
+.legend-close { position: absolute; top: 4px; right: 8px; width: 24px; height: 24px; }
+.legend-part-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.legend-part-line .btn { text-decoration: none; }
 .legend-file { display: grid; gap: 1px; min-width: 0; }
 .legend-file b.mono { overflow-wrap: anywhere; font-size: var(--text-sm); }
 .legend-sub { display: block; color: var(--text-3); font-size: var(--text-xs); }
+section[data-part="stations"] > .legend-sub { margin: 8px 0 2px; }
+section[data-part="stations"] > .nogat-map-legend-label + .legend-sub { margin-top: 0; }
 .legend-section .seg { justify-self: start; flex-wrap: wrap; }
 .legend-section .seg button { white-space: nowrap; }
 .legend-section .pv-reason { font-size: var(--text-sm); padding: 6px 8px; }
@@ -125,7 +138,6 @@
 
 /* stations (stations.js; SPEC 6.7, 4.8.4): symbols, the tooltip, "Kolor punktów" */
 .station-symbol { flex: none; display: block; }
-.legend-row > .station-symbol { margin-top: -1px; }
 .station-tip-boundary { color: var(--warn-ink); }
 .color-chips { gap: 4px; flex-wrap: nowrap; }
 .color-chips-label { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
@@ -218,10 +230,10 @@
   /* The „Wybór” sheet shows the filters; the bar keeps room for the counters. */
   .filter-chips { display: none; }
   .map-notes { top: 8px; }
-  /* Years run sideways above the map; the notes go below them. */
+  /* Years run sideways above the map, left of „Podkład mapy”; the notes go below them. */
   .layer-strip { left: 8px; right: 8px; top: 8px; flex-direction: row; max-height: none; overflow-x: auto; overflow-y: visible; }
+  .map-canvas:has(.nogat-basemap-control:not([hidden])) .layer-strip { right: 56px; }
   .map-canvas:has(.layer-strip) .map-notes { top: 50px; }
-  .map-legend { max-height: calc(100% - 120px); }
   .map-hint-card { flex-wrap: wrap; }
   .pick-list { width: calc(100% - 16px); }
 }

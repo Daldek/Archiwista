@@ -11,16 +11,19 @@
  * the comparison map (map/compare.js): the curtain, the fade or two maps
  * side by side (`mode`), at the address's position (`center`, `zoom`) or
  * framing both sides; raster sides in one style (`style`) and, for a colour
- * ramp, on one range of values. The right panel names both sides with the
- * state and build of their previews and their cards, then the table: the
- * rows of `GET /compare` (level 1) or — for two year layers — their
- * summaries side by side. Differences are marked, „tylko różnice”
+ * ramp, on one range of values. Its stage has the map view's corners: one
+ * „Podkład mapy”, chosen and kept as on the map, and one legend of both
+ * sides' previews (map/corners.js, map/legend.js). The right panel names both
+ * sides with the state and build of their previews and their cards, then the
+ * table: the rows of `GET /compare` (level 1) or — for two year layers —
+ * their summaries side by side. Differences are marked, „tylko różnice”
  * (`only_diff`) hides the rest and „Eksportuj CSV” saves the rows shown,
  * made in the browser: the server writes nothing. The lines the terms of
  * the versions' providers require stand in the view's one strip under the
- * maps (provider-lines.js) and in full in the CSV's last two columns. Two sides with vector
- * layers (own data) also show the differences of their schema: layers only
- * in A or B, objects per layer, fields added, removed and changed.
+ * maps (provider-lines.js) and in full in the CSV's last two columns. Two
+ * sides with vector layers (own data) also show the differences of their
+ * schema: layers only in A or B, objects per layer, fields added, removed and
+ * changed.
  */
 
 import { nameSlug } from "../../nogat/nogat-handoff.js";
@@ -30,9 +33,12 @@ import { day, int, size, stamp } from "../format.js";
 import { NARROW, useResource } from "../hooks.js";
 import { compare as L } from "../labels/compare.js";
 import { T, t } from "../labels/index.js";
+import { map as M } from "../labels/map.js";
 import { previews as P } from "../labels/previews.js";
 import { commonScale, CompareMaps, MODES, sharedStyles, SIDES, sideTiles } from "../map/compare.js";
+import { useBasemapChoice } from "../map/corners.js";
 import { geometryBounds, readPosition, unionBounds } from "../map/geo.js";
+import { LegendPart, SwatchRow } from "../map/legend.js";
 import {
   chosenStyle,
   layerTiles,
@@ -44,7 +50,6 @@ import {
   ZoomHint,
 } from "../map/previews.js";
 import { OwnCardLink, useOwnFile } from "../map/own.js";
-import { entryOf, openingBasemap } from "../map/style.js";
 import { ViewLayout } from "../panels.js";
 import { BuildSection, PreviewLegend, PreviewReason, styleName, useBuild } from "../previews.js";
 import { LINE_COLUMNS, lineColumns, SourcesStrip, useProviderLines } from "../provider-lines.js";
@@ -65,9 +70,11 @@ import {
 } from "../ui.js";
 import { crsName, FileLink, JobStatus, useJob } from "./cards.js";
 
-// Notes, legend sections and swatches of the map view, then the comparison's own.
-await loadStylesheet(new URL("../map/map.css", import.meta.url));
+// The kit's stylesheets, then the notes, legend parts and swatches of the map view, then the
+// comparison's own.
 await loadStylesheet(new URL("../../nogat/nogat-basemaps.css", import.meta.url));
+await loadStylesheet(new URL("../../nogat/nogat-map-legend.css", import.meta.url));
+await loadStylesheet(new URL("../map/map.css", import.meta.url));
 await loadStylesheet(new URL("./compare.css", import.meta.url));
 
 /** Address parameters of the sides as `ref`s copied from answers. */
@@ -208,7 +215,7 @@ function RefCompare({ params }) {
   </div>`;
   const toolbar = html`<${Toolbar} stage=${stage} styles=${styles} style=${style}
     onSwap=${() => setParams({ a: params.b, b: params.a }, { replace: true })} />`;
-  const legend = html`<${CompareLegend} rows=${refLegend(infos, shownStyles, scale, sides)} />`;
+  const legend = refLegend(infos, shownStyles, scale, sides);
   return html`<${CompareBody} stage=${stage} toolbar=${toolbar} sides=${mapSides} notes=${notes}
     legend=${legend} panel=${panel} lines=${comparison} />`;
 }
@@ -264,7 +271,7 @@ function LayerCompare({ params }) {
   const toolbar = html`<${Toolbar} stage=${stage} styles=${[]} style=${null}
     onSwap=${() => setParams({ a_layer: params.b_layer, b_layer: params.a_layer }, { replace: true })} />`;
   return html`<${CompareBody} stage=${stage} toolbar=${toolbar} sides=${mapSides} notes=${notes}
-    legend=${html`<${CompareLegend} rows=${sideLegends(legends)} />`} panel=${panel} />`;
+    legend=${sideLegends(legends)} panel=${panel} />`;
 }
 
 /** Without both sides: how a comparison is opened. */
@@ -286,15 +293,13 @@ function CompareEmpty({ params }) {
 
 /**
  * What both kinds of comparison share: the map's start and moves, its
- * mode, the panel, the basemap and the index's state.
+ * mode, the panel, the base map and the index's state.
  */
 function useStage(params) {
-  const { session, settings, settingsError, preferences, preferencesError, health } = useApp();
-  // The base map the map view would open on: the browser's choice, or in team
-  // mode the account's (map/style.js); there is no switcher here.
-  const entries = settings?.basemap_entries ?? [];
-  const team = Boolean(session?.team);
-  const opening = settings ? openingBasemap(entries, team, preferences?.basemap) : null;
+  const { settings, settingsError, preferences, preferencesError, health } = useApp();
+  // The base map: the choice of the stage's „Podkład mapy”, kept as the map view's is
+  // (map/corners.js) — by the browser, or in team mode by the account.
+  const choice = useBasemapChoice();
   const [start] = useState(() => readPosition(params));
   const [panel, setPanel] = useState(() => !window.matchMedia(NARROW).matches);
   const [move, setMove] = useState(null);
@@ -312,7 +317,8 @@ function useStage(params) {
     settled:
       (settings !== undefined || settingsError !== undefined) &&
       (preferences !== undefined || preferencesError !== undefined),
-    basemap: entryOf(entries, opening),
+    choice,
+    offline: Boolean(settings?.offline),
     indexKey: (health?.stores ?? []).map((item) => `${item.store}:${item.state.indexed_at ?? ""}`).join(","),
     mode: MODES.includes(params[MODE_PARAM]) ? params[MODE_PARAM] : MODES[0],
     onMove: (next) => {
@@ -338,16 +344,18 @@ function useFraming(stage, key, bounds) {
 
 function CompareBody({ stage, toolbar, sides, notes, legend, panel, lines = null }) {
   useProviderLines(lines);
+  const parts = stage.offline
+    ? [...legend, html`<${LegendPart} key="offline" id="offline"><p class="nogat-legend-note">${M.legend.offline}</p></${LegendPart}>`]
+    : legend;
   return html`<${ViewLayout} id="compare"
     right=${{ label: L.panel, open: stage.panel, onClose: () => stage.setPanel(false), content: panel }}>
     <div class="cmp-view">
       ${toolbar}
       <div class="center-body">
         ${stage.settled
-          ? html`<${CompareMaps} basemap=${stage.basemap} start=${stage.start} mode=${stage.mode}
+          ? html`<${CompareMaps} choice=${stage.choice} legend=${parts} start=${stage.start} mode=${stage.mode}
               sides=${sides} onReady=${stage.setMapApi} onMove=${stage.onMove}>
               ${notes.length ? html`<div class="map-notes">${notes}</div>` : null}
-              ${legend}
             </${CompareMaps}>`
           : html`<div class="page"><${Spinner} /></div>`}
       </div>
@@ -377,13 +385,16 @@ function Toolbar({ stage, styles, style, onSwap }) {
   </div>`;
 }
 
-/** Notes over the map: below the zoom of a side's tiles, „Przybliż”. */
+/** Notes over the map: below the zoom of a side's tiles, „Przybliż”; a choice of base map unsaved. */
 function stageNotes(stage, sources) {
   const notes = [];
   const hidden = stage.move ? sources.filter((source) => source && !tilesShown(source, stage.move.zoom)) : [];
   if (hidden.length) {
     notes.push(html`<${ZoomHint} key="zoom" onZoom=${() =>
       stage.mapApi?.zoomTo(Math.max(...hidden.map(shownFrom)), unionBounds(hidden.map((source) => source.bounds ?? null)))} />`);
+  }
+  if (stage.choice.unsaved) {
+    notes.push(html`<div key="basemap" class="float-card map-problem" role="alert">${M.legend.basemap_unsaved}</div>`);
   }
   return notes;
 }
@@ -587,60 +598,44 @@ function layerRows(layers) {
 // Legend -----------------------------------------------------------------------
 
 /**
- * The legend card over the maps (closed at first on a phone).
- *
- * @param {{rows: Array<*>}} props
+ * The legends of both sides' previews, parts of the stage's legend in the kit's wider card:
+ * one for equal legends („A i B”), else each („Strona A”, „Strona B”).
  */
-function CompareLegend({ rows }) {
-  const id = useId();
-  const [open, setOpen] = useState(() => !window.matchMedia(NARROW).matches);
-  if (!rows.length) return null;
-  const action = open ? L.legend.hide : L.legend.show;
-  return html`<section class=${`legend map-legend float-card cmp-legend ${open ? "" : "closed"}`}
-    aria-labelledby=${`${id}-title`}>
-    <button type="button" class="legend-title" aria-expanded=${open ? "true" : "false"}
-      aria-controls=${`${id}-rows`} title=${action} onClick=${() => setOpen(!open)}>
-      <span id=${`${id}-title`}>${L.legend.title}</span><${Icon} name=${open ? "down" : "chevron"} size=${14} />
-    </button>
-    <div id=${`${id}-rows`} class="legend-rows" hidden=${!open}>${rows}</div>
-  </section>`;
-}
-
-/** Legends of both sides: one for a shared range or equal legends, else each. */
 function sideLegends(legends) {
   const [a, b] = legends;
-  if (a && b && JSON.stringify(a) === JSON.stringify(b)) return [legendSection("both", L.legend.both, a)];
+  if (a && b && JSON.stringify(a) === JSON.stringify(b)) return [legendPart("ab", L.legend.both, a)];
   return legends.flatMap((legend, index) =>
-    legend ? [legendSection(SIDES[index], t(L.legend.side, { side: L.side[SIDES[index]] }), legend)] : [],
+    legend ? [legendPart(SIDES[index], t(L.legend.side, { side: L.side[SIDES[index]] }), legend)] : [],
   );
 }
 
-function legendSection(key, title, legend) {
-  return html`<div key=${key} class="legend-section cmp-legend-side"><b>${title}</b><${PreviewLegend} legend=${legend} /></div>`;
+function legendPart(side, title, legend, note = null) {
+  return html`<${LegendPart} key=${side} id=${`preview-${side}`} class="legend-section" label=${title} wide>
+    ${note ? html`<p class="nogat-legend-note">${note}</p>` : null}
+    <${PreviewLegend} legend=${legend} />
+  </${LegendPart}>`;
 }
 
+/**
+ * The parts of two objects' comparison: the sides' legends, or one on their common range,
+ * then the files' outlines and a vector side's features.
+ */
 function refLegend(infos, shownStyles, scale, sides) {
+  const parts = scale
+    ? [legendPart("ab", L.legend.both, scale.legend, L.legend.common_scale)]
+    : sideLegends(infos.map((info, index) => (info && mapShows(info) === "tiles" ? (info.legends[shownStyles[index]] ?? null) : null)));
   const rows = [];
-  if (scale) {
-    rows.push(html`<div key="scale" class="legend-section">
-      <p class="legend-note">${L.legend.common_scale}</p><${PreviewLegend} legend=${scale.legend} />
-    </div>`);
-  } else {
-    rows.push(
-      ...sideLegends(infos.map((info, index) => (info && mapShows(info) === "tiles" ? (info.legends[shownStyles[index]] ?? null) : null))),
-    );
+  if (sides.some((side) => side?.outline)) {
+    rows.push(html`<${SwatchRow} key="outline" kind="preview-outline">${L.legend.outline}</${SwatchRow}>`);
   }
   infos.forEach((info, index) => {
     if (info && mapShows(info) === "features") {
-      rows.push(html`<div key=${`features-${index}`} class="legend-row"><span class="sw sw-features" aria-hidden="true"></span>
-        ${t(L.legend.features, { side: L.side[SIDES[index]] })}</div>`);
+      rows.push(html`<${SwatchRow} key=${`features-${index}`} kind="features">
+        ${t(L.legend.features, { side: L.side[SIDES[index]] })}</${SwatchRow}>`);
     }
   });
-  if (sides.some((side) => side?.outline)) {
-    rows.push(html`<div key="outline" class="legend-row"><span class="sw sw-preview-outline" aria-hidden="true"></span>
-      ${L.legend.outline}</div>`);
-  }
-  return rows;
+  if (rows.length) parts.push(html`<${LegendPart} key="files" id="files" label=${L.legend.files}><ul>${rows}</ul></${LegendPart}>`);
+  return parts;
 }
 
 // The table ---------------------------------------------------------------------

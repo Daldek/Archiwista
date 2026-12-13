@@ -175,8 +175,6 @@ its commands, A-ADR-050).
   behind the session and `feedback.manage`, no `X-Admin-Key`, no statistics (A-ADR-054 erratum 3).
 - DEV-15.17: „Polecenia producenta” and the schedule's form build a producer's command with
   Archiwista's own fields, not `<nogat-command-form>` (ECO-093: its own plan, step A1).
-- DEV-15.19: `<nogat-basemaps>` stands in the map's legend card and the legend is Archiwista's
-  own; kit 1.5.0's corners wait for the next minor (ECO-103, A1; A-ADR-054 erratum 12).
 - DEV-16.5: the CLA is signed by a comment on the pull request (`docs/CLA.md`).
 - DEV-18, DEV-19 (profile `tool`): its own `config.toml`; of `nogat.toml` it reads `data_dir`,
   `cache_dir`, `state_dir`, `lang` and `gui` (`[archiwista]` before `[nogat]`), not the

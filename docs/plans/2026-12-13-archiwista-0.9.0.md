@@ -332,4 +332,12 @@ Answered by the author on 2026-12-13 („Wszystko wg rekomendacji”): each of t
 
 ## Results
 
-None yet.
+Built on `develop` from the plan's merge `91e28e6` (CI 49128893443 passed) in four topic branches, each merged after the parent agent's review; 0.9.0 is not released, which waits for the author's approval in Nogat's next release round.
+
+- **P0** (DEV-17.5): Nogat [#5](https://github.com/Daldek/Nogat/issues/5) (the kit's command form: a list of more than 8 allowed values as a checkbox list with a filter and the values' meanings), Nogat [#6](https://github.com/Daldek/Nogat/issues/6) (on a phone the open credit covers the folded legend at the map's first view) and Obserwator [#20](https://github.com/Daldek/Obserwator/issues/20) (`one_of`, the datasets' meanings, `section`).
+- **S and C** (`feature/server-and-lang`, merged as `24e1777`): `GET /api/v1/server` and `--lang`; develop's CI 49147012438 passed. Its full gate was OOM-killed at 41 % in the agents' 3 GB scope and then passed in parts: tests 3,274 passed, e2e 332 passed.
+- **G1** (`feature/tokens-dark-theme`, merged as `a0998f8`): G1 to G5, [A-ADR-068](../decisions/0068-nogat-visual-identity.md); the branch's CI 49141109714 and develop's 49153461587 passed; parts: tests 3,278, e2e 336. The browser keeps the theme under the kit's `nogat-theme`, not the plan's `theme`.
+- **L** (`feature/local-state`, merged as `eabf69c`): L1 to L7, [A-ADR-067](../decisions/0067-local-state-under-state-dir.md); the branch's CI 49141107627 passed (Python 3.12: 3,611 passed, coverage 93.73 %), develop's CI 49161661179; parts: tests 3,307, e2e 332. The move measured on a copy of a 1.80 GB index from an SSD to an HDD: 355 to 475 s in a 2 GB cgroup and 398 s in 3 GB, of which the copy took 12 to 14 s and `PRAGMA quick_check` 334 to 384 s.
+- **G2** (`feature/map-corners`): G6 to G8 and the guide's 13 pictures taken again, [A-ADR-054](../decisions/0054-nogat-gui-kit.md) erratum 13 and [A-ADR-061](../decisions/0061-nogat-shared-base-maps.md) erratum 2; the branch's CI 49141142899 and 49153667844 passed; parts: lint, mypy, tests 3,278 passed, e2e 337 passed. Two choices of the slice: the legend has a part `own` for „Dane własne”, which the corner list leaves out, and the comparison's controls stand in corners of its stage, over both maps. Question 10 is a lift of the bottom-left corner by an open credit of two lines (54 px).
+- Every branch after S and C ran the gate in parts, without coverage, because the full gate was OOM-killed; CI gave each branch the full run with coverage.
+- **G3** (G9 to G14, the command form) moves to 0.10.0: neither Nogat #5 nor Obserwator #20 is done, so DEV-15.17 stays in `CLAUDE.md` (question 5).

@@ -7,7 +7,9 @@
  * a project's context (step 15) the extents of the project's own files lie
  * over the outlines in a colour of their own; a click opens a file's card.
  * The stations of a station product (plan I8.1) are points, clusters or grid
- * cells of their own layers (map/stations.js) over the area.
+ * cells of their own layers (map/stations.js) over the area. Its corners are
+ * Nogat's (map/corners.js): „Podkład mapy” top right, the legend bottom left,
+ * the zoom buttons, the scale and the credit bottom right.
  *
  * The view owns the data and passes it in; the map reports moves, drawn
  * shapes and choices. Each move says whether it is the map's first, at its
@@ -30,8 +32,10 @@ import { map as L } from "../labels/map.js";
 import { own as O } from "../labels/own.js";
 import { GLYPH_FONT, loadMapLibre } from "../maplibre.js";
 import { html, Icon, render, useEffect, useLayoutEffect, useRef, useState } from "../ui.js";
+import { useMapCorners } from "./corners.js";
 import { startDrawing } from "./draw.js";
 import { centerBounds, HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
+import { MapLegend } from "./legend.js";
 import { changeText } from "./own.js";
 import {
   addStationImages,
@@ -287,12 +291,10 @@ function addDataLayers(map, colors) {
  * The MapLibre map with the data of the view.
  *
  * @param {object} props
- * @param {import("../types.js").BasemapEntry|null} props.basemap - The base map
- *   to draw under the data (none: the background alone).
- * @param {number} [props.basemapAttempt] - Grows with each choice of a base
- *   map, so one that failed is asked for again when chosen again.
- * @param {(id: string) => void} [props.onBasemapFailed] - The base map's
- *   TileJSON or first tiles failed: the map shows the background and its data.
+ * @param {import("./corners.js").BasemapChoice} props.choice - The base map drawn
+ *   under the data (none: the background alone) and the switcher's choice of it,
+ *   in the control top right; each choice asks again for one that failed.
+ * @param {*} props.legend - The parts of the legend bottom left (map/legend.js).
  * @param {{center: [number, number], zoom: number}|null} props.start - Position of
  *   the address; else the home view until the view frames something.
  * @param {import("../types.js").Area|null} props.area
@@ -332,9 +334,8 @@ function addDataLayers(map, colors) {
  * @param {*} [props.children] - Overlays of the view over the map.
  */
 export function MapCanvas({
-  basemap,
-  basemapAttempt = 0,
-  onBasemapFailed = null,
+  choice,
+  legend,
   start,
   area,
   footprints,
@@ -361,6 +362,7 @@ export function MapCanvas({
 }) {
   const box = useRef(null);
   const [map, setMap] = useState(null);
+  const legendHome = useRef(null);
   const [failure, setFailure] = useState(null);
   const [basemapFailed, setBasemapFailed] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -384,11 +386,11 @@ export function MapCanvas({
     tool,
     stationColor,
     onStation,
-    onBasemapFailed,
+    onBasemapFailed: choice.fail,
     onExtent,
     gridOn: sheets.length > 0,
   };
-  const basemapKey = basemap ? JSON.stringify(basemap) : "";
+  const basemapKey = choice.entry ? JSON.stringify(choice.entry) : "";
   const layerKey = layerTiles ? JSON.stringify(layerTiles) : "";
   const versionKey = versionTiles ? JSON.stringify(versionTiles) : "";
 
@@ -480,21 +482,23 @@ export function MapCanvas({
     };
   }, []);
 
+  useMapCorners(map, legendHome, choice);
+
   useEffect(() => {
     if (!map) return undefined;
     let live = true;
     setBasemapFailed(false);
-    showBasemap(map, basemap, {
+    showBasemap(map, choice.entry, {
       onFailure: (id) => {
         if (!live) return;
         setBasemapFailed(true);
-        props.current.onBasemapFailed?.(id);
+        props.current.onBasemapFailed(id);
       },
     });
     return () => {
       live = false;
     };
-  }, [map, basemapKey, basemapAttempt]);
+  }, [map, basemapKey, choice.attempt]);
 
   // A change of theme repaints what CSS cannot: the background, the base map, the data
   // layers and the stations' images (A-ADR-068).
@@ -630,6 +634,7 @@ export function MapCanvas({
           }} />`
       : null}
     ${children}
+    <${MapLegend} home=${legendHome}>${legend}</${MapLegend}>
     ${basemapFailed || previewFailed
       ? html`<p class="map-note float-card" role="status">
           ${basemapFailed ? html`<span>${L.canvas.basemap_failed}</span>` : null}

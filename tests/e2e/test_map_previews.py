@@ -169,8 +169,13 @@ def strip(page: Page) -> Locator:
 
 
 def legend(page: Page) -> Locator:
-    """Return the map legend."""
-    return page.locator(".map-legend")
+    """Return the map legend, the kit's card in the map's bottom-left corner."""
+    return page.locator(".maplibregl-ctrl-bottom-left nogat-map-legend")
+
+
+def part(page: Page, name: str) -> Locator:
+    """Return a part of the map legend by its id (``data-part``)."""
+    return legend(page).locator(f"> section[data-part='{name}']")
 
 
 def wait_still(page: Page) -> None:
@@ -408,7 +413,8 @@ def test_version_tiles_on_map_with_csrf_header(map_store: MapStore, tab: Tab) ->
         assert dict(parse_qsl(urlsplit(request.url).query)) == {
             "style": info["default_style"]
         }
-    section = legend(page).get_by_role("region", name="Podgląd pliku")
+    section = part(page, "preview-version")
+    expect(section.locator(".nogat-map-legend-label")).to_have_text("Podgląd pliku")
     expect(section).to_contain_text(PurePosixPath(version).name)
     expect(section).to_contain_text("Obrys pliku")
 
@@ -474,7 +480,10 @@ def test_year_buttons_select_layer_and_tiles(map_store: MapStore, tab: Tab) -> N
     expect(button).to_have_attribute("aria-pressed", "true")
     assert query_of(page)["layer"] == first["key"]
     expect(counter(page)).to_have_text("2 obrysy w widoku")
-    section = legend(page).get_by_role("region", name=f"Warstwa {first['title']}")
+    section = part(page, "preview-layer")
+    expect(section.locator(".nogat-map-legend-label")).to_have_text(
+        f"Warstwa {first['title']}"
+    )
     expect(section).to_contain_text(
         "gotowe podglądy: 2 z 2", timeout=BUILD_TIMEOUT_S * 1000
     )
@@ -490,9 +499,12 @@ def test_year_buttons_select_layer_and_tiles(map_store: MapStore, tab: Tab) -> N
     expect(other).to_have_attribute("aria-pressed", "true")
     expect(button).to_have_attribute("aria-pressed", "false")
     assert query_of(page)["layer"] == second["key"]
-    expect(
-        legend(page).get_by_role("region", name=f"Warstwa {second['title']}")
-    ).to_contain_text("gotowe podglądy: 2 z 2", timeout=BUILD_TIMEOUT_S * 1000)
+    expect(section.locator(".nogat-map-legend-label")).to_have_text(
+        f"Warstwa {second['title']}"
+    )
+    expect(section).to_contain_text(
+        "gotowe podglądy: 2 z 2", timeout=BUILD_TIMEOUT_S * 1000
+    )
     tiles = wait_for(
         page,
         lambda: layer_tiles(seen, served, second["key"]),
@@ -505,7 +517,7 @@ def test_year_buttons_select_layer_and_tiles(map_store: MapStore, tab: Tab) -> N
     expect(strip(page).locator("[aria-pressed=true]")).to_have_count(0)
     assert "layer" not in query_of(page)
     expect(counter(page)).to_have_text(every)
-    expect(legend(page).locator(".legend-section")).to_have_count(0)
+    expect(legend(page).locator("> section[data-part^='preview']")).to_have_count(0)
     tab.assert_clean()
 
 
@@ -615,9 +627,11 @@ def test_layer_in_url_restores_view(map_store: MapStore, tab: Tab) -> None:
         button = strip(page).get_by_role("button", name=layer["title"], exact=True)
         expect(button).to_have_attribute("aria-pressed", "true")
         expect(counter(page)).to_have_text("2 obrysy w widoku")
-        expect(
-            legend(page).get_by_role("region", name=f"Warstwa {layer['title']}")
-        ).to_contain_text("gotowe podglądy: 2 z 2")
+        section = part(page, "preview-layer")
+        expect(section.locator(".nogat-map-legend-label")).to_have_text(
+            f"Warstwa {layer['title']}"
+        )
+        expect(section).to_contain_text("gotowe podglądy: 2 z 2")
         wait_for(page, lambda: layer_tiles(seen, served, layer["key"]), "layer tiles")
         wait_still(page)
         # The position of the link is kept: no framing of the area.
@@ -678,7 +692,7 @@ def test_no_csp_violations_map_previews(map_store: MapStore, tab: Tab) -> None:
         "features of the moved view",
     )
     wait_still(page)
-    section = legend(page).get_by_role("region", name="Podgląd pliku")
+    section = part(page, "preview-version")
     expect(section).to_contain_text("Obiekty pliku w widoku")
     expect(section.locator(".loading")).to_have_count(0)
     features = [r for r in seen if r.url.startswith(prefix)]

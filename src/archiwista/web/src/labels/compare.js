@@ -66,13 +66,12 @@ export const compare = {
     failed: "Mapa porównania nie działa w tej przeglądarce: {message}",
     nothing: "Strona {side} nie ma podglądu na mapie — powód w szczegółach porównania.",
   },
+  /** The parts of the stage's legend (map/legend.js), its heading the map's „Legenda”. */
   legend: {
-    title: "Legenda",
-    show: "Pokaż legendę",
-    hide: "Zwiń legendę",
     side: "Strona {side}",
     both: "A i B",
     common_scale: "Wspólna skala barw A i B: te same barwy to te same wartości.",
+    files: "Pliki",
     outline: "Obrysy plików A i B",
     features: "Obiekty pliku {side} w widoku",
   },

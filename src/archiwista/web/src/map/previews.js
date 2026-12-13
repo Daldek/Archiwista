@@ -21,9 +21,10 @@
  * layer's missing previews (else of the first layer being built) is
  * followed, and the layers are read again when it ends: their addresses
  * change with every preview that gets ready. The legends and states of both
- * go into the map legend. The same layers (`useLayers`, with `group=campaign`
- * split by campaign) feed the Wachlarz, the catalog's timeline and the
- * details panel (step 13): one choice, `layer` of the address.
+ * are parts of the map's legend (map/legend.js). The same layers
+ * (`useLayers`, with `group=campaign` split by campaign) feed the Wachlarz,
+ * the catalog's timeline and the details panel (step 13): one choice, `layer`
+ * of the address.
  *
  * Every address comes from an answer (`apiTemplate` adds `style`); MapLibre
  * sends the session's CSRF header with them (`transformRequest` in
@@ -53,6 +54,7 @@ import { heightName, resolutionName } from "../variant.js";
 import { crsName, JobStatus, loadCardStyles, useJob } from "../views/cards.js";
 import { slotName } from "./canvas.js";
 import { bboxText, unionBounds, widenBounds } from "./geo.js";
+import { LegendPart, SwatchRow } from "./legend.js";
 import { findOwnFile, OwnCardLink, ownName, readOwnRef, snapshotOutline } from "./own.js";
 
 // The build of a layer's previews is shown as every job is (cards.css).
@@ -369,38 +371,33 @@ export function LayerButtons({ set, chosen, loading, onChoose }) {
 }
 
 /**
- * The chosen layer in the map legend: its preview's state, legend and build.
+ * The chosen layer's part of the map legend: its preview's tiles and state, its legend (the
+ * kit's wider card) and build.
  *
  * @param {{layer: import("../types.js").Layer, legend: object|null,
  *   job: ReturnType<typeof useJob>}} props
  */
 export function LayerLegend({ layer, legend, job }) {
   const preview = layer.preview;
-  const title = t(L.previews.layer_title, { title: layer.title });
   const following = job.running && job.id === preview?.job?.id;
   let note = null;
   if (preview?.state === "unavailable") note = L.previews.layer_unavailable;
   else if (preview?.state === "needs_build") note = L.previews.layer_needs_build;
   else if (preview?.state === "building" && !following) note = L.previews.layer_building;
-  return html`<section class="legend-section" aria-label=${title}>
-    <div class="legend-row">
-      <span class="sw sw-preview" aria-hidden="true"></span>
-      <span>
-        <${Tech} value=${[["layer", layer.key]]}><b>${title}</b></${Tech}>
-        ${preview
-          ? html`<span class="legend-sub">${t(L.previews.layer_ready, { ready: int(preview.ready), total: int(preview.total) })}</span>`
-          : null}
-      </span>
-    </div>
+  return html`<${LegendPart} id="preview-layer" class="legend-section"
+    label=${t(L.previews.layer_title, { title: layer.title })} wide=${Boolean(legend)}>
+    <ul><${SwatchRow} kind="preview"><${Tech} value=${[["layer", layer.key]]}>${preview
+      ? t(L.previews.layer_ready, { ready: int(preview.ready), total: int(preview.total) })
+      : layer.title}</${Tech}></${SwatchRow}></ul>
     ${legend ? html`<${PreviewLegend} legend=${legend} />` : null}
-    ${note ? html`<p class="legend-note">${note}</p>` : null}
+    ${note ? html`<p class="nogat-legend-note">${note}</p>` : null}
     ${following ? html`<${JobStatus} job=${job} />` : null}
-  </section>`;
+  </${LegendPart}>`;
 }
 
 /**
- * The version shown on the map in the map legend: its name and outline, its
- * style and legend or features, why it shows nothing, its card and a button
+ * The version shown on the map, a part of the map legend: its name and outline, its style
+ * and legend (the kit's wider card) or features, why it shows nothing, its card and a button
  * taking it off the map.
  *
  * @param {object} props
@@ -414,7 +411,7 @@ export function LayerLegend({ layer, legend, job }) {
 export function VersionLegend({ reference, shown, style, onStyle, features, onClose }) {
   const { info, card } = shown;
   let body;
-  if (shown.invalid) body = html`<p class="legend-note warn">${t(L.previews.bad_ref, { ref: reference })}</p>`;
+  if (shown.invalid) body = html`<p class="nogat-legend-note legend-warn">${t(L.previews.bad_ref, { ref: reference })}</p>`;
   else if (!info || !card) {
     body = shown.error
       ? html`<${ProblemView} problem=${shown.error.problem} compact />`
@@ -423,14 +420,12 @@ export function VersionLegend({ reference, shown, style, onStyle, features, onCl
     body = html`<${VersionDetails} info=${info} card=${card} own=${shown.own} outline=${Boolean(shown.outline)}
       style=${style} onStyle=${onStyle} features=${features} />`;
   }
-  return html`<section class="legend-section" aria-label=${L.previews.file_title}>
-    <div class="legend-section-head">
-      <b>${L.previews.file_title}</b>
-      <button type="button" class="btn ghost icon-btn legend-close" aria-label=${L.previews.close}
-        title=${L.previews.close} onClick=${onClose}><${Icon} name="x" size=${14} /></button>
-    </div>
+  const wide = Boolean(info && card && (info.styles.length > 1 || (style && info.legends[style])));
+  return html`<${LegendPart} id="preview-version" class="legend-section" label=${L.previews.file_title} wide=${wide}>
+    <button type="button" class="btn ghost icon-btn legend-close" aria-label=${L.previews.close}
+      title=${L.previews.close} onClick=${onClose}><${Icon} name="x" size=${14} /></button>
     ${body}
-  </section>`;
+  </${LegendPart}>`;
 }
 
 function VersionDetails({ info, card, own, outline, style, onStyle, features }) {
@@ -439,24 +434,25 @@ function VersionDetails({ info, card, own, outline, style, onStyle, features }) 
   const shows = info.state === "ready" && (vector || Boolean(info.tiles_url));
   return html`
     ${own ? html`<${OwnName} info=${info} card=${card} own=${own} />` : html`<${VersionName} info=${info} card=${card} />`}
-    ${outline
-      ? html`<div class="legend-row"><span class="sw sw-preview-outline" aria-hidden="true"></span>${L.previews.outline}</div>`
-      : null}
+    ${outline ? html`<ul><${SwatchRow} kind="preview-outline">${L.previews.outline}</${SwatchRow}></ul>` : null}
     ${shows && !vector && info.styles.length > 1
       ? html`<${Seg} small label=${P.styles_label} value=${style} onChange=${onStyle}
           options=${info.styles.map((value) => ({ value, label: styleName(value) }))} />`
       : null}
     ${shows && !vector && legend ? html`<${PreviewLegend} legend=${legend} />` : null}
     ${shows && vector
-      ? html`<div class="legend-row"><span class="sw sw-features" aria-hidden="true"></span>
-          <span>${L.previews.features}${features.loading ? html` <${Spinner} quiet label=${L.previews.features_loading} />` : null}</span></div>`
+      ? html`<ul><${SwatchRow} kind="features">${L.previews.features}${features.loading
+          ? html` <${Spinner} quiet label=${L.previews.features_loading} />`
+          : null}</${SwatchRow}></ul>`
       : null}
-    ${shows && vector && features.data?.truncated ? html`<p class="legend-note warn">${L.previews.features_truncated}</p>` : null}
+    ${shows && vector && features.data?.truncated
+      ? html`<p class="nogat-legend-note legend-warn">${L.previews.features_truncated}</p>`
+      : null}
     ${features.problem ? html`<${ProblemView} problem=${features.problem} compact />` : null}
     ${info.reason
       ? html`<${PreviewReason} reason=${info.reason} shown=${info.state !== "unavailable" && info.state !== "failed"} />`
       : null}
-    ${!shows && !info.reason ? html`<p class="legend-note">${L.previews.state[info.state] ?? L.previews.no_map}</p>` : null}
+    ${!shows && !info.reason ? html`<p class="nogat-legend-note">${L.previews.state[info.state] ?? L.previews.no_map}</p>` : null}
     ${own
       ? html`<${OwnCardLink} class="btn sm legend-card-link" project=${own.project} fileId=${own.fileId} label=${own.label}
           tab="preview" style=${style}><${Icon} name="file" size=${14} />${L.previews.open_card}</${OwnCardLink}>`

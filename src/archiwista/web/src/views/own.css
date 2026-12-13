@@ -67,7 +67,6 @@
 
 /* ---------- the layer „Dane własne” of a project's map ---------- */
 .sw-own { background: color-mix(in srgb, var(--map-own) 14%, transparent); border: 1.5px solid var(--map-own); }
-.own-legend .legend-section-head .btn { text-decoration: none; }
 .own-frame { justify-self: start; }
 
 @media (max-width: 860px) {
