@@ -21,6 +21,8 @@ def _archiwista(
         **os.environ,
         "XDG_CONFIG_HOME": str(tmp_path / "config"),
         "XDG_DATA_HOME": str(tmp_path / "data"),
+        "XDG_STATE_HOME": str(tmp_path / "state"),
+        "XDG_CACHE_HOME": str(tmp_path / "cache"),
     }
     return subprocess.run(
         [
@@ -179,9 +181,10 @@ def test_doctor_cli_keeps_the_data_where_nogat_toml_puts_them(
         " (katalog konfiguracji użytkownika; odczytany)"
     ) in doctor.stdout
     assert (
-        f"[OK] Dane lokalne (indeks, stan, zadania): {shared / 'archiwista'}"
+        f"[OK] Folder danych (baza stanu, obszary): {shared / 'archiwista'}"
         " ([nogat] data_dir w pliku nogat.toml)"
     ) in doctor.stdout
     assert token.returncode == 0, token.stdout + token.stderr
-    assert (shared / "archiwista" / "index.sqlite").is_file()
+    assert (tmp_path / "state" / "nogat" / "archiwista" / "index.sqlite").is_file()
+    assert not (shared / "archiwista" / "index.sqlite").exists()
     assert not (tmp_path / "data").exists()

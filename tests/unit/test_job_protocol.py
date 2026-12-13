@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from archiwista.config import AppSettings, StoreConfig
+from archiwista.config import AppPaths, AppSettings, StoreConfig
 from archiwista.jobs.protocol import (
     JobKind,
     JobSpec,
@@ -103,6 +103,49 @@ def test_job_spec_keeps_settings_and_paths(
     )
 
     assert decode_spec(encode_spec(spec)) == spec
+
+
+def test_job_spec_app_paths_rebuilds_the_servers_directories(tmp_path: Path) -> None:
+    """A job knows the data, the local state and the caches the server has."""
+    # Arrange
+    server = AppPaths(
+        config_file=tmp_path / "config.toml",
+        data_dir=tmp_path / "data" / "archiwista",
+        cache_home=tmp_path / "cache" / "archiwista",
+        state_home=tmp_path / "state" / "archiwista",
+    )
+    spec = JobSpec(
+        job_id="0123456789abcdef",
+        kind="own_scan",
+        store=None,
+        params={},
+        actor="local",
+        actor_kind="local_owner",
+        session=None,
+        index_path=server.index_file,
+        cache_dir=server.cache_dir,
+        previews_dir=server.previews_dir,
+        work_dir=server.work_dir,
+        areas_dir=server.areas_dir,
+        log_dir=server.logs_dir,
+        settings=AppSettings(),
+    )
+
+    # Act
+    paths = spec.app_paths
+
+    # Assert
+    assert (paths.data_dir, paths.local_state, paths.caches) == (
+        server.data_dir,
+        server.local_state,
+        server.caches,
+    )
+    assert (paths.areas_dir, paths.work_dir, paths.logs_dir) == (
+        server.areas_dir,
+        server.work_dir,
+        server.logs_dir,
+    )
+    assert paths.own_dirs == server.own_dirs
 
 
 @pytest.mark.parametrize(

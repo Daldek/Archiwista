@@ -60,10 +60,9 @@ def team_app(tmp_path: Path, **team: object) -> Iterator[tuple[FastAPI, AppPaths
         create_app(
             port=8443,
             settings=SettingsService(ConfigStore(paths.config_file), NoSources()),
-            index_path=paths.index_file,
+            paths=paths,
             state=state,
             registry=NoSources(),
-            areas_dir=paths.areas_dir,
         ),
         paths,
     )

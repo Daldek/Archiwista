@@ -121,10 +121,9 @@ def running_api(
     app = create_app(
         port=PORT,
         settings=settings,
-        index_path=paths.index_file,
+        paths=paths,
         state=state,
         registry=plugins,
-        areas_dir=paths.areas_dir,
         login_throttle=login_throttle,
         jobs=jobs,
     )

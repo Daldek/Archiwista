@@ -20,6 +20,7 @@ from archiwista.app import create_app
 from archiwista.auth import LOCAL_OWNER, LOCAL_ROLES, Principal
 from archiwista.auth.authorize import principal_for
 from archiwista.config import (
+    AppPaths,
     AppSettings,
     BasemapConfig,
     ConfigStore,
@@ -129,10 +130,9 @@ def api(tmp_path: Path) -> Iterator[Api]:
     app = create_app(
         port=PORT,
         settings=settings,
-        index_path=index_path,
+        paths=AppPaths(config_file=config.path, data_dir=tmp_path / "data"),
         state=StateStore(tmp_path / "data" / "state.sqlite"),
         registry=NoSources(),
-        areas_dir=tmp_path / "data" / "areas",
         sessions=SessionStore(clock=clock),
         web_dir=web_dir,
     )
@@ -1161,10 +1161,9 @@ def team_guide_client(tmp_path: Path) -> Iterator[TestClient]:
     app = create_app(
         port=8443,
         settings=SettingsService(ConfigStore(paths.config_file), NoSources()),
-        index_path=paths.index_file,
+        paths=paths,
         state=StateStore(paths.state_file),
         registry=NoSources(),
-        areas_dir=paths.areas_dir,
         web_dir=web_dir,
     )
     with team_client(app, peer="10.0.0.5") as client:
