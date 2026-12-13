@@ -42,7 +42,8 @@ command-line interface may change.
   longer holds the switcher. Without a base map offered, offline included, there is no
   button. The comparison has the same corners on its stage: one button, whose choice draws
   both maps and is kept as the map's, and one legend. On a phone the folded legend stands
-  above the credit open at the map's first view (Nogat issue #6).
+  above the credit open at the map's first view (Nogat issue #6). The guide's 13 pictures are
+  taken again in the new look, and its slide „Orientacja” names the map's corners.
 - `develop` carries the development version `0.9.0.dev0`. (REL-1.1)
 - Archiwista follows Nogat's standard 1.9 (tag `std-1.9`, Nogat `99dbb61`); `CLAUDE.md`
   records each deviation by its requirement ID. The copies of Nogat's schemas are those of the
