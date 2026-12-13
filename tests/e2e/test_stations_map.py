@@ -286,8 +286,10 @@ def test_legend_counter_and_chips_stand_beside_the_map(
         return bool(STATIONS.search(request.url)) and asked.get("dataset") == [DAILY]
 
     # Act
-    expect(legend.locator(".nogat-legend-row")).to_have_count(len(LEGEND))
-    rows = [text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()]
+    expect(legend.locator(".nogat-legend-row").last).to_contain_text(LEGEND[-1])
+    rows = [
+        text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()
+    ]
     colours.get_by_role("button", name="Q", exact=True).click()
     coloured = query_of(page)
     with page.expect_response(lambda response: of_daily(response.request)):

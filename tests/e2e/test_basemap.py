@@ -93,8 +93,8 @@ POLISH, CYRILLIC, GEORGIAN = "256-511", "1024-1279", "4096-4351"
 WAIT_S = 30
 PHONE: ViewportSize = {"width": 390, "height": 844}
 # Whether the legend's fold button is the topmost element at a point of the page.
-FOLD_ON_TOP = """([x, y]) => Boolean(
-  document.elementFromPoint(x, y)?.closest("nogat-map-legend .nogat-map-legend-fold"))"""
+FOLD_ON_TOP = """([x, y]) => Boolean(document.elementFromPoint(x, y)
+  ?.closest("nogat-map-legend .nogat-map-legend-fold"))"""
 # The fold of the legend the browser keeps (the kit's ``storage-key``).
 LEGEND_FOLD = "() => localStorage.getItem('archiwista/map-legend')"
 # The deployment's own base maps: a raster one and a vector one without a TileJSON.
@@ -281,7 +281,7 @@ def test_basemap_button_top_right_lists_the_catalogue_then_own_then_none(
 def test_basemap_dialog_closes_by_esc_and_a_click_outside_and_gives_the_focus_back(
     serve: Serve, tab: Tab
 ) -> None:
-    """Esc or a click beside the dialog closes it unchanged; the button has the focus."""
+    """Esc or a click beside the dialog closes it; the focus is the button's again."""
     with copies() as tiles:
         served = serve(online(tiles))
         page = open_session(tab, served)

@@ -667,8 +667,20 @@ File footprints are visible at once; with more than 5,000 footprints in view
 the map shows a density grid, and clicking a cell zooms in. Clicking a
 footprint opens the file card (when several files lie in one place, their list
 comes first). Files without a footprint do not reach the map: the counter
-"… bez obrysu" (without footprint) leads to them in the Catalog. The legend's group
-„Podkłady kartograficzne” chooses the base map under the data, among those the administrator
+"… bez obrysu" (without footprint) leads to them in the Catalog.
+
+The map's corners are those of every map of Nogat's tools: top left the year buttons, top
+right the button „Podkład mapy”, bottom left the legend, bottom right the zoom buttons,
+„Pokaż cały zasięg danych”, the scale and the base map's credit. The legend („Legenda”) says
+what each colour and symbol means, in parts under their headings: the previews on the map
+(„Podgląd pliku”, „Warstwa …”), a project's „Dane własne”, „Pliki w magazynie” (the outlines
+or the density grid), „Stacje”, „Obszar” and „Siatka godeł”; its heading folds it, and the
+browser remembers the fold. On a screen up to 860 px wide it opens folded and stands above
+the credit, which shows when the map opens.
+
+„Podkład mapy” opens the list of base maps beside it (on a phone a sheet from the bottom,
+closed by „Zamknij”; Esc or a click outside closes it too). It chooses the base map under the
+data, among those the administrator
 offers ("The base maps of the map" above): „OpenFreeMap szary” (the default: vector tiles from
 OpenStreetMap data, names in Polish also abroad: Praga, Drezno, Lwów), „OSM GUGiK szary
 (tylko Polska)” and „Ortofotomapa GUGiK” (Poland only, empty outside it; GUGiK's services
@@ -679,14 +691,15 @@ drag, and „i” („Pokaż lub ukryj źródło podkładu”) shows it again. O
 the browser remembers the choice; on a team server your account does, on every computer you
 sign in from (your preferences, "Team server"). A base map no longer offered gives way to
 „OpenFreeMap szary”, or to „bez podkładu” where that is not offered either. A base map whose
-server does not answer leaves the map, whose data stay on a plain background: the legend
+server does not answer leaves the map, whose data stay on a plain background: the list
 says „Podkład nie odpowiada” beside it and the map „Podkład nie odpowiada — sprawdź
-połączenie albo wybierz inny podkład w legendzie mapy.”; nothing switches by itself, and
-choosing it again asks for it again. On a team server „Nie udało się zapamiętać wyboru
-podkładu.” means that the base map is shown but your account did not keep the choice. In
-offline mode the legend says „Tryb offline: bez podkładu i bez zapytań poza Archiwistę.” and
-offers none. The comparison of versions shows, under both sides, the base map the map opens
-on. Without a mouse the arrow keys pan the map, plus and minus zoom.
+połączenie albo wybierz inny podkład przyciskiem „Podkład mapy”.”; nothing switches by
+itself, and choosing it again asks for it again. On a team server „Nie udało się zapamiętać
+wyboru podkładu.” means that the base map is shown but your account did not keep the choice.
+In offline mode there is no button, and the legend says „Tryb offline: bez podkładu i bez
+zapytań poza Archiwistę.”. The comparison of versions has the same corners: one „Podkład
+mapy”, whose choice shows under both sides and is remembered as the map's, and one legend.
+Without a mouse the arrow keys pan the map, plus and minus zoom.
 
 ![File card with the reason a preview is missing](reports/v0.2-screenshots/02-karta-pliku-powod.webp)
 
@@ -1721,7 +1734,7 @@ and copied: the file card, the station card, an own file with its snapshot plan 
 a project's data folder show the path through the first alias that holds it, the copy
 button gives it, and the server's path follows under "Na serwerze". The server reads
 files by its own paths, and no field takes a path through an alias. The aliases, the
-base map chosen in the map's legend and the remembered year types are each person's
+base map chosen with the map's „Podkład mapy” and the remembered year types are each person's
 preferences (`GET` and `PUT /api/v1/preferences`), the same in every browser the person
 signs in from; in local mode they are the computer owner's, but there the browser keeps the
 base map ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)). A card already open shows the new paths when it is opened again.

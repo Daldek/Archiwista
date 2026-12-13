@@ -505,11 +505,11 @@ def test_acceptance_v02_walkthrough(serve: Serve, tab: Tab, tmp_path: Path) -> N
     button.click()
     expect(button).to_have_attribute("aria-pressed", "true")
     count = len(chosen["versions"])
-    expect(
-        page.locator(".map-legend").get_by_role(
-            "region", name=f"Warstwa {chosen['title']}"
-        )
-    ).to_contain_text(
+    layer = page.locator("nogat-map-legend > section[data-part='preview-layer']")
+    expect(layer.locator(".nogat-map-legend-label")).to_have_text(
+        f"Warstwa {chosen['title']}"
+    )
+    expect(layer).to_contain_text(
         f"gotowe podglądy: {count} z {count}", timeout=BUILD_TIMEOUT_S * 1000
     )
     on_map = wait_for(page, lambda: layer_tiles(seen, base, chosen["key"]), "tiles")

@@ -1810,10 +1810,20 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
   (`Referrer-Policy: no-referrer`), they answer an "Access blocked" image, and their tile
   usage policy does not suit team work. "Tryb offline" (Offline mode) in the settings
   disables all external browser requests (section 15, P6).
-- The switcher and the drawing ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)): the legend card holds the kit's
-  `<nogat-basemaps>` under "Podkłady kartograficzne" (Base maps), a radio group "Podkład
-  kartograficzny" (Base map); none without an entry, and in offline mode the note "Tryb
-  offline: bez podkładu i bez zapytań poza Archiwistę." instead. The map opens on the choice
+- The map's corners (Nogat DEV-15.19; [A-ADR-054](decisions/0054-nogat-gui-kit.md) erratum 13): top right the kit's
+  button "Podkład mapy" (Base map), bottom left the kit's legend `<nogat-map-legend>`, bottom
+  right the zoom buttons, "Pokaż cały zasięg danych", the scale and the credit, top left the
+  year buttons. The legend is one card "Legenda" whose fold the browser keeps
+  (`archiwista/map-legend`; up to 860 px it opens folded), with the map's parts, each under
+  its subheading: the previews on the map ("Podgląd pliku", "Warstwa …"), "Dane własne",
+  "Pliki w magazynie" (the outlines, a year layer's or the grid's cells), "Stacje" (shapes,
+  coverage fills, clusters), "Obszar", "Siatka godeł" and, in offline mode, the note "Tryb
+  offline: bez podkładu i bez zapytań poza Archiwistę.". Up to 860 px the folded legend stands
+  above the credit shown open at the map's first view (Nogat issue #6).
+- The switcher and the drawing ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md) erratum 2): the dialog of "Podkład
+  mapy", beside the button and a sheet from the bottom up to 860 px, holds the kit's
+  `<nogat-basemaps>`, a radio group "Podkład kartograficzny" (Base map); Esc, a click outside
+  and a choice close it. Without an entry, offline included, there is no button. The map opens on the choice
   while it is offered, else on the first allowed entry the catalogue marks as a default
   ("OpenFreeMap szary"), else on "bez podkładu"; an own base map is never a default. Outside
   team mode the browser keeps the choice (`localStorage` `nogat-basemap`, no server, no
@@ -1829,9 +1839,11 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
   behind "i" ("Pokaż lub ukryj źródło podkładu") at the first drag. A base map whose TileJSON
   or first tiles fail leaves the map, which shows its data on the background: the switcher
   marks it "Podkład nie odpowiada", the map says "Podkład nie odpowiada — sprawdź połączenie
-  albo wybierz inny podkład w legendzie mapy.", and nothing switches by itself; choosing it
-  again asks for it again. The two maps of a version comparison draw, under their sides, the
-  base map the map view opens on, with the same credit and note, and no switcher.
+  albo wybierz inny podkład przyciskiem „Podkład mapy”.", and nothing switches by itself;
+  choosing it again asks for it again. The comparison has the same corners on its stage, over
+  both maps: one button, whose choice draws the base map under both sides and is kept as the
+  map view's is, and one legend of both sides' previews; each map keeps its zoom, scale and
+  credit.
 - Data layers: footprints (color by state and coverage), raster previews
   (tiles `/api/v1/…/tiles/{z}/{x}/{y}.png`), vector objects (GeoJSON).
 - IMGW station layer: points from the index (`station_points`), shape by
@@ -4645,7 +4657,7 @@ over TLS.
   the base maps (`nogat-basemaps.json`, `.js` and `.css`: the catalogue, which the server and
   the settings view read, and the switcher and adapter, which the map view and the version
   comparison load; [A-ADR-061](decisions/0061-nogat-shared-base-maps.md)), the chart module (`nogat-chart.js` and `.css`, which draws every
-  chart over axes; [A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md)), the command form and the map legend, which no page loads;
+  chart over axes; [A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md)), the map legend and its MapLibre control, which the map view and the comparison load, and the command form, which no page loads;
   kit 1.5.0) is copied from Nogat whole, byte for byte and never edited; the same
   test checks each kit file against the kit's own manifest `nogat-kit.json`
   ([A-ADR-054](decisions/0054-nogat-gui-kit.md)). The Python

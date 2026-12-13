@@ -175,7 +175,9 @@ def test_map_draws_the_bore_as_a_diamond_named_in_its_tooltip(
     )
     expect(page.locator(".map-count")).to_have_text("1 stacja w widoku")
     hover_until(page, screen_point(page, bore["lon"], bore["lat"]), tooltip)
-    rows = [text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()]
+    rows = [
+        text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()
+    ]
     shapes = legend.locator(".nogat-legend-row .station-symbol").evaluate_all(
         "(symbols) => symbols.map((symbol) => symbol.dataset.shape)"
     )

@@ -214,7 +214,7 @@ def test_project_own_data_on_map_and_card(own_server: OwnServer, tab: Tab) -> No
     page.keyboard.press("Escape")
     expect(card).to_be_hidden()
     group.get_by_role("link", name="Pokaż na mapie").click()
-    legend = page.locator(".own-legend")
+    legend = page.locator("nogat-map-legend > section[data-part='own']")
     expect(legend).to_contain_text(f"Zasięgi plików: {len(own_server.folder.files)}")
     assert query_of(page)["project"] == PROJECT
     wait_for(
@@ -472,7 +472,9 @@ def test_no_csp_violations_own_data(own_server: OwnServer, tab: Tab) -> None:
     page.locator("dialog.own-plan").get_by_role("button", name="Anuluj").click()
     expect(card).to_be_visible()
     card.locator(".own-actions").get_by_role("link", name="Pokaż na mapie").click()
-    expect(page.locator(".own-legend")).to_contain_text("Zasięgi plików")
+    expect(page.locator("nogat-map-legend > section[data-part='own']")).to_contain_text(
+        "Zasięgi plików"
+    )
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(card_address(own_server, tif.path))
     expect(page.get_by_role("dialog", name=tif.path)).to_be_visible()
