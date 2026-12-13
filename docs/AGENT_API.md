@@ -4,13 +4,13 @@ For AI agents (for example Claude Code) and scripts using Archiwista without
 a browser: release 0.8.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
-series; A-ADR-059), Nogat's shared base maps (0.5.0: `basemaps` as ids,
-`basemap_mirrors`, `basemap_extra`, the preference `basemap` an id; A-ADR-061), a
-project's English folder names (0.5.1: `layout`, `project-migrate`; A-ADR-062), the
+series; [A-ADR-059](decisions/0059-obserwator-3.2.0.md)), Nogat's shared base maps (0.5.0: `basemaps` as ids,
+`basemap_mirrors`, `basemap_extra`, the preference `basemap` an id; [A-ADR-061](decisions/0061-nogat-shared-base-maps.md)), a
+project's English folder names (0.5.1: `layout`, `project-migrate`; [A-ADR-062](decisions/0062-english-project-folders.md)), the
 data root's `catchments/` and `profiles/` with the scan notice `unknown_tree` (0.6.0;
-A-ADR-063), `extent` in the map's answers (0.7.0; A-ADR-064), and the download schedule
-(`/schedule`, `schedule.manage`; A-ADR-065) with the default store and project directory of
-`nogat.toml` (`derived` in `GET /settings`, a project's store without `root`; A-ADR-066)
+[A-ADR-063](decisions/0063-obserwator-catchments-and-profiles.md)), `extent` in the map's answers (0.7.0; [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)), and the download schedule
+(`/schedule`, `schedule.manage`; [A-ADR-065](decisions/0065-download-schedule.md)) with the default store and project directory of
+`nogat.toml` (`derived` in `GET /settings`, a project's store without `root`; [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md))
 (0.8.0). It covers reading the catalog,
 previews, layers, comparison, own data and project snapshots, areas, producer
 commands, plans and downloads, the download schedule, projects and jobs. Team mode adds sign-in, agent
@@ -18,7 +18,7 @@ sessions, per-person permissions and preferences, a shared queue, file downloads
 and the action log. The agent uses `/api/v1` or `archiwista … --json`; there is
 no chat tool and no MCP server. The v0.4 LAN scenario ran with three people on
 two computers of a LAN; a third computer remains untested
-(`reports/v0.4-lan-runbook.md`).
+([`reports/v0.4-lan-runbook.md`](reports/v0.4-lan-runbook.md)).
 
 Until v1.0 the API may change. The full schema with examples is at
 `/api/v1/openapi.json` (requires a session). `/api/docs` is available in local
@@ -39,14 +39,14 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | projects | `archiwista projects [--store MAGAZYN]` | `GET /projects` |
 | card of a project | `archiwista project PROJEKT` | `GET /projects/{project}` |
 | stations of the station catalogs (IMGW-PIB, ČHMÚ) with the coverage of each variable of their series, a page of them year by year (the Timeline), a station's card, a station's series as a chart, a comparison of 2 to 5 stations, and the datasets with station series (the Obserwator source) | `archiwista stations list [options]` (the parameters of `GET /stations` as options of the same names, a repeatable one repeated), `stations timeline --dataset … [options]` (the same options, `--dataset` required), `stations show KOD [--store …] [--provider …] [--dataset …] [--years …] [--year-type …]`, `stations series KOD --variable … [options]`, `stations compare --station MAGAZYN/DOSTAWCA/KOD --station … --dataset … --variable … [options]`, `stations datasets [--store …]` | `GET /stations`, `GET /stations/timeline`, `GET /stations/{code}`, `GET /stations/{code}/series`, `GET /stations/compare`, `GET /stations/datasets`; `GET /stations/{code}/coverage` and `GET /map/stations` over HTTP only |
-| a variable of a station's series as a hand-off to Hydrolog's statistics (`nogat-handoff/1` with `hydrolog-series/1`, A-ADR-052): every day of a daily series, or the annual maxima of complete hydrological years | `archiwista stations handoff KOD --variable … [--dataset …] [--resolution annual] [--from …] [--to …]` (the document itself on standard output; save it as `archiwista_handoff_NAZWA.json`) | `GET /stations/{code}/handoff` |
-| a new project; its name and description, its area, the store of a producer's pins (A-ADR-049) | `archiwista project-init KATALOG [--name NAZWA] [--description TEKST] [--area-id OBSZAR]`, `project-edit PROJEKT [--name NAZWA] [--description TEKST]`, `project-area PROJEKT (--area-id OBSZAR \| --clear)`, `project-store PROJEKT PRODUCENT --store MAGAZYN` | `POST /projects`, `PATCH /projects/{project}`, `PUT /projects/{project}/area`, `PUT /projects/{project}/stores/{producer}` |
-| a project's exports from its pins: copies in category folders with `README.txt` in `exports/NAZWA/`, optionally a ZIP (A-ADR-049), their list and the ZIP | `archiwista project-export PROJEKT NAZWA [--group ZESTAW …] [--zip]`, `project-exports PROJEKT` | `POST /projects/{project}/exports`, `GET /projects/{project}/exports`, `GET /projects/{project}/exports/{name}/zip` |
-| a project's activity from the action log: its changes and its jobs, newest first, without the client address (A-ADR-049) | `archiwista project-activity PROJEKT [--limit N] [--cursor ID]` | `GET /projects/{project}/activity` |
-| remove a project from Archiwista, never data: its file, area files and exports go, the data folder and every other file stay (A-ADR-049 erratum 2) | `archiwista project-delete PROJEKT --yes` | `DELETE /projects/{project}` |
-| move a project written by 0.5.0 or older to the English folder names, or only plan it (A-ADR-062) | `archiwista project-migrate PROJEKT [--check]` | `POST /projects/{project}/migration` |
-| pin versions the store holds into a project's set (offline, from the index): a new set (closed at once, or left in the making with `--open`), a set in the making (`--add`) or an empty set in the making; remove pins, a call or a set; close a set in the making with the digest of its pins and open a closed one again (A-ADR-049, erratum 6) | `archiwista project-pin PROJEKT ZESTAW (--version MAGAZYN:WERSJA … \| --query JSON) [--from ŹRÓDŁO] [--add \| --open]`, `project-draft PROJEKT ZESTAW`, `project-unpin PROJEKT ZESTAW [--pin PRODUCENT:WERSJA …]`, `project-uncall PROJEKT ZESTAW --call N`, `project-close PROJEKT ZESTAW`, `project-reopen PROJEKT ZESTAW` | `POST /projects/{project}/groups`, `POST /projects/{project}/groups/{group}/pins`, `POST /projects/{project}/groups/{group}/unpin`, `DELETE /projects/{project}/groups/{group}`, `DELETE /projects/{project}/groups/{group}/calls/{call}`, `POST /projects/{project}/groups/{group}/close`, `POST /projects/{project}/groups/{group}/reopen` |
-| jobs over a project's groups (A-ADR-049): the pinned files hashed in the store (offline), the pins compared with the source, one group pinned anew to the source's newer versions, the missing pins downloaded again, a re-pin and a restore optionally confirming the plan of the group's check (ADR-042 erratum 2); in the foreground, exit 0, 10, 11 or 130 | `archiwista project-verify PROJEKT [ZESTAW …]`, `project-check PROJEKT [ZESTAW …]`, `project-repin PROJEKT ZESTAW [--plan ZADANIE]`, `project-restore PROJEKT [ZESTAW …] [--plan ZADANIE]` | `POST /projects/{project}/jobs` |
+| a variable of a station's series as a hand-off to Hydrolog's statistics (`nogat-handoff/1` with `hydrolog-series/1`, [A-ADR-052](decisions/0052-station-series-to-hydrolog.md)): every day of a daily series, or the annual maxima of complete hydrological years | `archiwista stations handoff KOD --variable … [--dataset …] [--resolution annual] [--from …] [--to …]` (the document itself on standard output; save it as `archiwista_handoff_NAZWA.json`) | `GET /stations/{code}/handoff` |
+| a new project; its name and description, its area, the store of a producer's pins ([A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `archiwista project-init KATALOG [--name NAZWA] [--description TEKST] [--area-id OBSZAR]`, `project-edit PROJEKT [--name NAZWA] [--description TEKST]`, `project-area PROJEKT (--area-id OBSZAR \| --clear)`, `project-store PROJEKT PRODUCENT --store MAGAZYN` | `POST /projects`, `PATCH /projects/{project}`, `PUT /projects/{project}/area`, `PUT /projects/{project}/stores/{producer}` |
+| a project's exports from its pins: copies in category folders with `README.txt` in `exports/NAZWA/`, optionally a ZIP ([A-ADR-049](decisions/0049-projects-in-archiwista.md)), their list and the ZIP | `archiwista project-export PROJEKT NAZWA [--group ZESTAW …] [--zip]`, `project-exports PROJEKT` | `POST /projects/{project}/exports`, `GET /projects/{project}/exports`, `GET /projects/{project}/exports/{name}/zip` |
+| a project's activity from the action log: its changes and its jobs, newest first, without the client address ([A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `archiwista project-activity PROJEKT [--limit N] [--cursor ID]` | `GET /projects/{project}/activity` |
+| remove a project from Archiwista, never data: its file, area files and exports go, the data folder and every other file stay ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 2) | `archiwista project-delete PROJEKT --yes` | `DELETE /projects/{project}` |
+| move a project written by 0.5.0 or older to the English folder names, or only plan it ([A-ADR-062](decisions/0062-english-project-folders.md)) | `archiwista project-migrate PROJEKT [--check]` | `POST /projects/{project}/migration` |
+| pin versions the store holds into a project's set (offline, from the index): a new set (closed at once, or left in the making with `--open`), a set in the making (`--add`) or an empty set in the making; remove pins, a call or a set; close a set in the making with the digest of its pins and open a closed one again ([A-ADR-049](decisions/0049-projects-in-archiwista.md), erratum 6) | `archiwista project-pin PROJEKT ZESTAW (--version MAGAZYN:WERSJA … \| --query JSON) [--from ŹRÓDŁO] [--add \| --open]`, `project-draft PROJEKT ZESTAW`, `project-unpin PROJEKT ZESTAW [--pin PRODUCENT:WERSJA …]`, `project-uncall PROJEKT ZESTAW --call N`, `project-close PROJEKT ZESTAW`, `project-reopen PROJEKT ZESTAW` | `POST /projects/{project}/groups`, `POST /projects/{project}/groups/{group}/pins`, `POST /projects/{project}/groups/{group}/unpin`, `DELETE /projects/{project}/groups/{group}`, `DELETE /projects/{project}/groups/{group}/calls/{call}`, `POST /projects/{project}/groups/{group}/close`, `POST /projects/{project}/groups/{group}/reopen` |
+| jobs over a project's groups ([A-ADR-049](decisions/0049-projects-in-archiwista.md)): the pinned files hashed in the store (offline), the pins compared with the source, one group pinned anew to the source's newer versions, the missing pins downloaded again, a re-pin and a restore optionally confirming the plan of the group's check ([ADR-042](decisions/0042-actions-in-the-interface.md) erratum 2); in the foreground, exit 0, 10, 11 or 130 | `archiwista project-verify PROJEKT [ZESTAW …]`, `project-check PROJEKT [ZESTAW …]`, `project-repin PROJEKT ZESTAW [--plan ZADANIE]`, `project-restore PROJEKT [ZESTAW …] [--plan ZADANIE]` | `POST /projects/{project}/jobs` |
 | session token for an agent (for an account: `--user`, required in team mode, v0.4) | `archiwista token [--user ID] --json` | `POST /session/tokens` |
 | team mode (v0.4): how a session starts, signing in (with a password or through the company's reverse proxy), changing one's password, a person's sessions, ending all of an account's sessions | `archiwista users end-sessions ID` (the last only) | `GET /session/methods`, `POST /session/login`, `POST /session/proxy`, `PUT /session/password`, `GET /sessions`, `DELETE /sessions/{label}`, `DELETE /users/{user_id}/sessions` |
 | area and local state of a product | — (HTTP creates an area; its rows: `search --area-id`) | `POST /areas`, `GET /local-coverage` |
@@ -59,10 +59,10 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | files of a project and the card of a file | `archiwista files PROJEKT`, `archiwista file PROJEKT PLIK` | `GET /projects/{project}/files`, `GET …/files/{file_id}` |
 | plan and making of a snapshot | `archiwista snapshot PROJEKT PLIK --plan`, `archiwista snapshot PROJEKT PLIK [--note TEKST]` | `GET …/files/{file_id}/snapshot-plan`, `POST …/files/{file_id}/snapshots` |
 | scan of the own-data folder | `archiwista own-scan [--project PROJEKT]` | `POST /projects/{project}/scan` |
-| producers' commands: the catalog, a pasted line read into a call, a call checked without the network, the line of a call (v0.3), the call that selects a stored version again, a call given an area of Archiwista, e.g. a project's (A-ADR-049) | `archiwista commands list [--producer ID]`, `commands parse PRODUCENT LINIA`, `commands validate PRODUCENT POLECENIE [--options JSON] [--store MAGAZYN]`, `commands format PRODUCENT POLECENIE [--options JSON] [--run JSON]`, `commands area PRODUCENT POLECENIE [--options JSON] --area-id OBSZAR`, `version-command MAGAZYN WERSJA` | `GET /commands`, `POST /commands/parse`, `/commands/validate`, `/commands/format`, `/commands/area`, `GET /stores/{store}/versions/{version}/command` |
+| producers' commands: the catalog, a pasted line read into a call, a call checked without the network, the line of a call (v0.3), the call that selects a stored version again, a call given an area of Archiwista, e.g. a project's ([A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `archiwista commands list [--producer ID]`, `commands parse PRODUCENT LINIA`, `commands validate PRODUCENT POLECENIE [--options JSON] [--store MAGAZYN]`, `commands format PRODUCENT POLECENIE [--options JSON] [--run JSON]`, `commands area PRODUCENT POLECENIE [--options JSON] --area-id OBSZAR`, `version-command MAGAZYN WERSJA` | `GET /commands`, `POST /commands/parse`, `/commands/validate`, `/commands/format`, `/commands/area`, `GET /stores/{store}/versions/{version}/command` |
 | what the source has for an area and a product: the last report kept with its rows (labels, ranked variants, store badges), a check at the source (v0.3) | `archiwista availability show OBSZAR --product PRODUKT [--producer ID] [--store ID] [--horizontal …] [--resolution …] [--vertical-crs …]`, `availability check OBSZAR --product PRODUKT [--producer ID] [--force]` and the same options | `GET /availability`, `POST /availability` |
-| a job of a producer's calls on a configured store (all the lines of a row in one job, ADR-044), kind `check` (the plan of a run of each call without its effects) or `download` (the run of each call, with the plans of a `check` job of the same calls if named; it writes the store; optionally pinning what it leaves into a new set of a project, closed or left in the making, or adding it to a set in the making), and the plans a `check` job kept (v0.3) | `archiwista jobs start check PRODUCENT --store MAGAZYN --call JSON [--call JSON …]`, `jobs start download PRODUCENT --store MAGAZYN --call JSON [--call JSON …] [--plan ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add \| --pin-open]]` (each `--call` a `{"command": "…", "options": {…}}`; the job in the foreground, printed as it ended), `jobs plan ZADANIE` | `POST /jobs`, `GET /jobs/{job}/plan` |
-| the download schedule (A-ADR-065): its entries with their next and last runs and state, an expression of `when` read, an entry added, replaced (paused, resumed) or removed, run now or checked (administrators), the file's schedule read again by a running server | `archiwista schedule list`, `schedule reload` | `GET /schedule`, `GET /schedule/{entry}`, `POST /schedule/when`, `POST /schedule`, `PUT`/`DELETE /schedule/{entry}`, `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` |
+| a job of a producer's calls on a configured store (all the lines of a row in one job, [ADR-044](decisions/0044-one-job-per-row.md)), kind `check` (the plan of a run of each call without its effects) or `download` (the run of each call, with the plans of a `check` job of the same calls if named; it writes the store; optionally pinning what it leaves into a new set of a project, closed or left in the making, or adding it to a set in the making), and the plans a `check` job kept (v0.3) | `archiwista jobs start check PRODUCENT --store MAGAZYN --call JSON [--call JSON …]`, `jobs start download PRODUCENT --store MAGAZYN --call JSON [--call JSON …] [--plan ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add \| --pin-open]]` (each `--call` a `{"command": "…", "options": {…}}`; the job in the foreground, printed as it ended), `jobs plan ZADANIE` | `POST /jobs`, `GET /jobs/{job}/plan` |
+| the download schedule ([A-ADR-065](decisions/0065-download-schedule.md)): its entries with their next and last runs and state, an expression of `when` read, an entry added, replaced (paused, resumed) or removed, run now or checked (administrators), the file's schedule read again by a running server | `archiwista schedule list`, `schedule reload` | `GET /schedule`, `GET /schedule/{entry}`, `POST /schedule/when`, `POST /schedule`, `PUT`/`DELETE /schedule/{entry}`, `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` |
 | a file itself: a version's, an own file's or one file of its set, a snapshot's (v0.4) | — (HTTP only) | `GET /stores/{store}/versions/{version}/file`, `GET /projects/{project}/files/{file_id}/file`, `GET …/files/{file_id}/snapshots/{label}/file` (each also `HEAD`, a set's file by `?member=`) |
 | the action log: a page newest first, an export of every entry the filters select (v0.4, administrators) | `archiwista log list [filters] [--limit N] [--cursor ID]`, `log export [filters] [--format jsonl\|csv] [--output FILE]` (section 10) | `GET /log`, `GET /log/export` |
 
@@ -88,7 +88,7 @@ services as the HTTP routes, as the owner of the local installation
   are outcomes, not errors: no error document follows them;
 - text for people (diagnostics, the description of an error) always goes to
   standard error, in the language `lang` of `nogat.toml` sets (Polish by
-  default; USAGE "Deploy"), and the log, in English, goes there too; none of it
+  default; [USAGE](USAGE.md#deploy) "Deploy"), and the log, in English, goes there too; none of it
   goes to standard output. Every command takes `--verbose` (debug) or `--quiet`
   (errors only),
   before or after its name, and without them the variable `ARCHIWISTA_LOG_LEVEL`
@@ -190,7 +190,7 @@ Rules of the session:
 - `GET /session` returns the state of the session (without `csrf_token`) with
   the roles and `store_write` read at this request, and `gui`: the ecosystem's
   GUIs the deployment names in the table `gui` of `nogat.toml`, registry name to
-  address, as the server read it at its start (`{}` without it; A-ADR-054);
+  address, as the server read it at its start (`{}` without it; [A-ADR-054](decisions/0054-nogat-gui-kit.md));
   `DELETE /session` ends it.
   An agent does not issue tokens for further sessions (`POST /session/tokens`
   → `403 forbidden`, `permission_denied`): the owner gives a new token
@@ -204,11 +204,11 @@ jar file into prompts, notes, logs, shell history or the repository. Keep them
 in process environment variables or in a temporary file readable by you only,
 and delete it after the work. The server's logs hold no token: the access log
 keeps a secret parameter of a query by its name alone (`token=`), and the record
-`start` names the origin, never the one-time address (USAGE "Deploy", **Logs**).
+`start` names the origin, never the one-time address ([USAGE](USAGE.md#deploy) "Deploy", **Logs**).
 
 ### On a team server (v0.4)
 
-A team server (USAGE "Team server") answers only at its `origin` over HTTPS;
+A team server ([USAGE](USAGE.md#team-server) "Team server") answers only at its `origin` over HTTPS;
 `curl` checks its certificate (`--cacert` for the company's authority). `GET
 /session/methods`, without a session, answers `{"mode": "team", "password":
 true, "proxy": false}` (`"local"` and `false` on one person's computer; `proxy`
@@ -356,7 +356,7 @@ The answer (`CatalogPage`, abridged):
 whatever `location` is chosen. Rows without a location have no outline and do
 not appear on the map (`GET /map/footprints`), but they are in the catalog.
 
-**The whole extent of a query** (from 0.7.0, A-ADR-064). `GET /map/footprints` and
+**The whole extent of a query** (from 0.7.0, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)). `GET /map/footprints` and
 `GET /map/stations` answer, beside the outlines or points of the view (or the grid above
 `limit`), `extent`: `[min_lon, min_lat, max_lon, max_lat]` in WGS84 of everything counted in
 `total`, whole where it reaches out of the view, `null` when nothing matches. Asked with the
@@ -419,7 +419,7 @@ cursor is safe in a URL).
   `archiwista entry` and `version` adds `, telemetry: operational data, unverified` or
   `, operational data, unverified` and `, private` or `, public` to a version's line.
 - `archiwista version-command MAGAZYN WERSJA` /
-  `GET /stores/{store}/versions/{version}/command` (A-ADR-049 D-10): the
+  `GET /stores/{store}/versions/{version}/command` ([A-ADR-049](decisions/0049-projects-in-archiwista.md) D-10): the
   producer's call that selects the stored version again (`VersionCommand`:
   `producer`, `command`, `options` without the store root, and `line`, the
   producer's command line with the store's directory; `null` for a producer
@@ -431,7 +431,7 @@ cursor is safe in a URL).
   for the installed producer version, so a second request does not ask it.
 - `GET /requests/{parent_request}`: the files of one producer request (for
   example both sides of the PL/CZ border).
-- Projects are Archiwista's own `archiwista-project.json` (A-ADR-049); the
+- Projects are Archiwista's own `archiwista-project.json` ([A-ADR-049](decisions/0049-projects-in-archiwista.md)); the
   producers' manifests are not read. Pinning and the sets' states
   (`project-pin`, `project-draft`, `project-unpin`, `project-uncall`,
   `project-close`, `project-reopen`), the jobs over a project's groups (`POST
@@ -451,11 +451,11 @@ cursor is safe in a URL).
   file writes it, `null` when the file names none, and the configured `store` it
   matches, `null`: none; an entry without `root` means this computer's store of
   the producer, the default store `nogat` when it holds a directory of the
-  producer, else no store, `unknown_store`; A-ADR-066, Nogat DEV-18.7),
+  producer, else no store, `unknown_store`; [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md), Nogat DEV-18.7),
   `area` (`path`, `sha256`, `state` `ok`/`missing`/`changed`/`invalid`, and the
   `area_id` of the index it was read into) or `null`, the counts `groups`,
   `open_groups` (sets in the making), `pins` and `missing_pins`, `scanned_at`,
-  `layout` (the names of the project's folders, A-ADR-062: `en` for `areas/`,
+  `layout` (the names of the project's folders, [A-ADR-062](decisions/0062-english-project-folders.md): `en` for `areas/`,
   `exports/`, `data/`, `.versions/` with `snapshot.json`, the file's member
   `"layout": "en"`; `pl` for a project written by 0.5.0 or older, in `obszary/`,
   `eksport/`, `dane/`, `.wersje/` with `migawka.json`, which
@@ -508,7 +508,7 @@ cursor is safe in a URL).
   written without `root` when it is the default store `nogat`, which a reader
   takes as its own computer's store of the producer, else with it, relative to
   the project directory when the store has path aliases (the first pin of a
-  producer writes its store the same way; A-ADR-066);
+  producer writes its store the same way; [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md));
   `project.store`) answer the card. They need the project's owner or an
   administrator (`404` for a hidden project, `403 permission_denied` for one
   seen but not owned). Every change of the file takes the project's lock
@@ -532,7 +532,7 @@ cursor is safe in a URL).
   SHA-256 prefix). `README.txt` (Polish, UTF-8, LF) describes every file (folder and
   name, product, year, label, coordinate and height systems when known, size,
   SHA-256, the groups that pin it) and ends with „Źródła danych i warunki
-  korzystania”: the lines the providers' terms require (section 5, A-ADR-055), merged
+  korzystania”: the lines the providers' terms require (section 5, [A-ADR-055](decisions/0055-provider-attribution.md)), merged
   over the copied versions, each once, then the terms; `ATTRIBUTION.txt` at the
   export's root holds the same lines, one a line (UTF-8), and is written only when
   there are lines. With `zip` the folder's content is also `exports/<name>.zip`. An
@@ -563,7 +563,7 @@ cursor is safe in a URL).
   /projects/{project}/activity` (`?limit=` 1 to 100, by default 20; `?cursor=`
   the `next_cursor` of the page before; another parameter is `400
   validation_error`): what was done to the project and its jobs, from the action
-  log, newest first (A-ADR-049 decision 14). The entries `project.*` about the
+  log, newest first ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 14). The entries `project.*` about the
   project (`project.create`, `project.update`, `project.area`, `project.store`,
   `project.access`, `project.data_dir`, `project.pin`, `project.unpin`,
   `project.set_close`, `project.set_open`, `project.export`, `project.migrate`,
@@ -578,7 +578,7 @@ cursor is safe in a URL).
   one).
 - `archiwista project-delete PROJEKT --yes` / `DELETE /projects/{project}`
   (`204`, no body; the command prints what stayed, nothing with `--json`)
-  removes the project from Archiwista, never data (A-ADR-049 erratum 2). Under
+  removes the project from Archiwista, never data ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 2). Under
   the project's lock only what Archiwista wrote in the directory goes:
   `archiwista-project.json`, the area files of `areas/` and `obszary/`
   (`<area id>.geojson`; a folder when nothing else is left in it), `exports/` and
@@ -598,7 +598,7 @@ cursor is safe in a URL).
 - `archiwista project-migrate PROJEKT [--check]` / `POST
   /projects/{project}/migration` (`{"check"?: bool}`, `false` by default;
   another member is `400 validation_error`) moves a project written by 0.5.0
-  or older (`layout` `pl`) to 0.5.1's folder names (A-ADR-062): `obszary/` →
+  or older (`layout` `pl`) to 0.5.1's folder names ([A-ADR-062](decisions/0062-english-project-folders.md)): `obszary/` →
   `areas/`, `eksport/` → `exports/`, the default data folder `dane/` → `data/`,
   `<data folder>/.wersje/` → `.versions/` and each snapshot's `migawka.json` →
   `snapshot.json`, then the project file, last, with `area.path` and the plan
@@ -638,7 +638,7 @@ cursor is safe in a URL).
   Hydrograf 0.8.0 or older: upgrade them first. `archiwista doctor` names
   each project's layout: the old names, the new ones, or, as a warning,
   mixed, with both paths.
-- Sets (A-ADR-049 erratum 6). A set (`groups[]` of the card) is `open`, a set
+- Sets ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 6). A set (`groups[]` of the card) is `open`, a set
   in the making whose content changes, or `closed`, frozen: a closed set takes
   no pin, unpin, removed call or re-pin, and its project no other area (`409
   conflict`, `set_closed`) until it is opened again. A set without `state` in
@@ -737,7 +737,7 @@ cursor is safe in a URL).
 - `archiwista jobs start download … [--plan ZADANIE] --pin PROJEKT --pin-group
   ZESTAW [--pin-add | --pin-open]` / `POST /jobs` with `"pin": {"project",
   "group"}` (a `download` only; section 9) pins what the download leaves into a
-  new set of the plan window, written closed (A-ADR-049 decision 9); with
+  new set of the plan window, written closed ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 9); with
   `"open": true` (`--pin-open`) the new set is left in the making, and with
   `"add": true` (`--pin-add`) the job's calls and pins are appended to the set
   in the making `group` (erratum 6); `add` and `open` together are `400
@@ -796,7 +796,7 @@ still answer `200` from the index as of `indexed_at`, and `stale` is `true`: an
 agent should tell the user so, not treat the result as the current state of the
 disk.
 
-**Data sources and terms** (A-ADR-055, Nogat DEV §20). The terms of IMGW-PIB,
+**Data sources and terms** ([A-ADR-055](decisions/0055-provider-attribution.md), Nogat DEV §20). The terms of IMGW-PIB,
 PMAXTP and ČHMÚ require their lines with every product of their data. An answer
 carries them in two lists of strings: `attribution` (the sources and the marks of
 processing, IMGW-PIB, PMAXTP, then ČHMÚ, then the lines of GUGiK's PRG and ČÚZK's
@@ -824,7 +824,7 @@ string or `null`, is this list now.
 that needs the network; reading the index, cards and local scans still work,
 and a job of unit outlines gets `409 conflict` (`offline_mode`).
 
-**Stores and project directories from `nogat.toml`** (A-ADR-066, Nogat
+**Stores and project directories from `nogat.toml`** ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md), Nogat
 DEV-18.7). Without `[[stores]]` in `config.toml`, the first store of `GET
 /settings` `stores` is `nogat` („Magazyn domyślny”), a store like any other, made
 of each producer's default root as the producer resolves it (`default_root` and
@@ -853,7 +853,7 @@ problem names a store or directory by its place in the body (the derived ones
 left out count after the body's own), and a store of the body with the id
 `nogat` beside the default store is refused (`stores[i].id`).
 
-**Base maps** (A-ADR-061). The map draws the base maps of Nogat's shared
+**Base maps** ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)). The map draws the base maps of Nogat's shared
 catalogue (the kit's `nogat-basemaps.json`: `openfreemap`, `gugik-osm`,
 `gugik-ortho`) that the setting `basemaps` allows, then the deployment's own.
 `GET /settings` gives any session the read-only `basemap_entries`, each in the
@@ -942,7 +942,7 @@ list of both families, without `dataset`, `kind` or `meteo_kind`, as hydro); a g
 `{"year_types": {"hydro": …, "meteo": …}}` changes the choice of the session's
 person only (`archiwista stations` reads the computer owner's).
 A series' `time_unit` is `day`, `week`, `month`, `half_year` or `hour` (`week` and
-`hour` from 0.4.0, A-ADR-059). A week runs Monday to Sunday and belongs to the year of
+`hour` from 0.4.0, [A-ADR-059](decisions/0059-obserwator-3.2.0.md)). A week runs Monday to Sunday and belongs to the year of
 its Monday; of a weekly series a variable's `first` and `last` are the dates of
 readings (`YYYY-MM-DD`) and a gap's `from` and `to` the Monday of its first week and the
 Sunday of its last. An hour is a UTC hour: of an hourly series a variable's `first` and
@@ -974,14 +974,14 @@ without a value and its longest gap is one of them. `markers` are the accumulate
 sums and the extremes IMGW published with their dates. A series of months is drawn
 per variable (`variable=Q` reads `Q_min`, `Q_mean` and `Q_max`): a point's `min`,
 `mean` and `max` are the month's as IMGW published them. `resolution=annual`
-(A-ADR-051) answers, per hydrological year, the annual maximum and minimum
+([A-ADR-051](decisions/0051-monthly-and-annual-charts.md)) answers, per hydrological year, the annual maximum and minimum
 Archiwista finds in the half-year characteristics (the greater of the winter and
 summer maxima, the lesser of their minima), each with `value`, `start`, `end`,
 `occurrences` and `halves`, and `partial` naming a half without a value; `derived`
 is `annual_extremes`, `variable` may be left out (each variable with a value), a
 calendar `year_type` is `400 annual_year_type` and a station without half-year
 characteristics `400 no_annual_source`. `GET /stations/{code}/handoff`
-(`archiwista stations handoff`, A-ADR-052) takes the station, `dataset`, one
+(`archiwista stations handoff`, [A-ADR-052](decisions/0052-station-series-to-hydrolog.md)) takes the station, `dataset`, one
 `variable`, `resolution` and the range of the chart and answers `nogat-handoff/1`
 around Hydrolog's `hydrolog-series/1`: every day of a daily series (`null` without a
 value; a series not of days is `400 no_daily_series`), or the annual maxima of
@@ -1065,7 +1065,7 @@ archiwista preview "$REF" --build --json
 archiwista preview "$REF" --output=<data-dir>/podglad.png
 ```
 
-`POST /previews/warm` (v0.3, ADR-041) prepares the first look at current
+`POST /previews/warm` (v0.3, [ADR-041](decisions/0041-preview-warm-up.md)) prepares the first look at current
 versions ahead: the pane's thumbnail (`size=512`, the default style) and the
 map's tiles at the file's smallest zoom go into the preview cache, so the first
 request for them does not read a slow store. The optional body narrows it:
@@ -1142,13 +1142,13 @@ curl -sf -b "$JAR" -H "$H" -X POST -H 'Content-Type: application/json' \
 `/jobs/{job}`, the SSE `/jobs/{job}/events` and the log do not reveal jobs with
 data of an invisible project (`404` for a direct address); the list holds every
 job of the queue, such a job with `hidden: true` and nothing but its kind,
-store, who, state, times and progress counts (v0.4, ADR-047). An ordinary store
+store, who, state, times and progress counts (v0.4, [ADR-047](decisions/0047-team-shared-work.md)). An ordinary store
 scan is shared. The SSE sends `progress`, `notice` and `state`, and a client
 resumes after `Last-Event-ID`.
 
-**The producers' commands (v0.3, ADR-034).** `GET /commands` lists the commands
+**The producers' commands (v0.3, [ADR-034](decisions/0034-producer-commands-as-data.md)).** `GET /commands` lists the commands
 of every producer whose plugin offers them (Kartograf's catalog, Obserwator's
-`store sync`, A-ADR-050 and A-ADR-056; `?producer=`
+`store sync`, [A-ADR-050](decisions/0050-obserwator-commands.md) and [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md); `?producer=`
 keeps one producer): each with its options (JSON type, whether required, the
 allowed values and their meanings, the default, bounds, the `group` of mutually
 exclusive options and the `path_role` of a file path), what a run does
@@ -1162,13 +1162,13 @@ command that works on a store is checked with the directory of a configured
 store (`store`), never with the producer's default root, and an option that is a
 file path is refused (`403`, `path_outside_root`), except an input naming an
 area's GeoJSON Archiwista wrote (`<data-dir>/areas/<area id>.geojson`), which
-the command lines of an availability report name (A-ADR-035 erratum 2); the
+the command lines of an availability report name ([A-ADR-035](decisions/0035-availability-at-the-source.md) erratum 2); the
 same rule holds for the calls of `POST /jobs`. The producer's own refusal is
 `400 validation_error` with its text and hint and the option in
 `details.option`. Nothing here downloads or writes a store; `POST /commands/area`
 writes only Archiwista's GeoJSON of an area.
 
-**A call over an area of Archiwista (A-ADR-049 erratum 5).** `POST
+**A call over an area of Archiwista ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 5).** `POST
 /commands/area` with `{"producer", "command", "options", "area_id"}` gives a call
 an area of `/areas` (drawn, uploaded, or a project's: `area.area_id` of `GET
 /projects/{project}`) in place of the area it names, for a pasted line run on a
@@ -1203,7 +1203,7 @@ curl -sf -b "$JAR" -H "$H" -X POST -H 'Content-Type: application/json' \
   "$BASE/commands/parse"
 ```
 
-**The availability at the source (v0.3, ADR-035).** `POST /availability` with
+**The availability at the source (v0.3, [ADR-035](decisions/0035-availability-at-the-source.md)).** `POST /availability` with
 `{"area_id": "…", "product": "nmt"}` (`producer` is `kartograf` by default; the
 products a producer checks are listed in the `422` that refuses another one) asks
 what the source has for a kept area. The producer gets the area as
@@ -1229,7 +1229,7 @@ recorded. `archiwista availability check` runs the job in the foreground and
 prints the `AvailabilityInfo` it kept (`--json`); a check that does not succeed
 prints its `JobDetail` and exits `11` or `130`.
 
-Every `AvailabilityInfo` also reads the report for a person (SPEC 6.3, 6.4):
+Every `AvailabilityInfo` also reads the report for a person ([SPEC 6.3](SPEC.md#63-main-flow-area--product--availability), 6.4):
 `rows`, one per year of each country in the report's order, each with the
 `label` of its best variant (`complete`, `complete · 2 campaigns`,
 `partial · 58% · 1 partial sheet`, `no data`; Polish with `Accept-Language: pl`),
@@ -1252,7 +1252,7 @@ archiwista availability check "$AREA" --product=nmt --json
 archiwista availability show "$AREA" --product=nmt --store=zespol --json
 ```
 
-**File download (v0.4, ADR-047).** `GET /stores/{store}/versions/{version}/file`,
+**File download (v0.4, [ADR-047](decisions/0047-team-shared-work.md)).** `GET /stores/{store}/versions/{version}/file`,
 `GET /projects/{project}/files/{file_id}/file` and `GET
 …/files/{file_id}/snapshots/{label}/file` send the file itself: only a version
 the index knows, or an own file or a snapshot of a project the session sees
@@ -1338,7 +1338,7 @@ Base decisions on `status`, `code` and `details.reason`, never on the text of
 
 | Status | `code` | `details.reason` and what to do |
 |---|---|---|
-| 400 | `validation_error` | `invalid_request`: invalid parameters or body, see `errors` (`pointer`, `type`, `message`); `invalid_settings`: `details.problems` (`code`, `field`, `message`, and `reason` and `hint` when the producer refuses the directory: `no_marker`, `unsupported_marker`, `foreign_store` or `not_a_store`, and for Obserwator also `wrong_root`, a root of the other kind, A-ADR-056); `invalid_ref`: a malformed reference; `area_too_large`: an area file over 50 MB or an archive over 200 MB unpacked; `area_too_complex`: more than 100 000 vertices; `request_too_large`: the body is over the limit (4 KiB for the token exchange, 16 KiB for a sign-in, 1 MiB for the rest); `kartograf_error`, `obserwator_error`: the producer refused a command line or a call (`/commands/…`), its own text and hint, the option in `details.option`; `unknown_command`, `store_required`, `store_without_producer`: a command outside the producer's catalog, a command on a store without `store`, a store without a directory of the producer (`details.option`); `project_not_discoverable`, `project_dir_missing`: a new project where a scan would not find it, or below a configured project directory that is missing; `ambiguous_station`: a station code that several stations share, named in `details.stations` (`store`, `provider`); `unknown_basemap` (`PUT /preferences`): a `basemap` the map does not offer, the ids it offers in `details.basemaps` (A-ADR-061); `password_policy`: a new password breaks a rule, `details.rule` `too_short` (under 12 characters after NFKC), `too_long` (over 1,024), `account_name` (the account's id or name), `common` (a common password) or `same_as_current` (`PUT /session/password`: the current password, ignoring case); `password_mismatch` (`users password` only): the two typed passwords differ; no reason: an unknown store, area or cursor, a coverage filter without `dataset`, a reversed range of years |
+| 400 | `validation_error` | `invalid_request`: invalid parameters or body, see `errors` (`pointer`, `type`, `message`); `invalid_settings`: `details.problems` (`code`, `field`, `message`, and `reason` and `hint` when the producer refuses the directory: `no_marker`, `unsupported_marker`, `foreign_store` or `not_a_store`, and for Obserwator also `wrong_root`, a root of the other kind, [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)); `invalid_ref`: a malformed reference; `area_too_large`: an area file over 50 MB or an archive over 200 MB unpacked; `area_too_complex`: more than 100 000 vertices; `request_too_large`: the body is over the limit (4 KiB for the token exchange, 16 KiB for a sign-in, 1 MiB for the rest); `kartograf_error`, `obserwator_error`: the producer refused a command line or a call (`/commands/…`), its own text and hint, the option in `details.option`; `unknown_command`, `store_required`, `store_without_producer`: a command outside the producer's catalog, a command on a store without `store`, a store without a directory of the producer (`details.option`); `project_not_discoverable`, `project_dir_missing`: a new project where a scan would not find it, or below a configured project directory that is missing; `ambiguous_station`: a station code that several stations share, named in `details.stations` (`store`, `provider`); `unknown_basemap` (`PUT /preferences`): a `basemap` the map does not offer, the ids it offers in `details.basemaps` ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)); `password_policy`: a new password breaks a rule, `details.rule` `too_short` (under 12 characters after NFKC), `too_long` (over 1,024), `account_name` (the account's id or name), `common` (a common password) or `same_as_current` (`PUT /session/password`: the current password, ignoring case); `password_mismatch` (`users password` only): the two typed passwords differ; no reason: an unknown store, area or cursor, a coverage filter without `dataset`, a reversed range of years |
 | 401 | `unauthorized` | `session_required`: no, expired or unknown session; a wrong, used or expired token → a new token; on a team server also a token of the computer's owner (a startup token, or one `archiwista token` issued without `--user`), since a team has no local owner → a token of an account (`archiwista token --user ID`); `login_failed` (team mode): the account and password do not sign in, one answer for every cause, or the reverse proxy names no enabled account (`POST /session/proxy`); `password_expired`: a correct temporary password past its end, an administrator gives a new one |
 | 403 | `forbidden` | `csrf_rejected`: no or wrong `X-Archiwista-CSRF` in any `/api` request, or a foreign `Origin`; `invalid_host`: a `Host` other than `127.0.0.1:<port>`/`localhost:<port>` (team mode: other than the host of `origin`); `tls_required`: team mode, a request not over HTTPS; `proxy_required`: team mode behind a reverse proxy, a request that did not come through it; `password_change_required`: the session's temporary password must be changed first (`PUT /session/password`); `wrong_password`: the current password given to `PUT /session/password` is wrong; `permission_denied`: the actor has no right (for example a settings change without the role `admin`); `path_outside_root`: the path leaves the store, or an option of a command is a file path (`details.option`) |
 | 404 | `not_found` | an unknown resource, or a project invisible to the actor; `missing_file`: the file of a download (`…/file`) is gone from the disk, the next scan updates the index |
@@ -1405,15 +1405,15 @@ Long operations return `202 Accepted` with a job (`JobDetail`) and the header
 | Request | Body | Notes |
 |---|---|---|
 | `POST /stores/{store}/scan` | optionally `{"mode": "incremental"}` (default) or `"full"`, optionally `"segment"` | scan of a store into the index, an administrator's (v0.4, `store.scan`); a `segment` is scanned by the data source that owns it, and a source that reads only its whole directory (Obserwator: a segment is a dataset) ends the job as `unsupported` |
-| `POST /stores/{store}/footprints` | none | unit outlines (TERYT, KU) from the network, an administrator's (v0.4): for versions without a footprint and, from 0.7.0, for those whose footprint is still the file's envelope while it waits for its unit's boundary (A-ADR-064); offline → `409 conflict` (`offline_mode`) |
+| `POST /stores/{store}/footprints` | none | unit outlines (TERYT, KU) from the network, an administrator's (v0.4): for versions without a footprint and, from 0.7.0, for those whose footprint is still the file's envelope while it waits for its unit's boundary ([A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)); offline → `409 conflict` (`offline_mode`) |
 | `POST /stores/{store}/link-check` | `{"slot": "…"}` | confirmation of the target of a slot's link, an administrator's (v0.4); an unknown slot → `404` |
 | `POST /projects/{project}/scan` | none | scan of the project's folder, open to those who see the project; a waiting scan of the folder is joined; otherwise (v0.4) a person, with their agents, has one such scan waiting or running (`429 rate_limited`, `scan_running`) and a folder is asked for once a minute (`scan_too_soon`), with `Retry-After`; the computer's owner is not limited |
 | `POST /projects/{project}/files/{file_id}/snapshots` | `{"note":"…"}` or none | a snapshot, needs `project.write` |
 | `POST …/preview` | none | build of the preview of a file or a version (answer `200` or a job `202`) |
-| `POST /previews/warm` | none, or any of `{"store": "…", "product": "…", "segment": "…", "project": "…", "area_id": "…"}` | the first look at current versions prepared in the preview cache (v0.3, ADR-041): the job `preview_warm` has no `store`, its `params` are the filters (and `since`, set only by the scheduler's warm-up after a scan); any session may ask; a store that is not configured, a project the session does not see and an unknown area → `404` before a job; a request of the filters of a waiting warm-up returns that job |
+| `POST /previews/warm` | none, or any of `{"store": "…", "product": "…", "segment": "…", "project": "…", "area_id": "…"}` | the first look at current versions prepared in the preview cache (v0.3, [ADR-041](decisions/0041-preview-warm-up.md)): the job `preview_warm` has no `store`, its `params` are the filters (and `since`, set only by the scheduler's warm-up after a scan); any session may ask; a store that is not configured, a project the session does not see and an unknown area → `404` before a job; a request of the filters of a waiting warm-up returns that job |
 | `POST /availability` | `{"area_id": "…", "product": "…"}`, optionally `"producer"`, `"force"`, and `"store"`, `"horizontal"`, `"resolution"`, `"vertical_crs"` for the rows of a `200` | what the source has for a kept area (v0.3): a report younger than seven days answers `200` without a job (unless `force`), else the `availability` job `202`; offline → `409 conflict` (`offline_mode`); a store that is not configured → `404` before a job |
-| `POST /jobs` | `{"kind": "check", "producer": "…", "store": "…", "calls": [{"command": "…", "options": {…}}, …]}` (1 to 1000 calls, in their order; one for one line); for a run `"kind": "download"`, optionally `"plan_job": "…"` (a `check` job of the same store, producer and calls in the same order) and `"pin": {"project": "…", "group": "…"}` (a new set of the project, written closed, that the run's files and its plans' other positions are pinned into when it succeeds; with `"open": true` the new set is left in the making, with `"add": true` the job's calls and pins go into the set in the making `group`, not both; section 5 at `jobs start download … --pin`) | a job of calls of commands of the producer's catalog that work on a store and have a check (v0.3): all the lines of a report's row, or of a pasted list, in one job (ADR-044). `check` plans a run of each call in the store's directory of the producer without its effects, one after the other, and keeps a plan of each; a call the producer refuses, or none of whose positions could be checked, keeps none and the job ends `partial` (it fails only when no call was planned, with the first call's error); `download` runs the calls there (with `plan_job` each call only its plan's positions to download, one whose source changed since a failed item, `stale_plan`; a call without a kept plan or with nothing to download is skipped), the next call running after one that failed; both over the network. `result.calls` says what became of each call (`status`, `line`, `error`; a download's `reason` of a skipped one), `files[]` and `items[]` of a download carry the `call`; with `pin`, `result.pin` says what was pinned. Refused before a job exists: a download by a session without `store_writer` (and without the setting `store_write_for_all`) `403` (`permission_denied`; an agent has the roles of the person who issued its token), a store that is not configured `404`, a command outside the catalog `400` (`unknown_command`), a store without a directory of the producer `400` (`store_without_producer`), a command on no store or without a check `422` (`no_store`, `no_check`), an option that is a file path `403` (`path_outside_root`), the producer's refusal of the options `400` (its text, `details.option`), each refusal of one call naming its place in `calls` (`details.call`, from 0), a `plan_job` the session does not see or that kept no plan `404`, one of another store, producer or calls `409` (`plan_mismatch`, `details.job`), `plan_job` or `pin` with `check` `400`, a `pin` the project refuses (`404`, `403`, `400 invalid_group_name`, `409 group_exists`, `other_store`, `unknown_store`; with `add` `404 group_not_found`, `409 set_closed`, `409 set_producer`, `400 too_many_calls`; `add` with `open` `400 validation_error`), a missing plugin `503`, offline `409` (`offline_mode`); the job keeps the options as the producer read them. A download that shares a call (store, producer, command, options) with an active download starts with the warning notice `overlapping_job` |
-| `POST /projects/{project}/jobs` | `{"kind": "verify"}`, `"check"`, `"restore"` (optionally `"groups": ["…"]`, every group when left out) or `{"kind": "repin", "groups": ["…"]}` (exactly one); a `repin` or a `restore` optionally with `"plan_job": "…"` | a job over a project's groups (A-ADR-049 decision 11; the kinds `project_verify`, `project_check`, `project_repin`, `project_restore`, with no `store` and the `params` `project` and `groups`, a re-pin's and a restore's also `plan_job`, `null` when not given): who sees the project starts a verification or a check; a re-pin and a restore need `project.write` and `store.write` (`403`). `plan_job` is the `project_check` job whose plan the person confirmed (the card's plan window, ADR-042 erratum 2); the job asks the source again. Refused before a job: a group the project does not have (`404`), a re-pin of not exactly one group and a `plan_job` of a verification or a check (`400`), a group whose producer offers no commands (`422 unsupported`, `no_commands`), a re-pin of a local group with a pin whose call cannot be rebuilt (`422 unsupported`, `command_not_rebuildable`), a re-pin of a closed set (`409 conflict`, `set_closed`; erratum 6), a project store matching no configured one (`409 conflict`, `unknown_store`), a `plan_job` the session does not see (`404`, as an unknown one) or without its plan (`404`: it waits, runs or failed), one that is no check of the named groups of the project or whose groups changed since (`409 conflict`, `plan_mismatch`, `details.job`), a second job of the project (`409 conflict`, `details.job`), offline mode for all but `verify` (`409`, `offline_mode`) |
+| `POST /jobs` | `{"kind": "check", "producer": "…", "store": "…", "calls": [{"command": "…", "options": {…}}, …]}` (1 to 1000 calls, in their order; one for one line); for a run `"kind": "download"`, optionally `"plan_job": "…"` (a `check` job of the same store, producer and calls in the same order) and `"pin": {"project": "…", "group": "…"}` (a new set of the project, written closed, that the run's files and its plans' other positions are pinned into when it succeeds; with `"open": true` the new set is left in the making, with `"add": true` the job's calls and pins go into the set in the making `group`, not both; section 5 at `jobs start download … --pin`) | a job of calls of commands of the producer's catalog that work on a store and have a check (v0.3): all the lines of a report's row, or of a pasted list, in one job ([ADR-044](decisions/0044-one-job-per-row.md)). `check` plans a run of each call in the store's directory of the producer without its effects, one after the other, and keeps a plan of each; a call the producer refuses, or none of whose positions could be checked, keeps none and the job ends `partial` (it fails only when no call was planned, with the first call's error); `download` runs the calls there (with `plan_job` each call only its plan's positions to download, one whose source changed since a failed item, `stale_plan`; a call without a kept plan or with nothing to download is skipped), the next call running after one that failed; both over the network. `result.calls` says what became of each call (`status`, `line`, `error`; a download's `reason` of a skipped one), `files[]` and `items[]` of a download carry the `call`; with `pin`, `result.pin` says what was pinned. Refused before a job exists: a download by a session without `store_writer` (and without the setting `store_write_for_all`) `403` (`permission_denied`; an agent has the roles of the person who issued its token), a store that is not configured `404`, a command outside the catalog `400` (`unknown_command`), a store without a directory of the producer `400` (`store_without_producer`), a command on no store or without a check `422` (`no_store`, `no_check`), an option that is a file path `403` (`path_outside_root`), the producer's refusal of the options `400` (its text, `details.option`), each refusal of one call naming its place in `calls` (`details.call`, from 0), a `plan_job` the session does not see or that kept no plan `404`, one of another store, producer or calls `409` (`plan_mismatch`, `details.job`), `plan_job` or `pin` with `check` `400`, a `pin` the project refuses (`404`, `403`, `400 invalid_group_name`, `409 group_exists`, `other_store`, `unknown_store`; with `add` `404 group_not_found`, `409 set_closed`, `409 set_producer`, `400 too_many_calls`; `add` with `open` `400 validation_error`), a missing plugin `503`, offline `409` (`offline_mode`); the job keeps the options as the producer read them. A download that shares a call (store, producer, command, options) with an active download starts with the warning notice `overlapping_job` |
+| `POST /projects/{project}/jobs` | `{"kind": "verify"}`, `"check"`, `"restore"` (optionally `"groups": ["…"]`, every group when left out) or `{"kind": "repin", "groups": ["…"]}` (exactly one); a `repin` or a `restore` optionally with `"plan_job": "…"` | a job over a project's groups ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 11; the kinds `project_verify`, `project_check`, `project_repin`, `project_restore`, with no `store` and the `params` `project` and `groups`, a re-pin's and a restore's also `plan_job`, `null` when not given): who sees the project starts a verification or a check; a re-pin and a restore need `project.write` and `store.write` (`403`). `plan_job` is the `project_check` job whose plan the person confirmed (the card's plan window, [ADR-042](decisions/0042-actions-in-the-interface.md) erratum 2); the job asks the source again. Refused before a job: a group the project does not have (`404`), a re-pin of not exactly one group and a `plan_job` of a verification or a check (`400`), a group whose producer offers no commands (`422 unsupported`, `no_commands`), a re-pin of a local group with a pin whose call cannot be rebuilt (`422 unsupported`, `command_not_rebuildable`), a re-pin of a closed set (`409 conflict`, `set_closed`; erratum 6), a project store matching no configured one (`409 conflict`, `unknown_store`), a `plan_job` the session does not see (`404`, as an unknown one) or without its plan (`404`: it waits, runs or failed), one that is no check of the named groups of the project or whose groups changed since (`409 conflict`, `plan_mismatch`, `details.job`), a second job of the project (`409 conflict`, `details.job`), offline mode for all but `verify` (`409`, `offline_mode`) |
 
 An unknown store gives `404 not_found`, a wrong body `400 validation_error`.
 When a job that writes the store's index (a scan or outlines) runs already, the
@@ -1432,7 +1432,7 @@ session does not see, listed with empty `params`, `null` `session`, `result` and
 first. Jobs with project data check the visibility of the project in a single
 card and in the SSE stream too.
 
-**The shared queue (v0.4, ADR-047).** A `download` with `plan_job` claims the
+**The shared queue (v0.4, [ADR-047](decisions/0047-team-shared-work.md)).** A `download` with `plan_job` claims the
 positions to download of its plans when it starts; a position another active
 download of the store claimed first is left to that job: `result.taken` lists it
 (`path`, `unit`, `job`, `actor`), a notice `taken_by_job` names each such job and
@@ -1462,7 +1462,7 @@ whose check failed has no plan; the job's `result.calls` says why. A job the
 session does not see, one that is no `check`, one still running and one that
 failed are `404`.
 
-**The jobs of a project (A-ADR-049 decisions 11 and 12).** Each works on the
+**The jobs of a project ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decisions 11 and 12).** Each works on the
 store the project names for each producer of a group; a job that runs calls
 needs that store readable (`store_unavailable` fails the job). Their `result`:
 
@@ -1508,7 +1508,7 @@ needs that store readable (`store_unavailable` fails the job). Their `result`:
 After a run the slots of its files are read again into the index. A retry asks
 the permissions of the kind again and keeps the job's `plan_job`, unchecked.
 
-**The plan before a re-pin or a restore (ADR-042 erratum 2).** The card's
+**The plan before a re-pin or a restore ([ADR-042](decisions/0042-actions-in-the-interface.md) erratum 2).** The card's
 "Przepnij" and "Przywróć brakujące" of a set run the set's `project_check` first,
 show its plan and start the job only when the person confirms it, with `plan_job`
 naming that check. An agent does the same: `POST /projects/{project}/jobs` with
@@ -1521,7 +1521,7 @@ of a set whose pins (producer, version, `sha256`) changed since the check
 (`409 plan_mismatch`: check again); the job still asks the source again and
 fetches what it has then. Without `plan_job` the job starts at once, as before.
 
-A job is controlled by (v0.3; ADR-038):
+A job is controlled by (v0.3; [ADR-038](decisions/0038-job-controls.md)):
 
 - `POST /jobs/{id}/cancel` (no body): a job that waits ends `cancelled` at once,
   without a worker; a running one is interrupted and ends `cancelled` once its
@@ -1598,7 +1598,7 @@ recorded before the texts followed the request. Base decisions on `code` and
 | `code` | `details.reason` | What it means |
 |---|---|---|
 | `store_unavailable` | `store_unreadable` | the store cannot be read now (an unmounted share); the index stays as it was, try again later |
-| `store_unavailable` | `no_marker`, `unsupported_marker`, `foreign_store`, `not_a_store`, `wrong_root` | the producer refuses the directory (Kartograf: no `kartograf-store.json` beside a layout, a marker of another schema or not JSON, the root of an Obserwator store, the parent of a store; Obserwator: `wrong_root`, a root of the other kind, its data root as the store root or the reverse, A-ADR-056); `hint` gives the command, for `no_marker` `kartograf store init --root <path>`, which marks the store once; the index stays as it was |
+| `store_unavailable` | `no_marker`, `unsupported_marker`, `foreign_store`, `not_a_store`, `wrong_root` | the producer refuses the directory (Kartograf: no `kartograf-store.json` beside a layout, a marker of another schema or not JSON, the root of an Obserwator store, the parent of a store; Obserwator: `wrong_root`, a root of the other kind, its data root as the store root or the reverse, [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)); `hint` gives the command, for `no_marker` `kartograf store init --root <path>`, which marks the store once; the index stays as it was |
 | `missing_dependency` | `source_unavailable`, `source_incompatible` | the producer plugin is missing or has an unsupported version: `details.source` and `hint` give the fix |
 | `missing_dependency` | `own_reader_failed` | the process that reads own data did not start (for example without the GDAL bindings) |
 | `missing_dependency` | `renderer_not_started` | a `preview` or `preview_warm` job could not start a build or render process on the server (the cause is in the server's log); nothing is kept about the files, try again once it is fixed |
@@ -1628,7 +1628,7 @@ full scan in the foreground (for the owner at a terminal, not for an agent next
 to a running server: both go to the same queue and get a conflict, exit `4`,
 when they meet).
 
-**The download schedule (A-ADR-065).** The server runs the scheduled downloads
+**The download schedule ([A-ADR-065](decisions/0065-download-schedule.md)).** The server runs the scheduled downloads
 itself: each table `[[schedule]]` of `config.toml` is an entry, a producer's
 command of its catalog that works on a store and has a check, with its `options`,
 run in a configured `store` (`null`: the first store with a store root of the
@@ -1690,7 +1690,7 @@ curl -sf -b "$JAR" -H "$H" -X POST "$BASE/schedule/imgw-night/run" | jq -r .id
 
 ## 10. The action log (v0.4, administrators)
 
-The log says who did what, when and from where (A-ADR-047, SPEC 10.2): changes of
+The log says who did what, when and from where ([A-ADR-047](decisions/0047-team-shared-work.md), [SPEC 10.2](SPEC.md#102-team-mode-and-permissions-model-from-v01-login-from-v04-extensions-from-v11-and-v12)): changes of
 accounts, groups, sharing and settings, of the download schedule (`schedule.update`,
 one entry per changed schedule entry with its table before and after, `null` when
 added or removed; a reload of the file by the server is the `scheduler`'s), the jobs
@@ -1743,7 +1743,7 @@ archiwista log export --format csv --since 2026-10-01T00:00:00+02:00 --output dz
 ## 11. Limits
 
 - Actions run the commands of Kartograf's catalog and Obserwator's `store sync`
-  (A-ADR-050, A-ADR-056). An area is a drawn, sheet or file area as in v0.1, not
+  ([A-ADR-050](decisions/0050-obserwator-commands.md), [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)). An area is a drawn, sheet or file area as in v0.1, not
   the name of an administrative unit (plan A15, Kartograf KB-7).
 - The files of an Obserwator store are indexed (archives, series, station
   catalogs), and its stations and the coverage of their series are read through

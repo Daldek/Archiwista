@@ -5,7 +5,7 @@ data-output work approved this plan on the author's behalf; the author's own
 confirmation is still open, see "Decisions for the author")
 
 Requirements: DEV §19 (DEV-19.1 to DEV-19.20), DEV-17.4, DEV-17.5, DEV-18.2, ECO-051,
-REL-5.3, HUB-5.2; SPEC 12 and 13. It carries out step 4 of the Nogat plan
+REL-5.3, HUB-5.2; [SPEC 12](../SPEC.md#12-requirements-for-kartograf-and-obserwator) and 13. It carries out step 4 of the Nogat plan
 `docs/plans/2026-10-24-data-output.md` (branch `feature/data-output`) and plans what
 follows it: the IMGWTools source and v0.3 "Actions".
 
@@ -25,7 +25,7 @@ one agent can run in one session:
    read API on IMGWTools ADR-007: the read side of v0.5.
 3. **v0.3 "Actions" (A).** Availability at the source with coverage labels, the plan
    window, downloads, background jobs, freshness, project actions and the pre-building
-   of previews (SPEC 13, SCOPE stage 4), written against the new API.
+   of previews ([SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x), [SCOPE](../SCOPE.md) stage 4), written against the new API.
 
 Both producers are untagged, so no data is migrated and no old name stays (ECO-020).
 
@@ -74,11 +74,11 @@ Option A, with these rules for every step:
    without the author (DEV-3.3). One commit per step unless the step names more;
    English Conventional Commits (`!` for a breaking change); `scripts/gate.sh` (about 25
    minutes, alone on the machine) green before each commit, scoped tests while working;
-   the CHANGELOG `[Unreleased]` entry in the commit of a user-visible change (DOC-7.2);
-   PROGRESS before the last commit of a session (DEV-17.3); a decision with alternatives
+   the [CHANGELOG](../CHANGELOG.md) `[Unreleased]` entry in the commit of a user-visible change (DOC-7.2);
+   [PROGRESS](../PROGRESS.md) before the last commit of a session (DEV-17.3); a decision with alternatives
    is an ADR in `docs/decisions/`, numbered after 0030 (the adoption ADR of PROGRESS
-   Next 1.2). New and edited documents are English; the Polish SPEC is edited in place
-   and its translation (PROGRESS Next 1.2) starts after M3.
+   Next 1.2). New and edited documents are English; the Polish [SPEC](../SPEC.md) is edited in place
+   and its translation ([PROGRESS](../PROGRESS.md#next) Next 1.2) starts after M3.
 7. **Tests are offline.** Producers' stores come from `kartograf.testing` and
    `imgwtools.testing`, actions from a stand-in adapter registered through the entry
    points as `tests/fixtures/second_source/` is. What only a real network or a real
@@ -88,7 +88,7 @@ Option A, with these rules for every step:
 
 Order: M1 to M5, then I and A in parallel. They touch different modules; what they share
 is the index schema number (each step that changes `SCHEMA_VERSION` takes the next free
-one; the index is rebuilt, not migrated, SPEC 4.4) and `sources/`. References are
+one; the index is rebuilt, not migrated, [SPEC 4.4](../SPEC.md#44-build-and-refresh)) and `sources/`. References are
 `file:line` at `2b167c3` (2026-10-25) and only locate the work. Each step ends with its
 acceptance tests; "(new)" means a test file or test to write.
 
@@ -96,7 +96,7 @@ acceptance tests; "(new)" means a test file or test to write.
 |---|---|---|---|
 | M1 | Pin, range and names | 1 | the Nogat coordinator names the Kartograf commit |
 | M2 | The marker in the probe | 2 | M1 |
-| M3 | Names for people, SPEC | 1 | M2, the message catalog commit |
+| M3 | Names for people, [SPEC](../SPEC.md) | 1 | M2, the message catalog commit |
 | M4 | Tests isolated from the user's producer settings | 1 | M1 |
 | M5 | The default root in the wizard | 1 | M4, D7 |
 | I1 | The IMGWTools adapter | 2 | M2 |
@@ -201,7 +201,7 @@ States of a configured Kartograf directory (the table M2 implements):
    - *Acceptance.* `test_installed_kartograf_within_supported_range` and the whole
      `tests/contract` pass offline; `grep -rn output_dir src tests` finds no use that
      means a store; the Nogat integration check (plan step 7) installs Archiwista's
-     offline suite at this head and passes; PROGRESS records the pinned commit and the
+     offline suite at this head and passes; [PROGRESS](../PROGRESS.md) records the pinned commit and the
      state of the head.
 2. **M2. The marker in the probe** (two commits).
    - *Commit 1, `SourceState` says why.* `SourceState` (`sources/types.py`) gets the
@@ -227,7 +227,7 @@ States of a configured Kartograf directory (the table M2 implements):
      they write a file. `make_store.py` stays the source of scale (50,000 slots, the
      file families, the deliberately broken cases), which `kartograf.testing` does not
      offer. The ADR records the rules (decision 3 above).
-     The CHANGELOG says **Breaking**: a Kartograf directory needs its marker, run
+     The [CHANGELOG](../CHANGELOG.md) says **Breaking**: a Kartograf directory needs its marker, run
      `kartograf store init --root <path>` once.
    - *Acceptance.* (new) `tests/contract/test_kartograf_marker.py` with
      `kartograf.testing.build_fixture_store`: the store is `available`; with
@@ -240,7 +240,7 @@ States of a configured Kartograf directory (the table M2 implements):
      `error.details.reason` `no_marker` and the hint; `PUT /settings` with it answers
      `400` with the problem at `stores[0].kartograf` and the same text; `archiwista
      doctor` prints the fix. The suite still passes with every generated store marked.
-3. **M3. Names for people** (one commit; before the translation of the SPEC).
+3. **M3. Names for people** (one commit; before the translation of the [SPEC](../SPEC.md)).
    - *Texts.* The docstrings at `adapter.py:76,109,136,167`, `config.py:179`,
      `api/models.py:2455` and `sources/types.py:4`; the wizard hint
      `web/src/labels/setup.js:30`, the comment `web/src/setup.js:3` and the JSDoc
@@ -248,7 +248,7 @@ States of a configured Kartograf directory (the table M2 implements):
      live store must be marked). The Polish hint says: the store root, the directory that
      holds `kartograf-store.json` and the product directories, e.g.
      `/mnt/nas/kartograf` (the example no longer ends in `/data`).
-   - *SPEC.* In place, in Polish: 174, 783-784 and 813 (the manifest key `root`; the
+   - *[SPEC](../SPEC.md).* In place, in Polish: 174, 783-784 and 813 (the manifest key `root`; the
      relative path of 4.6 point 7 is about `root`), 1431 and 1445 (the wizard and the
      settings example), 3131 (`POST /projects` takes one member `root` for both
      producers, D6), 3683 (KA-1 `list_segments(root)`), 3708 (KB-5: `run_command(command,
@@ -258,8 +258,8 @@ States of a configured Kartograf directory (the table M2 implements):
      (`IMGW_REFERENCE_DIR`), 3804 and 3806 (`new` and `unchanged`, not `created` and
      `reused`), 477 and 3860 (the marker has `tool`, `created_at`, `producer_version`,
      and keeps `created_by`).
-   - *Acceptance.* `grep -rn -e "--output" -e output_dir` over `README.md`, `docs/SPEC.md`,
-     `docs/USAGE.md`, `src` and `tests` finds only Archiwista's own `--output FILE`, the
+   - *Acceptance.* `grep -rn -e "--output" -e output_dir` over `README.md`, [`docs/SPEC.md`](../SPEC.md),
+     [`docs/USAGE.md`](../USAGE.md), `src` and `tests` finds only Archiwista's own `--output FILE`, the
      history of IMGWTools 2.1.1 (SPEC 3747 and 3803) and nothing that names a store;
      `tests/unit/test_messages.py` passes (both languages, every entry used).
 4. **M4. Isolate the tests from the user's producer settings** (one commit). Kartograf
@@ -283,7 +283,7 @@ States of a configured Kartograf directory (the table M2 implements):
    `<NOGAT_DATA_DIR>/kartograf`; an unmarked or missing root is not suggested; a
    Playwright test of the wizard fills the field from the suggestion.
 
-Closes PROGRESS Next 2 (call sites) and the `kartograf.testing` half of Next 3. What is
+Closes [PROGRESS](../PROGRESS.md#next) Next 2 (call sites) and the `kartograf.testing` half of Next 3. What is
 left for the author: mark the real stores (D9).
 
 ### Part 2. The IMGWTools source (I)
@@ -296,10 +296,10 @@ What the adapter must know about IMGWTools after ADR-007 (read at `08f1a7b`):
 | `store_info(root, /)` returns `supported`, `schema`, `problems` (texts only) and never raises for a missing or unknown marker; every reader raises `IMGWStoreError` (`unsupported`) on an unsupported root | I1 uses it; the missing machine code is a request |
 | `root` is an option inside the `options` of `run_command`, `check_command` and `validate_command`, which fills in the default root `<data_dir>/imgw` (`IMGW_ROOT`) when it is missing | the adapter builds `options` in one place and always sets `root` (Decision 1) |
 | Readers: `iter_store(root, /, *, kind=None, provider=None)` with the kinds `archive`, `series`, `catalog`, `pmaxtp`, `observation`, `problem`; `read_meta`, `current_version(root, /, *, slot)`, `read_catalog`, `read_series_index`, `read_series`, `summarize_series`; `open_project`, `get_project_status` | I1 to I7 |
-| Statuses `new`, `unchanged`, `relabeled` (a series is `unchanged`, not `reused`); `files[]` of `{path, size_bytes, sha256, status}` in every writing result | SPEC 12.7 text (M3); read by the action layer later |
+| Statuses `new`, `unchanged`, `relabeled` (a series is `unchanged`, not `reused`); `files[]` of `{path, size_bytes, sha256, status}` in every writing result | [SPEC 12.7](../SPEC.md#127-imgw--requirements-for-obserwator) text (M3); read by the action layer later |
 | Project manifest `imgw-project.json` keeps the key `store_dir` (`init_project(dir, /, *, store_dir)`, `set_project_store`), while Kartograf's key is now `root` | `ProjectInfo.store` is producer-neutral; `POST /projects` says `root` for both (D6) |
 | `run_command(command, /, *, options, on_progress, on_notice, cancel)`: IMGWTools has `cancel` | the action capability of A1 takes `cancel` as optional |
-| One package for IMGW-PIB and ČHMÚ (`provider` `IMGW-PIB`, `CHMI`), extra `[store]` (`pyarrow`); importing `imgwtools` never imports `pyarrow` | one adapter; the extra is `archiwista[imgw]` (A-ADR-024) |
+| One package for IMGW-PIB and ČHMÚ (`provider` `IMGW-PIB`, `CHMI`), extra `[store]` (`pyarrow`); importing `imgwtools` never imports `pyarrow` | one adapter; the extra is `archiwista[imgw]` ([A-ADR-024](../DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)) |
 | `imgwtools.testing.build_fixture_store(root, *, variant=…)`: `complete` (archive in three versions, one `relabeled`; two series, one outdated; catalog with stations without location), `corrupt`, `unknown_schema`, `complete_pl_cz` (ČHMÚ files, an observation, the ČHMÚ catalog) | the fixtures of I1 to I7 (answers Q13 of the requirements) |
 
 1. **I1. The adapter** (two commits; not registered yet).
@@ -351,7 +351,7 @@ What the adapter must know about IMGWTools after ADR-007 (read at `08f1a7b`):
      (`:224`) lists both; `check_nesting` (`config.py:886`) also looks for the marker
      names of both producers in the ancestors and descendants of a configured directory
      (DEV-19.14), beside the path test it does today; the wizard shows the IMGW field only
-     when the source is available (SPEC 5.8).
+     when the source is available ([SPEC 5.8](../SPEC.md#58-sources-as-plugins-registration-installation-versions)).
    - *Acceptance.* (new) `GET /sources` lists `imgw` with versions and schemas; with the
      import failing it is `not_installed` with the fix `pip install "archiwista[imgw]"`
      and the Kartograf source is unaffected; settings with only an IMGW directory
@@ -364,11 +364,11 @@ What the adapter must know about IMGWTools after ADR-007 (read at `08f1a7b`):
      version comes from a new optional capability of the source interface
      (`current_version`), because IMGWTools has no links; `missing_sidecar` is shown as a
      non-critical, possibly transient problem, a version of an unknown schema as a problem
-     of that file, never as the state of the source (SPEC 4.1, 5.8); observations are kept
+     of that file, never as the state of the source ([SPEC 4.1](../SPEC.md#41-what-we-read-from-disk-sources-of-truth), 5.8); observations are kept
      as the history of their slot and change no count; the segment of an IMGW entry is its
      dataset (name from the dataset registry). `SCHEMA_VERSION` +1.
    - *Acceptance.* (new) over `complete` and `complete_pl_cz`: the index agrees with
-     `iter_store` in versions and problems (SPEC 13 v0.5, criterion 1); the current
+     `iter_store` in versions and problems ([SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) v0.5, criterion 1); the current
      version of each slot equals `current_version`; a damaged version in a slot is
      reported and an older one is not chosen silently; a store mounted read-only scans
      (`tests/fixtures/read_only_mount.py`); an index of the previous schema is rebuilt and
@@ -377,7 +377,7 @@ What the adapter must know about IMGWTools after ADR-007 (read at `08f1a7b`):
    and the R*Tree `station_points`: code as text, kind, name, river, hydrographic code
    (with a prefix index for "the river with its tributaries", P19), provider, and for a
    station without a position its reason (`none`, `zero`, `outside_country`), which keeps
-   the station (P13, A-ADR-022); a new catalog version replaces the rows. `SCHEMA_VERSION`
+   the station (P13, [A-ADR-022](../DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map)); a new catalog version replaces the rows. `SCHEMA_VERSION`
    +1. *Acceptance:* (new) the row count equals the catalog's, stations with `geometry`
    `null` are present with their reason, the box filter returns only located stations,
    the prefix filter of a synthetic list returns `2138` and `21382` for `2138` and not
@@ -385,31 +385,31 @@ What the adapter must know about IMGWTools after ADR-007 (read at `08f1a7b`):
 5. **I5. Series coverage** (two commits). `series.json` (`read_series_index`) fills
    `station_series` and `series_years`: per variable (H, Q, T; the variables of the
    meteo datasets), per station, both year types, with gaps, accumulated sums and the
-   known periods (SPEC 4.8.4, P14 to P16); the labels are computed from the index
-   without reading the Parquet series. *Acceptance:* (new) a table of edge cases (SPEC 11)
+   known periods ([SPEC 4.8.4](../SPEC.md#484-coverage-and-series-labels), P14 to P16); the labels are computed from the index
+   without reading the Parquet series. *Acceptance:* (new) a table of edge cases ([SPEC 11](../SPEC.md#11-testing-and-verification))
    built from the fixture series by hand: continuous, with gaps, empty, a year unknown
    because a ČHMÚ station has no file for it (not a gap), a variable with accumulated
    sums; hydro and meteo in both year types; `read_series` is monkeypatched to raise and
    the labels still come out.
 6. **I6. Read API and CLI for stations** (two commits). `GET /stations`,
    `/stations/{code}`, `/stations/{code}/coverage` and `GET /map/stations` with the
-   filters of SPEC 9.2 and 6.7 (area or box, kind, variable, coverage per variable, years
+   filters of [SPEC 9.2](../SPEC.md#92-resources) and 6.7 (area or box, kind, variable, coverage per variable, years
    and year type, active, location, river code with `exact` or `tributaries`); counters
    of stations without a position; `archiwista stations list|show` with `--json`
-   equal to the route's model (AGENT_API); `503 source_unavailable` when the source is
+   equal to the route's model ([AGENT_API](../AGENT_API.md)); `503 source_unavailable` when the source is
    not available. *Acceptance:* (new) route and CLI agree on the fixture store; the group
    "without position" is counted after attribute filters and never joined to an area
-   silently (SPEC 4.3 point 3); the OpenAPI test lists the routes.
+   silently ([SPEC 4.3](../SPEC.md#43-local-index) point 3); the OpenAPI test lists the routes.
 7. **I7. Projects of IMGWTools** (one commit). Project directories are found by both
    manifests; a project can hold `kartograf-project.json` and `imgw-project.json`; tasks
    and pins carry the producer; a broken manifest of one producer does not hide the
-   other; a task name used by both is warned about (SPEC 14). *Acceptance:* (new) a
+   other; a task name used by both is warned about ([SPEC 14](../SPEC.md#14-risks)). *Acceptance:* (new) a
    directory with both manifests built by the producers' own `init_project`
    gives one project with tasks of both; pins link to versions of the IMGW index;
    `project_status` states as in the fixture; no action exists yet (A7 and A8 are
    producer-neutral and v0.5 adds the IMGW commands).
 8. **I8. Stations on the map and in the Catalog.** The interface of stations waited for
-   the mockup answers M5 and M11 of SPEC 16, which the author gave on 2026-10-26 (SPEC
+   the mockup answers M5 and M11 of [SPEC 16](../SPEC.md#16-mockup), which the author gave on 2026-10-26 ([SPEC](../SPEC.md)
    4.8.4, 6.7, 6.8). It is planned in Part 4 (I8.1 to I8.6).
 
 After A8 and I7 the IMGW actions (check and synchronise archives, build series, project
@@ -419,7 +419,7 @@ I8 (Part 4); ČHMÚ views are v0.6.
 
 ### Part 3. v0.3 "Actions" (A)
 
-Scope and criteria are SPEC 13 "v0.3" (eight criteria) and SCOPE stage 4. The layer is
+Scope and criteria are [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "v0.3" (eight criteria) and [SCOPE](../SCOPE.md) stage 4. The layer is
 producer-neutral: a new optional capability `ActionAdapter` of the source interface
 (commands from the producer's catalog, `parse`, `validate`, `format`, `check`, `run`,
 availability, project operations) with its own types (`CommandInfo`, `CommandCall`,
@@ -435,24 +435,24 @@ the store needs `store.write` (`store_writer` or `store_write_for_all`), refused
 `403 permission_denied` before a job exists (criterion 7). Every action test runs under
 the canary of M4 and records the keyword arguments the producer received.
 
-Criteria of SPEC 13 and where each is shown: 1 parity with the CLI: A14 (live); 2 no
+Criteria of [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) and where each is shown: 1 parity with the CLI: A14 (live); 2 no
 partial version after a cancel: the mechanics in A5, the producer's part in A14 (live);
 3 labels of the Kraków area: A3; 4 every network or write action through the plan window:
 A11 and A14; 5 restart and retry: A5; 6 UC-01 and UC-06 live: A14; 7 `403` without
 `store_writer`: A5 and A8; 8 the first thumbnail after pre-building: A9 and A14.
 
 What Kartograf delivers for v0.3 and what waits (read at `7394e8ea`; the identifiers are
-those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
+those of [SPEC 12](../SPEC.md#12-requirements-for-kartograf-and-obserwator); Kartograf's PROGRESS files the plan item size under "KH"):
 
 | Item | State | Interim in this plan |
 |---|---|---|
 | KB-1 to KB-4 | delivered as `list_commands`, `command_schema`, `parse_command`, `validate_command(…, root=)`, `format_command(…, run=)` | A1 |
 | KB-5 | delivered as `run_command` and `check_command`; both return the envelope; `root` keyword; no `cancel` | A4, A5 |
 | KD-1, KD-2 | delivered (`sheet_records`, `campaign_coverage`, `full_m2`) | A3 |
-| KC-1 `cancel` | open | SIGINT to the worker, then kill after the timeout (SPEC 5.6); versions are published atomically |
+| KC-1 `cancel` | open | SIGINT to the worker, then kill after the timeout ([SPEC 5.6](../SPEC.md#56-background-jobs)); versions are published atomically |
 | KC-2 phase and bytes in `on_progress` | open; `DownloadProgress` is `current`, `total`, `sheet`, `status`, `message`; `soil` and `soil hsg` take no `on_progress` | progress counts units, no bytes; no progress for soil and HSG |
 | KC-3 plan item size | open | the plan says "size unknown"; an availability combination has `size_bytes` |
-| KD-3, KD-4 | open | images and unit products show the units of the plan (SPEC 6.3 table) |
+| KD-3, KD-4 | open | images and unit products show the units of the plan ([SPEC 6.3](../SPEC.md#63-main-flow-area--product--availability) table) |
 | KA-4 for `PlanItem` | open; `file_footprint` takes `StoreEntry` only | planned units are not drawn on the map |
 | KB-7 | open | A15 waits; areas by code only |
 | KH-1 | open; no setter of a project's store | no "change store" action; the interface explains |
@@ -462,8 +462,8 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
      the catalog from `list_commands()` and `command_schema()`, and implements `parse`,
      `validate` (always with `root=`) and `format`; a stand-in action adapter for tests.
    - *Commit 2.* `GET /commands`, `POST /commands/parse`, `/validate` and `/format`
-     (SPEC 9.2) and `archiwista commands list|parse|validate|format --json`
-     (AGENT_API parity). The Kartograf text of an error is kept; `option` becomes
+     ([SPEC 9.2](../SPEC.md#92-resources)) and `archiwista commands list|parse|validate|format --json`
+     ([AGENT_API](../AGENT_API.md) parity). The Kartograf text of an error is kept; `option` becomes
      `details.option`.
    - *Acceptance.* (new) `GET /commands` lists the ids of `kartograf commands list`; for
      the examples of each command in `kartograf-commands/1`, `format(parse(line))` is
@@ -473,7 +473,7 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
 2. **A2. Availability job and the stored report** (two commits). A job kind
    `availability` (network, offline mode answers `409 offline_mode` and records nothing)
    runs `check_availability` for elevation (NMT, NMPT, LAZ; PL and CZ) with the area (a
-   box, or the copy of a geometry file in the work directory, SPEC 6.3); the report goes
+   box, or the copy of a geometry file in the work directory, [SPEC 6.3](../SPEC.md#63-main-flow-area--product--availability)); the report goes
    to a new table `availability` (area, product, `checked_at`, document). `POST
    /availability` answers a stored report younger than seven days without a job unless
    `force` is set, else starts the job; `GET /availability` returns the last report with
@@ -482,23 +482,23 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
    recorded call has Archiwista's `MetadataCache` and no `cache=True`; an index of the
    previous schema is rebuilt.
 3. **A3. Coverage labels, variants and the store badge** (two commits). A service
-   `services/availability.py` turns a report into rows: the label of SPEC 6.4
+   `services/availability.py` turns a report into rows: the label of [SPEC 6.4](../SPEC.md#64-coverage-labels)
    ("pełne", "pełne · N kampanie", "częściowe · N%", "brak danych") as structure, not
    text; the ranking of variants for a year (full before partial, larger share of full
    sheets, fewer campaigns, finer resolution, the report's order); formats of one set
-   grouped into one variant (A-ADR-017); the badge from the index ("pobrane", "pobrane
+   grouped into one variant ([A-ADR-017](../DECISIONS.md#adr-017-grouped-variants-without-file-format)); the badge from the index ("pobrane", "pobrane
    5/12", "niepobrane") and, offline, "lokalnie 83% obszaru" from the local coverage that
    exists. *Acceptance:* (new) a table of the rows of 6.4: the percentage rounds down and
    a partial combination never shows 100%; a share below 1% is "<1%"; "N campaigns" counts
    the campaigns of the sheets Kartograf will download, not `len(campaigns)`; the Kraków
    2023 example ranks PL-2000 above PL-1992 with "+1 variant"; ASC and ASCII-NMT of one
    set are one variant with the size of the default format; the expected values of three
-   years are computed by hand in the test from sheet records (SPEC 13 criterion 3).
+   years are computed by hand in the test from sheet records ([SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) criterion 3).
 4. **A4. The plan: the check job** (two commits). A job kind `check` runs
    `check_command` (and `check_project`, A8) and stores an `ActionPlan`: entries with the
    status (`current`, `newer`, `missing`, `unverifiable`, `check_failed`), the local and
    the available label, the store path, the size or `null`, the counts, the equivalent
-   `kartograf …` line (`format`) and the target store. `POST /jobs` (SPEC 9.2) takes the
+   `kartograf …` line (`format`) and the target store. `POST /jobs` ([SPEC 9.2](../SPEC.md#92-resources)) takes the
    kinds of A4, A5 and A8. *Acceptance:* (new) an entry's status, labels and path equal
    what the stand-in producer returned; an unknown size is `null`, never 0, and the
    total says whether it is complete; a failed check of one position is `check_failed`
@@ -516,7 +516,7 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
      permission is checked in the service, so the API, the CLI and an agent token agree.
    - *Acceptance.* (new) a session without `store_writer` gets `403` and no job row, by
      API, CLI and agent token (criterion 7); at most two network jobs run, and an
-     overlapping job on the same store, segment and units warns (SPEC 5.6); progress and
+     overlapping job on the same store, segment and units warns ([SPEC 5.6](../SPEC.md#56-background-jobs)); progress and
      notices reach `GET /jobs/{id}/events`; after the job the index shows the new
      versions without a manual scan; a running stand-in job is interrupted and ends
      `cancelled` with the rescan done; a server stopped mid-job leaves `interrupted`, and
@@ -536,7 +536,7 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
 7. **A7. Projects: create and change tasks** (two commits). `POST /projects` (a
    `producer` and a `path`; the store is the configured directory of that producer, and
    `root` is written relative to the project directory when the store has path aliases,
-   SPEC 4.6 point 7, else absolute; never the default root), `POST /projects/{id}/tasks`
+   [SPEC 4.6](../SPEC.md#46-working-on-an-smb-share) point 7, else absolute; never the default root), `POST /projects/{id}/tasks`
    (`add_project_task`, offline validation) and `DELETE /projects/{id}/tasks/{name}`
    (`remove_project_task`), `GET /projects/{id}/status` (`project_status`); the CLI with
    the same members.
@@ -550,7 +550,7 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
    (`update="upgrade"`, `tasks=[name]`), `check_project` and `verify_project`; one job per
    project; a lock left by an interrupted manifest write (`.kartograf-project.lock`) is
    recognised and the job ends `conflict` with `details.reason` `project_locked` and the
-   instruction (SPEC 5.6, 14). Download and repin need `project.write` and `store.write`;
+   instruction ([SPEC 5.6](../SPEC.md#56-background-jobs), 14). Download and repin need `project.write` and `store.write`;
    check and verify need `project.view`. *Acceptance:* (new) the permission matrix of the
    five actions over owner, other user, administrator and agent token; a planted lock is
    reported with its path and not removed; a second job on the same project queues or is
@@ -560,12 +560,12 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
    render pool, within the memory limit and the LRU (never evicting a recently used
    preview), and ends with the reason and the number of versions skipped when the budget
    runs out; `archiwista preview warm [--product P] [--segment S] [--project X]
-   [--area-id N] --json`, an HTTP route for the same (SPEC 5.7), and the administrator's
+   [--area-id N] --json`, an HTTP route for the same ([SPEC 5.7](../SPEC.md#57-previews)), and the administrator's
    setting that starts it after a scan (off by default). It uses no network, reads the store
-   read-only and follows the visibility rules of previews (A-ADR-029). *Acceptance:*
+   read-only and follows the visibility rules of previews ([A-ADR-029](../DECISIONS.md#adr-029-store-write-role-and-project-sharing)). *Acceptance:*
    (new) the visibility matrix (a private project's own data is not warmed for, nor
    listed to, a person who may not see it); an interactive preview is served while a warm
-   job runs (latency within the target of SPEC 4.5); with store files made unreadable
+   job runs (latency within the target of [SPEC 4.5](../SPEC.md#45-performance)); with store files made unreadable
    after the warm-up the first thumbnail of a warmed version is still served; a read-only
    mounted store works; criterion 8 is measured on the reference computer as a `perf`
    test (and `smb` on the share) and reported in A14.
@@ -577,12 +577,12 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
     `web/src/labels/`. *Acceptance:* (new) `tests/e2e/test_availability.py` (Chromium): a
     stand-in report gives the rows with the right texts and plurals, the ranking chip and
     the badge; offline shows the banner and the local share; keyboard focus and
-    text-visible labels (colour never the only carrier, SPEC 6.4).
+    text-visible labels (colour never the only carrier, [SPEC 6.4](../SPEC.md#64-coverage-labels)).
 11. **A11. Interface: the plan window and the pasted command** (two commits). "Pobierz…"
     opens the plan window: counts, size (or "rozmiar nieznany"), the target store, the
     `kartograf …` line with a copy button, the format choice (nothing chosen silently
     when no raster format is the default), "Dodaj jako zadanie projektu", and the extra
-    confirmation above a threshold (SPEC 10.3); a text field takes a pasted command
+    confirmation above a threshold ([SPEC 10.3](../SPEC.md#103-threats-and-protection)); a text field takes a pasted command
     (UC-15). Every action with the network or a write goes through it (criterion 4); a
     session without the write permission sees the action disabled with the reason.
     *Acceptance:* (new) e2e: from a row to the window to a started job, from a pasted
@@ -606,22 +606,22 @@ those of SPEC 12; Kartograf's PROGRESS files the plan item size under "KH"):
       into two stores gives the same versions, `sha256` and pins, sidecars equal but for
       `downloaded_at`, criterion 1), a cancel during a download followed by `kartograf
       project verify` and a clean scan (criterion 2), UC-06.
-    - The report is `docs/reports/v0.3-measurements.md` (English), with criterion 8.
-      USAGE, AGENT_API, SPEC 13 (status of v0.3), the CHANGELOG and PROGRESS are brought
+    - The report is [`docs/reports/v0.3-measurements.md`](../reports/v0.3-measurements.md) (English), with criterion 8.
+      [USAGE](../USAGE.md), [AGENT_API](../AGENT_API.md), [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) (status of v0.3), the [CHANGELOG](../CHANGELOG.md) and [PROGRESS](../PROGRESS.md) are brought
       up to date. The release `0.3.0` is the author's (no tag, no merge).
 15. **A15. Area by unit name (blocked on KB-7).** `find_admin_units` is not in Kartograf;
     until it is, an area is chosen by code as in v0.1. No workaround.
 
 ### Part 4. I8: the station views of the web interface
 
-Planned 2026-10-26, after the author answered the mockup questions M5 and M11 (SPEC 16,
-user decisions 2026-10-26; SPEC 4.8.4, 6.5 i to k and m, 6.7, 6.8; A-ADR-021 erratum 4).
+Planned 2026-10-26, after the author answered the mockup questions M5 and M11 ([SPEC 16](../SPEC.md#16-mockup),
+user decisions 2026-10-26; [SPEC 4.8.4](../SPEC.md#484-coverage-and-series-labels), 6.5 i to k and m, 6.7, 6.8; [A-ADR-021](../DECISIONS.md#adr-021-coverage-labels-of-imgw-series) erratum 4).
 Approval: open (DEV-17.4, the author's; D12 lists the choices M11 left to this part).
 **Status (2026-10-27): done.** I8.1 to I8.6 are built on `feature/kartograf-data-output`,
 each commit with the reduced gate and the scoped tests of its step; the last are I8.6
-commit 1 `474544f` (the route) and commit 2 `e6849a1` (the view, ADR-045 decision 13).
-PROGRESS Status lists every commit.
-It builds the read side of the station views of SPEC 13 "v0.5" on the routes of I6, on
+commit 1 `474544f` (the route) and commit 2 `e6849a1` (the view, [ADR-045](../decisions/0045-station-views.md) decision 13).
+[PROGRESS](../PROGRESS.md#status) Status lists every commit.
+It builds the read side of the station views of [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "v0.5" on the routes of I6, on
 `feature/kartograf-data-output` as I6 and I7. Each commit passes the reduced gate of the
 author's decision of 2026-10-25 (ruff format, ruff check, mypy, `scripts/check-commits.sh`)
 with the scoped tests of its step; the full offline run is the one at the end of the
@@ -634,9 +634,9 @@ fixture): in `complete` the hydro series of `149190310` has H (and T) with the g
 2023.12.02–12.31 and 2024.02.01–28 and Q without a gap, `149190311` has no gap, and the catalog has
 stations without a position; `complete_pl_cz` adds ČHMÚ stations. One ADR,
 `docs/decisions/0045-station-views.md`, is written in I8.1 and grows a decision per
-step, as ADR 0032 did; each commit brings the CHANGELOG `[Unreleased]`, SPEC 9.2 and
-9.3 for a new route, AGENT_API and USAGE for a new CLI command, ARCHITECTURE for a new
-module, and PROGRESS.
+step, as ADR 0032 did; each commit brings the [CHANGELOG](../CHANGELOG.md) `[Unreleased]`, [SPEC 9.2](../SPEC.md#92-resources) and
+9.3 for a new route, [AGENT_API](../AGENT_API.md) and [USAGE](../USAGE.md) for a new CLI command, [ARCHITECTURE](../ARCHITECTURE.md) for a new
+module, and [PROGRESS](../PROGRESS.md).
 
 The routes the interface reads, from I6 (ADR 0032 decision 13), and what this part adds:
 
@@ -648,8 +648,8 @@ The routes the interface reads, from I6 (ADR 0032 decision 13), and what this pa
 | `GET /stations/datasets` | new (I8.1) | I8.1 to I8.6 |
 | `PUT /settings/year-types` | new (I8.2) | I8.2, I8.5 |
 | `GET /stations/timeline` (the years of a page of stations) | new (I8.3) | I8.3 |
-| `GET /stations/{code}/series` (chart data, SPEC 9.2) | new (I8.4); the source interface has no capability that reads series values (only `read_series_index`) | I8.5 |
-| `GET /stations/compare` (SPEC 9.2) | new (I8.6) | I8.6 |
+| `GET /stations/{code}/series` (chart data, [SPEC 9.2](../SPEC.md#92-resources)) | new (I8.4); the source interface has no capability that reads series values (only `read_series_index`) | I8.5 |
+| `GET /stations/compare` ([SPEC 9.2](../SPEC.md#92-resources)) | new (I8.6) | I8.6 |
 
 The fixed paths (`/stations/datasets`, `/stations/timeline`, `/stations/compare`) are
 declared before `/stations/{code}` in `api/stations.py`, or FastAPI would read them as a
@@ -675,7 +675,7 @@ reaches the interface.
      source `stations` with MapLibre clustering (`cluster: true`), a symbol layer whose
      `icon-image` is `<shape>-<state>`: 15 images drawn once on a canvas and added with
      `map.addImage` (shapes: triangle for `kind` `hydro`, square for `meteo_kind`
-     `climate` and `synoptic`, circle for `precipitation`; states of SPEC 4.8.4: green
+     `climate` and `synoptic`, circle for `precipitation`; states of [SPEC 4.8.4](../SPEC.md#484-coverage-and-series-labels): green
      solid, orange solid, orange half, grey hollow, grey dashed outline), the label the
      name and, for a water gauge, the river; clusters a neutral circle with
      `point_count` (no coverage colour). A click on a cluster eases to
@@ -709,7 +709,7 @@ reaches the interface.
      asserted pixel by pixel).
 2. **I8.2. The Catalog list of stations, "Bez położenia", the year type** (three commits).
    - *Commit 1, the remembered year type (P15).* `AppSettings.year_types` (`hydro`
-     hydrological, `meteo` calendar by default) in `config.toml` (SPEC 4.3, view
+     hydrological, `meteo` calendar by default) in `config.toml` ([SPEC 4.3](../SPEC.md#43-local-index), view
      preferences), in `GET /settings`, and `PUT /settings/year-types`, which changes only
      these, with the permission of `PUT /settings` (`settings_writer`) until accounts
      exist (v0.4). The station routes and `archiwista stations` take the remembered type
@@ -724,18 +724,18 @@ reaches the interface.
    - *Commit 2, search and order.* `GET /stations` gains `q` (a name or river containing
      the text, case-folded, or a code beginning with it; no `LIKE` wildcards, ADR 0032
      decision 11) and `sort` (`river`: hydrographic code, then `river_order`, then name,
-     the order along rivers of SPEC 6.8, the default; `name`), both bound to the keyset
+     the order along rivers of [SPEC 6.8](../SPEC.md#68-catalog-data-without-a-location), the default; `name`), both bound to the keyset
      cursor. *Acceptance:* (new) cases in `tests/integration/test_station_queries.py`: a
      name part, a code prefix, a river name; the river order of a synthetic list with
      tributaries; pages of both orders join without a duplicate or a gap.
    - *Commit 3, the list.* `views/catalog.js` switches to the stations for a product of
      the producer `imgw` (as I8.1); `views/catalog-stations.js` (new) reads `GET
      /stations` page by page (`limit=200`, the cursor) with the filters of the address,
-     one row per station with a line per variable (label text with the fill of SPEC
+     one row per station with a line per variable (label text with the fill of [SPEC](../SPEC.md)
      4.8.4, full years) and the columns of sketch 6.5 m (station, code, river and its
      code, coverage, location: source, or the reason without a position);
      `views/catalog-grid.js` takes a row height per row and a row renderer, so files and
-     stations share one virtualised grid. Groups as SPEC 6.8 with the counts of `counts`;
+     stations share one virtualised grid. Groups as [SPEC 6.8](../SPEC.md#68-catalog-data-without-a-location) with the counts of `counts`;
      "Bez położenia" is last, read with `location=none`, collapsed by default when more
      than 50 stations are located and expanded when the address has `location=none` (the
      map counter, M5); `counts.hidden` says how many the coverage filters hide (P14).
@@ -762,7 +762,7 @@ reaches the interface.
      `tests/integration/test_station_timeline_api.py`: each item equals
      `/stations/{code}/coverage` of its station; pages join; `400` without `dataset`;
      route and CLI agree; a `perf` test of 200 stations × 75 years on a synthetic index
-     within the 300 ms of SPEC 4.5.
+     within the 300 ms of [SPEC 4.5](../SPEC.md#45-performance).
    - *Commit 2, the tab.* `views/catalog-station-timeline.js` (new) on `layout=timeline`
      (`views/switch.js` `TIMELINE_LAYOUT`; the "Lista" stays the default, M3): an ARIA
      treegrid, a station row with the cells of the "Kolor punktów" variable that expands
@@ -787,7 +787,7 @@ reaches the interface.
      sum, the dates of half-year extremes), and `characteristics_dataset(dataset_key) ->
      str | None`, the dataset of the same provider and family with the time unit
      `half_year` in the producer's registry (`imgwtools.datasets()`: `provider`, `kind`,
-     `time_unit`; never derived from the key text, SPEC 4.2.1). The IMGW adapter
+     `time_unit`; never derived from the key text, [SPEC 4.2.1](../SPEC.md#421-dataset-keys-contract-with-producers)). The IMGW adapter
      maps `imgwtools.store.read_series(version, root=…, station=…, variables=…,
      start=…, end=…)` (`NormalizedRecord`); refusals are `ProducerError` and a missing
      station `NotFoundError`; Archiwista still imports no `pyarrow`. *Acceptance:* (new)
@@ -802,11 +802,11 @@ reaches the interface.
      `ceil(units / max_points)` units with min, avg and max of the values in each (`null`
      for an interval without a value, never interpolated), with the note's interval
      length; `gaps[]` from the gap list of `station_series` clipped to the range, so a gap
-     shorter than an interval still has its band (corrected by ADR-045 erratum 1: the runs
+     shorter than an interval still has its band (corrected by [ADR-045](../decisions/0045-station-views.md) erratum 1: the runs
      of gaps the variable's label counts in `year_type`, and by default the variables'
      known span as the range); accumulated sums as markers; extremes
      from the characteristics dataset's current series of the station when the store has
-     it (the values published by IMGW with their dates, SPEC 6.7), else none.
+     it (the values published by IMGW with their dates, [SPEC 6.7](../SPEC.md#67-imgw-stations-and-series)), else none.
      `GET /stations/{code}/series` (`store`, `provider`, `dataset`, `variable` one or two,
      `from`, `to`, `max_points` ≤ 2,000, `version`, default the index's current) answers
      `StationChart` with the licence and attribution of the series; `archiwista stations
@@ -817,7 +817,7 @@ reaches the interface.
      `tests/integration/test_station_series_api.py` over `complete`: the daily values of
      `149190310` H equal `read_series` with its two gaps, `max_points=30` simplifies,
      `503` without IMGWTools, `400` for an unknown variable or more than two, route and
-     CLI agree; a `perf` test of the aggregation of 27,393 days within the 500 ms of SPEC
+     CLI agree; a `perf` test of the aggregation of 27,393 days within the 500 ms of [SPEC](../SPEC.md)
      4.5 (the read of a real 75-year file is measured on the author's store).
 5. **I8.5. The station card and its chart** (two commits).
    - *Commit 1, the card.* The overlay `station` (`routes.js` `OVERLAYS`, value
@@ -836,7 +836,7 @@ reaches the interface.
      its reason and no map action; the attribution text is the IMGW formula (copied, read
      back in Chromium); the station page link makes no request (`tab.assert_clean()`).
    - *Commit 2, the chart.* `views/station-chart.js` (new), SVG drawn by the module (no
-     chart library: the interface has no build step, A-ADR-028, and the vendored
+     chart library: the interface has no build step, [A-ADR-028](../DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step), and the vendored
      libraries have none): it asks `GET /stations/{code}/series` with `max_points` the
      plot width in pixels (at most 2,000); by default the whole R simplified (the min–max
      band and the average line, the note "wykres uproszczony: min./śr./maks. z N dni"),
@@ -849,7 +849,7 @@ reaches the interface.
      `tests/e2e/test_station_chart.py` (both engines): `149190310` H has two grey bands
      at 2023.12.02–12.31 and 2024.02.01–28 and its path two subpaths of one vertex
      (corrected when built: H has a value on 2023.12.01 and 2024.02.29 only; and by
-     ADR-045 erratum 1: four bands, the label's gaps over its known span 2023.11.01–
+     [ADR-045](../decisions/0045-station-views.md) erratum 1: four bands, the label's gaps over its known span 2023.11.01–
      2024.10.31), no vertex
      inside a band; a request rewritten to `max_points=30` shows the note, and a
      selection of one month shows 31 daily vertices (H of the ČHMÚ gauge of
@@ -860,7 +860,7 @@ reaches the interface.
    - *Commit 1, the route.* `GET /stations/compare` (`station` repeatable, 2 to 5, as
      `<store>/<provider>/<code>`; `dataset`, `variable`, `from`, `to`, `year_type`,
      `max_points`): one range for all (the union of the stations' R, or `from`–`to`;
-     corrected when built by ADR-045 decision 12, after erratum 1: the union of the
+     corrected when built by [ADR-045](../decisions/0045-station-views.md) decision 12, after erratum 1: the union of the
      variable's known spans at the stations, a chart's default range), a `StationChart`
      per station with the same interval, and the facts of each from the
      index (y₁–y₂, gap share, longest gap, full years, location source); a station
@@ -878,20 +878,20 @@ reaches the interface.
      `tests/e2e/test_stations_compare.py` (both engines): two stations from the list give
      two panels with the same axis ticks; a selection zooms both and writes the address;
      the facts equal the cards; a sixth station cannot be added. (Built as planned; the
-     card also keeps the chart's range for the comparison, ADR-045 decision 13.)
+     card also keeps the chart's range for the comparison, [ADR-045](../decisions/0045-station-views.md) decision 13.)
 
-**Not in I8.** The archive badge of SPEC 4.8.4 and 9.2, the archives bar under the
+**Not in I8.** The archive badge of [SPEC 4.8.4](../SPEC.md#484-coverage-and-series-labels) and 9.2, the archives bar under the
 Timeline and the input archives of the card: they need the archives of a dataset's years
 from the producer, a capability the source interface lacks (ADR 0032 decision 13). The
 assistant proposal card for IMGW data: after the MVP (M11 point 8). The IMGW actions of
 the card, the list and the map ("Polecenie IMGWTools", "Sprawdź aktualność", "Pobierz
 archiwa…", "Przygotuj szeregi…", "Dodaj do projektu…", "Dodaj do zestawu", "Plik
-współrzędnych…"): the IMGW actions of v0.5 on the action layer. The ČHMÚ surface of SPEC
+współrzędnych…"): the IMGW actions of v0.5 on the action layer. The ČHMÚ surface of [SPEC](../SPEC.md)
 4.8.6 (supplier badge, "Dostawca" filter, "nieopublikowany"): v0.6; ČHMÚ stations show as
 any station with their provider. The year type kept with an account: v0.4 login. The
 order by full years (a label is computed, not stored, so a keyset cursor cannot page it;
 `min_complete_years` filters by it). A common timeline of NMT flights and series coverage
-(SPEC 6.7, undecided).
+([SPEC 6.7](../SPEC.md#67-imgw-stations-and-series), undecided).
 
 ## Requests
 
@@ -907,14 +907,14 @@ by the author or by a session with access; none is a blocker of M.
 | Kartograf | KA-4: `file_footprint` for a `PlanItem` | A11 |
 | Kartograf | KB-7: `find_admin_units` | A15 |
 | Kartograf | the store segment of an availability combination (`AvailabilityCombination.segment`, or a function from a source key, a sheet system and a height system to it): the report names the height system as the source does (`EVRF2007`), a sidecar by its EPSG code, so the store badge of A3 cannot tell the versions of two height systems apart (interim: dataset, sheet, year and campaign) | A3, A10 |
-| Kartograf | KH-1 as `set_project_root(project_dir, *, root)` (the SPEC called it `set_project_output_dir`) | a later "change store" action (A13 explains) |
-| Kartograf | ~~a read-only `store_state(root)` in `kartograf.__all__` (`marked`, `layout`, `new`, `foreign`), so that consumers need not judge the marker by file name (Retman keeps a copy too)~~ **done** (Kartograf `02acad6b`, ADR-054 erratum 2: a nested store and a marker of another schema raise as a write does, an unreadable marker is an `OSError`; the probe uses it and `adapter/kartograf/marker.py` is gone, ADR-031 erratum 1; Retman's copy in `src/retman/stores.py` stays for Retman) | M2, I1 (removed the copy) |
-| Kartograf | ~~a read-only `store_root()`, or `get_config()` without `store.size_bytes`, in `kartograf.__all__`~~ **done** (Kartograf `c655639b`: `store_root()` returns `StoreRoot(root, source, name, marker_exists)` and reads no store; the adapter uses it, ADR-033) | M5 (removed the walk) |
+| Kartograf | KH-1 as `set_project_root(project_dir, *, root)` (the [SPEC](../SPEC.md) called it `set_project_output_dir`) | a later "change store" action (A13 explains) |
+| Kartograf | ~~a read-only `store_state(root)` in `kartograf.__all__` (`marked`, `layout`, `new`, `foreign`), so that consumers need not judge the marker by file name (Retman keeps a copy too)~~ **done** (Kartograf `02acad6b`, ADR-054 erratum 2: a nested store and a marker of another schema raise as a write does, an unreadable marker is an `OSError`; the probe uses it and `adapter/kartograf/marker.py` is gone, [ADR-031](../decisions/0031-judge-the-store-marker-in-the-adapter.md) erratum 1; Retman's copy in `src/retman/stores.py` stays for Retman) | M2, I1 (removed the copy) |
+| Kartograf | ~~a read-only `store_root()`, or `get_config()` without `store.size_bytes`, in `kartograf.__all__`~~ **done** (Kartograf `c655639b`: `store_root()` returns `StoreRoot(root, source, name, marker_exists)` and reads no store; the adapter uses it, [ADR-033](../decisions/0033-offer-the-default-root-in-the-wizard.md)) | M5 (removed the walk) |
 | Kartograf | the examples of `kartograf-commands/1` as the lines `format_command` writes: the second example of `project add` (`kartograf project add gleby soil hsg --sheet N-34-130-D --depth 0-5cm`) gives `--sheet` before `--depth`, and the canonical line has `--depth` first; a test of Kartograf that formats every example back would keep them canonical (found in A1, whose contract test therefore compares the calls read back, not the text) | A1 |
-| Kartograf | ~~`run_command("project add", …)` passes the options of the task in their JSON form on to `add_project_task`, which takes library arguments: a box (`bbox` with `bbox_crs`) passes `validate_command` and is then refused (`option 'bbox_crs' does not belong to the task`); the catalog's call should convert them as `kartograf project add` does (found in A7, whose adapter calls the library functions and converts the box itself, ADR-039)~~ **done** (Kartograf `50b501b5`, ADR-052 erratum 3, the MCP tool too; the adapter calls `run_command("project add", …)` and its conversion is gone, ADR-039 erratum 2) | A7 |
-| Kartograf | ~~a reason `project_locked` (and the lock's path in `details`) on the `ValidationError` of a lock that stays past `LOCK_TIMEOUT_S`, and `.kartograf-project.lock` as a public name: today the refusal has no reason and the name is internal, so Archiwista recognises a left lock by the directory beside the manifest (found in A8, ADR-040)~~ **done** (Kartograf `a4b92916`, ADR-040 erratum 3 there: `ProjectLockedError`, `details.path`, `TaskResult.reason`, `kartograf.PROJECT_LOCK`; the adapter reads the reason, ADR-040 erratum 2) | A8 |
+| Kartograf | ~~`run_command("project add", …)` passes the options of the task in their JSON form on to `add_project_task`, which takes library arguments: a box (`bbox` with `bbox_crs`) passes `validate_command` and is then refused (`option 'bbox_crs' does not belong to the task`); the catalog's call should convert them as `kartograf project add` does (found in A7, whose adapter calls the library functions and converts the box itself, [ADR-039](../decisions/0039-project-changes.md))~~ **done** (Kartograf `50b501b5`, ADR-052 erratum 3, the MCP tool too; the adapter calls `run_command("project add", …)` and its conversion is gone, ADR-039 erratum 2) | A7 |
+| Kartograf | ~~a reason `project_locked` (and the lock's path in `details`) on the `ValidationError` of a lock that stays past `LOCK_TIMEOUT_S`, and `.kartograf-project.lock` as a public name: today the refusal has no reason and the name is internal, so Archiwista recognises a left lock by the directory beside the manifest (found in A8, [ADR-040](../decisions/0040-project-jobs.md))~~ **done** (Kartograf `a4b92916`, ADR-040 erratum 3 there: `ProjectLockedError`, `details.path`, `TaskResult.reason`, `kartograf.PROJECT_LOCK`; the adapter reads the reason, ADR-040 erratum 2) | A8 |
 | IMGWTools | a machine code in `StoreInfo` (today only `problems` texts; `missing_marker` covers a layout without a marker and a foreign directory) | I1 |
-| IMGWTools | `parse_command(line)` beside `format_command`, as Kartograf's KB-2, so that a pasted `imgw …` line becomes a call | the IMGW actions (v0.5; ADR-034) |
+| IMGWTools | `parse_command(line)` beside `format_command`, as Kartograf's KB-2, so that a pasted `imgw …` line becomes a call | the IMGW actions (v0.5; [ADR-034](../decisions/0034-producer-commands-as-data.md)) |
 | IMGWTools | a `hydro_semiannual` series in the `complete` variant of `imgwtools.testing.build_fixture_store`, for a station of the daily series, with dated half-year extremes, so that the extremes of the chart are tested on the producer's own data (interim: synthetic records in the unit test) | I8.4, I8.5 |
 | Nogat | registry: the edge to Kartograf gets `uses` and `exchange` for the command layer (`kartograf-commands/1`, `kartograf-result/1`, `kartograf-download/1`, `kartograf-availability/1`, `kartograf-testing`); the edge to IMGWTools becomes `active` with I2 and gets `imgw-plan/1`, `imgw-result/1`, `imgw-testing` | I2, A1 |
 
@@ -931,9 +931,9 @@ by the author or by a session with access; none is a blocker of M.
 | The marker judgement is a copy of producer knowledge (also in Retman) | drift when a producer changes its marker | the contract tests against `kartograf.testing`, `imgwtools.testing` and `init_store`; the request for `store_state` |
 | Index schema numbers collide between I and A | a rebuild loop or a lost step | each step takes the next free `SCHEMA_VERSION` in merge order; the index is rebuilt, `state.sqlite` is never touched |
 | Gate cost: about 25 minutes per commit, about 48 commits (M 6, I 14, A 28) | about 20 hours of gate runs, each alone on the machine | one commit per step where possible; scoped tests while working; the full gate only at the commit; steps of I and A run in parallel on separate machines or sessions |
-| Messages and the SPEC move under the steps (message catalog step 2, the translation) | conflicts and stale line numbers | M2 and M3 start after the catalog commit; the translation of the SPEC starts after M3; line numbers are those of `2b167c3` and the steps name symbols |
+| Messages and the [SPEC](../SPEC.md) move under the steps (message catalog step 2, the translation) | conflicts and stale line numbers | M2 and M3 start after the catalog commit; the translation of the SPEC starts after M3; line numbers are those of `2b167c3` and the steps name symbols |
 | The approval is delegated (DEV-17.4 asks for the author's) | a plan amended later | steps not yet started follow the amendment; the line stays "delegated" until the author confirms |
-| `archiwista[imgw]` pulls `pyarrow` into the lock and the gate (`--all-extras`) | a heavier environment and lock | one lock for both configurations (A-ADR-024); the CI configuration without the extra proves the optional path |
+| `archiwista[imgw]` pulls `pyarrow` into the lock and the gate (`--all-extras`) | a heavier environment and lock | one lock for both configurations ([A-ADR-024](../DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)); the CI configuration without the extra proves the optional path |
 | Headless Firefox has no WebGL2, so the map canvas is not drawn there | the station symbols and clusters are tested in one engine | the canvas assertions run in Chromium, the Firefox run checks the legend, counter, panel and list beside it (I8.1); the chart, the Timeline and the comparison are SVG and DOM, tested in both engines |
 
 ## Decisions for the author
@@ -952,15 +952,15 @@ the amendment.
 - **D3. Version range.** `>=0.8.0.dev0,<0.9` until the tag, back to `>=0.8.0` in the
   release pull request (REL-5.3).
 - **D4. Where the IMGW read side ships.** It is built in parallel, in its own branch, and
-  ships with 0.5.0 (hidden without `archiwista[imgw]`). SPEC 13 allows the read-only
+  ships with 0.5.0 (hidden without `archiwista[imgw]`). [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) allows the read-only
   part earlier; the author may take it into 0.3.0.
-- **D5. Kartograf's metadata cache.** Archiwista's own, as SPEC 5.6 says; the other choice
+- **D5. Kartograf's metadata cache.** Archiwista's own, as [SPEC 5.6](../SPEC.md#56-background-jobs) says; the other choice
   is Kartograf's default `<cache_dir>/kartograf`, shared with the user's command line.
 - **D6. Store of a new project in the API.** One member `root` for both producers (it is
   `root` of Kartograf and `store_dir` of IMGWTools underneath).
 - **D7. The default root in the wizard.** A suggestion read through Kartograf's
   `store_root()` (first `get_config()`, which sizes the root), never written. It touches the open question about `nogat.toml`
-  (PROGRESS): Archiwista itself still reads and writes only its `config.toml`.
+  ([PROGRESS](../PROGRESS.md)): Archiwista itself still reads and writes only its `config.toml`.
 - **D8. This plan.** Approved by delegated approval (the first lines of this document);
   the author confirms or amends it, and the approval line stays "delegated" until then.
 - **D9. Marking the real stores.** Before the first start on the new pin the author runs
@@ -984,7 +984,7 @@ the amendment.
 v0.4 "Team" (no producer needs; it follows A); the IMGW actions (v0.5, a plan of its own
 after A8 and I7) and what Part 4 leaves out ("Not in I8"); the PL + CZ surface (KF,
 v0.6); the QGIS set, the assistant and the mosaic (v1.1 to v1.3); the translation of the
-documents, the first CI run and the tags (PROGRESS Next 1.2, 3 and 4).
+documents, the first CI run and the tags ([PROGRESS](../PROGRESS.md#next) Next 1.2, 3 and 4).
 
 ## Results
 
@@ -1003,7 +1003,7 @@ Facts found that the first drafts of the call-site lists did not have:
   (the pin reports `0.8.0`), and `>=0.8.0,<0.9` rejects it.
 - `StoreManifest.output_dir` of the fixtures is the parent of the store, and `.root` is
   the store; a rename to `root` would clash.
-- The SPEC line numbers of PROGRESS Next 2 (KA-1 3659, KB-5 3684, KH-1 3717) do not match
+- The [SPEC](../SPEC.md) line numbers of [PROGRESS](../PROGRESS.md#next) Next 2 (KA-1 3659, KB-5 3684, KH-1 3717) do not match
   `2b167c3` (3683, 3708, 3741), and `POST /projects` is at 3131, not 3118; the list of M3
   is of `2b167c3`.
 - Kartograf's read API does not require the marker and offers no function that tells a

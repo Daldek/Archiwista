@@ -1,13 +1,13 @@
 # ADR-041: The warm-up of previews: the first look, a pool of its own, the room of the cache
 
 **Date:** 2026-10-26
-**Status:** proposed (done on the topic branch `feature/kartograf-data-output`, step A9 of the plan `docs/plans/2026-10-25-archiwista-next.md`, whose approval is delegated; accepted when the author approves and merges the branch)
+**Status:** proposed (done on the topic branch `feature/kartograf-data-output`, step A9 of the plan [`docs/plans/2026-10-25-archiwista-next.md`](../plans/2026-10-25-archiwista-next.md), whose approval is delegated; accepted when the author approves and merges the branch)
 
-**Context:** v0.3 prepares previews of current versions ahead (SPEC 5.7, user decision 2026-10-19; SPEC 13 v0.3 criterion 8): a store on an HDD or a share is slow at its first read, while the local preview cache is fast. The job must not delay people's previews, must stay within the cache limit and never evict a preview used lately, must stop with the reason and the number of versions skipped when the room runs out, uses no network, reads the stores only and keeps the visibility of own data (A-ADR-029). The render pool (`RenderPool`) lives in the server process; every job runs in a worker process (A-ADR-007).
+**Context:** v0.3 prepares previews of current versions ahead ([SPEC 5.7](../SPEC.md#57-previews), user decision 2026-10-19; [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) v0.3 criterion 8): a store on an HDD or a share is slow at its first read, while the local preview cache is fast. The job must not delay people's previews, must stay within the cache limit and never evict a preview used lately, must stop with the reason and the number of versions skipped when the room runs out, uses no network, reads the stores only and keeps the visibility of own data ([A-ADR-029](../DECISIONS.md#adr-029-store-write-role-and-project-sharing)). The render pool (`RenderPool`) lives in the server process; every job runs in a worker process ([A-ADR-007](../DECISIONS.md#adr-007-background-jobs-in-separate-processes)).
 
 **Options:**
 - What is prepared:
-  - A) Every tile of a file. Rejected: SPEC 5.7 says "not all tiles", and the cache would hold few files.
+  - A) Every tile of a file. Rejected: [SPEC 5.7](../SPEC.md#57-previews) says "not all tiles", and the cache would hold few files.
   - B) What a person's first look asks for: the preview pane's thumbnail (512 px, the default style) and the map's tiles at the file's smallest zoom, and the probe.
 - Local COGs (`needs_cog`, a consistent copy of a working GeoPackage):
   - C) Build them too. Rejected: a COG costs as much as a converted copy of its file and minutes of a build process; a store's warm-up would spend the room on a few hundred COGs instead of the thumbnails of all files. The interface builds one at the first view (`auto_build`).

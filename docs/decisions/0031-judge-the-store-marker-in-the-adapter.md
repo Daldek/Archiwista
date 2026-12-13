@@ -1,7 +1,7 @@
 # ADR-031: Judge the store marker in the adapter, and refuse a store without one
 
 **Date:** 2026-10-25
-**Status:** proposed (done on the topic branch `feature/kartograf-data-output`; decisions D1 and D2 of the plan `docs/plans/2026-10-25-archiwista-next.md` were accepted by delegated approval; accepted when the author approves and merges the branch)
+**Status:** proposed (done on the topic branch `feature/kartograf-data-output`; decisions D1 and D2 of the plan [`docs/plans/2026-10-25-archiwista-next.md`](../plans/2026-10-25-archiwista-next.md) were accepted by delegated approval; accepted when the author approves and merges the branch)
 
 **Context:** The data-output convention (Nogat DEV §19, ECO-051; Kartograf ADR-054) makes a
 store a root directory with a marker, `kartograf-store.json` of the schema
@@ -11,7 +11,7 @@ marks an existing store after verifying its layout; a root that has the layout o
 no marker is `store_unavailable` (`no_marker`) for a writer; a store never holds another store,
 whichever tool wrote it (DEV-19.12 to DEV-19.14). IMGWTools keeps the same convention with
 `imgw-store.json`. Archiwista only reads, so the rule falls to its probe of a configured
-directory (`probe`, SPEC 5.3), which until now looked at the segments only: it said `incompatible`
+directory (`probe`, [SPEC 5.3](../SPEC.md#53-server-modules)), which until now looked at the segments only: it said `incompatible`
 when none was a segment of Kartograf and `available` otherwise, the marker unseen. Kartograf's
 public API has no function that tells a marked, an unmarked and a foreign directory apart
 (`describe_store` lists segments; the request `store_state(root)` is in the plan).
@@ -24,9 +24,9 @@ public API has no function that tells a marked, an unmarked and a foreign direct
   where the reading works, and a directory that is not a store at all would be indexed as one.
 - C) Strict, and Archiwista writes the marker through `kartograf.init_store` in a job
   (an action "Utwórz znacznik" with `store.write`). Not now: the store is read-only for
-  Archiwista (ADR-003); the author may take it later (D2).
+  Archiwista ([ADR-003](../DECISIONS.md#adr-003-read-only-store-writes-only-through-kartograf)); the author may take it later (D2).
 - D) Judge the marker in the generic layer for every producer. Rejected: the marker is a
-  producer's format (ADR-014); each adapter judges its own, and a state travels as the
+  producer's format ([ADR-014](../DECISIONS.md#adr-014-knowledge-of-the-store-format-only-in-kartograf)); each adapter judges its own, and a state travels as the
   producer-neutral `SourceState` (`status`, `detail`, `reason`, `hint`).
 
 **Decision:** A, judged in the Kartograf adapter (`adapter/kartograf/marker.py`) by file name

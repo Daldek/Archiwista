@@ -5,10 +5,10 @@ Approved: 2026-10-31 (the author approved the parent plan, Nogat
 D1 to D7, recorded as ECO-054; this plan is that plan's step 5, phases P2 to P6, as
 [A-ADR-049](../decisions/0049-projects-in-archiwista.md) decides them)
 
-Requirements: A-ADR-049 (every decision); SPEC 2, 4.1, 4.3, 4.6, 4.7, 5.3, 5.6, 6.5 g and h,
-8.4, 9.2, 10.1, 10.2, 12.2 (KB-6), 12.7 (IMGW-21) and 13 "Projects"; SCOPE stage 6; PRD
+Requirements: [A-ADR-049](../decisions/0049-projects-in-archiwista.md) (every decision); [SPEC 2](../SPEC.md#2-glossary), 4.1, 4.3, 4.6, 4.7, 5.3, 5.6, 6.5 g and h,
+8.4, 9.2, 10.1, 10.2, 12.2 (KB-6), 12.7 (IMGW-21) and 13 "Projects"; [SCOPE](../SCOPE.md) stage 6; [PRD](../PRD.md)
 F8 and F11.5; ECO-054, HUB-5.2, REL-5.3, DEV-17.4. Branch `feature/archiwista-projects`
-(from `feature/v0.4-team`). P1 (A-ADR-049, the SPEC, SCOPE and PRD edits, this plan) is done.
+(from `feature/v0.4-team`). P1 (A-ADR-049, the [SPEC](../SPEC.md), SCOPE and PRD edits, this plan) is done.
 
 ## Goal
 
@@ -18,11 +18,11 @@ and groups of pinned versions. Data the store holds is pinned offline in one ste
 plan window downloads is pinned by that download; the jobs verify, check, re-pin and restore
 the pins; the card shows the area, the groups, the pins with their state, the actions and the
 activity; exports write `pliki.txt` and `ATRYBUCJE.txt`. Kartograf and IMGWTools keep no
-projects. The acceptance is SPEC 13 "Projects", criteria 1 to 9.
+projects. The acceptance is [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "Projects", criteria 1 to 9.
 
 ## How to read this plan
 
-Each phase section is complete for an agent that has read `CLAUDE.md` and A-ADR-049: it
+Each phase section is complete for an agent that has read `CLAUDE.md` and [A-ADR-049](../decisions/0049-projects-in-archiwista.md): it
 names where the code is today (read at `0509143`), what to add, change and remove, the
 shapes and routes, the tests, the acceptance and what must not break. The ADR's decision
 numbers are cited as "D-n" (A-ADR-049 decision n).
@@ -53,11 +53,11 @@ Option A, with these rules for every phase:
 4. **Producer pins.** P2 and P3 keep Kartograf `a4b92916…` and IMGWTools `71bae778…`
    (`pyproject.toml`); P4 re-pins both to the commits that removed their projects and added
    `command_for_file` (KB-6) and `command_for_version` (IMGW-21), once those are pushed.
-5. **Documents.** Each phase updates what it makes untrue in the same commit: SPEC (where
-   the built behaviour differs from 4.7, 9.2 or 13; the ADR gets an erratum then), USAGE,
-   AGENT_API, README (its CLI table is a contract test: `tests/contract/test_readme_examples.py`),
-   ARCHITECTURE, CHANGELOG (**Breaking** for a removed route or command); PROGRESS before
-   the last commit of a session. USAGE and AGENT_API carry a "Changing (A-ADR-049)" note
+5. **Documents.** Each phase updates what it makes untrue in the same commit: [SPEC](../SPEC.md) (where
+   the built behaviour differs from 4.7, 9.2 or 13; the ADR gets an erratum then), [USAGE](../USAGE.md),
+   [AGENT_API](../AGENT_API.md), README (its CLI table is a contract test: `tests/contract/test_readme_examples.py`),
+   [ARCHITECTURE](../ARCHITECTURE.md), [CHANGELOG](../CHANGELOG.md) (**Breaking** for a removed route or command); [PROGRESS](../PROGRESS.md) before
+   the last commit of a session. USAGE and AGENT_API carry a "Changing ([A-ADR-049](../decisions/0049-projects-in-archiwista.md))" note
    at their project sections until P5 rewrites them.
 6. **Texts.** Every text for people in `src/archiwista/messages/` and `web/src/labels/`
    (English and Polish); the Polish labels below are the interface's.
@@ -317,18 +317,18 @@ writes `kartograf-project.json` with `kartograf.init_project`/`add_project_task`
   nothing sees "Nowy projekt…" only); `test_file_projects_store.py`, `test_plan_window.py`,
   `test_pasted_command.py`, `test_acceptance_v03.py` (its UC-06 part goes until P5),
   `test_sharing.py` and `test_jobs_view.py` follow.
-- *Documents:* SPEC 9.2 and 4.7 where the build differs; USAGE (creating and editing a
-  project; the note stays), AGENT_API, README (CLI table), ARCHITECTURE (`projects/`, the
-  index tables), CHANGELOG (**Breaking**: producer manifests no longer read; the task, status
-  and job routes and commands removed), PROGRESS. `CLAUDE.md`'s rule of user data in the
+- *Documents:* [SPEC 9.2](../SPEC.md#92-resources) and 4.7 where the build differs; [USAGE](../USAGE.md) (creating and editing a
+  project; the note stays), [AGENT_API](../AGENT_API.md), README (CLI table), [ARCHITECTURE](../ARCHITECTURE.md) (`projects/`, the
+  index tables), [CHANGELOG](../CHANGELOG.md) (**Breaking**: producer manifests no longer read; the task, status
+  and job routes and commands removed), [PROGRESS](../PROGRESS.md). `CLAUDE.md`'s rule of user data in the
   project folder names the project file.
-- *Acceptance:* SPEC 13 "Projects" criteria 1 and 2; the store fixture's projects listed with
+- *Acceptance:* [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "Projects" criteria 1 and 2; the store fixture's projects listed with
   their groups and pin states; `archiwista reindex` reads them back; no module outside
   `adapter/kartograf/actions.py` names a producer's project function.
 - *Must not break:* own data (`dane/`, scans, snapshots, `PUT …/data-dir`), sharing (`GET`/`PUT
   …/access`), `GET /slots?project=`, `GET /map/footprints?project=`, `POST /previews/warm`
   with `project`, "Przypięta w:", the report of unused versions, the search of project names,
-  the visibility matrix (A-ADR-029), the action log's completeness test, state export and
+  the visibility matrix ([A-ADR-029](../DECISIONS.md#adr-029-store-write-role-and-project-sharing)), the action log's completeness test, state export and
   import, `archiwista doctor`.
 
 ### P3. Pinning: what the store holds, and the plan window (three commits)
@@ -405,10 +405,10 @@ parameter check; web `map/coverage.js` (`LocalState`, `CoverageItem`), `views/ca
   the dialog in Firefox too: pins from "Stan lokalny" of an area, from the Catalog with
   filters, an older version from the file card; unpin; disabled for a person who may change
   no project; no request leaves the server).
-- *Documents:* SPEC 9.2 if it differs; USAGE (pinning, the plan window's option), AGENT_API
-  (the group routes, `pin` of `POST /jobs`, the commands), README, CHANGELOG, PROGRESS.
-- *Acceptance:* SPEC 13 "Projects" criteria 3 and 4.
-- *Must not break:* downloads without `pin` (ADR-044, the claims of ADR-047), the Catalog and
+- *Documents:* [SPEC 9.2](../SPEC.md#92-resources) if it differs; [USAGE](../USAGE.md) (pinning, the plan window's option), [AGENT_API](../AGENT_API.md)
+  (the group routes, `pin` of `POST /jobs`, the commands), README, [CHANGELOG](../CHANGELOG.md), [PROGRESS](../PROGRESS.md).
+- *Acceptance:* [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "Projects" criteria 3 and 4.
+- *Must not break:* downloads without `pin` ([ADR-044](../decisions/0044-one-job-per-row.md), the claims of [ADR-047](../decisions/0047-team-shared-work.md)), the Catalog and
   its filters, the file card's other actions, P2's routes.
 
 ### P4. The jobs, the command of a version, the producers re-pinned (two commits)
@@ -455,7 +455,7 @@ root=None) -> CommandCall`; both refuse with their error class, `code` `unsuppor
   `PROTOCOL_VERSION = 13`; `jobs/supervisor.py` rules (all four with `conflict=
   _PROJECT_CONFLICT`; check, repin and restore `network=True`), the parameters `project` and
   `groups` (names or `None`; a repin exactly one), `action_details` with the groups;
-  `jobs/project_jobs.py` (new, imported lazily as ADR-044 C requires) with the four runners
+  `jobs/project_jobs.py` (new, imported lazily as [ADR-044](../decisions/0044-one-job-per-row.md) C requires) with the four runners
   and their helpers: the project's file and index record, the chosen groups, a producer's
   store, a group's calls (plan: the origin's; local: each pin's from `version_calls` or the
   adapter, written back), SHA-256 of a version file in 1 MiB chunks inside its store root,
@@ -484,13 +484,13 @@ root=None) -> CommandCall`; both refuse with their error class, `code` `unsuppor
   again), `tests/integration/test_job_controls.py` (a project job's cancel and retry),
   `tests/integration/test_live_actions.py` (live: v0.3 criterion 2 through
   `project_verify`; a group pinned from a download names the CLI's versions).
-- *Documents:* SPEC 5.6 and 9.2 if they differ; USAGE (the jobs from the command line),
-  AGENT_API, README, ARCHITECTURE (the source interface), CHANGELOG (**Breaking**: the
-  producers re-pinned; `kartograf-project/1` and `imgw-project/1` gone), PROGRESS.
-- *Acceptance:* SPEC 13 "Projects" criteria 5 and 6 through API and CLI; no
+- *Documents:* [SPEC 5.6](../SPEC.md#56-background-jobs) and 9.2 if they differ; [USAGE](../USAGE.md) (the jobs from the command line),
+  [AGENT_API](../AGENT_API.md), README, [ARCHITECTURE](../ARCHITECTURE.md) (the source interface), [CHANGELOG](../CHANGELOG.md) (**Breaking**: the
+  producers re-pinned; `kartograf-project/1` and `imgw-project/1` gone), [PROGRESS](../PROGRESS.md).
+- *Acceptance:* [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "Projects" criteria 5 and 6 through API and CLI; no
   `kartograf-project`, `imgw-project`, `ProjectActionAdapter`, `download_project`,
   `check_project`, `verify_project` or `PROJECT_LOCK` left in `src/` and `tests/`.
-- *Must not break:* downloads and checks (ADR-044, ADR-047), availability, the IMGW read side,
+- *Must not break:* downloads and checks ([ADR-044](../decisions/0044-one-job-per-row.md), [ADR-047](../decisions/0047-team-shared-work.md)), availability, the IMGW read side,
   the doctor's producer checks, the contract tests of the producers' read APIs.
 
 ### P5. The project card, its activity, the guide (two commits)
@@ -514,7 +514,7 @@ root=None) -> CommandCall`; both refuse with their error class, `code` `unsuppor
   *Tests:* `tests/integration/test_project_activity.py` (creation, pins, unpins, a job start;
   another project's entries never; a hidden project `404`; no address; paging),
   `tests/unit/test_state_migrations.py` (version 4 from 3).
-- *Commit 2, the card (SPEC 6.5 g):* the header ("Zmień…" for the name and description,
+- *Commit 2, the card ([SPEC 6.5](../SPEC.md#65-views-sketches) g):* the header ("Zmień…" for the name and description,
   "Udostępnij…"); the area ("Pokaż na mapie" → `?view=map&area=<area_id>`, its state, "Usuń
   obszar"; "Ustaw jako obszar projektu…" in the map's area badge → `PUT …/area`); the stores
   ("Zmień magazyn…" → `PUT …/stores/{producer}`); the project's "Weryfikuj" and "Sprawdź
@@ -522,7 +522,7 @@ root=None) -> CommandCall`; both refuse with their error class, `code` `unsuppor
   /commands/format`, the first three and "i N więcej"; a local group's selections in words),
   its "Sprawdź aktualizacje", "Przepnij", "Przywróć brakujące", "Usuń grupę", and its pins
   with the state, the command's state (D-12) and "Odepnij"; the reasons in force listed once,
-  in the order of ADR-042 decision 4 with `no_commands` and `command_not_rebuildable` before
+  in the order of [ADR-042](../decisions/0042-actions-in-the-interface.md) decision 4 with `no_commands` and `command_not_rebuildable` before
   offline mode; one `useJob` for the project's jobs, whose result marks each pin until the
   next read; the activity (20 newest, "Więcej"); own data and sharing unchanged. The guide's
   slide "Projekty" says it, with a new picture. *Tests:* `tests/e2e/test_project_card.py`
@@ -531,10 +531,10 @@ root=None) -> CommandCall`; both refuse with their error class, `code` `unsuppor
   group of `soil hsg`-like pins shows the D-5 reason; "Pokaż na mapie" opens the area; the
   activity; a person who may not change the project), `tests/e2e/test_guide.py` (the
   picture), `tests/e2e/test_acceptance_v03.py` (UC-06 again on the new card).
-- *Documents:* USAGE "Projects and own data" rewritten for the card (its "Changing" note and
-  that of AGENT_API go; new pictures in place of `reports/v0.3-screenshots/10-zadanie-projektu.webp`
-  and `11-akcje-projektu.webp`), SPEC 6.5 g if it differs, CHANGELOG, PROGRESS.
-- *Acceptance:* SPEC 13 "Projects" criterion 7 and the interface parts of 3, 5 and 6.
+- *Documents:* [USAGE](../USAGE.md#projects-and-own-data) "Projects and own data" rewritten for the card (its "Changing" note and
+  that of [AGENT_API](../AGENT_API.md) go; new pictures in place of `reports/v0.3-screenshots/10-zadanie-projektu.webp`
+  and `11-akcje-projektu.webp`), [SPEC 6.5](../SPEC.md#65-views-sketches) g if it differs, [CHANGELOG](../CHANGELOG.md), [PROGRESS](../PROGRESS.md).
+- *Acceptance:* [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "Projects" criterion 7 and the interface parts of 3, 5 and 6.
 
 ### P6. Exports (one commit)
 
@@ -559,8 +559,8 @@ root=None) -> CommandCall`; both refuse with their error class, `code` `unsuppor
   `tests/integration/test_project_exports.py` (API equals CLI; permissions; skipped counts;
   regenerating; `changed_since` after a pin; the log entry), an export in
   `tests/e2e/test_project_card.py`.
-- *Documents:* SPEC 8.4 if it differs; USAGE, AGENT_API, README, CHANGELOG, PROGRESS.
-- *Acceptance:* SPEC 13 "Projects" criterion 8; the first part of UC-10.
+- *Documents:* [SPEC 8.4](../SPEC.md#84-mode-3-the-exports-of-a-project-category-folders-and-readmetxt-qgis-from-v11) if it differs; [USAGE](../USAGE.md), [AGENT_API](../AGENT_API.md), README, [CHANGELOG](../CHANGELOG.md), [PROGRESS](../PROGRESS.md).
+- *Acceptance:* [SPEC 13](../SPEC.md#13-roadmap-v01--v10-mvp--v1x) "Projects" criterion 8; the first part of UC-10.
 
 ## Risks
 
@@ -574,7 +574,7 @@ root=None) -> CommandCall`; both refuse with their error class, `code` `unsuppor
 
 ## Not in this plan
 
-The QGIS export and the rest of SPEC 8.4 (v1.1); the IMGWTools actions that check, re-pin
+The QGIS export and the rest of [SPEC 8.4](../SPEC.md#84-mode-3-the-exports-of-a-project-category-folders-and-readmetxt-qgis-from-v11) (v1.1); the IMGWTools actions that check, re-pin
 and restore IMGW pins (v0.5); "Dodaj do projektu…" of the station views (v0.5); a history
 file in the project directory (D7 b); migrating producer manifests (D4).
 
@@ -582,9 +582,9 @@ file in the project directory (D7 b); migrating producer manifests (D4).
 
 | Phase | Commits | Result |
 |---|---|---|
-| P1 | — | A-ADR-049; SPEC, SCOPE, PRD; USAGE and AGENT_API notes; this plan (2026-10-31, not committed) |
+| P1 | — | [A-ADR-049](../decisions/0049-projects-in-archiwista.md); [SPEC](../SPEC.md), [SCOPE](../SCOPE.md), [PRD](../PRD.md); [USAGE](../USAGE.md) and [AGENT_API](../AGENT_API.md) notes; this plan (2026-10-31, not committed) |
 | P2 | | |
 | P3 | | |
 | P4 | | |
 | P5 | `937080d` (the activity, moved from commit 2 to be tested at once); the card's jobs | The card's jobs, reasons, pin marks, D5, the plan group's lines and the local group's selections, "Ustaw jako obszar projektu…" on the map, the guide's slide; UC-06 back in `test_acceptance_v03.py`. Deviations: a job's marks stay at the pins until the next job (not the next read, which every job's end makes); "Przywróć brakujące" is also disabled for a group with nothing missing; the project's "Sprawdź aktualizacje" names only the groups that can be checked |
-| P6 | `8ba6cc0` (exports `zestawy/<name>/` with `pliki.txt` and `ATRYBUCJE.txt`); the flat export (A-ADR-049 erratum 1, 2026-10-31) | After the author's clarification the export is `eksport/<name>/`: category folders (`ExportFolderAdapter`, a table in the Kartograf adapter, `IMGW` for IMGWTools) holding copies of the pinned files with their companions, names told apart by label, `README.txt` with the attributions, an optional `eksport/<name>.zip` (`zip`, `--zip`, `GET …/exports/{name}/zip`), replaced whole through a hidden sibling directory. `pliki.txt`, `ATRYBUCJE.txt` and the planned `polecenia.sh` are dropped (the author's scope change). Tests: `tests/unit/test_project_exports.py`, `tests/integration/test_project_exports.py` (two sets of one sheet, copies not links, ZIP, replacement, counts, permissions, CLI), the disk checks of `tests/e2e/test_project_card.py` |
+| P6 | `8ba6cc0` (exports `zestawy/<name>/` with `pliki.txt` and `ATRYBUCJE.txt`); the flat export ([A-ADR-049](../decisions/0049-projects-in-archiwista.md) erratum 1, 2026-10-31) | After the author's clarification the export is `eksport/<name>/`: category folders (`ExportFolderAdapter`, a table in the Kartograf adapter, `IMGW` for IMGWTools) holding copies of the pinned files with their companions, names told apart by label, `README.txt` with the attributions, an optional `eksport/<name>.zip` (`zip`, `--zip`, `GET …/exports/{name}/zip`), replaced whole through a hidden sibling directory. `pliki.txt`, `ATRYBUCJE.txt` and the planned `polecenia.sh` are dropped (the author's scope change). Tests: `tests/unit/test_project_exports.py`, `tests/integration/test_project_exports.py` (two sets of one sheet, copies not links, ZIP, replacement, counts, permissions, CLI), the disk checks of `tests/e2e/test_project_card.py` |

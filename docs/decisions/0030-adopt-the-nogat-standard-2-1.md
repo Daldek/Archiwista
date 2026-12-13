@@ -44,7 +44,7 @@ leaves a choice to an `app`, this ADR records it.
    AGI-9.2).
 7. **Documents.** English, in the places and sizes of the standard: README in the
    order of DOC-2.1, `docs/plans/` for the plans (DEV-17.4), ADRs of the standard's
-   kind in `docs/decisions/` with the index in `docs/DECISIONS.md` (DOC-8.2).
+   kind in `docs/decisions/` with the index in [`docs/DECISIONS.md`](../DECISIONS.md) (DOC-8.2).
 
 **Consequences:**
 - The gate takes 25 to 40 minutes because the interface tests drive Chromium; a
@@ -53,13 +53,13 @@ leaves a choice to an `app`, this ADR records it.
 - Deviations stay visible in one place and are reviewed with the standard:
   `tests/e2e` and `tests/perf` beside the standard tree (DEV-5.2), Linux-only CI,
   about 650 lines of JavaScript over 100 columns without a formatter (DEV-15.1,
-  A-ADR-028), the CLA signed by a comment (DEV-16.5), the OpenAPI path and the
+  [A-ADR-028](../DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step)), the [CLA](../CLA.md) signed by a comment (DEV-16.5), the OpenAPI path and the
   absence of a command catalog (AGI-6.2), no `schema` member and no result envelope
   (AGI-3.2, AGI-4.1, AGI-4.2), outcome statuses of jobs instead of an error
   document (ERR-4), the texts stored in Polish (AGI-6.4), profile `tool` only for
   DEV-18 and DEV-19.
 - The author still has to decide the points in "Open questions" of
-  `docs/PROGRESS.md` (the `src/` move among them), push the branch and apply the
+  [`docs/PROGRESS.md`](../PROGRESS.md) (the `src/` move among them), push the branch and apply the
   GitHub settings; until then the ADR is `proposed`.
 
 **Erratum 1 (2026-11-14, audit against the code):** the standard this ADR adopts is numbered
@@ -68,5 +68,5 @@ leaves a choice to an `app`, this ADR records it.
 `develop` on 2026-11-03 with the stack of `feature/archiwista-projects`, merged by the author's
 decision (`6f1caef`), and `develop` is pushed, so the ADR is accepted; the layout of point 2
 was kept by the author's decision of 2026-11-09, and the GitHub settings, which option B leaves
-to the author, stay open (`docs/PROGRESS.md`, Open questions). CI runs (point 5), and the gate
+to the author, stay open ([`docs/PROGRESS.md`](../PROGRESS.md#open-questions), Open questions). CI runs (point 5), and the gate
 takes about 50 to 60 minutes, not 25 to 40 (`CLAUDE.md`).
