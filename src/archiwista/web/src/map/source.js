@@ -1,6 +1,6 @@
 /**
  * Step 4 of the „Wybór” panel: what the source has for the area (docs/SPEC.md
- * 6.3 point 3, 6.4, UC-15; plan 2026-10-25 A10, A11).
+ * 6.3 point 3, 6.4, UC-15).
  *
  * A product whose availability a producer checks (`availability` of `GET
  * /sources`; the product of the filters first) and a configured store, the

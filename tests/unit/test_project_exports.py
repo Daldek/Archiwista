@@ -689,7 +689,7 @@ def test_exports_list_exports_of_a_project_without_exports_is_empty(
 def test_exports_are_listed_under_both_names_the_projects_own_first(
     tmp_path: Path, layout: Layout, own: str, other: str
 ) -> None:
-    """Both folders listed together; a name under both shows the project's (E9).
+    """Both folders listed together; a name under both shows the project's.
 
     A new export goes into the folder of the project's names, so a project
     not yet migrated keeps ``eksport/`` (A-ADR-062).

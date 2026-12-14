@@ -1,4 +1,4 @@
-"""Producers' commands run as jobs, for every interface (plan of 2026-10-25, A4, A5).
+"""Producers' commands run as jobs, for every interface (ADR-036, ADR-037).
 
 ``start`` takes a request for a job of a producer's calls on a configured
 store (``POST /jobs``, ``archiwista jobs start``): one job for all the calls of

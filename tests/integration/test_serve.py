@@ -50,7 +50,7 @@ def free_port() -> int:
     return port
 
 
-@pytest.mark.parametrize("host", ["0.0.0.0", "::", "192.168.1.10", "localhost"])
+@pytest.mark.parametrize("host", ["0.0.0.0", "::", "192.0.2.10", "localhost"])
 def test_serve_refuses_non_loopback_host(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], host: str
 ) -> None:

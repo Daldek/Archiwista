@@ -1,22 +1,21 @@
 # ADR-030: Adopt the Nogat standard 2.1
 
 **Date:** 2026-10-25
-**Status:** proposed (done on the topic branch `chore/nogat-2.1`; accepted when the author approves and merges it)
+**Status:** proposed (done on the topic branch `chore/nogat-2.1`; accepted when the branch is merged)
 
 **Context:** Archiwista was built before the Nogat standard 2.1 (the standards of
 the ecosystem: development, documentation, agent interface, error registry). It
 had its own Polish coding standards, a flat package, a pip installation from a
 sibling checkout of Kartograf, no gate script and Polish documents. Every other
 tool of the ecosystem follows the standard, so a person or an agent who works
-across them meets the same names, the same gate and the same errors. The author
-approved the standard (ECO-005, ECO-011) and the adoption plan; where the standard
-leaves a choice to an `app`, this ADR records it.
+across them meets the same names, the same gate and the same errors. The standard is
+accepted (ECO-005, ECO-011); where the standard leaves a choice to an `app`, this ADR records
+it.
 
 **Options:**
 - A) Keep the own standards and layout; adopt only what is cheap.
-- B) Adopt the standard in full as far as an agent can without the author (no
-  history rewrite, GitHub settings, tags, pushes, licence text), and record every
-  deviation in `CLAUDE.md`.
+- B) Adopt the standard in full within the repository (leaving out history rewrites, GitHub
+  settings, tags, pushes and the licence text), and record every deviation in `CLAUDE.md`.
 
 **Decision:** B, in these points.
 
@@ -43,7 +42,7 @@ leaves a choice to an `app`, this ADR records it.
    texts of the API following `Accept-Language` (ERR-1 to ERR-6, AGI-6.3, AGI-6.4,
    AGI-9.2).
 7. **Documents.** English, in the places and sizes of the standard: README in the
-   order of DOC-2.1, `docs/plans/` for the plans (DEV-17.4), ADRs of the standard's
+   order of DOC-2.1, the plans where DEV-17.4 places them, ADRs of the standard's
    kind in `docs/decisions/` with the index in [`docs/DECISIONS.md`](../DECISIONS.md) (DOC-8.2).
 
 **Consequences:**
@@ -58,15 +57,13 @@ leaves a choice to an `app`, this ADR records it.
   (AGI-3.2, AGI-4.1, AGI-4.2), outcome statuses of jobs instead of an error
   document (ERR-4), the texts stored in Polish (AGI-6.4), profile `tool` only for
   DEV-18 and DEV-19.
-- The author still has to decide the points in "Open questions" of
-  [`docs/PROGRESS.md`](../PROGRESS.md) (the `src/` move among them), push the branch and apply the
-  GitHub settings; until then the ADR is `proposed`.
+- The ADR stays `proposed` until the open points (the `src/` move among them) are decided,
+  the branch is pushed and the GitHub settings are applied.
 
 **Erratum 1 (2026-11-14, audit against the code):** the standard this ADR adopts is numbered
 1.0: the drafts called 2.0 and 2.1 were renumbered on 2026-11-03 (`STANDARD_VERSION` of
 `src/archiwista/_errors.py`); the title keeps the name of its time. `chore/nogat-2.1` reached
-`develop` on 2026-11-03 with the stack of `feature/archiwista-projects`, merged by the author's
-decision (`6f1caef`), and `develop` is pushed, so the ADR is accepted; the layout of point 2
-was kept by the author's decision of 2026-11-09, and the GitHub settings, which option B leaves
-to the author, stay open ([`docs/PROGRESS.md`](../PROGRESS.md#open-questions), Open questions). CI runs (point 5), and the gate
-takes about 50 to 60 minutes, not 25 to 40 (`CLAUDE.md`).
+`develop` on 2026-11-03 with the stack of `feature/archiwista-projects` (merge `6f1caef`), and
+`develop` is pushed, so the ADR is accepted; the layout of point 2 was kept (decided
+2026-11-09), and the GitHub settings, which option B leaves out, stay open. CI runs (point 5),
+and the gate takes about 50 to 60 minutes, not 25 to 40 (`CLAUDE.md`).

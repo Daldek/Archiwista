@@ -1,4 +1,4 @@
-"""The ``preview`` job: local previews built file by file (decisions 3 and 6).
+"""The ``preview`` job: local previews built file by file.
 
 ``run_preview`` runs in the job's worker process (``RUNNERS`` of
 ``archiwista.jobs.worker``). Its parameters, checked by the supervisor, are
@@ -86,8 +86,8 @@ if TYPE_CHECKING:
 type SourceResolver = Callable[[str], PreviewSource]
 type ResolverFactory = Callable[[JobSpec], SourceResolver]
 
-# How the job turns a ref into its source, by the ref's kind (decision 10):
-# ``version`` (step 6), ``file`` and ``snapshot`` (step 9), all through
+# How the job turns a ref into its source, by the ref's kind:
+# ``version``, ``file`` and ``snapshot``, all through
 # ``ObjectResolver``. A resolver raises ``InvalidRefError``,
 # ``NotFoundError``, ``PathOutsideRootError``, ``OwnFileChangedError`` (a
 # working file changed since its scan: ``changed_since_scan``),
@@ -122,7 +122,7 @@ class _Outcome:
 
     ``unresolved``: the failure of each ref when none of them resolved, each
     with its own code and detail, so a failure names no other ref of the
-    same content (another project's file of the same bytes, decision 3).
+    same content (another project's file of the same bytes).
     """
 
     status: Literal["built", "cached", "failed"]

@@ -1,8 +1,8 @@
 """``archiwista preview-warm``: the first look at current versions prepared ahead.
 
 ``archiwista preview-warm [--store MAGAZYN] [--product PRODUKT] [--segment
-SEGMENT] [--project PROJEKT] [--area-id OBSZAR]`` (plan of 2026-10-25, A9;
-ADR-041) starts the ``preview_warm`` job as ``POST /previews/warm`` does and
+SEGMENT] [--project PROJEKT] [--area-id OBSZAR]`` (ADR-041)
+starts the ``preview_warm`` job as ``POST /previews/warm`` does and
 follows it to its end in the foreground (``archiwista.jobs.foreground``): the
 preview pane's thumbnail and the map's tiles at the file's smallest zoom of
 the current versions the filters select (with ``--project`` also the

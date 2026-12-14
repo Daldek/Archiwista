@@ -1,12 +1,12 @@
 /**
- * „Szczegóły zestawu” (docs/SPEC.md 6.1 „Jedna informacja — jedno miejsce”;
- * plan v0.2 step 13b): the right panel holds only the chosen layer — its
+ * „Szczegóły zestawu” (docs/SPEC.md 6.1 „Jedna informacja — jedno miejsce”):
+ * the right panel holds only the chosen layer — its
  * variant and formats, local coverage, versions and sheets, campaigns and
  * the dates of its data, the state of its previews — while the map, the
  * Wachlarz and the timeline give the overview. A sheet opens its file card;
  * „Pokaż na mapie” where the map is not in view; outside the catalog, the
  * other variants of the same year; „Porównaj z…” a second layer of the area
- * for the comparison (`view=compare`, plan v0.2 step 14). No download before
+ * for the comparison (`view=compare`). No download before
  * v0.3.
  *
  * The pieces describing a layer — the coverage badge, the formats, its facts

@@ -1,5 +1,5 @@
 /**
- * The comparison of stations (docs/SPEC.md 6.7, M11 point 7; plan I8.6,
+ * The comparison of stations (docs/SPEC.md 6.7, M11 point 7;
  * ADR-045 decision 13): a view of `VIEWS` outside the navigation
  * (`station-compare`), opened by „Porównaj z…” of the station card and by the
  * stations chosen in the Catalog's list.

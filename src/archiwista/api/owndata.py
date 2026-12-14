@@ -1,6 +1,6 @@
-"""Projects' own data and their snapshots over HTTP (plan v0.2, step 9).
+"""Projects' own data and their snapshots over HTTP (SPEC 4.7.1).
 
-Under ``/projects/{project}`` (decisions 8–10):
+Under ``/projects/{project}``:
 
 - ``GET …/files?q&state&limit&cursor``: ``OwnFileList``, the data folder with
   its state and problems and its files by path, each with its change since
@@ -428,7 +428,7 @@ def change_data_dir(
         Neither the project's owner nor an administrator (``project.write``).
     SettingsValidationError
         The folder lies outside the project's directory for one who is no
-        administrator, or breaks a rule of decision 8; nothing changes.
+        administrator, or breaks a rule of a data folder; nothing changes.
     """
     check = set_data_dir(decisions, principal, settings, queries, paths, project, path)
     if jobs is not None:

@@ -147,7 +147,7 @@ def test_serve_team_speaks_tls_12_or_newer_with_aead_ciphers_only(
 
     The versions and ciphers were the libraries' defaults: Python's let TLS 1.2
     use CBC ciphers, and older Uvicorn widened them to every TLS 1.0 cipher
-    (review of v0.4, D11).
+    (review of v0.4).
     """
     paths = local_paths(tmp_path)
     site = team_site(tmp_path / "tls")
@@ -184,7 +184,7 @@ def test_serve_team_without_tls_or_proxy_exits_before_listening(
 ) -> None:
     """Team mode without TLS files and trusted proxies is refused: exit 2, no port."""
     paths = local_paths(tmp_path)
-    team = TeamSettings(enabled=True, origin="https://archiwista.firma.local")
+    team = TeamSettings(enabled=True, origin="https://archiwista.example.org")
     ConfigStore(paths.config_file).save(AppSettings(team=team))
 
     document = refused_start(paths, capsys, "0.0.0.0", free_port())

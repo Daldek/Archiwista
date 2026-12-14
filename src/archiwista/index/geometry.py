@@ -9,8 +9,8 @@ A rectangle in a projected CRS (a PL-1992 or S-JTSK sheet, a raster's
 extent) is a rotated quadrilateral with slightly curved edges in WGS84
 (meridian convergence), so its WGS84 bounding box misses its corners by up
 to hundreds of metres at the edges of a country. ``outline_wgs84`` moves the
-rectangle with the producer's pinned operation instead (decision 4 of the
-v0.2 plan, KA-6), its edges densified first.
+rectangle with the producer's pinned operation instead (KA-6), its edges
+densified first.
 
 ``area_places`` puts stations against an area (SPEC 6.7): inside it, or on
 its boundary when they are closer to it than their location uncertainty.

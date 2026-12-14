@@ -1,4 +1,4 @@
-"""Coverage labels of the fixture series from the index alone (plan I5, SPEC 4.8.4).
+"""Coverage labels of the fixture series from the index alone (SPEC 4.8.4).
 
 The table of edge cases worked out by hand from the series of the producer's
 own fixture store (``obserwator.testing``): continuous, with gaps, without a

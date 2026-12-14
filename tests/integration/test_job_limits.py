@@ -1,4 +1,4 @@
-"""Network jobs of one person (plan v0.4 T9, ADR-047 decision 4).
+"""Network jobs of one person (ADR-047 decision 4).
 
 A person runs at most ``network_jobs_per_person`` network jobs at once (an
 agent counts as its account, the scheduler as no one); further ones wait in

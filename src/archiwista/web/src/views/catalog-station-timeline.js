@@ -1,5 +1,5 @@
 /**
- * „Oś czasu” of the stations (docs/SPEC.md 6.8, sketch 6.5 j; plan I8.3,
+ * „Oś czasu” of the stations (docs/SPEC.md 6.8, sketch 6.5 j;
  * ADR-045): the second layout of a station product's Catalog
  * (`layout=timeline`, views/switch.js), the stations of one dataset — the
  * address's, else the product's first — as `GET /stations/timeline` pages

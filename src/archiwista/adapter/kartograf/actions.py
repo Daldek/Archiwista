@@ -11,20 +11,20 @@ Kartograf's own description of it (``error_report``): its registry code, its
 text and hint in the language of the call, and the option it names. None of
 this uses the network.
 
-``check_availability`` asks GUGiK and CUZK what they have for an area (plan of
-2026-10-25, A2; ADR-035 erratum 2). The area goes to Kartograf as Archiwista's
+``check_availability`` asks GUGiK and CUZK what they have for an area
+(ADR-035 erratum 2). The area goes to Kartograf as Archiwista's
 GeoJSON of it in WGS84 (``geometry``, ``areas.write_area_geojson``), with the
 country (``auto`` for both), so the command lines of the report name that file
 and their runs select by its shape (Kartograf ADR-058); the metadata cache is
 Archiwista's own, ``metadata.db`` in the adapter's cache directory: never
-``cache=True``, which would be Kartograf's default cache (D5).
+``cache=True``, which would be Kartograf's default cache.
 ``check_command`` plans a run in the
-configured store the same way (A4, ADR-036): with ``root=`` and Archiwista's
+configured store the same way (ADR-036): with ``root=`` and Archiwista's
 cache, whose answers of the source younger than ``PLAN_REFRESH_TTL_S`` stand for
 asking it again (Kartograf ADR-056: the plan of a report's row right after the
 report asks GUGiK nothing), its ``kartograf-plan/1`` read as the
 producer-neutral ``ActionPlan``.
-``run_command`` runs it (A5, ADR-037): ``root=``, Archiwista's cache, the
+``run_command`` runs it (ADR-037): ``root=``, Archiwista's cache, the
 kept plan back as ``update="upgrade", plan=…`` (or ``update="upgrade"``
 without one, a re-pin of A-ADR-049), and ``kartograf-download/1`` read as the
 producer-neutral ``ActionResult``; ``narrow`` leaves out of a kept plan the

@@ -1,4 +1,4 @@
-"""Documents, auxiliary and unknown files: a reason, never an image (decision 5)."""
+"""Documents, auxiliary and unknown files: a reason, never an image."""
 
 from pathlib import Path
 

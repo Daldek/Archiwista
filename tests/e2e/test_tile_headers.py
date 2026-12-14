@@ -1,6 +1,6 @@
 """Previews through the API: MapLibre tiles and ``blob:`` images under the CSP.
 
-Plan v0.2, decision 3: preview images and tiles come from ``/api/v1`` with
+Preview images and tiles come from ``/api/v1`` with
 the ``X-Archiwista-CSRF`` header like every API request. MapLibre 6 adds it
 in ``transformRequest`` and fetches raster tiles with ``fetch``, so
 ``connect-src 'self'`` is enough; an ``<img>`` shows a fetched image as a

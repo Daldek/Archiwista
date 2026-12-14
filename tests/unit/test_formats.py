@@ -1,4 +1,4 @@
-"""Opening files only as their format (plan v0.2, decision 3).
+"""Opening files only as their format.
 
 A MapInfo ``.tab`` is opened only as a native table: a view, a seamless
 table, a raster or linked table names other files. Names GDAL would read

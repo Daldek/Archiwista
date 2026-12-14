@@ -1,4 +1,4 @@
-"""Models of the availability at the source (plan of 2026-10-25, A2, A3; SPEC 9.2).
+"""Models of the availability at the source (SPEC 9.2).
 
 ``AvailabilityRequest`` asks ``POST /availability`` what the source has for an
 area and a product, and ``AvailabilityQuery`` names the report ``GET

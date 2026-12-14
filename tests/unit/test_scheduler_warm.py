@@ -1,4 +1,4 @@
-"""The scheduler's warm-up of previews after a scan (plan of 2026-10-25, A9).
+"""The scheduler's warm-up of previews after a scan.
 
 With the setting ``preview_warm_after_scan`` on, a store's newest succeeded
 scan that wrote versions gets one ``preview_warm`` job of the versions indexed

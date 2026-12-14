@@ -73,7 +73,7 @@ type TransformerFactory = Callable[[str, str], CoordinateTransformer]
 # ``None`` without one (``CurrentVersionAdapter.current_version``; the path
 # tells the directory, A-ADR-056).
 type CurrentVersionLookup = Callable[[str, str], Path | None]
-# Own data of projects (plan v0.2, decision 8).
+# Own data of projects (SPEC 4.7.1).
 type OwnFolderState = Literal["ok", "missing", "unreadable", "invalid"]
 type OwnReadState = Literal["ok", "unrecognized", "unreadable"]
 type OwnFileState = Literal["ok", "unrecognized", "unreadable", "missing"]
@@ -598,7 +598,7 @@ class ProductSummary:
 
 @dataclass(frozen=True, slots=True)
 class LocalCoverage:
-    """Local coverage of an area by one product in one country (decision 5).
+    """Local coverage of an area by one product in one country.
 
     ``ratio`` is the area of the union of the current versions' footprints
     within the area divided by the area, both measured in the planar CRS of
@@ -825,8 +825,8 @@ class SlotUnit:
 class ProductVersion:
     """A present version of a store's product, as its layer needs it.
 
-    What ``IndexQueries.product_versions`` gives the local layers (plan
-    v0.2, decision 7): the variant fields (``product``, ``horizontal_crs``,
+    What ``IndexQueries.product_versions`` gives the local layers: the
+    variant fields (``product``, ``horizontal_crs``,
     ``resolution``, ``vertical_crs``; ``segment`` without one of them), the
     data year, edition, label and campaign, the content and the georeference
     of its preview. ``bounds`` (WGS84) is ``None`` for a version without a
@@ -1575,7 +1575,7 @@ class OrphanLink:
     version: str
 
 
-# Own data of projects (plan v0.2, decision 8).
+# Own data of projects (SPEC 4.7.1).
 
 
 @dataclass(frozen=True, slots=True)
@@ -1621,7 +1621,7 @@ class OwnFolderRecord:
     source : {"default", "setting"}
         Where ``path`` comes from.
     state : {"ok", "missing", "unreadable", "invalid"}
-        ``invalid``: refused by the rules of decision 8 (``reason``) and not
+        ``invalid``: refused by the folder rules (``reason``) and not
         read; ``missing`` and ``unreadable`` keep the files found before.
     reason : OwnFolderReason or None
         Why an ``invalid`` folder is refused.
@@ -1742,7 +1742,7 @@ class SnapshotRecord:
     created_at : datetime or None
         When it was published (from the document).
     content_method, content_sha256 : str or None
-        Content identity of the copy (decision 8).
+        Content identity of the copy.
     size_bytes : int
         Bytes of its files.
     document : dict or None
@@ -1790,7 +1790,7 @@ class OwnFileDetail:
     read_detail : str or None
         The library's English message behind ``read_error``.
     content_method, content_sha256 : str or None
-        Content identity of the working file (decision 8).
+        Content identity of the working file.
     layers : tuple[LayerInfo, ...]
         Vector layers.
     raster : RasterInfo or None
@@ -1881,7 +1881,7 @@ class OwnFileWrite:
     read_error, read_detail : str or None
         Why it was not read, and the library's message.
     content_method, content_sha256 : str or None
-        Content identity (decision 8); ``None`` when it was not computed.
+        Content identity; ``None`` when it was not computed.
     layers : tuple[LayerInfo, ...]
         Vector layers.
     raster : RasterInfo or None
@@ -1988,7 +1988,7 @@ def own_file_id(path: str) -> str:
     """Return a file's id in its data folder (``file_id`` of the API).
 
     16 characters of the SHA-256 of the path relative to the folder, ``/``
-    separated, in NFC (plan v0.2, decision 10): one URL segment, the same
+    separated, in NFC: one URL segment, the same
     after an index rebuild.
     """
     text = unicodedata.normalize("NFC", path)

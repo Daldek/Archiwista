@@ -6,13 +6,12 @@ names Archiwista chose. Until 0.5.0 they were Polish (``obszary/``,
 ``eksport/``, ``dane/``, ``.wersje/`` with ``migawka.json``); from 0.5.1 a
 new or migrated project has English ones (``areas/``, ``exports/``,
 ``data/``, ``.versions/`` with ``snapshot.json``) and the manifest's member
-``layout`` with the one value ``"en"`` (A-ADR-062, Nogat plan
-``2026-12-02-english-identifiers`` E7, E15). The schema stays
+``layout`` with the one value ``"en"`` (A-ADR-062). The schema stays
 ``archiwista-project/1``: a project without the member is in the old names.
 
 Archiwista writes a project in its own names (``folder_names`` of its
 layout), so a project not yet migrated does not become mixed, and reads
-under both (E9): the area by the path the manifest records, the exports and
+under both: the area by the path the manifest records, the exports and
 the snapshots under both names, the default data folder by the project's
 names when it exists, else by the other ones. Only ``archiwista
 project-migrate`` moves a project from the old names to the new ones
@@ -48,7 +47,7 @@ type Layout = Literal["en", "pl"]
 
 LAYOUTS: tuple[Layout, ...] = ("en", "pl")
 # The manifest's member that marks a project in the English names, and its
-# one value (E15).
+# one value.
 LAYOUT_MEMBER = "layout"
 LAYOUT_EN = "en"
 
@@ -107,7 +106,7 @@ def layout_of(marker: object) -> Layout:
 
 
 def default_data_dir(project: Path, layout: Layout) -> Path:
-    """Return a project's default data folder (A-ADR-027 decision 8, E9).
+    """Return a project's default data folder (A-ADR-027 decision 8, A-ADR-062).
 
     The folder of the project's names when it exists, else the other
     layout's when that exists, else the project's (which is then

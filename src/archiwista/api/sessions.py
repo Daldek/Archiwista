@@ -39,7 +39,7 @@ _ITEM_EXAMPLE: dict[str, Any] = {
     "label": "3f9c1a7e",
     "kind": "browser",
     "method": "password",
-    "client": "10.0.0.5",
+    "client": "192.0.2.5",
     "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
     "created_at": "2026-10-19T08:00:00Z",
     "last_seen_at": "2026-10-19T11:42:00Z",

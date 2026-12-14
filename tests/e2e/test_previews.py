@@ -1,4 +1,4 @@
-"""Previews in the file card and the preview cache in the settings (v0.2, step 12a).
+"""Previews in the file card and the preview cache in the settings (v0.2).
 
 Every test serves a generated store offline — the v0.2 file families of
 ``make_store`` among the v0.1 ones — on a real ``archiwista serve`` with its

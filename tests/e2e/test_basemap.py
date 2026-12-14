@@ -1,6 +1,6 @@
 """The base maps of Nogat's catalogue on the map, on a real server (A-ADR-061).
 
-Nogat's plan shared-base-maps, step 3. Local tile servers, each on an origin
+Local tile servers, each on an origin
 of its own, stand in for the providers, so no request leaves the computer and
 each server's requests tell which base map the page asked for: the
 deployment's copies (``basemap_mirrors``) of the catalogue's three entries —
@@ -9,7 +9,7 @@ and its own base maps (``basemap_extra``), a raster one and a vector one whose
 TileJSON the server does not have.
 
 The switcher is the map's: the kit's button „Podkład mapy” in the map's
-top-right corner (plan 0.9.0 G6) opens a dialog holding a radiogroup
+top-right corner opens a dialog holding a radiogroup
 „Podkład kartograficzny” of the catalogue's entries in its order, then the
 own base maps, then „bez podkładu”; the map opens on OpenFreeMap's copy, and
 the CSP names exactly the servers' origins. Esc and a click outside close
@@ -589,7 +589,7 @@ def test_basemap_sheet_legend_and_credit_on_a_phone(serve: Serve, tab: Tab) -> N
 
     At the map's first view the credit is open across the map's foot, and the
     legend, folded, stands above it: its button is the topmost element where a
-    finger presses it (question 10 of the plan of 0.9.0, Nogat issue #6). The
+    finger presses it (Nogat issue #6). The
     fold a person chooses is kept in the browser.
     """
     with copies() as tiles:

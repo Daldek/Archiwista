@@ -1,7 +1,7 @@
 """``archiwista preview``: the preview of an object for people and AI agents.
 
 ``archiwista preview REF [--style STYL] [--size BOK] [--output PLIK.png]
-[--build] [--json]`` (plan v0.2, decision 11) prints the ``PreviewInfo`` of
+[--build] [--json]`` prints the ``PreviewInfo`` of
 the object ``REF`` (the ``ref`` of an API answer) as ``GET …/preview``
 answers it. ``--output`` also writes its PNG thumbnail (``GET
 …/preview.png``), rendered by a render process of the command into the

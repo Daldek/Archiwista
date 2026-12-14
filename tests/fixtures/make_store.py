@@ -1,4 +1,4 @@
-"""Synthetic Kartograf store for Archiwista tests (plan v0.1 step 4, v0.2 step 2).
+"""Synthetic Kartograf store for Archiwista tests.
 
 ``make_store(base, slots=..., seed=...)`` writes under ``base``:
 
@@ -9,8 +9,8 @@
   ZIP packages, a point cloud, collections by TERYT, KU and country and an
   HSG raster; several versions per slot, the standard-path link and
   ``full_sheet/`` links;
-- on top of ``slots``, once per store, the file families of plan v0.2
-  (decision 5, case ``file_family``): a CORINE WMS preview PNG without
+- on top of ``slots``, once per store, the v0.2 file families
+  (case ``file_family``): a CORINE WMS preview PNG without
   georeference, a CORINE class GeoTIFF with a palette, a striped RGBA
   BDOT10k map above 4096 px and its PDF, a tiled oblique EPSG:2177 GeoTIFF
   with overviews, a SoilGrids EPSG:4326 GeoTIFF, a LoD2 ZIP with CityGML and
@@ -120,7 +120,7 @@ Family = Literal[
     "zip_ku",
     "laz_tile",
     "hsg_bbox",
-    # plan v0.2 decision 5 (``file_families``, on top of ``slots``):
+    # v0.2 file families (``file_families``, on top of ``slots``):
     "png_preview",
     "tif_classes",
     "tif_map",
@@ -173,7 +173,7 @@ HSG = "hsg/global_soilgrids_0-5cm_mean"
 DEV_SEGMENT = "orto/pl_1992_true"
 UNKNOWN_SEGMENT = "newproduct/pl_experimental"
 DEV_DATASET = "pl.gugik.buildings_3d"
-# Segments of the plan v0.2 file families (decision 5).
+# Segments of the v0.2 file families.
 CORINE_PREVIEW = "landcover/eu_corine_2018_preview"
 CORINE = "landcover/eu_corine_2018"
 BDOT_MAP_TIFF = "maps/pl_bdot10k_10000_tiff"
@@ -1606,10 +1606,10 @@ class _StoreWriter:
             os.utime(path, (STALE_MTIME, STALE_MTIME))
         self._problem("stale_incoming", NMT, staging)
 
-    # --- plan v0.2 file families ----------------------------------------------
+    # --- v0.2 file families ---------------------------------------------------
 
     def file_families(self) -> None:
-        """Write the plan v0.2 file families (decision 5), on top of ``slots``.
+        """Write the v0.2 file families, on top of ``slots``.
 
         Written after the projects, so the v0.1 part of a seed's store does
         not change. Every slot has the case ``file_family``, except the

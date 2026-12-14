@@ -1,13 +1,13 @@
 """Obserwator's commands as producer-neutral commands (``ActionAdapter``, SPEC 12.2).
 
-Only names of ``obserwator.__all__`` are used (A-ADR-050, D1). The catalog is
+Only names of ``obserwator.__all__`` are used (A-ADR-050). The catalog is
 the one command of Obserwator's catalog (``data_commands``) that downloads
 into a raw root: ``store sync`` (IMGW-PIB's and ČHMÚ's archives and station
 sources, ``STORE_COMMANDS``), described by ``command_schema`` in the language
 of the call (Polish or English). Obserwator builds the series and station
 catalogs offline into its data root (``series build``, ``store catalog``),
-so they are not Archiwista's (Obserwator ADR-015, ADR-017; Nogat's plan
-``2026-11-12-station-data-and-analyses`` D5; A-ADR-056). The options are those
+so they are not Archiwista's (Obserwator ADR-015, ADR-017;
+A-ADR-056). The options are those
 of the schema without what Archiwista names beside them: the raw root
 (``root``, taken from the configured store, never from a request), the plain
 mode of a run (``output_dir``, ``force``: a run writes no plain file) and the

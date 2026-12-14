@@ -1,5 +1,5 @@
 /**
- * The Projects view (docs/SPEC.md UC-06, 6.5 g; plan v0.4 T7; A-ADR-049): the
+ * The Projects view (docs/SPEC.md UC-06, 6.5 g; A-ADR-049): the
  * projects found in the project directories that the session sees — as the
  * API filters them, nothing filtered here — each a directory with
  * Archiwista's file `archiwista-project.json`: its name and description, the

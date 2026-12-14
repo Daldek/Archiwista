@@ -1,4 +1,4 @@
-"""``POST /jobs`` and ``archiwista jobs start`` of a download (plan 2026-10-25, A5).
+"""``POST /jobs`` and ``archiwista jobs start`` of a download.
 
 The routes and the command run over the stand-in producer
 (``tests/fixtures/actions.py``), which records the calls it receives

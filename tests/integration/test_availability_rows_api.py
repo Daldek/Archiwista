@@ -1,4 +1,4 @@
-"""The rows of ``/availability`` and ``archiwista availability`` (plan 2026-10-25, A3).
+"""The rows of ``/availability`` and ``archiwista availability``.
 
 The stand-in producer's report of the area ``AREA`` is kept, the settings
 name the store ``zespol``, and its index holds versions of two of the three

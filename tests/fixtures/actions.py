@@ -1,4 +1,4 @@
-"""The stand-in producer's actions on a configured store (plan 2026-10-25, A4).
+"""The stand-in producer's actions on a configured store.
 
 A store's settings name only the directories of the producers Archiwista
 configures (Kartograf's, Obserwator's). ``StandinStore`` gives the stand-in

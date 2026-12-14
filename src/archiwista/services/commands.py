@@ -1,4 +1,4 @@
-"""Producers' commands as data for every interface (plan of 2026-10-25, A1).
+"""Producers' commands as data for every interface (ADR-034).
 
 ``list_commands`` gathers the catalogs of the producers whose adapter offers
 its commands (``ActionAdapter``); ``parse_command``, ``validate_command`` and
@@ -9,7 +9,7 @@ the capability refuses them as ``unsupported``.
 
 ``validate_command`` checks a command of the producer's catalog only. It names
 the root of the configured store for a command that works on a store, never
-the producer's default root (Decision 1 of the plan), and refuses an option of
+the producer's default root, and refuses an option of
 the request that is a file path: the producer would open that file in this
 process (SPEC 10.1). The one file path it takes is an input naming an area's
 GeoJSON Archiwista wrote (``areas.write_area_geojson``, A-ADR-035 erratum 2):

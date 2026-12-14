@@ -1,4 +1,4 @@
-"""A set in the making („zestaw w budowie”), in Chromium and Firefox (plan A2).
+"""A set in the making („zestaw w budowie”), in Chromium and Firefox.
 
 The stand-in producer serves the store ``pomiary`` online (as in
 ``test_plan_window.py``) and the local owner has the project ``raba``.

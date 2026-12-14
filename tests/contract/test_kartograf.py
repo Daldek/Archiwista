@@ -1,7 +1,7 @@
 """Contract with Kartograf's store API and of Archiwista's Kartograf adapter.
 
 The adapter must see exactly what ``kartograf.iter_store`` sees in the
-synthetic store (plan v0.1, step 4), read known versions only from their
+synthetic store, read known versions only from their
 directory listings, never confirm links during a scan and keep Kartograf's
 pinned coordinate operations.
 """
@@ -148,7 +148,7 @@ type Key = tuple[str, str | None, Path, Path | None, str | None, bool]
 
 @pytest.fixture(scope="module")
 def store(tmp_path_factory: pytest.TempPathFactory) -> StoreManifest:
-    """Synthetic store of step 4, shared read-only by this module."""
+    """Synthetic store of ``make_store``, shared read-only by this module."""
     return make_store(tmp_path_factory.mktemp("store"), slots=MIN_SLOTS, seed=1)
 
 

@@ -1,4 +1,4 @@
-"""The metadata comparison (plan v0.2, steps 9 and 10; decision 10, level 1).
+"""The metadata comparison.
 
 A generated store is scanned into a fresh index and served; two versions of
 one NMT sheet get a campaign each and different sizes in their sidecars, so

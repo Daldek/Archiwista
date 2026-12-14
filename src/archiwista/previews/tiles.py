@@ -1,4 +1,4 @@
-"""Map tiles of the previews: the tile grid, pinned operations, warping (decision 4).
+"""Map tiles of the previews: the tile grid, pinned operations, warping.
 
 Render processes only (pyproj, morecantile, rasterio and rio-tiler): the
 server never imports this module.
@@ -24,7 +24,7 @@ raster that part needs, read decimated near the grid's resolution (GDAL
 takes the nearest overview: ``OVERVIEW_LEVEL`` without opening the file
 again), then ``reproject`` with the pinned operation. A ``RasterView`` is an
 open raster with the georeference a preview uses: the file's own, else the
-index's (an ASC grid's CRS, a JPEG sheet's header outline — decision 5).
+index's (an ASC grid's CRS, a JPEG sheet's header outline).
 """
 
 import functools
@@ -63,7 +63,7 @@ MAX_ZOOM = 22
 OVERZOOM = 2
 # EPSG:3857 units (metres at the equator) per pixel of a zoom 0 tile.
 ZOOM0_RESOLUTION = 2 * math.pi * 6378137.0 / TILE_SIZE
-# CRSs on the WGS84 ellipsoid without a datum change (decision 4).
+# CRSs on the WGS84 ellipsoid without a datum change.
 PLAIN_CRS = frozenset({"EPSG:4326", "OGC:CRS84", "EPSG:3857"})
 
 _GRID = morecantile.tms.get("WebMercatorQuad")

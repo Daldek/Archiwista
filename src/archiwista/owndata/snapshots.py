@@ -1,7 +1,7 @@
-"""Snapshots of own-data files: the plan and the snapshot (plan v0.2, decision 9).
+"""Snapshots of own-data files: the plan and the snapshot (SPEC 4.7.1).
 
 ``check_snapshot`` is the plan (``SnapshotPlan``) without a single write: the
-data folder valid (decision 8), the file there, the folder writable, free
+data folder valid, the file there, the folder writable, free
 space of at least 1.1 times the file, and whether the content the last scan
 saw is that of the last snapshot. ``make_snapshot`` makes the snapshot, in
 the worker of the ``snapshot`` job, in the names of the project's layout
@@ -10,12 +10,12 @@ or ``.wersje/`` and ``migawka.json`` in a project not yet migrated:
 
 1. the plan's checks again (``SnapshotBlockedError``);
 2. a consistent copy: a SQLite file by ``Connection.backup`` from the view of
-   ``consistent_sqlite_read`` (states a, b, c of decision 8) into a file of
+   ``consistent_sqlite_read`` (the three SQLite states of SPEC 4.7.1) into a file of
    the process's local work directory, made one file without a journal; any
    other file, and every member of a set, with the size and modification
    time of each before and after the copy (at most three attempts, else
    ``inconsistent_copy``);
-3. the content identity of the copy (decision 8) and, for SQLite,
+3. the content identity of the copy and, for SQLite,
    ``PRAGMA integrity_check``; the content of the last snapshot (under
    either name) is the result ``unchanged`` with its label, and nothing new
    stays in the folder of the snapshots;
@@ -173,7 +173,7 @@ class SnapshotPlan:
     copy_method : {"sqlite_backup", "files"}
         How the copy is made.
     content_method : {"sqlite", "fileset", "bytes"}
-        How its content identity is computed (decision 8).
+        How its content identity is computed.
     unchanged_since : OwnSnapshotRef or None
         The last snapshot, when the last scan found its content in the file.
     blocked : SnapshotBlock or None
@@ -228,7 +228,7 @@ class SnapshotResult:
 def folder_block(folder: OwnFolderCheck) -> SnapshotBlock | None:
     """Return why a data folder takes no snapshot now; ``None`` when it does.
 
-    A folder breaking the rules of decision 8 is ``folder_invalid``; one that
+    A folder breaking the folder rules is ``folder_invalid``; one that
     is missing or cannot be read holds no file to copy (``file_missing``).
     """
     if folder.state == "invalid":

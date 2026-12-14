@@ -1,4 +1,4 @@
-"""The shell in Chromium on a real server (plan v0.1, step 10a).
+"""The shell in Chromium on a real server.
 
 A session from the one-time token of the address, the instruction without a
 session, the menu „Aplikacje” of the GUIs ``nogat.toml`` names (Nogat's kit,

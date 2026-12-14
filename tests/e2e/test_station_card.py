@@ -1,4 +1,4 @@
-"""The station card (plan I8.5, ADR-045 decision 10).
+"""The station card (ADR-045 decision 10).
 
 ``station=<store>/<provider>/<code>`` opens the card over the current view: a
 point of the map, whose tooltip says so (drawn on the WebGL canvas, so in

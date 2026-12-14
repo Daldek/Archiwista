@@ -1,4 +1,4 @@
-"""When the schedule's runs start (A-ADR-065; Nogat plan 2026-12-12, D2 to D4).
+"""When the schedule's runs start (A-ADR-065).
 
 ``RunPlanner`` is given the time of each planning, so these tests drive it
 with a clock of their own: an elapse starts one run, a run still going skips

@@ -1,4 +1,4 @@
-"""``POST /jobs``, ``GET /jobs/{job}/plan``, ``archiwista jobs`` (plan 2026-10-25, A4).
+"""``POST /jobs``, ``GET /jobs/{job}/plan``, ``archiwista jobs``.
 
 The routes and the commands run over the stand-in producer
 (``tests/fixtures/actions.py``), which records the options each of its calls

@@ -1,4 +1,4 @@
-"""Projects created and changed over HTTP and by commands (A-ADR-049, plan P2).
+"""Projects created and changed over HTTP and by commands (A-ADR-049).
 
 ``POST /projects``, ``PATCH /projects/{project}``, ``PUT …/area`` and ``PUT
 …/stores/{producer}`` write Archiwista's project file over a marked

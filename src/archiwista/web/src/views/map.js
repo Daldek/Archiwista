@@ -1,6 +1,5 @@
 /**
- * „Mapa” — the start view (docs/SPEC.md 6.1–6.3, plan v0.1 step 10b, v0.2
- * steps 12b and 13).
+ * „Mapa” — the start view (docs/SPEC.md 6.1–6.3).
  *
  * The left panel „Wybór” chooses a drawn, uploaded or project area, the
  * product of the index with filters and the area's local state; the centre
@@ -30,7 +29,7 @@
  * changes and a link naming more keep it. A download that ends (downloads.js,
  * also one started in another view) reads the outlines and the layers again.
  *
- * A product of the station producer (plan I8.1, ADR-045) shows its stations
+ * A product of the station producer (ADR-045) shows its stations
  * in place of the outlines (`/map/stations`, map/stations.js): the dataset
  * and type chips in the panel, "Kolor punktów" in the bar, the stations'
  * part of the legend and the counter of stations without a position, which
@@ -709,7 +708,7 @@ function StaleChip({ answer }) {
 
 /**
  * "Kolor punktów": the variables of the chosen dataset, the one whose
- * coverage colours the points (SPEC 6.7; its first by default, D12).
+ * coverage colours the points (SPEC 6.7; its first by default).
  *
  * @param {{dataset: import("../types.js").StationDataset|null, color: string|null,
  *   onChoose: (key: string) => void}} props

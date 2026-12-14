@@ -1,4 +1,4 @@
-"""„Dodaj do projektu…” in the views, in Chromium (A-ADR-049 decision 8, P3).
+"""„Dodaj do projektu…” in the views, in Chromium (A-ADR-049 decision 8).
 
 A generated Kartograf store served offline (``tests/fixtures/make_store.py``)
 with its projects. „Stan lokalny” of an area pins what the map shows of a

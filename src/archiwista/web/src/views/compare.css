@@ -80,7 +80,7 @@
 .cmp-table tr.diff th[scope="row"] { color: var(--warn-ink); font-weight: 600; }
 .cmp-mark { display: inline-block; margin-right: 4px; font-weight: 700; }
 .cmp-empty h2 { font-size: var(--text-lg); }
-/* differences of the schema of two own-data sides (step 15) */
+/* differences of the schema of two own-data sides */
 .cmp-schema .hint { margin: 4px 0 6px; }
 .cmp-schema-row { margin: 0 0 6px; font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
 .cmp-schema-layers { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

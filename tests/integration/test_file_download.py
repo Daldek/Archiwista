@@ -1,4 +1,4 @@
-"""File download over HTTP (plan v0.4 T10, C11; A-ADR-047 decision 5).
+"""File download over HTTP (A-ADR-047 decision 5).
 
 A version of a generated Kartograf store and the own data of a project are
 downloaded as a browser's link and an agent fetch them: the whole file and
@@ -113,7 +113,7 @@ def test_every_answer_that_sends_the_first_byte_is_logged(tmp_path: Path) -> Non
 
     Only a ``Range`` written ``bytes=0-…`` used to count as a download from the
     first byte, so ``bytes=00-`` or ``bytes=1-,0-0`` streamed the whole file and
-    wrote nothing (review of v0.4, D5). An ``If-Range`` that no longer matches
+    wrote nothing (review of v0.4). An ``If-Range`` that no longer matches
     and more than 100 ranges send the whole file; an unsatisfiable ``Range``
     sends none of it.
     """
@@ -167,8 +167,8 @@ def test_a_file_swapped_for_a_link_after_its_check_is_never_sent(
     """A link put in a found file's place is refused, or not read once it is open.
 
     The answer used to open the file again by its path, so a link swapped in
-    after the check inside the store was followed out of it (review of v0.4,
-    D2). A link put in place once the file is found is ``403
+    after the check inside the store was followed out of it (review of v0.4).
+    A link put in place once the file is found is ``403
     path_outside_root``; one put in place once it is open changes nothing.
     """
     with served_store(tmp_path) as served:
@@ -421,7 +421,7 @@ def test_a_download_stops_soon_after_its_session_ends(tmp_path: Path) -> None:
     """A stream stops about a second after a sign-out, before the file's end.
 
     It used to send the whole file to a session that had ended (review of
-    v0.4, D6; ASVS 7.4.1).
+    v0.4; ASVS 7.4.1).
     """
     with own_data_api(tmp_path, first=("tif_2180",), workers=1) as served:
         # Arrange

@@ -1,4 +1,4 @@
-"""From an area on the map to files in the store, in Chromium (plan A10, A11).
+"""From an area on the map to files in the store, in Chromium.
 
 The stand-in producer (``tests/fixtures/action_source``) serves the store
 ``pomiary`` (its Kartograf directory is the stand-in's) and its workers run as
@@ -21,7 +21,7 @@ is one line per sheet (``SHEET_LINES``, more than the server takes at once)
 is checked and planned without the page ever having more than
 ``MOST_IN_FLIGHT`` requests in flight.
 With ``ARCHIWISTA_SCREENSHOTS=<directory>`` the steps keep screenshots there,
-the local paths covered (``docs/reports/v0.3-screenshots/``).
+the local paths covered (``docs/screenshots/v0.3/``).
 """
 
 import json
@@ -162,7 +162,7 @@ def call(page: Page, method: str, path: str, body: dict[str, Any] | None = None)
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot for the report when ``ARCHIWISTA_SCREENSHOTS`` is set."""
+    """Keep a screenshot when ``ARCHIWISTA_SCREENSHOTS`` is set."""
     directory = os.environ.get(SCREENSHOTS)
     if directory:
         Path(directory).mkdir(parents=True, exist_ok=True)

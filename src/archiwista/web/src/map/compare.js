@@ -1,6 +1,6 @@
 /**
- * The comparison map (docs/SPEC.md 8.5, level 2; plan v0.2 decision 10,
- * step 14): two MapLibre maps, of sides A and B, always at one position —
+ * The comparison map (docs/SPEC.md 8.5, level 2): two MapLibre maps, of
+ * sides A and B, always at one position —
  * moving either moves the other — shown in one of three ways:
  *
  * - `curtain` (the default): B over A, cut away left of the curtain by a

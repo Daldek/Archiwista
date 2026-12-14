@@ -24,9 +24,10 @@ each copy as current, behind or modified.
   validates Archiwista's error documents against `error-1`; Archiwista writes no result
   envelope and no command catalog.
 - `handoff-1.schema.json` (Nogat `schemas/exchange/handoff-1.schema.json`, last changed in
-  `c41c48e`, with `node_provenance` and the optional `attribution` and `terms_notice` of DEV
-  §20, whose examples link the terms (ECO-065) and record Hydrolog's result in its English
-  names; SHA-256 `cab4d8babccce2e6ea91600b96a38147261ade8fa281918936d621761a2afcb1`): the
+  `0eb8fef`, standard 1.10, its descriptions without references to plans; with
+  `node_provenance` and the optional `attribution` and `terms_notice` of DEV §20, whose
+  examples link the terms (ECO-065) and record Hydrolog's result in its English names;
+  SHA-256 `f50d16d64ce45a6167b73974688ad3ab3d290385ff190f3488f973408e818586`): the
   envelope `nogat-handoff/1` of a station's series handed to Hydrolog (A-ADR-052, A-ADR-054,
   A-ADR-055);
   `tests/integration/test_station_statistics_api.py` validates Archiwista's hand-offs against
@@ -34,8 +35,8 @@ each copy as current, behind or modified.
   (Hydrolog `src/hydrolog/schemas/` at commit `35054bf` of `feature/series-handoff`; SHA-256
   `39570da20717c28b482bc66e6ede800714b6b92e810278976a8017736f9053c2`).
 - `server-1.schema.json` (Nogat `schemas/exchange/server-1.schema.json`, last changed in
-  `d18e117`; SHA-256
-  `6ff125d7af03ee4a943b37f747237d78d67c52f1f54ed8f571f7b8edcce57936`): `nogat-server/1`,
+  `0eb8fef`, standard 1.10, its description without references to plans; SHA-256
+  `d117bcbf0ce06ff45db274cdbcb078d347d562c3097ad7a78f4338a246d98e64`): `nogat-server/1`,
   what the server serves, the answer of `GET /api/v1/server` (AGI-6.7; A-ADR-046 erratum
   3); `tests/contract/test_server_document.py` validates Archiwista's answer against it.
 - `record-1.schema.json` (Nogat `schemas/log/record-1.schema.json`, last changed in

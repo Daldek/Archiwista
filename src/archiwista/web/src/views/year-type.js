@@ -1,6 +1,6 @@
 /**
- * The year type of the station views (docs/SPEC.md 6.7, P15; plan I8.2 and
- * I8.5, ADR-045 decisions 3 and 10, ADR-047 erratum 1): the address's
+ * The year type of the station views (docs/SPEC.md 6.7, P15; ADR-045
+ * decisions 3 and 10, ADR-047 erratum 1): the address's
  * `year_type`, else the type the person remembers for the data's family (their
  * preferences), else the family's default (hydrological for hydro data,
  * calendar for meteo data). A choice goes to the address and is remembered for

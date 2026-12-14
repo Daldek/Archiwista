@@ -1,4 +1,4 @@
-"""Acceptance of v0.4 "Zespół" in Chromium (plan v0.4 T12; SPEC 13 "v0.4" 1, 3).
+"""Acceptance of v0.4 "Zespół" in Chromium (SPEC 13 "v0.4" 1, 3).
 
 Three people use one team server over TLS (``team_serve``), each in a browser
 context of their own: Anna (``admin``, ``store_writer``), Marek
@@ -22,8 +22,7 @@ and every transfer is a line of ``FETCHES``.
   refusal.
 - Marek signs out; Anna and Kasia stay signed in.
 
-The run on three computers with the store on an SMB share is the author's,
-from ``docs/reports/v0.4-lan-runbook.md``.
+The run on three computers with the store on an SMB share runs by hand.
 """
 
 import json

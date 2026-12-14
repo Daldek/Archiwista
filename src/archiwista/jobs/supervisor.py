@@ -16,7 +16,7 @@ units failed; its summary names them), ``failed``, ``interrupted`` or
 (``JobError``: a registry ``code``, ``detail``, ``details`` with the
 ``reason``).
 
-Each kind has its rule (``JOB_RULES``; SPEC 5.6, plan v0.2 "Zadania"):
+Each kind has its rule (``JOB_RULES``; SPEC 5.6):
 whether it works on a configured store, needs the network (refused in
 offline mode, at most two network jobs run, of them at most
 ``network_jobs_per_person`` of one person: an agent counts as its account,
@@ -62,7 +62,7 @@ Routine scans, the scheduler's incremental scans that succeeded without
 changing anything, go after 48 hours with their events and logs (the newest
 of each store stays); ``prune`` runs at the start and from the scheduler.
 
-What a principal sees of the jobs follows their scope (plan v0.2 "Zadania"),
+What a principal sees of the jobs follows their scope,
 read from ``store`` and ``params``: a store or versions (``version:`` refs)
 everyone sees, and so a job of no project (the ``own_scan`` of every
 project); a job of projects only (``params.project``, ``file:`` and

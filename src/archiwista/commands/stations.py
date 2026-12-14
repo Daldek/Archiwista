@@ -1,4 +1,4 @@
-"""``archiwista stations``: the stations of the station catalogs (plan I6, I8).
+"""``archiwista stations``: the stations of the station catalogs.
 
 ``stations list [options]`` pages the stations as ``GET /stations`` does; its
 options are generated from ``StationListFilters``, the route's query model:

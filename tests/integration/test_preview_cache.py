@@ -1,4 +1,4 @@
-"""The preview cache (plan v0.2, decision 3; contract "Pamięć").
+"""The preview cache (contract "Pamięć").
 
 Objects are real files under ``tmp_path``. A test that orders uses injects
 its clock and moves it past ``TOUCH_INTERVAL_S``, so that hits are written.

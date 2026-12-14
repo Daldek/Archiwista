@@ -1,4 +1,4 @@
-"""The catalog in Chromium on a real server (plan v0.1, step 10c).
+"""The catalog in Chromium on a real server.
 
 Filters are the parameters of ``GET /slots`` in the address and pages follow
 its cursor; the unit filter matches a code exactly while the search also
@@ -290,7 +290,7 @@ def test_filters_paging_and_url_state(serve: Serve, tab: Tab, tmp_path: Path) ->
 
 
 def test_unit_filter_exact_code(serve: Serve, tab: Tab, tmp_path: Path) -> None:
-    """``unit`` is the index's exact code (decision 9); search finds prefixes too."""
+    """``unit`` is the index's exact code; search finds prefixes too."""
     served, _ = start_store(serve, tmp_path, slots=40)
     page = tab.page
     open_catalog(page, served)

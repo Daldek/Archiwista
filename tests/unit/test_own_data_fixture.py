@@ -1,4 +1,4 @@
-"""The own-data fixtures are what later tests take them for (plan v0.2, step 2)."""
+"""The own-data fixtures are what later tests take them for."""
 
 import json
 import shutil

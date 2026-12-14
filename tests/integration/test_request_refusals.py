@@ -79,14 +79,14 @@ def test_refusal_limit_expires_and_separates_clients_and_reasons(
     [
         (
             {},
-            "https://archiwista.firma.local/api/v1/health",
+            "https://archiwista.example.org/api/v1/health",
             {"Host": "foreign.invalid"},
             "invalid_host",
         ),
-        ({}, "http://archiwista.firma.local/api/v1/health", {}, "tls_required"),
+        ({}, "http://archiwista.example.org/api/v1/health", {}, "tls_required"),
         (
-            {"tls_cert": None, "tls_key": None, "trusted_proxies": ["10.0.0.2"]},
-            "https://archiwista.firma.local/api/v1/health",
+            {"tls_cert": None, "tls_key": None, "trusted_proxies": ["192.0.2.2"]},
+            "https://archiwista.example.org/api/v1/health",
             {},
             "proxy_required",
         ),

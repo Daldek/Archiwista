@@ -1,4 +1,4 @@
-"""Acceptance of v0.2 in Chromium on real servers (plan v0.2, step 17).
+"""Acceptance of v0.2 in Chromium on real servers.
 
 The journey of SPEC 13 v0.2 runs on a real ``archiwista serve`` over a
 generated store, offline, and asks nothing outside the server: file cards
@@ -12,7 +12,7 @@ line over a store bind-mounted read-only (previews work from the local
 cache, the store stays as it was) and a share that disconnects (the
 previews seen before still show, the others say why not). With
 ``ARCHIWISTA_SCREENSHOTS=<katalog-danych>/…`` the journey keeps screenshots
-there for the report (``docs/reports/v0.2-screenshots/``).
+there (``docs/screenshots/v0.2/``).
 """
 
 import json
@@ -174,10 +174,10 @@ def query_of(page: Page) -> dict[str, str]:
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot for the report when ``ARCHIWISTA_SCREENSHOTS`` is set.
+    """Keep a screenshot when ``ARCHIWISTA_SCREENSHOTS`` is set.
 
     Local paths (``code.path``: the test's directory) are covered, so the
-    report has no private path.
+    screenshot has no private path.
     """
     directory = os.environ.get(SCREENSHOTS)
     if directory:

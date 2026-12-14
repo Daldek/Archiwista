@@ -1,4 +1,4 @@
-"""WGS84 outlines of native rectangles (decision 4 of the v0.2 plan).
+"""WGS84 outlines of native rectangles.
 
 Operations here are pyproj's (``PyprojOperation``): these tests check how an
 outline is built and which one a footprint keeps. The producer's pinned
@@ -138,7 +138,7 @@ def _entry(seed: int) -> SourceEntry:
 def test_outline_wgs84_pl_west_sheet_is_rotated() -> None:
     """A PL-1992 sheet at 14° E is a quadrilateral in WGS84, not its box.
 
-    The box misses every corner of the sheet by about 300 m (decision 4).
+    The box misses every corner of the sheet by about 300 m.
     """
     # Arrange
     operation = PyprojOperation("EPSG:2180", "EPSG:4326")

@@ -1,4 +1,4 @@
-"""Stations compared over one range, the route of the comparison (plan I8.6).
+"""Stations compared over one range, the route of the comparison.
 
 ``GET /stations/compare`` reads one variable of 2 to 5 stations' current
 series of one dataset through the producer over the index of a scanned copy

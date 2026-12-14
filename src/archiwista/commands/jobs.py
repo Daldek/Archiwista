@@ -1,4 +1,4 @@
-"""``archiwista jobs``: background jobs (plan of 2026-10-25, A4 to A6).
+"""``archiwista jobs``: background jobs.
 
 ``jobs start RODZAJ PRODUCENT --store ID --call JSON [--call JSON …] [--plan
 ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add | --pin-open]]``

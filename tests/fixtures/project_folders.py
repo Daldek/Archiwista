@@ -8,8 +8,7 @@ twice, and a local group. In ``pl`` (0.5.0's names) the file has no member
 an export's folder (category folder, ``README.txt``) with its ZIP, and
 ``write_data`` own data with three snapshots in the layout's folder of
 snapshots. ``write_old_project`` gives a project as 0.5.0 left it, with
-every folder: the migration's fixture (Nogat plan
-``2026-12-02-english-identifiers``, Test 11).
+every folder: the migration's fixture.
 """
 
 import os

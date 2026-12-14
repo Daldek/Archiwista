@@ -1,4 +1,4 @@
-"""A project's move from 0.5.0's folder names to 0.5.1's (A-ADR-062, Test 11).
+"""A project's move from 0.5.0's folder names to 0.5.1's (A-ADR-062).
 
 A project written by 0.5.0 keeps ``obszary/``, ``eksport/``, ``dane/`` with
 ``.wersje/`` and ``migawka.json``. The plan lists every rename and the

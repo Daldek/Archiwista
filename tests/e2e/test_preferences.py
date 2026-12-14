@@ -1,6 +1,6 @@
 """Each person's preferences in the interface, in Chromium and Firefox.
 
-Plan v0.4, step T11. A real ``archiwista serve`` in team mode over TLS with an
+A real ``archiwista serve`` in team mode over TLS with an
 Obserwator fixture store: two people keep different path aliases in „Moje
 ścieżki…” of the account menu, and „Kopiuj ścieżkę pliku” of one station's
 series file gives each the path as their own computer has it, the server's
@@ -12,7 +12,7 @@ second browser context, and not into a colleague's. Playwright cannot let
 Firefox read the clipboard, so in both engines the page's writes to it are
 recorded instead.
 With ``ARCHIWISTA_SCREENSHOTS=<directory>`` Chromium keeps „Moje ścieżki” as
-``09-moje-sciezki.png`` (``docs/reports/v0.4-screenshots/``).
+``09-moje-sciezki.png`` (``docs/screenshots/v0.4/``).
 """
 
 import re

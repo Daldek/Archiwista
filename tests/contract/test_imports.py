@@ -3,7 +3,7 @@
 Upper layers know just ``archiwista.sources`` (A-ADR-014, A-ADR-019,
 A-ADR-024): a producer can change its internals without breaking them, and
 Archiwista starts without the optional Obserwator. The server starts without
-the libraries of the render processes (plan v0.2, decision 3).
+the libraries of the render processes.
 """
 
 import ast
@@ -49,7 +49,7 @@ print(json.dumps({
     "states": {state.producer: state.status for state in states},
 }))
 """
-# Libraries only render and build processes import (plan v0.2, decision 3).
+# Libraries only render and build processes import.
 PREVIEW_LIBRARIES = frozenset(
     {"rio_tiler", "laspy", "lazrs", "morecantile", "numexpr", "color_operations"}
 )

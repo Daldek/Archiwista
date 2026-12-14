@@ -1,4 +1,4 @@
-"""Kartograf's run of a command through the adapter's capability (plan 2026-10-25, A5).
+"""Kartograf's run of a command through the adapter's capability.
 
 A download needs the network, so ``run_command`` is stood in for with
 Kartograf's own classes (``DataReport``, ``UnitFile``, ``VersionedFile``,
@@ -6,7 +6,7 @@ Kartograf's own classes (``DataReport``, ``UnitFile``, ``VersionedFile``,
 the kept plan as ``update="upgrade"``, never ``output_dir``) and the reading
 of ``kartograf-download/1``. The refusal of an invalid call and the scan
 scope of every standard path are Kartograf's own answers, without the
-network; so is the plan a narrowed document reads back as (plan v0.4, T9).
+network; so is the plan a narrowed document reads back as.
 """
 
 from pathlib import Path

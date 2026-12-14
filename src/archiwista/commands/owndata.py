@@ -1,6 +1,6 @@
 """``archiwista files``, ``file``, ``snapshot``, ``own-scan``: own data of projects.
 
-The commands of plan v0.2, decision 11, over the functions behind the routes
+The commands call the functions behind the routes
 of ``archiwista.api.owndata``, as the owner of the installation
 (``LOCAL_OWNER``) through the same ``Authorizer``:
 

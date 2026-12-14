@@ -1,9 +1,9 @@
-r"""Criterion 8 of v0.3: a warmed version's first thumbnail (plan of 2026-10-25, A9).
+r"""Criterion 8 of v0.3: a warmed version's first thumbnail.
 
 SPEC 13 v0.3 criterion 8: after pre-building, the first thumbnail of a
 prepared current version from an HDD or SMB store is served from the local
-preview cache within the target of a preview from the cache (plan v0.2,
-decision 12: 100 ms at p95). Run on the reference machine over the preview
+preview cache within the target of a preview from the cache (100 ms at
+p95). Run on the reference machine over the preview
 fixtures written next to the 50 000-slot store (``tests.fixtures.preview_store``,
 as ``tests/perf/test_previews_perf.py``)::
 
@@ -20,7 +20,7 @@ start indexes every fixture, and the next tick warms what the scan indexed in
 a ``preview_warm`` job of the scheduler. Then each sampled version is looked
 at once, as a person's first look: its description (``…/preview``) and the
 pane's thumbnail (``preview.png?size=512``). The test prints the warm-up's
-time and summary and the p95 of both for the report (A14).
+time and summary and the p95 of both.
 
 Coverage must be off (``--no-cov``): its tracing would be measured too.
 """
@@ -62,7 +62,7 @@ PANE_SIZE = 512
 
 @dataclass(frozen=True)
 class Target:
-    """Where the fixtures lie and the limits there (seconds; plan v0.2, decision 12)."""
+    """Where the fixtures lie and the limits there (seconds)."""
 
     name: str
     variable: str

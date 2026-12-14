@@ -1,7 +1,7 @@
-"""Class tables of class rasters: CORINE Land Cover and HSG (plan v0.2, step 5a3).
+"""Class tables of class rasters: CORINE Land Cover and HSG.
 
-A class raster's preview colours its values and names them in its legend
-(decision 5): from the file's palette when it has one, else from the table
+A class raster's preview colours its values and names them in its legend:
+from the file's palette when it has one, else from the table
 of its product (``TABLE_OF_PRODUCT``: CORINE, HSG). The names are Polish
 (texts of the interface); the codes and colours are the producers'.
 
@@ -131,7 +131,7 @@ CLASS_TABLES: Mapping[str, Mapping[int, ClassEntry]] = MappingProxyType(
     }
 )
 # The class table of a product (``SourceSegment.product``): a raster of the
-# product is a class raster even without a palette (decision 5).
+# product is a class raster even without a palette.
 TABLE_OF_PRODUCT: Mapping[str, str] = MappingProxyType({"corine": "clc", "hsg": "hsg"})
 
 

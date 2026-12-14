@@ -1,4 +1,4 @@
-"""Local coverage of an area over HTTP (plan step 9c, decision 5, SPEC 4.4).
+"""Local coverage of an area over HTTP (SPEC 4.4).
 
 A generated store is scanned into the index; ``GET /local-coverage`` must
 rescan the area's slots before answering, measure the share in EPSG:2180

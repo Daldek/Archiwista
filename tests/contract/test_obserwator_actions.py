@@ -1,4 +1,4 @@
-"""Obserwator's commands through the adapter's capability (plan 2026-11-05, P1).
+"""Obserwator's commands through the adapter's capability.
 
 The catalog is ``store sync`` alone, the download into a raw root: Obserwator
 builds the series and station catalogs offline in its data root (A-ADR-056).

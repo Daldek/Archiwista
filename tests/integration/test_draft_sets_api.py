@@ -1,4 +1,4 @@
-"""Sets in the making: open, close, reopen, uncall (A-ADR-049 erratum 6, plan A2).
+"""Sets in the making: open, close, reopen, uncall (A-ADR-049 erratum 6).
 
 The store ``zespol`` holds Kartograf's sheets ``A`` (a current and an older
 version) and ``B`` and an IMGW station series; a supervisor starts no job, so

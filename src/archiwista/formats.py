@@ -1,4 +1,4 @@
-"""Formats of data files and opening them with one explicit driver (decision 3).
+"""Formats of data files and opening them with one explicit driver.
 
 ``FORMATS`` maps a file extension to its format: the kind of preview the
 file can have and, for a file GDAL reads, the one driver allowed to open

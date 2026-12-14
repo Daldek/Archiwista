@@ -1,6 +1,6 @@
-"""Projects' own data over HTTP: files, previews, snapshots, data folder (step 9).
+"""Projects' own data over HTTP: files, previews, snapshots, data folder.
 
-Plan v0.2, step 9 (criterion 6 over HTTP): a project's data folder is listed
+The own data of SPEC 13 v0.2 over HTTP: a project's data folder is listed
 with extents, every indexed file answers its preview or the reason it has
 none, a snapshot is planned without writing, made by a ``snapshot`` job and
 shown on the file's card, a file changed since its scan is refused until the

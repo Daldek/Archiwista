@@ -2,11 +2,11 @@
  * The map of the map view (docs/SPEC.md 5.4, 6.3): MapLibre with the base
  * map of Nogat's kit (map/style.js), the store's outlines in the view — or,
  * above the limit, their grid — the sheet grid, the area, the drawing tools
- * and the previews (plan v0.2 step 12b): one raster source of the chosen
+ * and the previews: one raster source of the chosen
  * year layer's tiles, a version's tiles or its features, and its outline. In
- * a project's context (step 15) the extents of the project's own files lie
+ * a project's context the extents of the project's own files lie
  * over the outlines in a colour of their own; a click opens a file's card.
- * The stations of a station product (plan I8.1) are points, clusters or grid
+ * The stations of a station product are points, clusters or grid
  * cells of their own layers (map/stations.js) over the area. Its corners are
  * Nogat's (map/corners.js): „Podkład mapy” top right, the legend bottom left,
  * the zoom buttons, the scale and the credit bottom right.

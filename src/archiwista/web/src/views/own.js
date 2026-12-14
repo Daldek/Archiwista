@@ -1,5 +1,5 @@
 /**
- * The card of an own file (docs/SPEC.md 4.7.1 and 6.5; plan v0.2 step 15):
+ * The card of an own file (docs/SPEC.md 4.7.1 and 6.5):
  * an overlay over the current view with its own address,
  * `own=<project>/<file_id>`, and for one of the file's snapshots
  * `own_version=<label>` (none: the working file).

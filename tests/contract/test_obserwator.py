@@ -542,7 +542,7 @@ def test_pig_pibs_logger_capture_and_hourly_series_are_its_operational_versions(
 ) -> None:
     """PIG-PIB's second source, its loggers' table, is read as any version.
 
-    Obserwator 3.5.0 (its ADR-041; Nogat plan 2026-11-30-pig-logger-table, A1)
+    Obserwator 3.5.0 (its ADR-041)
     keeps the night's capture of ``mwp_auto`` table 1 in the raw root and builds
     the hourly water temperature from it in the data root; the adapter names no
     dataset of its own (ECO-085), so both are versions of PIG-PIB in Poland with

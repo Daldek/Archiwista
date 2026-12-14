@@ -1,4 +1,4 @@
-"""The stations of an Obserwator product in the Catalog (plan I8.2, ADR-045).
+"""The stations of an Obserwator product in the Catalog (ADR-045).
 
 A product of the producer ``obserwator`` lists its stations instead of files: the
 rows are those of ``GET /stations`` (located ones first, then "Bez

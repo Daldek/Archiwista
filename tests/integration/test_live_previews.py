@@ -1,13 +1,13 @@
 r"""Previews on Kartograf's live 0.8.0 stores: each file shown or why not.
 
 Criterion 1 of SPEC 13 v0.2 on the stores written by Kartograf's live
-release test (``<udział>/kartograf/release-0.8.0/data`` and the others named
-in ``docs/reports/v0.1-measurements.md``): every version of the catalog has
+release test (``<udział>/kartograf/release-0.8.0/data`` and the other stores
+it writes): every version of the catalog has
 a ``PreviewInfo`` — ``ready`` with a thumbnail that decodes or an archive's
 members, ``unavailable`` with a known reason described in Polish, or
 ``needs_build`` within the auto-build limits, which ``POST …/preview`` turns
 ``ready`` with map tiles. The table *extension → result* of each store is
-printed for the report. Run deliberately, on the store itself (several
+printed. Run deliberately, on the store itself (several
 stores separated by ``os.pathsep``)::
 
     ARCHIWISTA_LIVE_STORE=<udział>/kartograf/release-0.8.0/data \\

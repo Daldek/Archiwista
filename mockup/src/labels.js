@@ -1,5 +1,5 @@
 // Coverage vocabulary (agreed with docs/SPEC.md 6.4) and Polish formatting.
-// Dates in the interface: YYYY.MM.DD (user decision), e.g. "2023.06.04".
+// Dates in the interface: YYYY.MM.DD, e.g. "2023.06.04".
 
 const NUM = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 const INT = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 0 });

@@ -1,7 +1,7 @@
 # ADR-038: Job controls: cancel across processes, retry as a new job, the log's end
 
 **Date:** 2026-10-26
-**Status:** proposed (done on the topic branch `feature/kartograf-data-output`, step A6 of the plan [`docs/plans/2026-10-25-archiwista-next.md`](../plans/2026-10-25-archiwista-next.md), whose approval is delegated; accepted when the author approves and merges the branch)
+**Status:** proposed (done on the topic branch `feature/kartograf-data-output`; accepted when the branch is merged)
 
 **Context:** v0.3 "Actions" runs downloads that last minutes to hours ([SPEC 5.6](../SPEC.md#56-background-jobs), 13). A person or an agent must be able to stop a job, run again one that a server restart interrupted ("przerwane" with "Ponów", criterion 5), and read why a job failed ([SPEC 9.2](../SPEC.md#92-resources): `POST /jobs/{id}/cancel`, `POST /jobs/{id}/retry`, `GET /jobs/{id}/log`; [AGENT_API](../AGENT_API.md) parity: `archiwista jobs list|show|cancel|retry|log`). `JobSupervisor.cancel` stopped only a job of its own supervisor: each process that runs jobs has one (the server; `archiwista jobs start`, `reindex` and `preview --build` in the foreground), so the command line could not stop a server's job, nor the interface a job started at the terminal. A retry must not let a person do what they may not start, and a log may name files of projects a person does not see (a `preview` job holds the refs of every request that joined it).
 
@@ -30,6 +30,6 @@
 - A server and a command each hold one more thread per supervisor (the look for requests).
 - Cooperative cancellation (KC-1) changes how the worker stops, not this protocol.
 
-**Erratum 1 (2026-10-26, [ADR-047](0047-team-shared-work.md) decision 3, delegated approval; plan [`docs/plans/2026-10-26-plan-v0.4.md`](../plans/2026-10-26-plan-v0.4.md) T9):** in v0.4 everyone sees every job of the queue: `GET /jobs` lists a job of projects the session does not see with its kind, store, who, state and progress counts only (`hidden`), without parameters, notices, result or error. Its own address, its events, its log, its cancel and its retry still answer `404` to that session.
+**Erratum 1 (2026-10-26, [ADR-047](0047-team-shared-work.md) decision 3):** in v0.4 everyone sees every job of the queue: `GET /jobs` lists a job of projects the session does not see with its kind, store, who, state and progress counts only (`hidden`), without parameters, notices, result or error. Its own address, its events, its log, its cancel and its retry still answer `404` to that session.
 
-**Erratum 2 (2026-11-14, audit against the code):** `feature/kartograf-data-output` reached `develop` on 2026-11-03 with the stack of `feature/archiwista-projects`, merged by the author's decision (`6f1caef`): the decision is accepted.
+**Erratum 2 (2026-11-14, audit against the code):** `feature/kartograf-data-output` reached `develop` on 2026-11-03 with the stack of `feature/archiwista-projects` (merge `6f1caef`): the decision is accepted.

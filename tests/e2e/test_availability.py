@@ -1,4 +1,4 @@
-"""The rows of „U źródła” over a kept report, in Chromium (plan 2026-10-25, A10).
+"""The rows of „U źródła” over a kept report, in Chromium.
 
 The store ``zespol`` is a Kartograf store of three NMT flights over the sheets
 of ``AREA_SHEET`` (``tests/fixtures/layer_store``): ``SHEET_NW`` and
@@ -17,7 +17,7 @@ worked out here from the report: the share is ``full_m2`` over the land of
 step shows the banner and points to the store's local share, which the step
 „Stan lokalny” shows for the same product. With
 ``ARCHIWISTA_SCREENSHOTS=<directory>`` the pictures are kept there
-(``docs/reports/v0.3-screenshots/``).
+(``docs/screenshots/v0.3/``).
 """
 
 import os

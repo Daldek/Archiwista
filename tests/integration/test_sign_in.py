@@ -43,7 +43,7 @@ PERSON_PASSWORD = "wiosla-w-szuwarach-Wisly"
 NEW_PASSWORD = "most-na-Sanie-w-Przemyslu"
 WRONG = "to-nie-jest-to-haslo"
 # Another computer of the team's network.
-OTHER_PEER = "10.0.0.9"
+OTHER_PEER = "192.0.2.9"
 LOGIN = "/api/v1/session/login"
 
 
@@ -337,7 +337,7 @@ def test_a_temporary_password_cannot_become_the_password_that_stays(
     """A change to the same temporary password is refused; it must still be changed.
 
     The administrator who issued it still knows it (ASVS 6.4.1); the change
-    used to accept it as the long-term password (review of v0.4, D3).
+    used to accept it as the long-term password (review of v0.4).
     """
     # Arrange
     admin = signed_in(team.client, ADMIN, ADMIN_PASSWORD)
@@ -362,7 +362,7 @@ def test_a_hash_of_other_parameters_is_replaced_at_the_sign_in(team: Team) -> No
     """Only the hash changes: the password stays temporary and no session ends.
 
     ADR-046 decision 4 replaces a hash of weaker parameters at the next
-    sign-in; the sign-in used to keep it (review of v0.4, D8). A replacement
+    sign-in; the sign-in used to keep it (review of v0.4). A replacement
     of a hash changed since, by a sign-in that verified the old one, keeps
     the new hash.
     """
@@ -618,7 +618,7 @@ def test_wrong_passwords_sent_at_once_wait_like_one_after_another(team: Team) ->
     """Twenty failures at once verify at most five passwords; the rest wait.
 
     The wait used to be checked before a verification and counted after it,
-    so attempts arriving together all passed the check (review of v0.4, D1).
+    so attempts arriving together all passed the check (review of v0.4).
     """
     # Arrange
     team.hasher.pause_s = 0.2

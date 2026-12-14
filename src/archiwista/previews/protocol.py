@@ -1,4 +1,4 @@
-"""JSON Lines between the render pool and its render processes (decision 3).
+"""JSON Lines between the render pool and its render processes.
 
 A render process (``RENDER_WORKER_COMMAND``, started with the sandbox of
 ``archiwista.sandbox``) reads requests on its standard input, one JSON
@@ -185,7 +185,7 @@ def scrub_paths(
     own name. ``directories`` (e.g. the process's work directory) are
     treated the same way. The result names no absolute path of these, so a
     library message about ``/home/ola/projekty/…`` reaches nobody who shares
-    only the bytes (decision 3).
+    only the bytes.
 
     Parameters
     ----------

@@ -1,7 +1,7 @@
-"""Raster previews: probe, thumbnail, map tile (plan v0.2, step 5a1; decisions 3–6).
+"""Raster previews: probe, thumbnail, map tile.
 
-The raster families of the test store (``tests.fixtures.store_files``, step
-2) are read where they lie. Thumbnails and tiles are decoded PNGs; tiles
+The raster families of the test store (``tests.fixtures.store_files``) are
+read where they lie. Thumbnails and tiles are decoded PNGs; tiles
 reach the map only through the operation Kartograf pins, compared with
 ``kartograf.pinned_transform`` itself.
 """
@@ -342,7 +342,7 @@ def test_vrt_under_raster_names_never_read(tmp_path: Path) -> None:
 def test_probe_and_renders_leave_folder_unchanged(
     tmp_path: Path, families: dict[str, PreviewSource]
 ) -> None:
-    """No ``.aux.xml`` or other file appears beside the data (decision 3)."""
+    """No ``.aux.xml`` or other file appears beside the data."""
     # Arrange
     folder = tmp_path / "dane"
     folder.mkdir()

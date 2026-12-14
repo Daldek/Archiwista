@@ -1,4 +1,4 @@
-/* File card, Projects and Store views (views/file.js, projects.js, store.js; plan v0.1 step 11).
+/* File card, Projects and Store views (views/file.js, projects.js, store.js).
    Tokens and shared controls come from styles.css. */
 
 .eyebrow { margin: 0; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--text-3); }

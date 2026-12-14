@@ -1,5 +1,5 @@
 /**
- * „Harmonogram” of „Zadania” (A-ADR-065; Nogat plan 2026-12-12, D2): the
+ * „Harmonogram” of „Zadania” (A-ADR-065): the
  * download schedule, the tables `[[schedule]]` of the server's `config.toml`,
  * the one place it lives (`GET /schedule`), read again every 2 s while a run
  * of an entry waits or runs and every 15 s otherwise, while the page is

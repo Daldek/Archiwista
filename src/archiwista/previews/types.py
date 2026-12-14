@@ -1,10 +1,10 @@
-"""Types of the previews: sources, probes, reasons, styles (plan v0.2, decision 3).
+"""Types of the previews: sources, probes, reasons, styles.
 
 A ``PreviewSource`` is what a render process may read: the resolved paths of
 one file (the main one first, then the rest of its file set) with what the
 index knows about it. ``content_key`` names the content, not the file: the
 ``sha256`` of a store version, a path key for a version without one, the
-content identity of an own-data file (decision 8), so the same bytes in two
+content identity of an own-data file, so the same bytes in two
 versions, two stores, or a snapshot and its working file share previews.
 
 A ``PreviewProbe`` is what a renderer recognised in a file: the ``info.json``
@@ -47,7 +47,7 @@ type PreviewReason = Literal[
 type StyleName = Literal[
     "hillshade", "hypsometry", "rgb", "gray", "classes", "features", "elevation"
 ]
-# Renderers with their own version in the preview cache (decision 3): a fix
+# Renderers with their own version in the preview cache: a fix
 # of one never invalidates the previews of another.
 type RendererName = Literal[
     "raster", "vector", "points", "archive", "document", "composite"
@@ -98,7 +98,7 @@ AUTO_BUILD_MAX_UNPACKED_BYTES = 8 * 1024**3
 # Name of the local COG of a file in its preview cache object.
 COG_NAME = "cog.tif"
 # Name of the consistent copy of an own-data SQLite file in state (b) or (c)
-# (decision 8) in its preview cache object.
+# in its preview cache object.
 SOURCE_GPKG_NAME = "source.gpkg"
 
 _FORMAT_BY_NAME = {found.name: found for found in FORMATS}
@@ -158,7 +158,7 @@ class PreviewSource:
     Parameters
     ----------
     ref : str
-        The object's reference (decision 10), e.g.
+        The object's reference, e.g.
         ``version:zespol:nmt/…/plik.asc``.
     content_key : str
         Key of the content (lower-case SHA-256): the version's ``sha256``,
@@ -178,7 +178,7 @@ class PreviewSource:
         grid carries none).
     georeference : Extent or None, optional
         Native rectangle and CRS from a header outline, for a file without
-        a georeference of its own (a JPEG sheet, decision 5).
+        a georeference of its own (a JPEG sheet).
     product, dataset_key : str or None, optional
         Product and dataset key of the version: the default style.
     nodata : float or None, optional
@@ -375,16 +375,16 @@ class PreviewProbe:
         Colour table of a class raster.
     layers : tuple[dict, ...]
         Layers of a vector file (name, geometry type, feature count,
-        fields, extent, sample; step 5b).
+        fields, extent, sample).
     points : dict or None
-        Header and classes of a point cloud (step 5c).
+        Header and classes of a point cloud.
     members : int or None
         Number of members of an archive.
     needs_cog : bool
-        Map tiles need a local COG first (decision 6).
+        Map tiles need a local COG first.
     needs_copy : bool
         A working SQLite file (GeoPackage) an editor has open or left with
-        its ``-wal`` or ``-journal`` (state (b) or (c) of decision 8): read
+        its ``-wal`` or ``-journal`` (state (b) or (c), SPEC 4.7.1): read
         only from its consistent copy, kept as ``source.gpkg``.
     pixels, unpacked_bytes : int or None
         Pixels of a raster and its bytes once unpacked (auto-build limits).
@@ -574,7 +574,7 @@ def build_product(probe: PreviewProbe) -> str | None:
 
 
 def auto_build(source: PreviewSource, probe: PreviewProbe | None) -> bool:
-    """Whether a file's preview is built at its first view (decision 6).
+    """Whether a file's preview is built at its first view.
 
     A file of at most 2 GB, and a raster of at most 1 Gpx and 8 GB unpacked;
     a larger one waits for "Zbuduj podgląd" (``force``).

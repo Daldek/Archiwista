@@ -1,6 +1,6 @@
 /**
  * Projects' own data on the map, and the pieces its views share (docs/SPEC.md
- * 4.7.1; plan v0.2 step 15).
+ * 4.7.1).
  *
  * The map in a project's context (`project=<key>` of the address) shows the
  * layer „Dane własne”: the extents of the project's own files (`outline` of

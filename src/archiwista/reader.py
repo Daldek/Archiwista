@@ -1,7 +1,7 @@
 """Read-only commands over the local index for people, scripts and AI agents.
 
 ``archiwista status``, ``sources``, ``search``, ``entry``, ``version``,
-``projects`` and ``project`` (SPEC 9, plan step 12) call the services of
+``projects`` and ``project`` (SPEC 9) call the services of
 the HTTP routes (``read_health``, ``search_slots``, ``slot_card``,
 ``version_card``, ``read_projects``, ``project_card``) as the owner of the
 local installation (``LOCAL_OWNER``), whose project visibility comes from the same

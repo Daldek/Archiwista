@@ -1,4 +1,4 @@
-r"""Own-data targets of plan v0.2 (decision 12) through ``archiwista serve`` (step 16).
+r"""Own-data targets through ``archiwista serve``.
 
 A project with a data folder of 1000 files — a 100 MB GeoPackage (460 000
 polygons), GeoTIFFs, GeoJSON files, Shapefiles of five files each and CSV
@@ -77,7 +77,7 @@ ORIGIN = (560_000.0, 240_000.0)
 
 @dataclass(frozen=True)
 class Target:
-    """Where the folder lies and the limits of decision 12 there (seconds)."""
+    """Where the folder lies and the limits there (seconds)."""
 
     name: str
     variable: str

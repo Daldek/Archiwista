@@ -1,9 +1,7 @@
 # ADR 0032: The IMGWTools source: one adapter, the extra, read first
 
 **Date:** 2026-10-25
-**Status:** Accepted. Supplements [A-ADR-019](../DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools) and [A-ADR-024](../DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional). Decided by the plan
-[`docs/plans/2026-10-25-archiwista-next.md`](../plans/2026-10-25-archiwista-next.md) (Part 2, steps I1 to I7), whose approval is
-delegated; the author may still amend it (D8). Decision 14 is superseded by [ADR-049](0049-projects-in-archiwista.md)
+**Status:** Accepted. Supplements [A-ADR-019](../DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools) and [A-ADR-024](../DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional). Decision 14 is superseded by [ADR-049](0049-projects-in-archiwista.md)
 (erratum 1); the tool is called Obserwator (erratum 2, ECO-057).
 
 **Context:** [A-ADR-019](../DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools) gave Archiwista two producers behind one source interface, and
@@ -14,8 +12,8 @@ ADR-007) has one now: the marker `imgw-store.json` (`imgw-store/1`), the sidecar
 read API (`store_info`, `iter_store`, `read_meta`, `open_project`, `get_project_status`).
 One package and one store root serve two providers, IMGW-PIB and ČHMÚ (`provider`
 `IMGW-PIB` and `CHMI`); the dataset key (`pl.imgw.hydro_daily`, `cz.chmi.hydro_daily`) tells
-their files apart. The plan builds the read side first, on its own branch, and ships it with
-0.5.0 (D4). Options: (a) one plugin for both providers; (b) one plugin per provider; (c)
+their files apart. The read side is built first, on its own branch, and ships with
+0.5.0. Options: (a) one plugin for both providers; (b) one plugin per provider; (c)
 IMGWTools as a required dependency; (d) reading the files of the store without the package;
 (e) the actions of IMGWTools (check, synchronise, build, export) together with the read
 side.
@@ -49,7 +47,7 @@ side.
    read is a problem with the producer's own problem code, never a state of the source;
    the observation register of a slot (a source republished the same content) is
    publication history and never a version, a link or a count. The actions of IMGWTools
-   follow on the action layer of v0.3 (plan, Part 3), in v0.5.
+   follow on the action layer of v0.3, in v0.5.
 5. **The marker is judged in the adapter, by file name and schema** (DEV-19.12, DEV-19.13).
    An empty root, or one holding only the server's `api_keys.json`, is `available` (the first
    write creates the marker); a root with `archives`, `series`, `stations` or `pmaxtp` and
@@ -73,7 +71,7 @@ side.
    is found by the producer's writer when it writes. Rejected: the full walk, and the ancestors
    alone (a store below the directory is the nesting that a later write would refuse).
 7. **A slot has the producer's key, a segment is a dataset, and history stays history**
-   (plan I3, `SCHEMA_VERSION` 7). Beside what Kartograf's layout gives, the index keeps the
+   (`SCHEMA_VERSION` 7). Beside what Kartograf's layout gives, the index keeps the
    producer's own name of a slot (`slots.slot_key`, opaque to the index: for IMGWTools
    `archive:pl.imgw.hydro_daily:2024/codz_2024.zip`, `series:<dataset>`,
    `catalog:<provider prefix>.stations`), the provider of a version (`versions.provider`)
@@ -95,8 +93,8 @@ side.
    (the layout is the producer's knowledge, [A-ADR-014](../DECISIONS.md#adr-014-knowledge-of-the-store-format-only-in-kartograf)); a list of segments for IMGWTools;
    observations as versions (they would change every count and, for an archive, its
    current version).
-8. **IMGWTools names the current version of a slot, and the index only asks** (plan I3,
-   commit 2). IMGWTools has no links, so no entry says which version of a slot is current.
+8. **IMGWTools names the current version of a slot, and the index only asks**.
+   IMGWTools has no links, so no entry says which version of a slot is current.
    The optional capability `CurrentVersionAdapter` (`current_version(root, slot_key)`) asks
    the producer, which reads every sidecar of the slot: the newest `Last-Modified` of an
    archive, the newest download of a series, a catalog or a PMAXTP cell. The index asks once,
@@ -121,7 +119,7 @@ side.
    its own text. Rejected: choosing the newest version in Archiwista (the producer's rule,
    [A-ADR-014](../DECISIONS.md#adr-014-knowledge-of-the-store-format-only-in-kartograf)); asking at every scan (a read of every slot, on a share); a current version
    for a version the pass did not see.
-9. **A segment is scanned by the producer that owns it** (plan I3, commit 3). A job that
+9. **A segment is scanned by the producer that owns it**. A job that
    scans one segment (`ScanRequest.segment`) asks the index which producers described it
    (`segments.producer`, `IndexQueries.segment_producers`) and scans only their directories,
    so a Kartograf segment is never offered to the IMGW directory of the same store. A name
@@ -137,7 +135,7 @@ side.
    for a valid request that the producer cannot serve); a pass per dataset (above); the
    whole directory for a job that names a segment (the caller asked for less than it gets,
    and the result would name a segment that was not scanned).
-10. **An IMGW dataset has its family for a product** (plan I3, commit 3). IMGWTools has no
+10. **An IMGW dataset has its family for a product**. IMGWTools has no
     products, but the store view and the product list of the Map group segments by product
     and put the ones without under "unknown product" ("Nierozpoznane segmenty"), where
     every IMGW dataset would sit among the segments a plugin did not recognise.
@@ -154,8 +152,8 @@ side.
     same labels today, by a rule the [SPEC](../SPEC.md) forbids); one product `imgw` (hydrological and
     meteorological files, station lists and PMAXTP cells have only their provider in
     common, and `provider` already says it).
-11. **The stations are those of each provider's current catalog, read when it changes**
-    (plan I4). The optional capability `StationCatalogAdapter` names the provider whose
+11. **The stations are those of each provider's current catalog, read when it changes**.
+    The optional capability `StationCatalogAdapter` names the provider whose
     catalog a slot is (`station_catalog(slot_key)`: `catalog:<key prefix>.stations` of the
     producer's registry, no disk access) and reads a catalog version
     (`read_stations(root, version)`: IMGWTools' `read_catalog`, which checks the file
@@ -172,8 +170,8 @@ side.
     version in it: decision 8) has no stations; a version IMGWTools refuses
     (`ProducerError`) leaves it none as well, with the scan notice `stations_unreadable`,
     and the next scan reads it again; a file the system cannot read makes the store
-    unavailable, as a listing does, and the rows stay. The queries (`IndexQueries.stations`,
-    commit 2) keep the location groups apart ([SPEC 4.3](../SPEC.md#43-local-index) point 3): a box (`station_points`,
+    unavailable, as a listing does, and the rows stay. The queries (`IndexQueries.stations`)
+    keep the location groups apart ([SPEC 4.3](../SPEC.md#43-local-index) point 3): a box (`station_points`,
     then the stored coordinates, edges included) takes located stations only, and the
     stations without a location are counted beside it after the attribute filters, never
     narrowed by the box; asking for the group `none` lists them. A river with its
@@ -187,7 +185,7 @@ side.
     prefix (their wildcards are characters a code may hold, and a range uses the plain
     index).
 12. **The coverage is that of each dataset's current series, counted by year when it
-    is written** (plan I5). The optional capability `SeriesIndexAdapter` names the
+    is written**. The optional capability `SeriesIndexAdapter` names the
     dataset whose series a slot is (`series_dataset(slot_key)`: `series:<dataset key>`
     of a dataset of the registry, no disk access) and reads a series version
     (`read_series_index(root, version)`: IMGWTools' `read_series_index`, which checks
@@ -213,7 +211,7 @@ side.
     follow from the listing, [SPEC 4.8.4](../SPEC.md#484-coverage-and-series-labels)); counting the years when a label is asked for
     (every range and year type of every station would walk the gap lists again);
     trusting `with_value` of the listing (it disagrees with its own gaps). The labels
-    (commit 2) are computed from those rows when asked (`IndexQueries.station_coverage`,
+    are computed from those rows when asked (`IndexQueries.station_coverage`,
     `series_label`), as structure; the text comes from the catalog `series.*` in the
     language of the request (`api/models_stations.py`), as the availability labels do.
     R defaults to the dataset's first year (else the first known year) up to the last
@@ -222,7 +220,7 @@ side.
     a value is never all gaps); "brak danych" of a hydro series names the station's
     variables with a value ("tylko H").
 13. **The stations are read through four routes, from the index only, while their source
-    is available** (plan I6). `GET /stations`, `/stations/{code}`,
+    is available**. `GET /stations`, `/stations/{code}`,
     `/stations/{code}/coverage` (the Timeline) and `/map/stations` read `stations`,
     `station_series` and `series_years`, never a series file, and answer `503
     missing_dependency` (`source_unavailable`) while IMGWTools is not available
@@ -258,7 +256,7 @@ side.
     placing a station without a location by its province or river (a guessed location,
     P13); the first of the stations an ambiguous code means (an answer about another
     station than the one asked for); the stations without their source (decision 3).
-14. **A project is its directory, with the manifest of each producer** (plan I7, [SPEC](../SPEC.md)
+14. **A project is its directory, with the manifest of each producer** ([SPEC](../SPEC.md)
     4.7). A project directory may hold `kartograf-project.json`, `imgw-project.json` or
     both, each written only by its producer. The index keeps one project per directory
     (`projects`: the key, the path, the access key and the name; the key is made from
@@ -303,15 +301,15 @@ side.
 and as a warning of `doctor`. The tests that assumed Kartograf is the only source change;
 the tests of the adapter import IMGWTools and are not collected without it. The pinned
 commit is not on GitHub yet, so the lock resolves it only where the uv git database of
-IMGWTools holds it, and CI cannot be green before IMGWTools is pushed (plan, risks); the
+IMGWTools holds it, and CI cannot be green before IMGWTools is pushed; the
 release pull request replaces the commit with the tag. The four things IMGWTools lacked at
 its first commit of ADR-007 were requested there (DEV-17.5) and are met at the pinned
 commit: a machine code of each problem in `StoreInfo.problem_codes`, the `producer` and
 `producer_version` of a sidecar in `Meta`, `iter_store(skip_versions=)` in the shape of
 `ScanScope.known_versions` (an incremental scan reads no sidecar of a known version) and
 one rule for a marker (the reader needs only its `schema`, as `open_store` does). A store
-takes an IMGW directory beside or instead of its Kartograf one (the settings step of the
-same plan, `StoreConfig.imgw`): the scan indexes its files as versions of their slots,
+takes an IMGW directory beside or instead of its Kartograf one (`StoreConfig.imgw`): the
+scan indexes its files as versions of their slots,
 with the current version IMGWTools names (decision 8); a source that is not available has its directory skipped and its
 entry kept ([SPEC 5.8](../SPEC.md#58-sources-as-plugins-registration-installation-versions)); and a directory that lies in a store of any producer or holds one is
 refused by the marker file names at its own field (DEV-19.14), looking two levels down
@@ -322,7 +320,7 @@ serves them through the station routes and `archiwista stations` (decision 13). 
 projects of IMGWTools are found beside Kartograf's, in the same directories or alone
 (decision 14); [ADR-039](0039-project-changes.md) and [ADR-040](0040-project-jobs.md) have an erratum for a project of two manifests.
 
-**Erratum 1 (2026-10-31, the author's decision ECO-054; [ADR-049](0049-projects-in-archiwista.md)):** decision 14 is
+**Erratum 1 (2026-10-31, decided as ECO-054; [ADR-049](0049-projects-in-archiwista.md)):** decision 14 is
 superseded. IMGWTools and Kartograf remove their projects, so a project is no longer its
 directory with the manifest of each producer: it is a directory holding Archiwista's own
 `archiwista-project.json` (`archiwista-project/1`), found by that file only (no
@@ -334,7 +332,7 @@ them `manifests[]` of the API, `producer_required`, `other_producer`, `duplicate
 and its `SCHEMAS` lose `imgw-project/1`. The other decisions are unchanged; the IMGW versions a
 project pins are pins like Kartograf's (ADR-049 decision 8).
 
-**Erratum 2 (2026-11-03, the author's decision ECO-057; Obserwator ADR-009):** IMGWTools is
+**Erratum 2 (2026-11-03, decided as ECO-057; Obserwator ADR-009):** IMGWTools is
 called Obserwator, and every name this record derives from the tool follows; no decision
 changes. The extra is `archiwista[obserwator]` (`obserwator[store]`, pinned by commit), the
 entry point `obserwator = "archiwista.adapter.obserwator:load"`, and the package
@@ -350,11 +348,10 @@ index is rebuilt (`SCHEMA_VERSION` 18), and a settings file, a store or a projec
 that names `imgw` is renamed by hand or written again. The names above in decisions 1
 to 14 read through this map.
 
-**Erratum 3 (2026-11-21, Nogat ECO-082, its plan `2026-11-21-national-provider-names`
-step 4; Obserwator 3.1.0):** ČHMÚ's identifiers are its national acronym without
-diacritics. The provider this record calls `CHMI` is `CHMU`, the dataset keys `cz.chmi.*`
-are `cz.chmu.*` (the station catalog `cz.chmu.stations`), and the store directories
-named by them `series/versions/chmu_*`, `stations/versions/chmu_stations` and
+**Erratum 3 (2026-11-21, Nogat ECO-082; Obserwator 3.1.0):** ČHMÚ's identifiers are its
+national acronym without diacritics. The provider this record calls `CHMI` is `CHMU`, the
+dataset keys `cz.chmi.*` are `cz.chmu.*` (the station catalog `cz.chmu.stations`), and the
+store directories named by them `series/versions/chmu_*`, `stations/versions/chmu_stations` and
 `analyses/versions/cz.chmu`. A station's `location_source` names the dataset its
 position came from (`pl.imgw.hydro_now`, `pl.imgw.meteo_now`, `cz.chmu.hydro_now`,
 `cz.chmu.hydro_stations`, `cz.chmu.meteo_now`, `cz.chmu.meteo_stations`), or `static`
@@ -368,8 +365,8 @@ sidecars under the new key and provider. The old names in decisions 1 to 14 read
 erratum 2 call `IMGW-PIB` is `IMGW`: the `provider` of the API, of its filters
 `?provider=` and `--provider`, of a station's reference `<store>/IMGW/<code>` and of the
 index, and the hand-off's `provenance.series.source` `imgw` (Nogat's registry id). Its
-slugs and store directories start with its acronym as ČHMÚ's do (Nogat's plan,
-decision 1a): `series/versions/imgw_*` (`imgw_hydro_daily`…) and the station catalog
+slugs and store directories start with its acronym as ČHMÚ's do:
+`series/versions/imgw_*` (`imgw_hydro_daily`…) and the station catalog
 `stations/versions/imgw_stations` beside `chmu_stations`, no longer `stations/versions`
 itself; PMAXTP, the one dataset without a family, keeps its slug for a product
 (decision 10), now `imgw_pmaxtp`. The dataset keys `pl.imgw.*` and the licence id

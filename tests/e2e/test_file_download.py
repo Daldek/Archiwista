@@ -1,4 +1,4 @@
-"""„Pobierz plik” in Chromium and Firefox (plan v0.4 T10 commit 2; ADR-047 decision 5).
+"""„Pobierz plik” in Chromium and Firefox (ADR-047 decision 5).
 
 A generated Kartograf store is served offline; the data folder of its project
 ``projekt-01`` holds a Shapefile. The file card of a version and the card of

@@ -1,7 +1,7 @@
 """Every file of the test store has a preview or says why not (SPEC 13 v0.2, 1).
 
-The generated store holds every product family of plan v0.1 and the file
-families of plan v0.2 (decision 5), also a version whose 0.7.x sidecar has
+The generated store holds every product family of v0.1 and the file
+families of v0.2, also a version whose 0.7.x sidecar has
 no ``sha256``; the application serves it with real render processes and the
 real job worker (``tests.fixtures.preview_api``).
 """

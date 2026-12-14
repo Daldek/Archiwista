@@ -7,8 +7,7 @@ with a named zone, ``archiwista.jobs.oncalendar``). A run is a ``download`` job
 of the ``scheduler`` through the producer's adapter and its plan
 (``services.actions.start``), with the supervisor's claims, the network
 limit and its rule for the jobs of one store; the job names its entry and the
-elapse it was due at in ``params.schedule`` (Nogat plan
-``2026-12-12-archiwista-download-schedule.md``, D2 to D4).
+elapse it was due at in ``params.schedule`` (A-ADR-065).
 
 ``RunPlanner`` decides, from the time it is given, which entries are due:
 
@@ -20,7 +19,7 @@ elapse it was due at in ``params.schedule`` (Nogat plan
   while that entry is itself due and not started yet; the entries are
   planned in the order of ``after`` (``schedule_order``), so one tick starts
   the first and the next ticks the others once it ended, whatever its
-  outcome. This replaces the lock files of the host's timers (D4).
+  outcome. This replaces the lock files of the host's timers.
 - When the server starts, an entry whose newest run was asked for before the
   newest elapse of ``when`` missed it: with ``catch_up`` it runs once at
   once, as systemd's ``Persistent=true``; without it it waits for its next

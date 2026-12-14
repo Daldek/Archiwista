@@ -1,4 +1,4 @@
-"""Files people download over HTTP (plan v0.4 C11, A-ADR-047 decision 5).
+"""Files people download over HTTP (A-ADR-047 decision 5).
 
 ``version_file``, ``own_file`` and ``snapshot_file`` find the file of a store
 version, of an own-data working file (or one file of its set, ``member``) and

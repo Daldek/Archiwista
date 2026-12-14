@@ -1,7 +1,7 @@
 /**
  * Texts of „Dziennik” (views/log.js; docs/SPEC.md 6.5 s and 10.2; A-ADR-047):
  * the action log for administrators, its filters, its rows and its export.
- * `actions` names every action of the log (plan v0.4 C8) as the server's
+ * `actions` names every action of the log as the server's
  * dictionary does (archiwista/messages/log.py), `groups` the groups of the
  * filter by the prefix of their names.
  */

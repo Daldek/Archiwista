@@ -1,9 +1,9 @@
-"""API models of projects' own data (plan v0.2, decision 8; steps 7b and 9).
+"""API models of projects' own data (SPEC 4.7.1).
 
 A file of a data folder is named by its project and ``file_id`` (16
 characters of the SHA-256 of its path in the folder); ``ref`` is
 ``file:<project>:<path>`` and of a snapshot
-``snapshot:<project>:<label>:<path>`` (decision 10). Absolute paths appear
+``snapshot:<project>:<label>:<path>``. Absolute paths appear
 only as copy paths (``CopyPath``), on this computer, as aliased elsewhere and
 through the person's own path aliases.
 The request models refuse unknown parameters and members (``422``).
@@ -284,7 +284,7 @@ class OwnFileList(BaseModel):
 
 
 class Content(BaseModel):
-    """Content identity (decision 8): how it was computed and its SHA-256."""
+    """Content identity: how it was computed and its SHA-256."""
 
     method: Literal["bytes", "fileset", "sqlite"]
     sha256: str

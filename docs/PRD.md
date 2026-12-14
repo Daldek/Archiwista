@@ -1,13 +1,13 @@
 # PRD: Archiwista
 
-2026-10-17 · @Piotr
+2026-10-17
 
 **Status:** draft for approval · **Licence:** MIT · **Scope and stages:**
 [`SCOPE.md`](SCOPE.md) · **Details:** [`SPEC.md`](SPEC.md) · **Decisions:**
 [`DECISIONS.md`](DECISIONS.md)
 
 This document says **what** Archiwista does, **for whom** and **why**. It does
-not describe technology: the architecture was settled in stage 0 (user decision
+not describe technology: the architecture was settled in stage 0 (decided
 2026-10-18; [SPEC 5](SPEC.md#5-architecture), [A-ADR-004](DECISIONS.md#adr-004-python-server-with-fastapi) to 008, 013, 015, 028). Where they disagree on
 scope and priorities, the PRD and [SCOPE](SCOPE.md) take precedence over the [SPEC](SPEC.md). The
 interface is Polish; the names of views and controls are given in English with
@@ -134,14 +134,14 @@ each requirement: the [SPEC](SPEC.md) section named.
 
 - F5.1 A preview of every file type in the store or the reason it has none; the same file is not computed twice; a limit of the preview memory. (v0.2)
 - F5.2 The "Fan" and the "Timeline" of local data years; metadata comparison of two versions and the curtain on the map. (v0.2)
-- F5.3 Pre-building of thumbnails and a low-zoom overview (without all tiles) of current versions in a background job: after an index refresh for new versions when an administrator turns it on (off by default), or on request with a product/segment, project and area filter through the CLI or API; low priority against interactive previews, cancellation, a memory limit that does not evict recently used previews, a read of the store without a network and with project visibility kept. (v0.3; user decision 2026-10-19)
+- F5.3 Pre-building of thumbnails and a low-zoom overview (without all tiles) of current versions in a background job: after an index refresh for new versions when an administrator turns it on (off by default), or on request with a product/segment, project and area filter through the CLI or API; low priority against interactive previews, cancellation, a memory limit that does not evict recently used previews, a read of the store without a network and with project visibility kept. (v0.3; decided 2026-10-19)
 
 **F6. Availability and coverage labels** ([SPEC 6.4](SPEC.md#64-coverage-labels), [A-ADR-010](DECISIONS.md#adr-010-year-coverage-labels-and-the-store-badge), 017)
 
 - F6.1 A check at the source for an area and product (PL and CZ elevation) in the background; the last report with its date is available without a network. (v0.3)
 - F6.2 Year coverage labels and the store badge; a variant is product, year, system, resolution, vertical datum, request (formats as badges). (v0.3)
-- F6.3 Coverage of releases of unit products (BDOT10k and its archive, BDOO, 3D models, CORINE): which units of the area have a package in a given release (KD-4; user decision 2026-10-18). (v0.3)
-- F6.4 Years of PL images (orthophoto, true orthophoto, intensity) with the completeness of sheets from the index (KD-3; user decision 2026-10-18). (v0.3)
+- F6.3 Coverage of releases of unit products (BDOT10k and its archive, BDOO, 3D models, CORINE): which units of the area have a package in a given release (KD-4; decided 2026-10-18). (v0.3)
+- F6.4 Years of PL images (orthophoto, true orthophoto, intensity) with the completeness of sheets from the index (KD-3; decided 2026-10-18). (v0.3)
 
 **F7. Actions** ([SPEC 3](SPEC.md#3-use-cases) UC-01, UC-05, UC-15; 5.6)
 
@@ -292,5 +292,5 @@ MVP success criteria (v1.0):
 | Coverage labels and their look | working ones from [SPEC 6.4](SPEC.md#64-coverage-labels) ([A-ADR-010](DECISIONS.md#adr-010-year-coverage-labels-and-the-store-badge); mockup M2) | before v0.3 |
 | The IMGW data format | `obserwator-meta/1`, Parquet, GeoJSON ([A-ADR-020](DECISIONS.md#adr-020-imgw-data-format-own-sidecar-parquet-geojson)) | decided by IMGWTools' ADR-001, today Obserwator's (A-ADR-020 erratum 2) |
 | Merge results as derived Kartograf products | yes, on the HSG model ([A-ADR-009](DECISIONS.md#adr-009-data-merging-processing-in-kartograf-packaging-in-archiwista); [SPEC 15](SPEC.md#15-open-questions-with-recommendations) P2, P3) | before v0.6 |
-| The reference computer for the performance targets | set: the machine of [`plans/2026-10-18-plan-v0.1.md`](plans/2026-10-18-plan-v0.1.md), decision 1 | decided before v0.1 |
+| The reference computer for the performance targets | set: one fixed computer, chosen before v0.1 | decided before v0.1 |
 | The ČHMÚ station adapter | one Obserwator adapter while ČHMÚ is a provider inside the Obserwator package; a separate adapter (plugin) only if Obserwator releases ČHMÚ as a separate package; the rename of IMGWTools to Obserwator (ECO-057) renamed the import and the extra ([SPEC 4.8.6](SPEC.md#486-čhmú-stations-cz-from-v06), [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)) | at the Obserwator release with ČHMÚ stations, before v0.6 |

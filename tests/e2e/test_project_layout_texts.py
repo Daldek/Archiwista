@@ -5,9 +5,8 @@ A project created through the API is in the English names of 0.5.1
 exports in ``exports/`` and its own data in ``data/`` with ``.versions/``,
 „Eksport” writes into ``exports/<nazwa>/`` and „Dane własne” names the
 default folder ``data/``. A project whose file is written by hand without
-``layout`` is in the names of 0.5.0 (A-ADR-049, Nogat plan
-``2026-12-02-english-identifiers`` E15): the same texts say ``obszary/``,
-``eksport/``, ``dane/`` and ``.wersje/``.
+``layout`` is in the names of 0.5.0 (A-ADR-049): the same texts say
+``obszary/``, ``eksport/``, ``dane/`` and ``.wersje/``.
 """
 
 import json

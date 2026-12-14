@@ -1,4 +1,4 @@
-"""Obserwator fixture stores behind a real ``archiwista serve`` (plan I8).
+"""Obserwator fixture stores behind a real ``archiwista serve``.
 
 The station views show the stations of a copy of a store of
 ``obserwator.testing``: ``complete`` has one located water gauge (Raba Górna,

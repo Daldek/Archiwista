@@ -3,13 +3,13 @@
 An area (SPEC 6.3, 9.2) is kept in the index (``IndexWriter.write_area``)
 as a GeoJSON polygon in WGS84 with its countries (``GeoAdapter.countries``)
 and its area in km², measured in the planar CRS of the first of its
-countries in the order of ``PLANAR_CRS`` (PL → EPSG:2180, CZ → EPSG:5514;
-decision 5), never in degrees. An invalid polygon is repaired
+countries in the order of ``PLANAR_CRS`` (PL → EPSG:2180, CZ → EPSG:5514),
+never in degrees. An invalid polygon is repaired
 (``make_valid``), never simplified. The id comes from the geometry, so the
 same area always gets the same id.
 
 A file — GeoJSON, GeoPackage, or a Shapefile in a ZIP archive — is limited
-before and while it is read (decision 9, SPEC 10.1): a body of at most
+before and while it is read (SPEC 10.1): a body of at most
 ``AREA_BODY_LIMIT_BYTES`` (50 MB); an archive declaring at most
 ``UNPACKED_LIMIT_BYTES`` (200 MB) unpacked, with no member leaving its
 directory, refused before unpacking; reading in ``archiwista.area_reader``,

@@ -1,4 +1,4 @@
-"""Local index: writing passes and reading the catalog (plan v0.1, step 5)."""
+"""Local index: writing passes and reading the catalog."""
 
 import json
 import math
@@ -1708,7 +1708,7 @@ def test_index_project_keeps_its_stores_groups_and_pins(
     assert (emptied.project.stores, emptied.groups) == ((), ())
 
 
-# The projects of an index of schema 14 (P1): manifests of the producers.
+# The projects of an index of schema 14: manifests of the producers.
 _SCHEMA_14_PROJECTS = """
 CREATE TABLE projects (
     id INTEGER PRIMARY KEY,

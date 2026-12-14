@@ -441,7 +441,7 @@ def prepare_stand_in() -> None:
     A sign-in without an account's hash verifies the stand-in, made once.
     Made at the first unknown account, it cost that sign-in a hash besides
     the verification, so after each start the first name tried without a
-    password could be told apart by its time (review of v0.4, D10; ADR-046
+    password could be told apart by its time (ADR-046
     decision 5: the same work for every failure). A team server makes it as
     it starts.
     """

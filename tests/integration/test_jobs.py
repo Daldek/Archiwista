@@ -1,4 +1,4 @@
-"""Background jobs in worker processes (plan step 6b).
+"""Background jobs in worker processes.
 
 Every test runs real worker processes (``tests.fixtures.job_worker``: the
 real worker with hooks for slow scans, crashes and a refused network) on a

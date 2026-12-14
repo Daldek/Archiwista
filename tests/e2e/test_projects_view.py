@@ -1,4 +1,4 @@
-"""The Projects view over Archiwista's project files, in Chromium (A-ADR-049, P2).
+"""The Projects view over Archiwista's project files, in Chromium (A-ADR-049).
 
 A generated Kartograf store served offline (``tests/fixtures/make_store.py``)
 with its project directory: projects written as ``archiwista-project.json``

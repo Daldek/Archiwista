@@ -1,4 +1,4 @@
-"""File card, Projects and Store in Chromium on a real server (plan v0.1, step 11).
+"""File card, Projects and Store in Chromium on a real server.
 
 Every test but one serves a generated Kartograf store offline, waits for the
 scheduler's first full scan and checks what a person sees against what the

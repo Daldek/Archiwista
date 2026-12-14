@@ -50,7 +50,7 @@ from archiwista.state.schema import (
 
 type Role = Literal["admin", "store_writer"]
 type Visibility = Literal["public", "users", "group", "private"]
-# The actions of the log written so far (A-ADR-047, plan v0.4 C8); each step
+# The actions of the log written so far (A-ADR-047); each step
 # that logs a new action adds its name here.
 type ActionName = Literal[
     "session.login",
@@ -300,7 +300,7 @@ class PasswordRecord:
 
 @dataclass(frozen=True, slots=True)
 class PreferenceRecord:
-    """The preferences of one principal (plan v0.4 C12).
+    """The preferences of one principal (ADR-047 decision 6).
 
     Attributes
     ----------
@@ -1351,7 +1351,7 @@ class StateStore:
     def set_preferences(
         self, principal: str, document: Mapping[str, object]
     ) -> PreferenceRecord:
-        """Replace a principal's preferences (plan v0.4 C12).
+        """Replace a principal's preferences (ADR-047 decision 6).
 
         The document is kept as given (``archiwista.services.preferences``
         validates it); nothing is logged: preferences change what one person

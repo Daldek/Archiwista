@@ -1,4 +1,4 @@
-"""The station routes over the producer's fixture store (plan I6, SPEC 9.2, 6.7).
+"""The station routes over the producer's fixture store (SPEC 9.2, 6.7).
 
 ``GET /stations``, ``/stations/timeline``, ``/stations/{code}``,
 ``/stations/{code}/coverage`` and ``GET /map/stations`` answer from the index

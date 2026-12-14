@@ -1,4 +1,4 @@
-"""Acceptance of v0.1 in Chromium on real servers (plan v0.1, step 13).
+"""Acceptance of v0.1 in Chromium on real servers.
 
 The main journey of SPEC 13 v0.1 runs on a real ``archiwista serve`` over a
 generated store and asks nothing outside the server: the first-run wizard

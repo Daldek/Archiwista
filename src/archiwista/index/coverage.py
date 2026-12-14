@@ -1,6 +1,6 @@
 """Local coverage of an area, measured in the planar CRS of a country.
 
-"Lokalnie 83% obszaru" (decision 5) is the area of the union of the current
+"Lokalnie 83% obszaru" is the area of the union of the current
 versions' footprints within the area divided by the area — measured in the
 country's planar CRS (PL → EPSG:2180, CZ → EPSG:5514), never in WGS84
 degrees, where north–south and west–east distances differ by about a third
@@ -71,7 +71,7 @@ class PlanarMover:
     """Moves outlines into one planar CRS with the producer's pinned operations.
 
     The area and footprints of ``measure_coverage``, and the outlines of the
-    local layers in their frame (plan v0.2, decision 7): densified first
+    local layers in their frame: densified first
     (``shapely.segmentize``), each pair of CRSs' operation taken once.
 
     Parameters

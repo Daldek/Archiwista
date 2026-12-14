@@ -1,4 +1,4 @@
-"""Areas over HTTP: GeoJSON, files and their limits (plan step 9c, SPEC 10.1).
+"""Areas over HTTP: GeoJSON, files and their limits (SPEC 10.1).
 
 Every test runs the application with the real Kartograf plugin (pinned
 operations and countries) and the real reader process, except where a slow

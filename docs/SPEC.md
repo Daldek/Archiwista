@@ -19,16 +19,15 @@ file `archiwista-project/1` (4.7, [A-ADR-049](decisions/0049-projects-in-archiwi
 **Source documents (Kartograf repository):** `docs/ARCHITECTURE.md` 1
 and 3.1-3.5, `docs/USAGE.md`, `docs/SCOPE.md` 3.3 (roadmap, overlay rules),
 `docs/DECISIONS.md` ADR-022, ADR-024, ADR-027, ADR-036, ADR-037, ADR-039 to
-ADR-044, project manifest spec `docs/superpowers/specs/2026-10-15-manifest-projektu-design.md`
+ADR-044
 **Source documents (Obserwator and IMGW):** `README.md`,
 `docs/ARCHITECTURE.md`, IMGW format descriptions in `data/desc/`,
 `src/imgwtools/core/url_builder.py` and `src/imgwtools/stations.py`
 of the Obserwator repository (release 2.1.1, then named IMGWTools); IMGW-PIB terms of use
 (https://danepubliczne.imgw.pl/regulations) and API description
 (https://danepubliczne.imgw.pl/apiinfo); measurements of the IMGW servers
-from 2026-10-17 (4.8); ČHMÚ data: `docs/OBSERWATOR_SPEC.md`
-and `docs/OBSERWATOR_RESEARCH.md` of the Obserwator repository
-(https://opendata.chmi.cz, 4.8.6)
+from 2026-10-17 (4.8); ČHMÚ data: ADR-003 of the Obserwator repository and the ČHMÚ
+open data (https://opendata.chmi.cz, 4.8.6)
 
 Document conventions: names from Kartograf (functions, sidecar fields, directories)
 are written in `kodzie`; interface texts in quotes "…"; real
@@ -146,13 +145,13 @@ understandable and convenient for people.** In practice:
   series (coverage, gaps, values and extremes published by IMGW), but
   does not compute characteristic flows, frequency analyses or statistics;
   Hydrolog and Retman do that, and Archiwista prepares data for them
-  (user decision 2026-10-17; section 15, P17). For display only, it finds the
+  (decided 2026-10-17; section 15, P17). For display only, it finds the
   annual maximum and minimum of a hydrological year in the half-year
   characteristics IMGW publishes (the greater of the winter and summer maxima, the
-  lesser of their minima); it computes no other statistic (the author's decision
-  of 2026-11-05, [A-ADR-051](decisions/0051-monthly-and-annual-charts.md)).
+  lesser of their minima); it computes no other statistic (decided
+  2026-11-05, [A-ADR-051](decisions/0051-monthly-and-annual-charts.md)).
 - **It does not show current IMGW data** (water levels, warnings) — only
-  archives and series from the store (user decision 2026-10-17).
+  archives and series from the store (decided 2026-10-17).
 
 ---
 
@@ -219,7 +218,7 @@ keep their meaning.
 | **Hydrological year** | From 1 XI of the previous year to 31 X (e.g. h.y. 2024 = 2023.11.01–2024.10.31); it numbers IMGW hydro archives and characteristics, while meteo archives are numbered by calendar year; in the interface both kinds of years are available for hydro and meteo data (a switch) | sections 4.8.2, 6.7 |
 | **Series coverage** | (Archiwista) a label of one quantity (variable) of a station over a range of years, separate for each quantity, never one per station (P16): "ciągły · 1951–2025" (continuous · 1951–2025), "luki 3% · najdł. …" (gaps 3% · longest …), "częściowy · od 1972" (partial · from 1972), "brak danych" (no data), "nieznane" (unknown), plus an archive badge in the store ("pobrane 60/75 lat", downloaded 60/75 years) | section 4.8.4, [A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series) |
 | **Location (geometry)** | (Archiwista) the spatial reference of an index object: version footprint, station point, country extent, or **no location** with a reason (e.g. a station without coordinates, a file with no recognized extent). Objects without a location are not on the map; the "Katalog" (Catalog) shows them | sections 4.3, 6.8, [A-ADR-022](DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map) |
-| **the Fan ("Wachlarz")** | (Archiwista) a view of the year layers (campaigns, releases) of a result: thumbnails of the area arranged on an arc like a stack of files in the macOS dock, each in full, the selected one enlarged; it replaced the "Stos" (Stack) (user decision 2026-10-17) | sections 5.4, 6.5 c, [A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews) |
+| **the Fan ("Wachlarz")** | (Archiwista) a view of the year layers (campaigns, releases) of a result: thumbnails of the area arranged on an arc like a stack of files in the macOS dock, each in full, the selected one enlarged; it replaced the "Stos" (Stack) (decided 2026-10-17) | sections 5.4, 6.5 c, [A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews) |
 | **Index** | (Archiwista) a local SQLite database describing stores and projects; a cache, not the source of truth | section 4 |
 | **Own data** | (Archiwista) the user's raster and vector files (e.g. a sewer network) in the project's data folder, by default `<project directory>/data/` (`dane/` in a project not yet migrated, 4.7.2); they belong to no producer, Archiwista reads them and makes snapshots of them | section 4.7.1, [A-ADR-027](DECISIONS.md#adr-027-own-data-in-the-project-directory-and-archiwista-snapshots) |
 | **Snapshot** | (Archiwista) an immutable copy of an own-data file with a SHA-256 sum and a `snapshot.json` description (`migawka.json` in a project not yet migrated), saved by Archiwista at the user's command in `<data folder>/.versions/` (`.wersje/`); append-only | section 4.7.1, [A-ADR-027](DECISIONS.md#adr-027-own-data-in-the-project-directory-and-archiwista-snapshots) |
@@ -475,7 +474,7 @@ job, a set with CSV for Hydrolog, and warnings (station since 1972, gaps, only
 H, publication delay, purpose of use of IMGW data); it does not
 skip stations with gaps (P14). After "Zatwierdź i uruchom" (Approve and run) the Obserwator background jobs start.
 Calculations, e.g. characteristic flows, are done by Hydrolog or Retman
-(user decision 2026-10-17; 7.11; section 15, P17).
+(decided 2026-10-17; 7.11; section 15, P17).
 
 ### UC-19. New IMGW publication (from v0.5)
 
@@ -800,7 +799,7 @@ Rules common to all producers and products:
   not take its place) and is "nieczytelny" (unreadable) with the problem from
   `iter_store`; a version directory without a sidecar (`missing_sidecar`) is not a
   version and does not change the current version.
-- **The stations of a station catalog** (v0.5, plan 2026-10-25 I4) come from the
+- **The stations of a station catalog** (v0.5) come from the
   current version of each provider's catalog (slots `catalog:pl.imgw.stations`,
   `catalog:cz.chmu.stations`; the capability `StationCatalogAdapter`): after a
   pass over the whole store the index reads a catalog with `read_catalog` only
@@ -811,7 +810,7 @@ Rules common to all producers and products:
   keeps the catalog's reason (P13). A provider whose catalog has no current
   version has no stations; a version Obserwator refuses leaves it none, with the
   scan notice `stations_unreadable`, and is read again by the next scan.
-- **The coverage of a dataset's series** (v0.5, plan 2026-10-25 I5) comes from the
+- **The coverage of a dataset's series** (v0.5) comes from the
   current version of each dataset's series (slots `series:<dataset key>`; the
   capability `SeriesIndexAdapter`): after a pass over the whole store the index reads
   the `series.json` listing with `read_series_index`, never a Parquet file, only when
@@ -910,7 +909,6 @@ The interface never waits for a scan: queries go to the index, and a scan in pro
 is shown in the index banner ("Indeksowanie magazynu „Zespół”: 63 z 100 segmentów.").
 
 Measurements of release 0.2.0 on the same store and share:
-[`reports/v0.2-measurements.md`](reports/v0.2-measurements.md) —
 full scan on SSD 64.8 s, incremental 13.2–13.6 s, map query
 for 4964 footprints p95 117.4 ms after the response improvement (`5610065`),
 index 263 MB and server RSS 188–202 MiB. For previews, the p95 of an orthophoto
@@ -968,7 +966,7 @@ without access to a hardware GPU (SwiftShader: 8.4 frames/s).
 A project records the work on one task: the area it covers, the store versions it
 uses, the activity on it and its exports (ECO-054). It is Archiwista's own: Kartograf
 and Obserwator keep no projects and only give the command of a stored version (KB-6,
-IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 to D7 of the author's decision of 2026-10-31).
+IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 to D7, decided 2026-10-31).
 
 - **The file:** a project is a directory holding `archiwista-project.json`
   (`archiwista-project/1`), written only by Archiwista: `name`, `description`,
@@ -1037,7 +1035,7 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   when every version was skipped), or to a set in the making of either origin ("Zestaw w
   budowie"); a closed set takes none (`409 set_closed`). A closed set also keeps the
   project's area it was closed for: another area or none is `409 set_closed` until it is
-  opened for editing (E7-01).
+  opened for editing ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 9).
 - **Pinning new data:** the plan window's "Dodaj do projektu" (a project and a new set's
   name, or a set in the making of the project) makes the window's download pin, at its
   end, every file of its `files[]` and every position of its plan the store already held,
@@ -1106,7 +1104,7 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
 
 #### 4.7.1 Own data and snapshots (v0.2, A-ADR-027)
 
-User decision of 2026-10-18: own data are read from the folder assigned
+Decided 2026-10-18: own data are read from the folder assigned
 to the project, and snapshots are made by Archiwista in that folder.
 
 - **Data folder:** every project has an own-data folder — by default
@@ -1163,9 +1161,8 @@ to the project, and snapshots are made by Archiwista in that folder.
 
 #### 4.7.2 The folder names of a project (0.5.1, A-ADR-062)
 
-The author's decision of 2026-12-02 (Nogat ECO-101, DEV-2.6; Nogat plan
-`2026-12-02-english-identifiers.md`, E7 to E11 and E15): the folders Archiwista writes in a
-project are English, within `archiwista-project/1`, a bounded exception to ECO-085.
+Decided 2026-12-02 (Nogat ECO-101, DEV-2.6): the folders Archiwista writes in a project are
+English, within `archiwista-project/1`, a bounded exception to ECO-085.
 
 | 0.5.0's names (layout `pl`) | 0.5.1's names (layout `en`) |
 |---|---|
@@ -1234,7 +1231,7 @@ IMGW-PIB measurement data is written by Obserwator to the store: the archives to
 root, the series and station catalogs it builds from them to its data root (Obserwator's
 ADR-017, [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md); [A-ADR-019](DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools); contract: 12.7–12.8). Archiwista reads it through the Obserwator
 read API and keeps only a cache in the index (4.3). Scope of v0.5 (MVP v1.0)
-(user decision 2026-10-17; paths relative to
+(decided 2026-10-17; paths relative to
 `https://danepubliczne.imgw.pl/data/dane_pomiarowo_obserwacyjne/`,
 `IMGWTools/src/imgwtools/core/url_builder.py:104-250`):
 
@@ -1344,7 +1341,7 @@ file). Archiwista shows it as the dataset's label of the "Katalog" (Catalog).
   are computed in hydrological years (half-years XI–IV and V–X) and have no
   calendar equivalent, so this dataset stays in hydrological
   years, and the year-kind switch does not apply to it (explanation
-  at the switch; user decision 2026-10-17, P15).
+  at the switch; decided 2026-10-17, P15).
 - **Dates in series** are calendar dates (ISO in files and the API, `RRRR.MM.DD`
   in the interface, [A-ADR-016](DECISIONS.md#adr-016-date-format-in-the-interface-and-the-map-basemap)); the hydrological year is a helper column in
   all datasets (IMGW-7). The view computes coverage in the selected kind of
@@ -1377,7 +1374,7 @@ The label ([A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series)) say
 years. The server computes it from the gap lists in the series inventory (IMGW-8), separately for
 each variable.
 
-**Labels separately for each quantity (P16, user decision
+**Labels separately for each quantity (P16, decided
 2026-10-17).** A station does not have one coverage label: each quantity
 of the dataset has its own label, full years and gap list — hydro:
 H, Q and T; meteo: precipitation, air temperature (Tmax, Tmin, Tśr) and other variables of the dataset.
@@ -1430,7 +1427,7 @@ warns when analyzing flood frequency —
 `Hydrolog/hydrolog/statistics/high_flows.py:167-172`), gaps longer than
 30 days and the number of cumulative sums.
 
-**All data, including data with gaps (P14, user decision 2026-10-17).**
+**All data, including data with gaps (P14, decided 2026-10-17).**
 "Ciągły" (continuous) means zero gaps — no tolerance. The label describes the series but
 filters nothing out: Obserwator downloads all archives of the range
 and builds series for all stations of the dataset (IMGW-7), and the map, "Zestawienie",
@@ -1452,7 +1449,7 @@ dataset and range, not per station:
 
 Next to it is the state of the dataset's series: "szeregi 2026-08-31" (the label of the current version), "szeregi nieaktualne" (the current archives are not its inputs) or "szeregi nieprzygotowane" (Obserwator `series_state`: `current`, `outdated`, `missing`), and after a check at the source, the last published year and the date of its publication.
 
-**Appearance** (as in 6.4: never color alone; user decision 2026-10-26, M11): the colours of "pełne" (green) and "częściowe" (amber, called orange below) of 6.4, told apart also by fill and outline, so that colour-blind users can read them: "ciągły" (continuous) — green, solid fill; "luki" (gaps) — orange, solid fill; "częściowy" (partial) — orange, half fill; "brak danych" (no data) — grey, hollow (outline only); "nieznane" (unknown) — grey dashed outline, no fill. On the map the fill is that of the point, whose shape says the station type (6.7).
+**Appearance** (as in 6.4: never color alone; decided 2026-10-26, M11): the colours of "pełne" (green) and "częściowe" (amber, called orange below) of 6.4, told apart also by fill and outline, so that colour-blind users can read them: "ciągły" (continuous) — green, solid fill; "luki" (gaps) — orange, solid fill; "częściowy" (partial) — orange, half fill; "brak danych" (no data) — grey, hollow (outline only); "nieznane" (unknown) — grey dashed outline, no fill. On the map the fill is that of the point, whose shape says the station type (6.7).
 
 #### 4.8.5 IMGW license and terms
 
@@ -1460,7 +1457,7 @@ IMGW-PIB regulations (https://danepubliczne.imgw.pl/regulations):
 
 - **§5 para. 3** — a work or product containing IMGW data carries the formula "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy";
 - **§5 para. 4** — after processing, the following is added: "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone";
-- **purpose of use** — Archiwista assumes private or research use (user decision 2026-10-17; regulations §2 item 2, §4, §5 para. 1); the purposes in §3 para. 2 (including business activity, research for planning in water management) require an agreement with IMGW-PIB, unless the data are high-value data;
+- **purpose of use** — Archiwista assumes private or research use (decided 2026-10-17; regulations §2 item 2, §4, §5 para. 1); the purposes in §3 para. 2 (including business activity, research for planning in water management) require an agreement with IMGW-PIB, unless the data are high-value data;
 - **§6 para. 3** — some of the data may be unverified.
 
 Every product of Archiwista with data of IMGW-PIB or ČHMÚ carries the lines Nogat's standard
@@ -1516,7 +1513,7 @@ Archiwista informs about the terms but does not enforce them — it does not kno
 
 #### 4.8.6 ČHMÚ stations (CZ, from v0.6)
 
-From v0.6 Obserwator also writes ČHMÚ data to the same Obserwator directory (Český hydrometeorologický ústav, https://opendata.chmi.cz; user decision 2026-10-18; requirements IMGW-15..IMGW-19). Archiwista reads them with the same Obserwator adapter and shows them in the same views as IMGW stations (6.7): stations on the map and in the "Katalog" (Catalog), the "Zestawienie" (Summary) with series coverage separately for each variable, the "Karta stacji" (Station card) with a chart, freshness and synchronization of archives, project jobs. Scope (Obserwator 3.0.0 keys and paths, ADR-003 D4 Obserwator):
+From v0.6 Obserwator also writes ČHMÚ data to the same Obserwator directory (Český hydrometeorologický ústav, https://opendata.chmi.cz; decided 2026-10-18; requirements IMGW-15..IMGW-19). Archiwista reads them with the same Obserwator adapter and shows them in the same views as IMGW stations (6.7): stations on the map and in the "Katalog" (Catalog), the "Zestawienie" (Summary) with series coverage separately for each variable, the "Karta stacji" (Station card) with a chart, freshness and synchronization of archives, project jobs. Scope (Obserwator 3.0.0 keys and paths, ADR-003 D4 Obserwator):
 
 | Dataset | ČHMÚ archives | Variables | Interval, years |
 |---|---|---|---|
@@ -1612,7 +1609,7 @@ store before Obserwator 3.2.0 writes these additions there.
 
 ## 5. Architecture
 
-Status: accepted (stage 0, user decision 2026-10-18): [A-ADR-004](DECISIONS.md#adr-004-python-server-with-fastapi), 006, 007, 008, 013, 015 and [A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step) (Preact + htm interface without a build step, replaces [A-ADR-005](DECISIONS.md#adr-005-interface-as-a-spa-in-svelte-api-first)). Product requirements independent of technology are in [`docs/PRD.md`](PRD.md).
+Status: accepted (stage 0, decided 2026-10-18): [A-ADR-004](DECISIONS.md#adr-004-python-server-with-fastapi), 006, 007, 008, 013, 015 and [A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step) (Preact + htm interface without a build step, replaces [A-ADR-005](DECISIONS.md#adr-005-interface-as-a-spa-in-svelte-api-first)). Product requirements independent of technology are in [`docs/PRD.md`](PRD.md).
 
 ### 5.1 Overview
 
@@ -1699,7 +1696,7 @@ Architecture principles:
 
 ### 5.2 Technology choice
 
-Technology choices adopted in stage 0 (user decision 2026-10-18; [A-ADR-004](DECISIONS.md#adr-004-python-server-with-fastapi), 006, 007, 008, 015, 028). The column "Odrzucone warianty" (Rejected options) documents the evaluation:
+Technology choices adopted in stage 0 (decided 2026-10-18; [A-ADR-004](DECISIONS.md#adr-004-python-server-with-fastapi), 006, 007, 008, 015, 028). The column "Odrzucone warianty" (Rejected options) documents the evaluation:
 
 | Obszar | Wybór | Odrzucone warianty i powód |
 |---|---|---|
@@ -2043,7 +2040,7 @@ sign in). Two settings of the team are ordinary ones that an administrator chang
 ```toml
 [team]
 enabled = true
-origin = "https://archiwista.firma.local"     # the address people open (https, host, port)
+origin = "https://archiwista.example.org"     # the address people open (https, host, port)
 tls_cert = "/etc/archiwista/tls/fullchain.pem"  # TLS in the server: both files or neither
 tls_key = "/etc/archiwista/tls/privkey.pem"
 trusted_proxies = ["127.0.0.1"]                 # a reverse proxy with TLS; addresses or small networks
@@ -2194,7 +2191,7 @@ data; they serve to recognise the content, not for analysis. Screenshots and pre
 stored in the repository (documentation, mockup) are WebP or JPEG
 about 1280 px wide, not full-resolution PNG.
 
-**Pre-building (v0.3; user decision 2026-10-19).** The background job
+**Pre-building (v0.3; decided 2026-10-19).** The background job
 `preview_warm` (5.6) prepares thumbnails and an overview at low zoom for the
 current versions, not all tiles: what a person's first look asks for, the
 preview pane's thumbnail and the map's tiles at the file's smallest zoom
@@ -2910,7 +2907,7 @@ leads to the change form before anything else)
 
 ```text
 +-------------------------------------------------+
-|  ARCHIWISTA · archiwista.firma.local            |
+|  ARCHIWISTA · archiwista.example.org            |
 |                                                 |
 |  Konto  [ marek.lis                          ]  |
 |  Hasło  [ ••••••••••••••••          ] [Pokaż]   |
@@ -2946,9 +2943,9 @@ the path aliases only change the paths shown and copied, 10.2)
                                   | Wyloguj                           |
                                   +-----------------------------------+
 SESJE · marek.lis
-  ta sesja  przeglądarka · Firefox, Linux · 10.0.0.31 · od 08:02     teraz
-  5b2d4c60  przeglądarka · Chrome, Windows · 10.0.0.47 · od wczoraj [Zakończ]
-  9e01a2c3  agent (token) · 10.0.0.31 · do 20:02                    [Zakończ]
+  ta sesja  przeglądarka · Firefox, Linux · 192.0.2.31 · od 08:02     teraz
+  5b2d4c60  przeglądarka · Chrome, Windows · 192.0.2.47 · od wczoraj [Zakończ]
+  9e01a2c3  agent (token) · 192.0.2.31 · do 20:02                    [Zakończ]
                                              [Zakończ pozostałe sesje]
 MOJE ŚCIEŻKI · tylko do pokazywania i kopiowania ścieżek
   Na serwerze             U mnie
@@ -3014,11 +3011,11 @@ before and after; the export holds the filtered entries; 10.2)
 ```text
 DZIENNIK  [Kto v] [Działanie v] [Wynik v] [od 2026-10-01] [do —] [Eksportuj v]
 Kiedy        Kto         Działanie             Obiekt         Wynik   Adres
-26.10 14:02  Marek Lis   uruchomił pobieranie  NMT 2025 Raba  ok      10.0.0.31
-26.10 14:01  Marek Lis   zalogował się: hasło  —              ok      10.0.0.31
-26.10 13:58  —           nieudane logowanie    m.lis          błąd    10.0.0.31
-26.10 13:40  Anna Nowak  zmieniła widoczność   projekt Raba   ok      10.0.0.15
-26.10 13:39  Kasia Wrona odmowa: pobieranie    zespol         odmowa  10.0.0.22
+26.10 14:02  Marek Lis   uruchomił pobieranie  NMT 2025 Raba  ok      192.0.2.31
+26.10 14:01  Marek Lis   zalogował się: hasło  —              ok      192.0.2.31
+26.10 13:58  —           nieudane logowanie    m.lis          błąd    192.0.2.31
+26.10 13:40  Anna Nowak  zmieniła widoczność   projekt Raba   ok      192.0.2.15
+26.10 13:39  Kasia Wrona odmowa: pobieranie    zespol         odmowa  192.0.2.22
 wpisy 1–50 z 1204 · starsze niż 365 dni są usuwane           [Dalej]
 ```
 
@@ -3037,7 +3034,7 @@ type (hydrological, calendar — for hydro and meteo, 6.7); active
 or historical station; coverage filters separately for the chosen variable (P16):
 full years ("Q: ≥ 30") and coverage label ("H: ciągły" (continuous)) — several such
 chips are combined with "and", and the lack of one variable does not hide
-the others; river — name or hydrographic code (P19, user decision
+the others; river — name or hydrographic code (P19, decided
 2026-10-17) in two variants: exactly this river (equal
 code) or "z dopływami" (with tributaries) (the code starts with the river's code: Raba `2138`
 includes Mszanka `21382` and Stradomka `21388`). The river filter works on
@@ -3064,7 +3061,7 @@ a counterpart in the filters).
 ### 6.7 IMGW stations and series
 
 Rules of the views for IMGW measurements (sketches 6.5 i–l, definitions 4.8; patterns
-confirmed by the user on 2026-10-26, M11):
+decided 2026-10-26, M11):
 
 - **Points on the map.** Stations of the area from the `station_points` layer. The
   **shape** of a point says the station type: a water gauge is a triangle, a
@@ -3080,7 +3077,7 @@ confirmed by the user on 2026-10-26, M11):
   station type and the colour variable ("Kolor punktów" (Point colour))
   are chosen with chips above the panel; "Opad dobowy" (Daily precipitation) combines climatological stations
   and precipitation posts. A point has one colour; its tooltip only names the station
-  (name, type and river, code and provider; the author's decision of 2026-11-05: the
+  (name, type and river, code and provider; decided 2026-11-05: the
   labels covered the map, and they are on the card), and the station panel and card
   give the labels of all its variables separately (H, Q, T or precipitation,
   temperature and other variables of the dataset; P16) — a station has no single
@@ -3107,7 +3104,7 @@ confirmed by the user on 2026-10-26, M11):
   cover all stations, also those with gaps and without data (P14). "Wachlarz"
   (the Fan) does not apply to stations (they are not year layers), and the "Katalog" (Catalog) view shows them as
   a list, also without a location (6.8; the "Karty" (Cards) are for products with a footprint, M5).
-- **Year type (P15, user decision 2026-10-17).** The switch
+- **Year type (P15, decided 2026-10-17).** The switch
   "lata hydrologiczne / kalendarzowe" (hydrological / calendar years) is available for hydro and meteo
   data. Default: hydro — hydrological (like the archives, IMGW characteristics
   and Hydrolog), meteo — calendar (like the archives). The choice is
@@ -3199,7 +3196,7 @@ confirmed by the user on 2026-10-26, M11):
 ### 6.8 Catalog: data without a location
 
 The "Katalog" (Catalog) is the second, non-spatial way of presenting data (P13,
-user decision 2026-10-17; [A-ADR-022](DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map)). The map shows only objects
+decided 2026-10-17; [A-ADR-022](DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map)). The map shows only objects
 with a location (4.3); the "Katalog" shows all objects of the selected
 product or dataset, including those without a location, and applies to every producer
 and product, not only IMGW (sketches 6.5 d, m).
@@ -3272,7 +3269,7 @@ the prompt):
   in "Ustawienia" (Settings) (7.6).
 - **It calculates nothing:** it prepares data and commands for Hydrolog
   and Retman, but does not compute statistics or hydrological indicators (1.3;
-  user decision 2026-10-17, section 15, P17).
+  decided 2026-10-17, section 15, P17).
 
 ### 7.2 Flow
 
@@ -3368,7 +3365,7 @@ will be executed.
 
 ### 7.5 Panel sketch
 
-**Layout ([A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews), user decision 2026-10-17):** on a computer the chat
+**Layout ([A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews), decided 2026-10-17):** on a computer the chat
 is a **pinned side panel**: the map narrows instead of being covered;
 the panel is neither a floating window nor a bottom drawer. On a phone the chat is a
 **drawer** that slides onto the screen. The content (conversation, proposal card, command
@@ -3506,14 +3503,14 @@ Clarifying questions: Q or H, the range of years (full by default), what to do w
 stations on the border of the area and without a location (the latter only explicitly, by
 river or hydrographic code — 6.8). The assistant does not skip stations with gaps:
 each goes into the proposal with a coverage label (P14), and the choice
-is saved in the pin group of the project ([A-ADR-049](decisions/0049-projects-in-archiwista.md)). **User decision
+is saved in the pin group of the project ([A-ADR-049](decisions/0049-projects-in-archiwista.md)). **Decided
 2026-10-17 (section 15, P17):** calculations — characteristic flows,
 frequency analysis, low flows — are done by Hydrolog or Retman; the Archiwista
 assistant only prepares data and commands.
 
 ## 8. Merging data
 
-Four modes of "preparation for merging" (user decision
+Four modes of "preparation for merging" (decided
 2026-10-17): sheet mosaic, PL + CZ set-up,
 a set for a project and QGIS, version comparison. Each is described in the same way: input, result,
 where it is saved, the result sidecar, limitations, what Kartograf already provides,
@@ -3742,7 +3739,7 @@ API candidates) with the contact rule, vertical checking and the report.
 
 ### 8.4 Mode 3: the exports of a project (category folders and `README.txt`; QGIS from v1.1)
 
-The author's decisions of 2026-10-31 (D6, [A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 13 and its errata 1 and 4): a
+Decided 2026-10-31 (D6, [A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 13 and its errata 1 and 4): a
 project collects the data of one or more sets ("Zestaw" in the interface: a group of pins,
 e.g. NMT, BDOT10k and orthophoto of 2024, a second one of 2014) for one purpose, and the
 comparison happens outside Archiwista (QGIS). An export hands a complete set of input data
@@ -3900,7 +3897,7 @@ provides selection, plan, launch, preview and packaging.** Rationale:
 Counterargument considered — pace: Archiwista waits for Kartograf releases.
 Answer: the roadmap order (section 13) first delivers the modes that need no new
 Kartograf features (a PL + CZ listing without merging, metadata comparison
-and visual comparison); KF blocks v0.6, and so the MVP too (user decision
+and visual comparison); KF blocks v0.6, and so the MVP too (decided
 2026-10-18, risk in 14), while KE and KG come after the MVP.
 
 ## 9. HTTP API
@@ -4809,7 +4806,7 @@ over TLS.
   permission for the action → `403 permission_denied`. Aggregate reports count
   all projects and give names only of the visible ones.
 - **Projects in a team (v0.4):** every signed-in person creates a project in a project
-  directory where none is yet and becomes its owner (the user's decision of 2026-10-26,
+  directory where none is yet and becomes its owner (decided 2026-10-26,
   [A-ADR-039](decisions/0039-project-changes.md) erratum 3); its visibility is `default_project_visibility` until the owner changes
   it on the sharing screen. The owner or an administrator sets the data folder; for an owner
   who is no administrator it lies inside the project's directory ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2). A
@@ -4884,7 +4881,7 @@ over TLS.
 | Unusual or corrupted IMGW archive (encoding, ZIP) | crash or hang of the parser | parsing only in Obserwator in a worker process, size and time limits, job error with Obserwator text |
 | Guessing or reused passwords (team mode) | another person's account | Argon2id hashes, 12 characters and a list of common passwords, a growing wait per account name and per address, one answer and the same work for every failure, every failure in the action log (10.2) |
 | A stolen or planted session (team mode) | acting as another person | TLS only, `__Host-` cookie with `Secure`, `HttpOnly`, `SameSite=Strict`, a new session id at every sign-in, 8 h idle and 7 days at most, revocation by password change, administrator and command line |
-| A forged header of the reverse proxy | acting as any person | the header read only from `trusted_proxies`, ignored and logged from other addresses; a proxy on the server's own machine lets its other accounts forge it (runbook: a dedicated server, or TLS in Archiwista without the header) |
+| A forged header of the reverse proxy | acting as any person | the header read only from `trusted_proxies`, ignored and logged from other addresses; a proxy on the server's own machine lets its other accounts forge it (remedy: a dedicated server, or TLS in Archiwista without the header) |
 | Plain HTTP on the local network | passwords and cookies read on the way | no listening outside `127.0.0.1` without TLS or a trusted proxy, every request over TLS, HSTS |
 | An owner points a project's data folder elsewhere on the server, or replaces it by a symbolic link out | files read, previewed and served to the project's viewers | a non-administrator's folder lies inside the project's directory; a folder inside it (the default `data/` or `dane/` too) is checked again after resolving links at every scan and snapshot; the general folder rules ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2) |
 | Mass downloads over HTTP or crowding of the queue | load on the server, the share and the sources | two file downloads and two network jobs per person, fair dispatch, scan limits (10.2) |
@@ -4995,11 +4992,11 @@ over TLS.
   from v0.5 UC-19 (`HEAD` of the hydro archives 2023–2025, synchronisation of one
   year) and the station catalog from the public IMGW API;
   data only in `<data-dir>` outside the repo and outside `/tmp`; a report
-  in `docs/reports/` with exact commands
-  and results (paths as `<data-dir>`).
+  with exact commands and results (paths as `<data-dir>`), kept outside the repository
+  (ECO-116).
 - **Proof of operation for every version:** starting the application
   (`archiwista serve`), going through the version's acceptance criteria (section 13)
-  in the browser, and screenshots in the release report.
+  in the browser, with screenshots as its evidence.
 
 ## 12. Requirements for Kartograf and Obserwator
 
@@ -5025,9 +5022,9 @@ is based. All functions are read-only; any number of `iter_store` calls
 can run at the same time in separate threads (different segments, parts
 of one segment from `list_partitions`, or disjoint `units` batches of one
 segment; each generator consumes one thread), and so can `read_sidecar`,
-`describe_segment` and `link_target`. Addendum 2026-10-19 (v0.1 measurements,
-[`docs/reports/v0.1-measurements.md`](reports/v0.1-measurements.md)): `list_partitions`, the `partition` argument
-and the mapping in `skip_versions` in the same 0.8.0 release — a scan on a share
+`describe_segment` and `link_target`. Addendum 2026-10-19 (v0.1 measurements):
+`list_partitions`, the `partition` argument and the mapping in `skip_versions` in the same
+0.8.0 release — a scan on a share
 splits the largest segment between threads, and an incremental scan and a view refresh
 do not list known version directories (4.4).
 
@@ -5119,17 +5116,14 @@ independent of Archiwista. A standalone requirements document for the Obserwator
 order) was kept until Obserwator 3.0.0 met IMGW-1..IMGW-20; it is in the git
 history (`git show 345a7d8:docs/IMGWTOOLS_REQUIREMENTS.md`).
 
-ČHMÚ (CZ) stations from v0.6 (user decision 2026-10-18; 4.8.6): Archiwista
+ČHMÚ (CZ) stations from v0.6 (decided 2026-10-18; 4.8.6): Archiwista
 needs IMGW-15..IMGW-19 in the same contracts (`obserwator-store/1`,
 `obserwator-meta/1`, `obserwator-series/1`, `imgw-project/1` — additive changes according to
 IMGW-13) and through the same read API, so that the Obserwator adapter can handle both
 providers without a separate path. Obserwator implemented this as the
 `CHMU` provider (display name "ČHMÚ") of the `obserwator` package (ADR-003 Obserwator,
-accepted 2026-10-18; spec
-`docs/superpowers/specs/2026-10-18-chmi-provider-design.md`; the value domains of `/1`
-widened before tag 3.0.0, and the provider code — according to
-erratum D16 — in 3.0.0 instead of 3.1.0; the draft `docs/OBSERWATOR_SPEC.md`
-superseded in its ČHMÚ part). A file not published by the source =
+accepted 2026-10-18; the value domains of `/1` widened before tag 3.0.0, and the provider
+code — according to erratum D16 — in 3.0.0 instead of 3.1.0). A file not published by the source =
 `unverifiable` with `error` `"nieopublikowany"`, not `missing`.
 
 **Implementation state (conformance audit 2026-10-19):** Obserwator 3.0.0
@@ -5357,7 +5351,7 @@ consumer is changed first. The values Archiwista reads:
 
 ## 13. Roadmap (v0.1 → v1.0 MVP → v1.x)
 
-MVP = v1.0 (user decision 2026-10-17, [A-ADR-025](DECISIONS.md#adr-025-mvp-scope-and-release-order); v0.6 "PL + CZ" is in the MVP — erratum 3, 2026-10-18). The order and scope of releases are defined by [`docs/SCOPE.md`](SCOPE.md); this section keeps the scope details of the individual versions and the acceptance criteria. First come the functions that do not require new Kartograf functions, and later the modes that depend on its releases. IMGW data (v0.5) waits for an Obserwator release with the contract (12.7), and v0.6 — for KF in Kartograf and the ČHMÚ stations in Obserwator (IMGW-15..IMGW-19); the source interface and the plugin mechanism are created in v0.1 ([A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)), so the Obserwator adapter (extra `archiwista[obserwator]`) requires no rebuild. The release after v0.2 holds v0.3, v0.4 and the projects of [A-ADR-049](decisions/0049-projects-in-archiwista.md) together (the author's decision D2 of 2026-10-31); "Projects" below gives their scope and criteria.
+MVP = v1.0 (decided 2026-10-17, [A-ADR-025](DECISIONS.md#adr-025-mvp-scope-and-release-order); v0.6 "PL + CZ" is in the MVP — erratum 3, 2026-10-18). The order and scope of releases are defined by [`docs/SCOPE.md`](SCOPE.md); this section keeps the scope details of the individual versions and the acceptance criteria. First come the functions that do not require new Kartograf functions, and later the modes that depend on its releases. IMGW data (v0.5) waits for an Obserwator release with the contract (12.7), and v0.6 — for KF in Kartograf and the ČHMÚ stations in Obserwator (IMGW-15..IMGW-19); the source interface and the plugin mechanism are created in v0.1 ([A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional)), so the Obserwator adapter (extra `archiwista[obserwator]`) requires no rebuild. The release after v0.2 holds v0.3, v0.4 and the projects of [A-ADR-049](decisions/0049-projects-in-archiwista.md) together (D2, decided 2026-10-31); "Projects" below gives their scope and criteria.
 
 | Version | Scope | Requires from producers |
 |---|---|---|
@@ -5446,7 +5440,7 @@ and coverage labels (6.4); the "Okno planu" (Plan window); downloading from a fo
 and from a pasted command; background jobs with progress and cancellation;
 checking for updates and "Pobierz nowsze" (Download newer); project actions (since
 [A-ADR-049](decisions/0049-projects-in-archiwista.md) those of "Projects" below, released with v0.3); area selection by unit name; pre-building
-previews of current versions (5.7; user decision of 2026-10-19);
+previews of current versions (5.7; decided 2026-10-19);
 checking the "write to store" permission (`store_writer`,
 `store_write_for_all`) before every action that writes to the store (10.2).
 
@@ -5468,18 +5462,16 @@ Criteria:
    from an HDD/SMB store is served from the local preview cache within
    the target time for a preview from cache in 4.5 (without changing the thresholds).
 
-Status (2026-10-26): built on the branch `feature/kartograf-data-output`, in `develop` since 2026-11-03 (plan
-[`docs/plans/2026-10-25-archiwista-next.md`](plans/2026-10-25-archiwista-next.md), Part 3); it is in release 0.3.0 together
-with v0.4 and the projects (D2 of 2026-10-31; the author's decision of 2026-11-16). Its project actions are
+Status (2026-10-26): built on the branch `feature/kartograf-data-output`, in `develop` since 2026-11-03; it is in release 0.3.0 together
+with v0.4 and the projects (D2 of 2026-10-31; decided 2026-11-16). Its project actions are
 rewritten by [A-ADR-049](decisions/0049-projects-in-archiwista.md). Criteria 3, 5 and 7 are met, criterion 8 on a local disk (the first
 thumbnail of a warmed version p95 4.1 ms), and criterion 4 for the downloads of the map
 and of a pasted command and, since 2026-11-10, for the project card's re-pin and restore,
-which start from the plan window of the set's check ([ADR-042](decisions/0042-actions-in-the-interface.md) erratum 2, the author's
-decision of 2026-11-09). Criteria 1, 2 and 6 are the `live` test
+which start from the plan window of the set's check ([ADR-042](decisions/0042-actions-in-the-interface.md) erratum 2, decided
+2026-11-09). Criteria 1, 2 and 6 are the `live` test
 `tests/integration/test_live_actions.py` and criterion 8 on a share the `smb` run, both
-run by the user. Area selection by unit name waits for KB-7; the list of jobs with
-cancel, retry and the log ("Zadania", A12) came with v0.4 (plan T9). Evidence:
-[`reports/v0.3-measurements.md`](reports/v0.3-measurements.md).
+run by hand. Area selection by unit name waits for KB-7; the list of jobs with
+cancel, retry and the log ("Zadania") came with v0.4.
 
 ### v0.4 "Team"
 
@@ -5497,7 +5489,7 @@ Criteria:
 1. Three people share one server: the shared queue does not download the same unit twice.
    Automated: three accounts in three browser contexts on one machine, overlapping planned
    downloads at once; live: three computers on a real local network with the store on an SMB
-   share, run by the user from the runbook [`reports/v0.4-lan-runbook.md`](reports/v0.4-lan-runbook.md).
+   share, run by hand.
 2. Role permissions are verified by tests: the matrix of 11 (administrator, store writer,
    user, an agent of each, a person signed in through the proxy × every action and route of
    10.2).
@@ -5507,21 +5499,19 @@ Criteria:
    sign in, and TLS (in the server, or a trusted reverse proxy): a test of each refusal.
 5. A security review checklist (OWASP ASVS 5.0: the level 1 requirements of authentication,
    sessions, access control and transport, and the logging requirements of level 2) with the
-   evidence of each: [`reports/v0.4-security-checklist.md`](reports/v0.4-security-checklist.md).
+   evidence of each.
 
-Status (2026-11-16): implementation, the review's fixes (D1 to D11) and T12's
-automated acceptance on `feature/v0.4-team`, in `develop` since 2026-11-03 (plan [`plans/2026-10-26-plan-v0.4.md`](plans/2026-10-26-plan-v0.4.md)):
-the three-person browser scenario (criteria 1 and 3), the action matrix with a call
-of every C9 route by each role, and the security checklist with its five deviations
-accepted for the LAN deployment (criteria 2 and 5). The live SMB/TLS scenario of
-[`reports/v0.4-lan-runbook.md`](reports/v0.4-lan-runbook.md) ran on the LAN on 2026-10-30 on two computers with three
-people's sessions; a third computer is untested. v0.4 is in release 0.3.0 with v0.3 and
-the projects (D2 of 2026-10-31; the author's decision of 2026-11-16).
+Status (2026-11-16): implementation, the review's fixes and the automated acceptance on
+`feature/v0.4-team`, in `develop` since 2026-11-03: the three-person browser scenario
+(criteria 1 and 3), the action matrix with a call of every route of 10.2 by each role, and
+the security checklist with its five deviations accepted for a deployment on a local network
+(criteria 2 and 5). The live SMB/TLS scenario ran on a local network on 2026-10-30 on two
+computers with three people's sessions; a third computer is untested. v0.4 is in release
+0.3.0 with v0.3 and the projects (D2 of 2026-10-31; decided 2026-11-16).
 
 ### Projects (A-ADR-049; in release 0.3.0 with v0.3 and v0.4)
 
-Scope (the author's decision of 2026-10-31, ECO-054, D1 to D7; plan
-[`docs/plans/2026-10-31-archiwista-projects.md`](plans/2026-10-31-archiwista-projects.md), phases P2 to P6): the project file
+Scope (decided 2026-10-31, ECO-054, D1 to D7): the project file
 `archiwista-project.json` (`archiwista-project/1`) written by Archiwista under its lock and
 found by that file only, with its index tables; a project created with a name, description
 and area (written into `obszary/`), changed, and its producer's store moved; versions the
@@ -5535,10 +5525,10 @@ on the file card; the project card with its area on the map, groups and pins wit
 state, its actions and its activity from the action log; the exports of copies in
 category folders with `README.txt` in `eksport/<name>/`, also as a ZIP (the QGIS export is
 v1.1); the guide's slide on projects; sets in the making, closed with the digest of their
-pins and reopened ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 6, the author's request of 2026-11-02).
+pins and reopened ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 6 of 2026-11-02).
 The producers' manifests are not read and none is migrated (D4). The check, re-pin and
-restore of IMGW pins of archives go through Obserwator's `store sync` ([A-ADR-050](decisions/0050-obserwator-commands.md), plan
-2026-11-05); pins of series and station catalogs are `not_checkable` ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)).
+restore of IMGW pins of archives go through Obserwator's `store sync` ([A-ADR-050](decisions/0050-obserwator-commands.md));
+pins of series and station catalogs are `not_checkable` ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)).
 
 Criteria:
 
@@ -5597,7 +5587,7 @@ IMGW versions pinned in projects ([A-ADR-049](decisions/0049-projects-in-archiwi
 Why v0.5: it uses the mechanisms of v0.3–v0.4 (background jobs, the "Okno
 planu", team mode), and Obserwator needs time for the
 store contract (Beta without a store until 3.0.0, released with Archiwista 0.3.0 in the first joint release of the ecosystem, 12.7); it comes before v1.0, because IMGW data
-belongs to the release scope (user decision 2026-10-17). If Obserwator
+belongs to the release scope (decided 2026-10-17). If Obserwator
 releases IMGW-1..IMGW-10 earlier, the read-only part (map, card,
 chart) can ship earlier without changing the order of the remaining versions.
 
@@ -5788,7 +5778,7 @@ Criteria: a VRT and GeoTIFF mosaic of NMT 0.5 m sheets for an area goes into the
 | IMGW publication delay (10–19 months) and republished archives | incomplete last year, silent data changes | high | published years and publication dates in the interface; `ETag`/`Last-Modified` signal; new versions instead of overwriting; sets with older versions marked |
 | IMGW terms (purpose of use, regulations §3 para. 2; formulas, §5 para. 3–4) | regulations violation | medium | formulas in sidecars; the lines of 4.8.5 with the terms notice in every product of IMGW-PIB data ([A-ADR-055](decisions/0055-provider-attribution.md)); Obserwator message about the purpose of use in the plan; assumption: private or research use (4.8.5) |
 | Growth of series versions (full dataset snapshot after each archive change) | Obserwator catalog size (on the order of 0.1 GB per dataset snapshot — an estimate) | medium | `unchanged` for the same inputs, synchronization only on request, measurement in v0.5 |
-| Archiwista's assistant vs. Retman | duplication, unclear division | low | Archiwista only prepares data, calculations in Hydrolog and Retman (P17, user decision of 2026-10-17); the shared language is the producers' commands |
+| Archiwista's assistant vs. Retman | duplication, unclear division | low | Archiwista only prepares data, calculations in Hydrolog and Retman (P17, decided 2026-10-17); the shared language is the producers' commands |
 | One project file written by two versions of Archiwista or by hand | a lost change or a file Archiwista cannot read | low | every change under the lock, after reading the file again; members a reader does not know are kept; a newer schema or an invalid file is shown with its problem and never written over (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)) |
 | Visibility filter skipped in a new route or query (search, "Przypięta w:" (Pinned in:), previews of own data) | leak of names and data of private projects | medium | model from v0.1 ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)): `Principal` in every service, one place of decision (`can`, `visible_projects`) in services and queries, not in routes; visibility matrix in the v0.1 gate (11) |
 | Loss of the state database (accounts, groups, project visibility) — it cannot be rebuilt from disk | projects return to default visibility | low | database on a disk of the computer that runs Archiwista, migrations instead of rebuilding, the server's daily copy kept 30 days and `archiwista state backup`, warned of by `archiwista doctor`; `archiwista state export` / `state import` (4.3, [A-ADR-067](decisions/0067-local-state-under-state-dir.md)) |
@@ -5797,7 +5787,7 @@ Criteria: a VRT and GeoTIFF mosaic of NMT 0.5 m sheets for an area goes into the
 
 | # | Question | Recommendation |
 |---|---|---|
-| P1 | Team: one instance per person (everyone local, shared share) or one server on the local network? | **Resolved 2026-10-18 (user decision, [A-ADR-013](DECISIONS.md#adr-013-team-mode-as-a-single-server-on-the-local-network)):** one server from v0.4 (a shared queue without double downloads, one history, paths on the server side); local instances are always supported |
+| P1 | Team: one instance per person (everyone local, shared share) or one server on the local network? | **Resolved 2026-10-18 ([A-ADR-013](DECISIONS.md#adr-013-team-mode-as-a-single-server-on-the-local-network)):** one server from v0.4 (a shared queue without double downloads, one history, paths on the server side); local instances are always supported |
 | P2 | Should the results of combining (mosaic, PL + CZ, differences) be derived products in the Kartograf store (the HSG pattern, new segment tokens `mosaic`, `diff`, country `pl-cz`)? | **Yes** (8.6, [A-ADR-009](DECISIONS.md#adr-009-data-merging-processing-in-kartograf-packaging-in-archiwista)); the alternative — a separate results directory outside the store — loses versioning, sharing and pinning in projects |
 | P3 | Combining commands in the data groups (`kartograf elevation mosaic`, like `soil hsg`) or a new group (`kartograf compose …`)? | **In the data groups** (ADR-039: groups by data type) |
 | P4 | Deleting versions from the store? | **Not in v1.0:** only a "deletion candidates" report (non-current and unpinned in known projects) with disk usage. Deletion — if ever — as a Kartograf function with confirmation, because Archiwista does not know projects outside its own index |
@@ -5805,17 +5795,17 @@ Criteria: a VRT and GeoTIFF mosaic of NMT 0.5 m sheets for an area goes into the
 | P6 | Online basemaps (OSM, WMS GUGiK and CUZK) reveal the area of interest to external servers — acceptable? | **Resolved 2026-10-17 ([A-ADR-016](DECISIONS.md#adr-016-date-format-in-the-interface-and-the-map-basemap)):** the basemap is a monochrome (grey) version of OSM, **online by default**, with an offline mode (the "Tryb offline" (Offline mode) switch); in a team the administrator decides |
 | P7 | Default model provider for the assistant? | **None** (assistant disabled) until a deliberate choice; for confidential projects a local model |
 | P8 | Archiwista's license? | ~~MIT, like Kartograf~~ **Resolved 2026-10-17: MIT (file `LICENSE`); contributions with a [CLA](CLA.md) as in Hydrolog — [A-ADR-026](DECISIONS.md#adr-026-mit-license-and-contributions-with-a-cla).** |
-| P9 | Pinning in a project any older version selected in the browser? Kartograf's job model selects a version only through options (e.g. `year`), and for products with a download-date label an older version cannot be indicated | ~~Not in v1.0; we pin through project jobs~~ **Resolved 2026-10-31 (the author's decision, ECO-054, [A-ADR-049](decisions/0049-projects-in-archiwista.md)):** a pin names a stored version and its `sha256`, so "Dodaj do projektu…" of the file card pins any version of its timeline, older ones too, without the network; its check and restore use the version's command (KB-6), disabled with the reason where the producer cannot rebuild it |
+| P9 | Pinning in a project any older version selected in the browser? Kartograf's job model selects a version only through options (e.g. `year`), and for products with a download-date label an older version cannot be indicated | ~~Not in v1.0; we pin through project jobs~~ **Resolved 2026-10-31 (ECO-054, [A-ADR-049](decisions/0049-projects-in-archiwista.md)):** a pin names a stored version and its `sha256`, so "Dodaj do projektu…" of the file card pins any version of its timeline, older ones too, without the network; its check and restore use the version's command (KB-6), disabled with the reason where the producer cannot rebuild it |
 | P10 | Platforms | **Linux and Windows** from v1.0; macOS without guarantees |
-| P11 | UI framework | ~~Svelte~~ **Resolved 2026-10-18 (user decision, [A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step)):** Preact + htm without a build step, like the mockup |
-| P12 | "Stos" (the Stack): slabs with footprints (MapLibre) or with preview textures (additionally deck.gl)? The selected year must be fully visible; the layout variant (a fan like a stack in the macOS dock?) to be confirmed after the mockup | ~~Footprints in v0.2; textures only if the mockup shows clear value; fan layout — open~~ **Resolved 2026-10-17 (user decision, [A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews) erratum 1):** "Wachlarz" (the Fan) completely replaces "Stos" (the Stack) — year thumbnails on an arc, each in full, the selected one enlarged; sheet footprints in coverage colours, and sheets in the store with a light preview (5.4, 6.5 c); the isometric view, `fill-extrusion` and textures in deck.gl are dropped |
-| P13 | Source of station coordinates for meteo stations, especially closed ones (the public meteo API has only stations of the telemetry network: 787 with a location) | **Resolved 2026-10-17 (user decision, [A-ADR-022](DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map)):** stations without coordinates are **not shown on the map**; data without a location (of any producer, not only IMGW) is shown by the "Katalog" (Catalog) — a list and cards with search and attribute filters, and the map has a counter "N stacji bez położenia" (N stations without location) leading to it (4.3, 6.8). The coordinate sources are unchanged: the public IMGW API for active stations, the user's coordinates file (`location_source = "user"`), a request to IMGW-PIB for the list (terms of use §8) — never guessing; a 1° square from the code only as a rough hint in the "Katalog" (Catalog) |
-| P14 | Definition of series "continuity" | **Resolved 2026-10-17 (user decision, [A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series) erratum 1):** "continuous" = **zero missing units** in the known years of the range, with no tolerance. We download and show **all** data, including data with gaps — with an appropriate label; nothing is filtered out because of gaps, and coverage filters ("≥ 30 full years") work only explicitly (4.8.4) |
-| P15 | Hydrological or calendar year in the UI? | **Resolved 2026-10-17 (user decision, [A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series) erratum 1):** both kinds of year for **both** kinds of data (hydro and meteo) with a switch; by default hydro — hydrological, meteo — calendar; the choice is remembered separately for hydro and meteo in the user settings, `year_type` in the URL takes precedence; IMGW half-year and annual characteristics only in hydrological years, the switch does not apply to them — confirmed (4.8.2, 6.7) |
-| P16 | Q and H separately? | **Resolved 2026-10-17 (user decision, [A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series) erratum 2):** coverage labels **separately for each quantity**, not one per station — hydro: H, Q, T; meteo: precipitation, temperature and other dataset variables. The station panel, the "Zestawienie" (Summary), the "Katalog" (Catalog) and the station card show them together; coverage filters apply to the indicated variable; the API returns `coverage` per variable (4.8.4, 6.7, 6.8, 9) |
-| P17 | Should the assistant only prepare data, while calculations (characteristic flows, frequency analysis, low flows) are done by Hydrolog and Retman? | **Resolved 2026-10-17 (user decision):** yes — the assistant only prepares data and commands, may point to a Hydrolog input (CSV: `daily_values`, `dates`), but calculates nothing; calculations in Hydrolog and Retman (1.3, 7.1, 7.11). **Amended 2026-11-05 (the author's decision, [A-ADR-051](decisions/0051-monthly-and-annual-charts.md)):** for display, Archiwista finds the annual maximum and minimum of a hydrological year in the half-year characteristics (the greater of the winter and summer maxima, the lesser of their minima), never stored; it computes no other statistic (6.7) |
-| P18 | IMGW data in projects: the manifest `kartograf-project/1` accepts only Kartograf commands | ~~Not in v1.0: rebuildability through immutable versions and a set~~ ~~Resolved 2026-10-17 (user decision, [A-ADR-023](DECISIONS.md#adr-023-imgw-data-in-projects-the-imgwtools-manifest)): IMGW data in the Obserwator manifest `imgw-project.json`~~ **Resolved anew 2026-10-31 (the author's decision, ECO-054, [A-ADR-049](decisions/0049-projects-in-archiwista.md)):** IMGW data is in projects in v1.0 as pins of IMGW archive and series versions in Archiwista's own project file `archiwista-project/1`; Obserwator keeps no projects (IMGW-14 withdrawn) and gives the command of a stored version (IMGW-21) |
-| P19 | Hydrographic code as a "river basin" filter (prefix: Raba `2138`, Mszanka `21382`, Stradomka `21388`)? | **Resolved 2026-10-17 (user decision):** yes — as one of many filters: "exactly this river" or "with tributaries" (code prefix); it works on attributes, so it also covers stations without a location; the prefix rule is checked by a test on the IMGW list (6.6, 6.8, IMGW-9) |
+| P11 | UI framework | ~~Svelte~~ **Resolved 2026-10-18 ([A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step)):** Preact + htm without a build step, like the mockup |
+| P12 | "Stos" (the Stack): slabs with footprints (MapLibre) or with preview textures (additionally deck.gl)? The selected year must be fully visible; the layout variant (a fan like a stack in the macOS dock?) to be confirmed after the mockup | ~~Footprints in v0.2; textures only if the mockup shows clear value; fan layout — open~~ **Resolved 2026-10-17 ([A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews) erratum 1):** "Wachlarz" (the Fan) completely replaces "Stos" (the Stack) — year thumbnails on an arc, each in full, the selected one enlarged; sheet footprints in coverage colours, and sheets in the store with a light preview (5.4, 6.5 c); the isometric view, `fill-extrusion` and textures in deck.gl are dropped |
+| P13 | Source of station coordinates for meteo stations, especially closed ones (the public meteo API has only stations of the telemetry network: 787 with a location) | **Resolved 2026-10-17 ([A-ADR-022](DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map)):** stations without coordinates are **not shown on the map**; data without a location (of any producer, not only IMGW) is shown by the "Katalog" (Catalog) — a list and cards with search and attribute filters, and the map has a counter "N stacji bez położenia" (N stations without location) leading to it (4.3, 6.8). The coordinate sources are unchanged: the public IMGW API for active stations, the user's coordinates file (`location_source = "user"`), a request to IMGW-PIB for the list (terms of use §8) — never guessing; a 1° square from the code only as a rough hint in the "Katalog" (Catalog) |
+| P14 | Definition of series "continuity" | **Resolved 2026-10-17 ([A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series) erratum 1):** "continuous" = **zero missing units** in the known years of the range, with no tolerance. We download and show **all** data, including data with gaps — with an appropriate label; nothing is filtered out because of gaps, and coverage filters ("≥ 30 full years") work only explicitly (4.8.4) |
+| P15 | Hydrological or calendar year in the UI? | **Resolved 2026-10-17 ([A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series) erratum 1):** both kinds of year for **both** kinds of data (hydro and meteo) with a switch; by default hydro — hydrological, meteo — calendar; the choice is remembered separately for hydro and meteo in the user settings, `year_type` in the URL takes precedence; IMGW half-year and annual characteristics only in hydrological years, the switch does not apply to them — confirmed (4.8.2, 6.7) |
+| P16 | Q and H separately? | **Resolved 2026-10-17 ([A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series) erratum 2):** coverage labels **separately for each quantity**, not one per station — hydro: H, Q, T; meteo: precipitation, temperature and other dataset variables. The station panel, the "Zestawienie" (Summary), the "Katalog" (Catalog) and the station card show them together; coverage filters apply to the indicated variable; the API returns `coverage` per variable (4.8.4, 6.7, 6.8, 9) |
+| P17 | Should the assistant only prepare data, while calculations (characteristic flows, frequency analysis, low flows) are done by Hydrolog and Retman? | **Resolved 2026-10-17:** yes — the assistant only prepares data and commands, may point to a Hydrolog input (CSV: `daily_values`, `dates`), but calculates nothing; calculations in Hydrolog and Retman (1.3, 7.1, 7.11). **Amended 2026-11-05 ([A-ADR-051](decisions/0051-monthly-and-annual-charts.md)):** for display, Archiwista finds the annual maximum and minimum of a hydrological year in the half-year characteristics (the greater of the winter and summer maxima, the lesser of their minima), never stored; it computes no other statistic (6.7) |
+| P18 | IMGW data in projects: the manifest `kartograf-project/1` accepts only Kartograf commands | ~~Not in v1.0: rebuildability through immutable versions and a set~~ ~~Resolved 2026-10-17 ([A-ADR-023](DECISIONS.md#adr-023-imgw-data-in-projects-the-imgwtools-manifest)): IMGW data in the Obserwator manifest `imgw-project.json`~~ **Resolved anew 2026-10-31 (ECO-054, [A-ADR-049](decisions/0049-projects-in-archiwista.md)):** IMGW data is in projects in v1.0 as pins of IMGW archive and series versions in Archiwista's own project file `archiwista-project/1`; Obserwator keeps no projects (IMGW-14 withdrawn) and gives the command of a stored version (IMGW-21) |
+| P19 | Hydrographic code as a "river basin" filter (prefix: Raba `2138`, Mszanka `21382`, Stradomka `21388`)? | **Resolved 2026-10-17:** yes — as one of many filters: "exactly this river" or "with tributaries" (code prefix); it works on attributes, so it also covers stations without a location; the prefix rule is checked by a test on the IMGW list (6.6, 6.8, IMGW-9) |
 
 ## 16. Mockup
 
@@ -5840,25 +5830,25 @@ Decisions the mockup is meant to help make:
 |---|---|
 | M1 | Is starting from the map (area → product → availability) natural, or would starting from the catalog be better? |
 | M2 | Are the labels "pełne" (full), "pełne · 2 kampanie" (full · 2 campaigns), "częściowe · 58%" (partial · 58%), "brak danych" (no data) and the store badge understandable without instructions; colors and patterns (6.4) |
-| M3 | ~~"Zestawienie" (Summary): default "Tabela" (Table) or "Oś czasu" (Timeline); how much information per row~~ **Resolved 2026-10-26 (user decision, with M11):** the default is the "Tabela" (Table) of the "Zestawienie" and the "Lista" (List) of the "Katalog" (Catalog); the "Oś czasu" (Timeline) is a tab one click away; for stations it is the tab of the "Katalog" next to the "Lista" (6.7, sketch 6.5 j) |
-| M4 | ~~"Stos" (Stack): does the isometric view help choose a year (stays as a mode or goes away); plates with footprints or with textures (P12); layout variant~~ **Resolved 2026-10-17 (user decision, [A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews) erratum 1):** "Wachlarz" (the Fan) completely replaces "Stos" — year layers as thumbnails on an arc like a stack of files in the macOS dock, each shown in full, the selected one enlarged; the isometric "Stos" and the "Wachlarz / Stos" switch removed from the mockup (screenshots `05a`–`05c`, `14`, `17`, `21-wachlarz-*`) |
-| M5 | ~~"Katalog" (Catalog): cards or list; what the card shows; the "bez położenia" (no location) group and the counter on the map (6.8, P13)~~ **Resolved 2026-10-26 (user decision):** the "Lista" (List) is the default layout for every producer; "Karty" (Cards) is an option only for products with a footprint or a thumbnail (Kartograf rasters), remembered per product kind; a card shows what sketch 6.5 d shows (year, thumbnail from previews when local, else a sheet schema, coverage label, formats, sheet count and size, store badge); objects without a location form a collapsible group "Bez położenia" at the end of the list with its count in the heading (collapsed by default when the area has many located objects), and the map counter "N stacji bez położenia" opens the "Katalog" with the same filters and the group expanded (P13, [A-ADR-022](DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map); 6.8) |
+| M3 | ~~"Zestawienie" (Summary): default "Tabela" (Table) or "Oś czasu" (Timeline); how much information per row~~ **Resolved 2026-10-26 (with M11):** the default is the "Tabela" (Table) of the "Zestawienie" and the "Lista" (List) of the "Katalog" (Catalog); the "Oś czasu" (Timeline) is a tab one click away; for stations it is the tab of the "Katalog" next to the "Lista" (6.7, sketch 6.5 j) |
+| M4 | ~~"Stos" (Stack): does the isometric view help choose a year (stays as a mode or goes away); plates with footprints or with textures (P12); layout variant~~ **Resolved 2026-10-17 ([A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews) erratum 1):** "Wachlarz" (the Fan) completely replaces "Stos" — year layers as thumbnails on an arc like a stack of files in the macOS dock, each shown in full, the selected one enlarged; the isometric "Stos" and the "Wachlarz / Stos" switch removed from the mockup (screenshots `05a`–`05c`, `14`, `17`, `21-wachlarz-*`) |
+| M5 | ~~"Katalog" (Catalog): cards or list; what the card shows; the "bez położenia" (no location) group and the counter on the map (6.8, P13)~~ **Resolved 2026-10-26:** the "Lista" (List) is the default layout for every producer; "Karty" (Cards) is an option only for products with a footprint or a thumbnail (Kartograf rasters), remembered per product kind; a card shows what sketch 6.5 d shows (year, thumbnail from previews when local, else a sheet schema, coverage label, formats, sheet count and size, store badge); objects without a location form a collapsible group "Bez położenia" at the end of the list with its count in the heading (collapsed by default when the area has many located objects), and the map counter "N stacji bez położenia" opens the "Katalog" with the same filters and the group expanded (P13, [A-ADR-022](DECISIONS.md#adr-022-data-without-location-catalog-instead-of-the-map); 6.8) |
 | M6 | "Asystent" (Assistant): ~~side or bottom panel~~ **resolved 2026-10-17 ([A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews)):** desktop — pinned side panel (the map narrows), phone — drawer; open: the look of the proposal card and of highlights on the map |
 | M7 | Job progress: on the map (units change color) and in the "Zadania" (Jobs) bar |
 | M8 | "Karta pliku" (File card): version axis, pins, order and names of actions |
 | M9 | Vocabulary: names of views, labels and actions; date format in the interface. **Resolved 2026-10-17 ([A-ADR-016](DECISIONS.md#adr-016-date-format-in-the-interface-and-the-map-basemap)):** `RRRR.MM.DD` in the interface (e.g. `2024.06.21`, flight range `2024.06.21–2024.07.30`), ISO `RRRR-MM-DD` in the API and files |
-| M10 | ~~Light and dark theme, typography~~, information density. **Resolved 2026-12-13 (the plan of 0.9.0, G1 to G5, [A-ADR-068](decisions/0068-nogat-visual-identity.md)):** Nogat's tokens for colours, type, radii and control heights, the system's theme by default with „Motyw” in the top bar, the map's data colours light and dark |
-| M11 | ~~IMGW stations: symbols and clusters on the map, series coverage labels (4.8.4) and their patterns, the station × years Timeline, the year-kind switch, the "Karta stacji" (Station card) with a chart (aggregation, gaps, extremes), station comparison, the assistant proposal card for IMGW data~~ **Resolved 2026-10-26 (user decision; 4.8.4, 6.7, sketches 6.5 i–k):** (1) the station type by the **shape** of the point — water gauge a triangle, climatological station a square, precipitation post a circle; colour is reserved for coverage; label: the name, for a water gauge also the river; (2) at low zoom clusters are a neutral circle with the count, without a coverage colour; a click zooms in or spreads a few stations; (3) coverage of the chosen point variable: "ciągły" (continuous) green, solid fill; "luki" (gaps) orange, solid fill; "częściowy" (partial) orange, half fill; "brak danych" (no data) grey, hollow; "nieznane" (unknown) grey dashed outline — the colours of "pełne" and "częściowe" of 6.4, fill and outline so that colour-blind users can read them; (4) the station × years Timeline is a tab of the "Katalog" next to the "Lista": a row is a station that expands into its variables, a cell is a year whose colour saturation is the share of units with a value, the tooltip gives the label and the longest gap; the default view is the "Lista", the Timeline one click away (this also resolves M3); (5) the year-type switch (behaviour: P15) stands in the filter bar of the "Katalog" and in the header of the station card; (6) the chart of the station card shows by default the whole available period simplified (min./avg./max.) and daily values after zooming in; a gap is a break in the line plus a grey band, never interpolation; the extremes from the IMGW characteristics are points with a date; (7) comparison: up to 5 stations as stacked panels with a shared time axis (not lines overlaid in one chart), plus the table of facts; (8) the assistant proposal card for IMGW data is deferred after the MVP and does not block the station views |
+| M10 | ~~Light and dark theme, typography~~, information density. **Resolved 2026-12-13 ([A-ADR-068](decisions/0068-nogat-visual-identity.md)):** Nogat's tokens for colours, type, radii and control heights, the system's theme by default with „Motyw” in the top bar, the map's data colours light and dark |
+| M11 | ~~IMGW stations: symbols and clusters on the map, series coverage labels (4.8.4) and their patterns, the station × years Timeline, the year-kind switch, the "Karta stacji" (Station card) with a chart (aggregation, gaps, extremes), station comparison, the assistant proposal card for IMGW data~~ **Resolved 2026-10-26 (4.8.4, 6.7, sketches 6.5 i–k):** (1) the station type by the **shape** of the point — water gauge a triangle, climatological station a square, precipitation post a circle; colour is reserved for coverage; label: the name, for a water gauge also the river; (2) at low zoom clusters are a neutral circle with the count, without a coverage colour; a click zooms in or spreads a few stations; (3) coverage of the chosen point variable: "ciągły" (continuous) green, solid fill; "luki" (gaps) orange, solid fill; "częściowy" (partial) orange, half fill; "brak danych" (no data) grey, hollow; "nieznane" (unknown) grey dashed outline — the colours of "pełne" and "częściowe" of 6.4, fill and outline so that colour-blind users can read them; (4) the station × years Timeline is a tab of the "Katalog" next to the "Lista": a row is a station that expands into its variables, a cell is a year whose colour saturation is the share of units with a value, the tooltip gives the label and the longest gap; the default view is the "Lista", the Timeline one click away (this also resolves M3); (5) the year-type switch (behaviour: P15) stands in the filter bar of the "Katalog" and in the header of the station card; (6) the chart of the station card shows by default the whole available period simplified (min./avg./max.) and daily values after zooming in; a gap is a break in the line plus a grey band, never interpolation; the extremes from the IMGW characteristics are points with a date; (7) comparison: up to 5 stations as stacked panels with a shared time axis (not lines overlaid in one chart), plus the table of facts; (8) the assistant proposal card for IMGW data is deferred after the MVP and does not block the station views |
 
-Vocabulary agreed with the mockup author (2026-10-17): the views "Mapa" (Map),
-"Wachlarz" (the Fan; replaced "Stos", user decision 2026-10-17), "Katalog" (Catalog), the "Zestawienie" (Summary) panel with the tabs "Tabela" (Table) and "Oś czasu" (Timeline),
+Vocabulary agreed after the mockup (2026-10-17): the views "Mapa" (Map),
+"Wachlarz" (the Fan; replaced "Stos", decided 2026-10-17), "Katalog" (Catalog), the "Zestawienie" (Summary) panel with the tabs "Tabela" (Table) and "Oś czasu" (Timeline),
 "Karta pliku" (File card), "Zadania" (Jobs), "Asystent" (Assistant); in the navigation "Projekty" (Projects), "Łączenie" (Merging),
 "Magazyn" (Store), "Ustawienia" (Settings) (inactive in the mockup); coverage labels
 and badges from 6.4 (with the inflection "2-4 kampanie", "5+ kampanii"), the chip "+N
 warianty" and the assistant proposal card buttons "Zatwierdź i uruchom" (Approve and run),
 "Zmień" (Change), "Odrzuć" (Reject) ("Anuluj" (Cancel) remains for background jobs).
 
-After the mockup review, the user's decisions go to [`docs/DECISIONS.md`](DECISIONS.md)
+After the mockup review, the decisions go to [`docs/DECISIONS.md`](DECISIONS.md)
 (a new ADR "Wzorce interfejsu po mockupie") and to section 6 of this spec.
 The mockup lives in the `mockup/` directory as comparison material; it is not application
 code.

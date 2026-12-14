@@ -102,10 +102,10 @@ def test_doctor_cli_reports_team_mode(tmp_path: Path) -> None:
     tls.key.chmod(0o644)
     team = TeamSettings(
         enabled=True,
-        origin="https://archiwista.firma.local",
+        origin="https://archiwista.example.org",
         tls_cert=tls.cert,
         tls_key=tls.key,
-        trusted_proxies=("127.0.0.1", "10.0.0.0/24"),
+        trusted_proxies=("127.0.0.1", "192.0.2.0/24"),
     )
     _configure(tmp_path, team)
     for argv, stdin in [
@@ -119,7 +119,7 @@ def test_doctor_cli_reports_team_mode(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     lines = result.stdout.splitlines()
-    assert "[OK] Tryb zespołu: ludzie otwierają https://archiwista.firma.local" in lines
+    assert "[OK] Tryb zespołu: ludzie otwierają https://archiwista.example.org" in lines
     assert (
         f"[OK] Tryb zespołu: TLS w serwerze, certyfikat {tls.cert} i klucz {tls.key}"
         " wczytują się jako para"
@@ -133,7 +133,7 @@ def test_doctor_cli_reports_team_mode(tmp_path: Path) -> None:
         in (lines)
     )
     assert (
-        "[OK] Tryb zespołu: zaufane serwery pośredniczące 127.0.0.1, 10.0.0.0/24"
+        "[OK] Tryb zespołu: zaufane serwery pośredniczące 127.0.0.1, 192.0.2.0/24"
         in lines
     )
     assert (
@@ -144,7 +144,7 @@ def test_doctor_cli_reports_team_mode(tmp_path: Path) -> None:
 def test_doctor_cli_reports_team_mode_without_tls_as_an_error(tmp_path: Path) -> None:
     """Neither TLS files nor a trusted proxy: the error serve would refuse with."""
     _configure(
-        tmp_path, TeamSettings(enabled=True, origin="https://archiwista.firma.local")
+        tmp_path, TeamSettings(enabled=True, origin="https://archiwista.example.org")
     )
 
     result = _doctor(tmp_path)

@@ -1,4 +1,4 @@
-"""Each person's own preferences (ADR-047 decision 6, plan v0.4 C12).
+"""Each person's own preferences (ADR-047 decision 6).
 
 The preferences of a principal are its account's: a signed-in person's, an
 agent's account's, and ``local`` for the owner of a local installation (and

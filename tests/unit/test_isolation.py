@@ -1,10 +1,9 @@
-"""The tests run as on a computer without settings of the producers (M4).
+"""The tests run as on a computer without settings of the producers.
 
 ``tests/conftest.py`` points the settings and every default directory of
 Kartograf and Obserwator at a canary tree and fails the test after which anything
 lies there: a call that writes without a store root of its own would otherwise
-put files into the default root of whoever runs the tests (Decision 1 of the
-plan of 2026-10-25).
+put files into the default root of whoever runs the tests.
 """
 
 import json

@@ -1,4 +1,4 @@
-"""Local layers of a product: its years, campaigns and editions (decision 7).
+"""Local layers of a product: its years, campaigns and editions.
 
 ``read_local_layers`` answers ``GET /local-layers`` and ``archiwista
 layers``: the present versions of a store's product — in an area, after the
@@ -729,7 +729,7 @@ def _build_missing(
     """Submit (or join) the ``preview`` job of a layer's missing previews.
 
     Its versions in the job are ``building`` from then on; one past the
-    auto-build limits waits for ``Zbuduj podgląd`` (decision 6).
+    auto-build limits waits for ``Zbuduj podgląd``.
     """
     missing = [
         version

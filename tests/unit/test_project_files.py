@@ -380,7 +380,7 @@ def test_project_files_area_file_is_found_under_the_other_folder_name(
     """A migration stopped before the manifest: ``obszary/`` is ``areas/`` now.
 
     The project file still records ``obszary/<id>.geojson``; the area and a
-    plan call naming it are read from ``areas/`` (A-ADR-062, E9).
+    plan call naming it are read from ``areas/`` (A-ADR-062).
     """
     ref = write_area_file(tmp_path, AREA, "pl")
     (tmp_path / "obszary").rename(tmp_path / "areas")

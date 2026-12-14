@@ -17,11 +17,11 @@ from archiwista.server import admin_refusal, team_refusal
 from archiwista.state import PasswordState, Role, UserRecord
 from tests.fixtures.team_server import team_tls
 
-ORIGIN = "https://archiwista.firma.local"
+ORIGIN = "https://archiwista.example.org"
 TLS = {"tls_cert": "{cert}", "tls_key": "{key}"}
-LAN_PROXIES = {"trusted_proxies": ["10.0.0.2"]}
+LAN_PROXIES = {"trusted_proxies": ["192.0.2.2"]}
 LOOPBACK_PROXIES = {"trusted_proxies": ["127.0.0.1", "::1"]}
-MIXED_PROXIES = {"trusted_proxies": ["127.0.0.1", "10.0.0.0/24"]}
+MIXED_PROXIES = {"trusted_proxies": ["127.0.0.1", "192.0.2.0/24"]}
 PROXY_SIGN_IN = {**LAN_PROXIES, "proxy_user_header": "X-Remote-User"}
 NOW = datetime(2026, 10, 26, 12, 0, tzinfo=UTC)
 
@@ -69,17 +69,17 @@ def settings(team: Mapping[str, object] | None, files: dict[str, str]) -> AppSet
         (None, "127.0.0.1", None),
         (None, "0.0.0.0", "host_refused"),
         (None, "::", "host_refused"),
-        (None, "10.0.0.5", "host_refused"),
+        (None, "192.0.2.5", "host_refused"),
         (None, "::1", "host_refused"),
         (None, "localhost", "host_refused"),
         ({}, "127.0.0.1", "tls_required"),
         ({}, "0.0.0.0", "tls_required"),
         (TLS, "0.0.0.0", None),
         (TLS, "::", None),
-        (TLS, "10.0.0.5", None),
+        (TLS, "192.0.2.5", None),
         (TLS, "127.0.0.1", None),
         ({**TLS, **LOOPBACK_PROXIES}, "0.0.0.0", None),
-        (TLS, "archiwista.firma.local", "host_refused"),
+        (TLS, "archiwista.example.org", "host_refused"),
         ({**LAN_PROXIES}, "localhost", "host_refused"),
         ({"tls_cert": "{cert}", "tls_key": "{other_key}"}, "0.0.0.0", "tls_unusable"),
         ({"tls_cert": "{garbage}", "tls_key": "{key}"}, "0.0.0.0", "tls_unusable"),
@@ -87,14 +87,14 @@ def settings(team: Mapping[str, object] | None, files: dict[str, str]) -> AppSet
         ({"tls_cert": "{cert}", "tls_key": "{encrypted_key}"}, "::", "tls_unusable"),
         (LAN_PROXIES, "0.0.0.0", "proxy_bind_wildcard"),
         (LAN_PROXIES, "::", "proxy_bind_wildcard"),
-        (LAN_PROXIES, "10.0.0.5", None),
+        (LAN_PROXIES, "192.0.2.5", None),
         (LAN_PROXIES, "127.0.0.1", None),
         (LOOPBACK_PROXIES, "0.0.0.0", "proxy_bind_wildcard"),
-        (LOOPBACK_PROXIES, "10.0.0.5", "proxy_bind_not_loopback"),
-        (LOOPBACK_PROXIES, "fd00::5", "proxy_bind_not_loopback"),
+        (LOOPBACK_PROXIES, "192.0.2.5", "proxy_bind_not_loopback"),
+        (LOOPBACK_PROXIES, "2001:db8::5", "proxy_bind_not_loopback"),
         (LOOPBACK_PROXIES, "127.0.0.1", None),
         (LOOPBACK_PROXIES, "::1", None),
-        (MIXED_PROXIES, "10.0.0.5", None),
+        (MIXED_PROXIES, "192.0.2.5", None),
     ],
 )
 def test_serve_rules_team_refusal_by_settings_and_host(
