@@ -1,6 +1,6 @@
 # SCOPE: Archiwista
 
-2026-10-17 · @Piotr
+2026-10-17
 
 **Status:** MVP scope accepted; v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0; the current release is 0.8.0 (the download schedule, [A-ADR-065](decisions/0065-download-schedule.md), and the paths of `nogat.toml`, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md); PRD F1.6, F7.5) · requirements:
 [`PRD.md`](PRD.md) · details of each version and acceptance criteria:

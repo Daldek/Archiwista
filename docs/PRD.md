@@ -1,6 +1,6 @@
 # PRD: Archiwista
 
-2026-10-17 · @Piotr
+2026-10-17
 
 **Status:** draft for approval · **Licence:** MIT · **Scope and stages:**
 [`SCOPE.md`](SCOPE.md) · **Details:** [`SPEC.md`](SPEC.md) · **Decisions:**
