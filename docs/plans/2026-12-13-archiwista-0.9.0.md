@@ -2,6 +2,8 @@
 
 Approved: 2026-12-13, the author („Wszystko wg rekomendacji”): the plan, and questions 1 to 10 as recommended. The release of 0.9.0 waits for the author's approval in Nogat's next release round.
 
+Additions approved: 2026-12-14, the author: the local session (T1 to T4; „zgadzam się”, and on the startup token „zostawiamy”), no empty state beside an old one (L8), and the incremental scan interval (I1 to I3), whose default is question 11, still open.
+
 Requirements: the Nogat standard 1.9 (tag `std-1.9`, commit `99dbb61`): [DEV-18.2, DEV-18.7](https://github.com/Daldek/Nogat/blob/std-1.9/standards/DEVELOPMENT_STANDARDS.md) (parts 1 and 4), DEV-15.3, DEV-15.6, DEV-15.17, DEV-15.19, [AGI-6.7, AGI-6.9, AGI-9.2](https://github.com/Daldek/Nogat/blob/std-1.9/standards/AGENT_INTERFACE.md), ECO-093, ECO-103, DEV-17.2, DEV-17.4, REL-1.1. Also the author's decisions of 2026-12-13 on the audit of standard 1.9, whose items 4, 5, 6, 7, 11 and 13 are approved for this plan. Nogat plans: [`2026-12-12-archiwista-on-magazyn.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-12-12-archiwista-on-magazyn.md) (M1 to M8), [`2026-12-12-one-place-for-paths.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-12-12-one-place-for-paths.md) (S0, SQLite over SMB), [`2026-12-05-map-controls.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-12-05-map-controls.md) (step A1) and [`2026-11-01-visual-identity.md`](https://github.com/Daldek/Nogat/blob/develop/docs/plans/2026-11-01-visual-identity.md) (step 5). [PROGRESS](../PROGRESS.md) Next 11. Archiwista's [A-ADR-029](../DECISIONS.md#adr-029-store-write-role-and-project-sharing), [A-ADR-053](../decisions/0053-nogat-toml.md), [A-ADR-054](../decisions/0054-nogat-gui-kit.md), [A-ADR-057](../decisions/0057-nogat-server-logs.md), [A-ADR-061](../decisions/0061-nogat-shared-base-maps.md), [A-ADR-065](../decisions/0065-download-schedule.md) and [A-ADR-066](../decisions/0066-default-store-and-projects-from-nogat-toml.md).
 
 ## Goal
@@ -12,6 +14,7 @@ One minor release, 0.9.0, removes or narrows six deviations that `CLAUDE.md` rec
 2. **The GUI on Nogat's kit and tokens.** `<nogat-command-form>` builds the producer's command in „Polecenia producenta” and in the schedule's entry form (DEV-15.17). The map gets a „Podkład mapy” button top-right, `<nogat-map-legend>` bottom-left, and zoom and attribution bottom-right (DEV-15.19). Nogat's `tokens.css` and the dark theme arrive too (DEV-15.3).
 3. **`GET /api/v1/server`** answers `nogat-server/1` without a session (AGI-6.7).
 4. **A global `--lang`** option on the command line (AGI-9.2).
+5. **Additions of 2026-12-14.** A local-mode session survives a restart of the server and has no idle end (T1 to T4). Archiwista never creates an empty state while a previous data folder holds one (L8). Scheduled incremental scans wait long enough for large stores on spinning disks (I1 to I3, question 11).
 
 ## Summary for the author (Polish)
 
@@ -25,6 +28,9 @@ One minor release, 0.9.0, removes or narrows six deviations that `CLAUDE.md` rec
 8. „Polecenia producenta” i formularz harmonogramu dostają `<nogat-command-form>`. Prototyp (zrzuty 14 i 15) pokazał dwie luki: zbiory danych w polu tekstowym i brak `one_of` w katalogu Obserwatora.
 9. Dochodzą też `GET /api/v1/server` bez logowania, dla Latarnika i Gońca, oraz globalna opcja `--lang pl|en` w wierszu poleceń.
 10. Autor odpowiedział 13.12.2026 na wszystkie 10 pytań zgodnie z rekomendacją: pamięć podręczna przechodzi razem z indeksem, kopia stanu jest wbudowana w serwer, a formularz poleceń wchodzi do 0.9.0 tylko wtedy, gdy zestaw Nogata i Obserwator usuną luki.
+11. Dodatki zatwierdzone 14.12.2026. Sesja w trybie lokalnym (bez `[team]`) przetrwa restart serwera i nie wygasa z bezczynności: leży w indeksie pod `state_dir`, zapisana tylko jako skróty SHA-256. Token startowy (jednorazowy, 10 minut), nagłówek CSRF w każdym żądaniu, sprawdzanie `Host` i tylko 127.0.0.1 zostają bez zmian, tryb zespołowy też.
+12. Gdy w katalogu danych nie ma `state.sqlite`, a poprzedni katalog (domyślny katalog platformy albo zapisany poprzedni `data_dir`) go ma, serwer i każde polecenie odmawiają. Komunikat podaje obie ścieżki i dokładne polecenie `mv`. Archiwista nigdy nie tworzy wtedy pustego stanu (zdarzenie na Magazynie z 13–14.12.2026).
+13. Skan przyrostowy dużego magazynu na dyskach talerzowych trwa długo: na Magazynie 14 minut, a przy domyślnych 5 minutach przerwy dyski były zajęte przez ok. 75 % czasu. Rekomendacja: przerwa co najmniej `scan_interval_local_min` i co najmniej 4 razy czas ostatniego skanu (pytanie 11, otwarte). USAGE opisze ustawienie i jego koszt.
 
 ## Facts (2026-12-13, `develop` `2769e37`, Archiwista 0.8.0)
 
@@ -71,6 +77,26 @@ One minor release, 0.9.0, removes or narrows six deviations that `CLAUDE.md` rec
 - No `/api/v1/server`. Without a session, only the token exchange, the sign-ins, `GET /session/methods` and `/api/docs` answer (`security._is_public`).
 - `lang` of `nogat.toml` (Polish by default) decides the help, the text of a command and the line before an error document, while `--json` and the error document are English (`cli.py`). No `--lang` exists.
 
+### The local session, the data folder and the incremental scan (2026-12-14)
+
+- **Sessions.** `SessionStore` (`security.py`) keeps every session in memory, so a restart of the server ends them all. It holds the SHA-256 of a session id, but the CSRF token as it is.
+  - A local session ends after 24 hours without a request (`SESSION_IDLE_TIMEOUT`).
+  - A team session ends after 8 hours without a request and 7 days after its start (`TEAM_IDLE_TIMEOUT`, `TEAM_MAX_AGE`, ADR-046).
+  - An agent's session ends 12 hours after its start, in both modes (`AGENT_SESSION_MAX_AGE`).
+  - The cookie has no `Max-Age` and ends with the browser session. The interface keeps the CSRF token in its origin's `sessionStorage` and hands it to a new tab over `BroadcastChannel`.
+  - The one-time tokens lie in the index's `session_tokens`, as hashes.
+  - After a restart in local mode the interface therefore shows „Wymagana sesja” and asks for the address from the terminal (USAGE, „Session”).
+- **The data folder** (Magazyn, 2026-12-13 and 14).
+  - Archiwista 0.8.0, in team mode, got `[nogat] data_dir` in `nogat.toml`. `AppPaths.default` then took `<data_dir>/archiwista` as its data folder and silently created a new, empty `state.sqlite` there.
+  - The old `state.sqlite`, with the only administrator's account, stayed in the former XDG data folder. The server refused to start (`team_no_admin`), and systemd restarted it in a loop.
+  - In local mode it would have started with no accounts, shares or action log, and nobody would have noticed.
+  - In 0.9.0, L3's move looks for 0.8's files only in today's data folder (`local_state.former_paths`), so it would not see them in the former one either.
+- **The incremental scan** (Magazyn, 2026-12-14).
+  - An incremental scan of the default store took 14 minutes. The store holds Kartograf's tree, Obserwator's raw root and its data root: about 2.6 million files and 770 thousand directories, on ZFS raidz1 over two HDDs with a 3.1 GiB ARC.
+  - The scan made about 190 random 4 KB reads a second across the two disks, which saturates them.
+  - The scheduler waits `scan_interval_local_min` (default 5) after a store's scan ends (`plan_scans`). So the disks were busy about 75 % of the time, 14 minutes of every 19. The author set 60.
+  - `scan_interval_share_min` defaults to 15, and `own_scan` waits `scan_interval_local_min` too. USAGE names neither setting.
+
 ## Pictures
 
 Every picture comes from a real `archiwista serve` of this branch over the e2e fixture data (`tests/fixtures/make_store.py` seed 7, an empty Obserwator raw root, the schedule entry of `tests/e2e/test_schedule_view.py`). Playwright's Chromium took them at 1440 × 900 and 390 × 844, the way the guide's pictures are taken (`ARCHIWISTA_SCREENSHOTS`, A-ADR-048 decision 5). Local paths are replaced by `<katalog-danych>`. The base map is OpenFreeMap's, reached over the network.
@@ -109,6 +135,8 @@ What the prototypes leave undone (the literal colours, the data colours of the m
 
 ## Decisions
 
+Added on 2026-12-14 with the author's approval: L8, T1 to T4 and I1 to I3. I2's default waits for the author's answer to question 11.
+
 ### Local state
 
 | # | Decision |
@@ -120,6 +148,7 @@ What the prototypes leave undone (the literal colours, the data colours of the m
 | L5 | **A daily copy of the state, in the server** (question 2). The server writes `<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite` (the name of the runbook's unit) once a day at 04:30 local time, and also at start when the newest copy is more than 24 hours old. It uses SQLite's online backup API, runs `PRAGMA quick_check` on the copy, writes it under a temporary name and renames it, mode `0600` (it holds password hashes). It deletes its own copies older than 30 days, only files of the pattern `state-????-??-??.sqlite`, so `archiwista-state-2026-12-12.sqlite` (the old instance's archived state) is never touched. `archiwista state backup [--output FILE]` writes one copy at once, before an upgrade for instance. A failed copy is a `nogat-log/1` error record and a warning in the doctor, and the server keeps running. `state export` and `state import` (`archiwista-state/1`) stay for moving accounts between installations. |
 | L6 | **The doctor and the start** (DEV-18.7 part 4 for Archiwista's own files). `archiwista doctor` prints one line per directory with its source (the `nogat.toml` key, or the default): the data folder, the state folder (index, job logs, scratch, logs), the caches, and the backups with the newest copy and its age. Its checks follow this table. |
 | L7 | **Rollback to 0.8.x** (a runbook step, never automatic). Stop the service, move `<state_dir>/archiwista/index.sqlite` and `jobs/` back into `<data_dir>/archiwista/` (`mv`, or `cp` across file systems; a stopped server leaves a consistent file), and start 0.8.x. Caches moved by question 1 may stay: 0.8 reads them where `nogat.toml` names `cache_dir`, and otherwise starts empty caches in the data folder. Nothing else changes in 0.9.0: the state schema (1), the index (version 1), project files and `config.toml` stay as they are. The new copies in `backup/archiwista/` mean nothing to 0.8. Without the move back, 0.8.x builds a new index by a full scan, which signs everyone out and loses job history, areas and kept plans. |
+| L8 | **No empty state beside an old one** (added 2026-12-14; the facts of Magazyn above). A check, `archiwista.local_state.require_state(paths)`, runs in `cli._run` before L3's move for every command but `doctor`, `archiwista serve` included, before anything opens or creates a file. When `<data_dir>/state.sqlite` does not exist but a previous data folder holds a `state.sqlite`, Archiwista refuses and creates nothing. Its rules follow the doctor's checks below. |
 
 The steps of the move (L3):
 
@@ -143,6 +172,26 @@ The checks of `archiwista doctor` (L6):
 | error | `state.sqlite`'s folder, the state folder or the cache folder lies on a share where SQLite cannot write: a `cifs` or `smb3` mount without the option `posix`, read from `/proc/self/mountinfo`; Nogat's `scripts/doctor.py` judges a mount the same way. The hint: run Archiwista on the host that holds the data, or set `[archiwista] data_dir` to a local directory. `archiwista serve` refuses to start for the same reason (`io_error`, reason `sqlite_on_share`). |
 | note | An index, job logs or caches still lie in `<data_dir>/archiwista`; the next start moves them. |
 | warning | The newest copy of the state is more than 2 days old, or missing after a day of the server; the backup folder cannot be written; the state folder has less free space than the index (a rebuild writes a second copy). |
+| error | L8: `state.sqlite` is missing from the data folder but lies in a previous one: the refusal's text and hint. |
+| note | L8: the previous data folder the local state records, when it is not today's; a `state.sqlite` left there beside the one in use. |
+
+The rules of L8:
+
+1. **Previous data folders**, in this order:
+   - the one recorded in `<state_dir>/archiwista/data-dir`: one line with the absolute path, written atomically by every start that finds `<data_dir>/state.sqlite`, and by `archiwista serve` once it has created a new state;
+   - the platform default `platformdirs.user_data_path("archiwista")`, the data folder of 0.8 and 0.9 without `[nogat] data_dir` (Magazyn's `~/archiwista/xdg-data/archiwista`).
+
+   A folder equal to today's is skipped.
+2. **Only the name `state.sqlite` counts.** An archived copy (`archiwista-state-2026-12-12.sqlite`) and the daily copies (`state-YYYY-MM-DD.sqlite`) do not.
+3. **The refusal:** `conflict`, reason `state_elsewhere`, before L3's move and in both modes, so it also comes before `team_no_admin`.
+   - The text names both folders. The details are `path` (today's data folder), `found` (the folder that holds the state), `source` (`recorded` or `default`) and `command`.
+   - The hint says to stop `archiwista serve` and every `archiwista` command, then to run `command`. That command is one `mkdir -p` and one `mv`, with shell-quoted paths, of exactly those entries of the previous folder that exist: `state.sqlite` with its `-wal` and `-shm` and, from a 0.8 layout, `index.sqlite` with its sidecars, `jobs/`, `previews/` and `cache/`.
+   - The next start's L3 then carries the index, the job logs and the caches on into `state_dir` and `cache_dir`. So the session tokens, the job history and the caches stay.
+   - `areas/` and `work/` stay where they are: `config.toml`, jobs and kept plans name the areas' files by absolute path (L1), and `work/` is scratch.
+   - When today's folder already holds one of those entries, the hint names it and gives no command.
+   - The hint also says how to start with an empty state on purpose: rename the old file.
+4. **A refusal, not a move of its own.** A move would carry a person's only accounts on the strength of a path guess, such as a test's `nogat.toml` beside the real default folder, or a second deployment under another `XDG_CONFIG_HOME`. It could also carry them into a folder on a share where SQLite cannot write (L6). The refusal costs one command, and the person sees it.
+5. **A fresh install** (no `state.sqlite` in any of these folders) starts as today: `archiwista serve` creates the state and writes the record.
 
 ### `GET /api/v1/server`
 
@@ -158,6 +207,56 @@ The checks of `archiwista doctor` (L6):
 |---|---|
 | C1 | **A global option** `--lang {pl,en}`, accepted before and after the command (`archiwista --lang en doctor`, `archiwista doctor --lang en`), as `--verbose` and `--quiet` are. It wins over `lang` of `nogat.toml` (`[archiwista]`, then `[nogat]`); Polish is the default. `cli.main` reads `--lang` from the arguments before it builds the parser, because the help is rendered in the running language. |
 | C2 | **What it changes.** The help, the usage errors, every text a command prints for a person (the doctor's included) and the line before an error document. It does not change `--json` output or the error document (English, AGI-9.2), the API (`Accept-Language`), the interface (Polish), or the texts a job or a scan stores while it runs (Polish; the AGI-6.4 entry of `CLAUDE.md` stays). No `ARCHIWISTA_LANG` variable: the option serves one command, and `nogat.toml` stays the one file of a host (DEV-18.7 part 3). |
+
+### The local session (added 2026-12-14)
+
+| # | Decision |
+|---|---|
+| T1 | **Kept in the local state.** In local mode (no `[team]`), `SessionStore` keeps its sessions in a new table `sessions` of the index (`<state_dir>/archiwista/index.sqlite`, on a local disk, beside `session_tokens`), so a session survives a restart of the server. The details follow this table. |
+| T2 | **No idle end** (the choice: none, as recommended). In local mode a browser session (`local_owner`) has neither an idle timeout nor a longest life, and `SESSION_IDLE_TIMEOUT` goes. The alternative, a cap of 30 days after the last request, is not built. |
+| T3 | **Unchanged** (ADR-012 errata 1 and 2): the startup token in the address's fragment, single-use and valid 10 minutes; the header `X-Archiwista-CSRF` in every `/api` request, reads included, its token given only by `POST /session` and kept in `sessionStorage`; the `Host`, `Origin` and `Sec-Fetch-Site` rules; `127.0.0.1` only; the cookie's attributes. |
+| T4 | **Team mode unchanged** (ADR-046): sessions in memory, 8 hours without a request, 7 days at most, and a restart signs everyone out. `SessionStore(team=True)` takes no index and writes nothing to `sessions`. A start in team mode empties the table, so no local session outlives a switch to team mode. |
+
+The table and its use (T1):
+
+- **Why the index.** The table is an addition within version 1 (ECO-085, `_ADDITIONS`): the index keeps its number, and 0.8 ignores the table on a rollback (L7). Not `state.sqlite`, for two reasons:
+  - it lies under `data_dir`, on Magazyn on the share `[nogat]`, and in its daily copies (L5);
+  - its schema changes only by a migration, which 0.8 refuses.
+- **A row** holds the SHA-256 of the session id (the key) and of the CSRF token, never either secret. It also holds `principal_id`, `kind`, `label`, `created_at`, `expires_at` (`NULL` for none), `issued_at`, `method`, `generation`, `client`, `user_agent` and `last_seen_at`.
+- **Reads and writes.** The server loads the live rows at start and writes through: a new session, an end, and `last_seen_at` at most once a minute. Requests read memory, as now.
+- **The CSRF check** compares the SHA-256 of the header with the row's, in constant time. `GET /sessions` marks `current` by the hashes.
+- **The end of a session.** A local browser session ends on „Wyloguj” (`DELETE /session`), when it is ended in the session list (`DELETE /sessions/{label}`), when the owner's sessions are revoked, or when the browser drops its cookie at the end of its session (unchanged).
+  - Rows of browsers closed since stay until ended in the list, one per startup address opened.
+  - An agent's session still ends 12 hours after its start, restart or not, and `archiwista token --revoke-all` still ends them all. Expired rows are deleted at start and whenever a session is created, as the memory store prunes now.
+- **An index rebuild** (another version) empties the table: the owner opens the address again, as the tokens already require.
+- **What a person sees.** After a restart an open tab goes on, and a new tab takes the token from an open one (`BroadcastChannel`). After the browser is closed, the address from the terminal or from `archiwista token` opens a new session, as now. The port must stay the same (`port`, 8090 by default), since `sessionStorage` belongs to the origin.
+
+### The incremental scan interval (added 2026-12-14)
+
+| # | Decision |
+|---|---|
+| I1 | **The cost.** An incremental scan lists every known directory. On spinning disks its time therefore grows with the directories, not with what changed. A wait of 5 minutes after a 14-minute scan kept Magazyn's two disks busy about 75 % of the time (Facts). |
+| I2 | **The default** (question 11, open; as recommended). The wait after a store's incremental scan is the longer of two: `scan_interval_local_min` (`scan_interval_share_min` on a share), and 4 times that store's last incremental scan; at most 24 hours. The details follow this table. *Alternative:* a plain default of 60 minutes for both settings. |
+| I3 | **What a person reads.** The settings' descriptions (`config.py`, `api/models.py`, the OpenAPI document) call the value the shortest wait. USAGE gets a part under „Store” on the scheduled scans, as given after this table. SPEC 4.4's triggers and the scheduler's docstring follow. |
+
+The adaptive wait (I2):
+
+- The settings keep their defaults, 5 and 15 minutes, which become the shortest wait.
+- Scans then keep a store's disks busy at most a fifth of the time (a scan of d minutes, then a wait of at least 4d).
+  - Magazyn's 14 minutes give 56, so the author's 60 stays the wait there.
+  - A small store on an SSD is still scanned every 5 minutes.
+- The duration is that of the last succeeded incremental scan, from its job's `started_at` and `finished_at`; `ScanHistory` gains it.
+  - A full control scan does not count: it reads more, and `full_scan_interval_h` sets its rhythm.
+  - A store with no measured scan waits the setting.
+- The factor 4 is a constant, not a setting. `own_scan` keeps `scan_interval_local_min`.
+
+USAGE's part on the scheduled scans (I3) says:
+
+- what an incremental scan reads, and why its time follows the directories;
+- Magazyn's measurement, as an example of the cost: 14 minutes, about 190 random reads a second, and the disks busy 75 % of the time with 5 minutes;
+- the rule of I2;
+- when to raise the value (disks that other work needs, a share over a slow link) and when to lower it;
+- that a job of Archiwista and „Odśwież” still scan at once (SPEC 4.4).
 
 ### The GUI
 
@@ -201,7 +300,7 @@ The gaps (G14):
 
 ## Steps
 
-L, S and C are independent of each other and of the GUI. G1 comes before G2 and G3. D follows the code, then R, then M.
+L, S and C are independent of each other and of the GUI. G1 comes before G2 and G3. D follows the code, then R, then M. T, L8 and I (added 2026-12-14) are independent of each other and come before R, each with its own documents; I waits for question 11.
 
 | Step | Content | Main files | Check |
 |---|---|---|---|
@@ -212,6 +311,9 @@ L, S and C are independent of each other and of the GUI. G1 comes before G2 and 
 | G1 | G1 to G5: tokens, palette, dark theme, mark, guide | `web/nogat/tokens.css`, `nogat.json`, `index.html`, new `theme-init.js`, `styles.css`, every view's CSS, `map/style.js`, `map/stations.js`, `map/canvas.js`, `map/compare.js`, `shell.js`, `guide/` | tests below |
 | G2 | G6 to G8: the map's corners | `map/legend.js`, `map/canvas.js`, `map/compare.js`, `map/map.css`, `views/map.js`, `views/compare.js`, `map/previews.js`, `map/stations.js` | tests below |
 | G3 | G9 to G14: the command form, after P0's answers (question 5) | `sources/protocol.py`, both adapters, `services/commands.py`, `api/commands.py`, `api/models_commands.py`, `views/store-commands.js`, `views/schedule.js`, `web/src/api.js` | tests below |
+| T | T1 to T4: the local session kept in the index, without an idle end | `security.py`, `index/schema.py` (`sessions`, `_ADDITIONS`), `app.py`, `api/session.py`, `api/sessions.py`, `server.py`; ADR-012 erratum 6 (T1 to T4), SPEC 10.1, USAGE („Session”), AGENT_API, ARCHITECTURE, CHANGELOG | tests below; a real `archiwista serve` restarted under an open tab |
+| L8 | L8: no empty state beside an old one, before L3's move | `local_state.py`, `cli.py`, `server.py`, `doctor.py`, `messages/`; A-ADR-067 erratum 1, USAGE („Updating to 0.9.0”, „When something does not work”), CHANGELOG | tests below; Magazyn's case replayed under a temporary `XDG_DATA_HOME` |
+| I | I1 to I3, after question 11 | `jobs/scheduler.py`, `jobs/supervisor.py` (`ScanHistory`), `config.py`, `api/models.py`; SPEC 4.4, ARCHITECTURE, USAGE (the setting and its cost), CHANGELOG | tests below |
 | D | A-ADR-067, new (local state under `state_dir`, the state's daily copy, the move and its rollback) and A-ADR-068, new (Nogat's visual identity in Archiwista: tokens, data colours, theme switch). Errata: A-ADR-054 (kit 1.5.0's corners and command form in use), A-ADR-061 (the switcher leaves the legend), A-ADR-065 (the schedule's form), A-ADR-034 and A-ADR-024 (the commands-1 document, the new capability), A-ADR-046 (`/server` without a session), A-ADR-053 (`--lang`). Also SPEC (6, 9, 10), ARCHITECTURE, USAGE („Updating to 0.9.0”: the move, rollback, the backup, `--lang`), AGENT_API, `CLAUDE.md` (DEV-15.3, DEV-15.17, DEV-15.19, AGI-6.7, the CLI half of AGI-9.2 and the index half of DEV-18.2 and DEV-18.7 dropped), CHANGELOG, PROGRESS. The guide's 13 pictures are taken again in the new look (`ARCHIWISTA_SCREENSHOTS`), and its slides on the map and the schedule are rewritten. | | review against the code |
 | R | `scripts/gate.sh`; merge into `develop`; release 0.9.0 with the author's approval, in Nogat's next release round | | the gate's log, CI on `develop` |
 | M | Magazyn: the upgrade (below), with the author | | the doctor, sessions kept, the first daily copy |
@@ -247,6 +349,7 @@ The upgrade, outside Obserwator's night (01:15 to 06:15) and with no job running
    - the job history is there;
    - after 04:30 the first `state-YYYY-MM-DD.sqlite` exists;
    - the runbook's `archiwista-backup.timer`, if it was enabled, is disabled.
+   - `config.toml`'s `scan_interval_local_min = 60`, set by the author on 2026-12-14, stays; with I2 it is the shortest wait.
 5. Rollback is L7 with the unit pointed back at 0.8.0.
 
 ## Release 0.9.0
@@ -256,6 +359,11 @@ The upgrade, outside Obserwator's night (01:15 to 06:15) and with no job running
 - **Administrators see** the files moved on the first start, the daily copy of the state, the doctor's new lines and the refusal of SQLite on a share.
 - **Agents and clients get** `GET /api/v1/server` without a session (Latarnik, Goniec), `GET /api/v1/commands/schema` and `store` in `POST /commands/format`.
 - **On the command line** `--lang`, and `archiwista state backup`.
+- **Added on 2026-12-14.**
+  - In local mode a session survives a restart of the server and has no idle end. The startup token, the CSRF header, the `Host` check and `127.0.0.1` are as before, and team mode is unchanged (T).
+  - A data folder without `state.sqlite` while a previous one holds it is refused by the server and every command, with `conflict` `state_elsewhere` and the command that moves the state. A fresh install still starts with a new state (L8).
+  - A store's scheduled incremental scans wait at least 4 times its last scan, if question 11 is answered as recommended. `scan_interval_local_min` and `scan_interval_share_min` become the shortest wait (I).
+  - Compatibility: the index gains the table `sessions` within version 1, which 0.8 ignores; local sessions end on a rollback, as they did on every restart. `state_elsewhere` is a new reason of `conflict`.
 - **Compatibility.** The API and the command line only gain things. The index keeps version 1 and the state schema keeps 1, and nothing changes in the project file (`archiwista-project/1`), `config.toml` or the job protocol (version 1). The source interface gains an optional capability, which a plugin without it is free to lack. A rollback to 0.8.x is supported (L7).
 - **Dependencies.**
   - Kartograf `v0.12.0` and Obserwator `>=3.10.0` as in 0.8.0, unless Obserwator's answer to P0 comes in a release that 0.9.0 then pins (REL-5.6).
@@ -301,6 +409,25 @@ The upgrade, outside Obserwator's night (01:15 to 06:15) and with no job running
 - **Command form:**
   - integration: `GET /commands/schema` for both producers in Polish and English, `404` for an unknown command, `422` for a plugin without the capability, the document valid against commands-1; `format` with `store`;
   - e2e (`test_store_commands.py`, `test_schedule_view.py`): a value gives a line through `format`, „Kopiuj”, „Wklej polecenie” through `parse`, a refusal of `validate` under its field, „Zaplanuj…” opening the plan, „Edytuj” filled, a save refused under its field.
+- **The local session (T):**
+  - integration: a session started by the startup token still answers after the server is restarted on the same index, with its cookie and CSRF header; e2e (Chromium): a real `archiwista serve` stopped and started again under an open tab shows no „Wymagana sesja”;
+  - a session last used 30 days and a year before (an injected clock, and a row written so) is still live;
+  - an agent's session ends 12 hours after its start, across a restart too, and `token --revoke-all` ends agent sessions across a restart;
+  - after a restart: no header gives `403 csrf_rejected`, and so does another session's token; a cross-site `Sec-Fetch-Site` or a foreign `Origin` is refused; „Wyloguj” ends the session; the startup token stays single-use and valid 10 minutes;
+  - the table holds neither a session id nor a CSRF token in clear (each row compared with both secrets);
+  - team mode: a session ends after 8 hours without a request and 7 days after its start, a restart ends it, nothing is written to `sessions`, and a start in team mode empties the table;
+  - an index of version 1 without the table is completed in place (`_ADDITIONS`).
+- **No empty state (L8):**
+  - the refusal, in Magazyn's case: `nogat.toml` names `data_dir`, and `state.sqlite` lies in `XDG_DATA_HOME/archiwista`. `archiwista serve`, in local and in team mode, and a command that opens the state exit with `conflict` `state_elsewhere`. The text, the hint and the details name both folders and the command. Nothing is created in today's folder or in the state folder. The same with the folder recorded in `data-dir`, and `doctor` shows the error;
+  - the move: the hint's command, run as printed (a path with a space included), carries `state.sqlite`, and from a 0.8 layout the index and `jobs/`. The next start keeps the accounts (team mode: the administrator signs in). L3 moves the index into `state_dir`, the session tokens and the job history stay, and `areas/` stays where it was with the scheduled areas still found;
+  - a truly fresh install (no `state.sqlite` anywhere) creates the state and the record;
+  - an archived `archiwista-state-…sqlite` or a daily copy does not count; today's folder already holding one of the entries gives the hint without a command.
+- **The scan interval (I)**, unit tests of `plan_scans`:
+  - a 14-minute scan waits 56 minutes with the setting 5, and 60 with the setting 60;
+  - a 2-second scan waits 5 minutes;
+  - the cap of 24 hours;
+  - a full scan's duration is ignored, and a store with no measured scan waits the setting;
+  - the share's shortest wait; `own_scan` unchanged.
 - **Each step runs** `scripts/gate.sh` (DEV-7.6) with `TMPDIR` on a local disk, the e2e tests with every change of `web/`.
 
 ## Risks
@@ -314,10 +441,15 @@ The upgrade, outside Obserwator's night (01:15 to 06:15) and with no job running
 - **Lato** is not installed on most Linux machines; the system face shows instead (Nogat's visual identity plan accepts this).
 - **The share `[nogat]`** exposes `archiwista/state.sqlite` and `backup/archiwista/`, which hold password hashes, to the private host (question 4).
 - **Taking the guide's pictures again** costs time; the e2e helpers already take them.
+- **A local session without an end** (T2). A copied cookie with its CSRF token stays valid until the session is ended in the list, by „Wyloguj” or by closing the browser. Both secrets live only in the owner's browser on `127.0.0.1`, as before.
+- **The refusal of L8** also stops a deliberate new data folder while the old one still holds a state; the hint says how to rename the old file.
+- **Longer waits** (I2). Files written outside Archiwista into a large store reach the index later: on Magazyn up to 56 minutes, or the author's 60. A job of Archiwista still starts a scan when it ends, and „Odśwież” scans at once (SPEC 4.4).
 
 ## Open questions
 
 Answered by the author on 2026-12-13 („Wszystko wg rekomendacji”): each of the ten as its recommendation says.
+
+Question 11, added on 2026-12-14, is open.
 
 1. **The caches too.** Should `previews/` and `cache/` move to `<cache_dir>/archiwista` (by default `~/.cache/nogat/archiwista`) in the same move? *Recommended:* yes. DEV-18.2 and DEV-18.7 part 1 put caches there, and today they land in the shared data folder on Magazyn. The previews are moved, not rebuilt. *Alternative:* keep today's rule (in the data folder unless `nogat.toml` names `cache_dir`) and record it as a deviation.
 2. **The daily copy of the state.** Built into the server (04:30 and at start, 30 days, `archiwista state backup`), or the runbook's systemd unit with `sqlite3`? *Recommended:* built in. DEV-18.7 part 3 forbids a unit to name a data directory, the copy works the same on every host, and the doctor checks it. *Alternative:* the unit, with its path fixed to `/magazyn/data/nogat/archiwista/state.sqlite`.
@@ -329,6 +461,11 @@ Answered by the author on 2026-12-13 („Wszystko wg rekomendacji”): each of t
 8. **Reading DEV-15.3** („no colour, font or size outside its tokens”). „Size” would mean type sizes, radii and control heights, while spacing stays in px on the 4 px grid. The map's data colours would be Archiwista's own variables in one block, light and dark. Lato would not be vendored. *Recommended:* as written. *Alternative:* spacing tokens too (`--space-*`), which means a larger change.
 9. **What `/server` says.** *Recommended:* `capabilities` `stores`, `map`, `previews`, `projects`, `jobs`, `schedule`, `commands`, and `stations` with the Obserwator plugin. No `attribution` or `terms_notice`: they would name every provider of the stores to anyone, and the lines belong with the data answers. No `instance` or `terms`, as Archiwista serves no regulamin.
 10. **The phone's first view** ([20](2026-12-13-archiwista-0.9.0/20-map-phone-start-credit-over-legend.webp)). *Recommended:* Archiwista's stylesheet keeps the bottom-left corner above the open credit, and the finding goes to Nogat as part of P0, since Obserwator's GUI has the same corners.
+11. **The default wait between incremental scans** (I2; open, the author's decision). *Recommended:* adaptive.
+    - The wait after a store's incremental scan is the longer of `scan_interval_local_min` (`scan_interval_share_min` on a share; defaults 5 and 15 minutes) and 4 times that store's last incremental scan, at most 24 hours.
+    - It fits a small store on an SSD and a large one on HDDs without tuning, and scans keep the disks busy at most a fifth of the time. On Magazyn it gives 56 minutes, under the author's 60.
+
+    *Alternative:* a plain default of 60 minutes for both settings. It is simpler, but a small store shows files written outside Archiwista up to an hour later. A store whose scan takes more than 15 minutes still keeps its disks busy more than a fifth of the time.
 
 ## Results
 
@@ -341,3 +478,4 @@ Built on `develop` from the plan's merge `91e28e6` (CI 49128893443 passed) in fo
 - **G2** (`feature/map-corners`): G6 to G8 and the guide's 13 pictures taken again, [A-ADR-054](../decisions/0054-nogat-gui-kit.md) erratum 13 and [A-ADR-061](../decisions/0061-nogat-shared-base-maps.md) erratum 2; the branch's CI 49141142899 and 49153667844 passed; parts: lint, mypy, tests 3,278 passed, e2e 337 passed. Two choices of the slice: the legend has a part `own` for „Dane własne”, which the corner list leaves out, and the comparison's controls stand in corners of its stage, over both maps. Question 10 is a lift of the bottom-left corner by an open credit of two lines (54 px).
 - Every branch after S and C ran the gate in parts, without coverage, because the full gate was OOM-killed; CI gave each branch the full run with coverage.
 - **G3** (G9 to G14, the command form) moves to 0.10.0: neither Nogat #5 nor Obserwator #20 is done, so DEV-15.17 stays in `CLAUDE.md` (question 5).
+- **Added on 2026-12-14** (DEV-17.5): Obserwator [#22](https://github.com/Daldek/Obserwator/issues/22) (`config show` walks the whole raw root and data root for `size_bytes`, which took many minutes with the raw root on an SMB share).
