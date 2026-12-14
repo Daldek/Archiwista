@@ -81,8 +81,8 @@ _WGS84 = "EPSG:4326"
 _SEGMENT_PROBLEMS = frozenset({"unknown_segment", "legacy_campaigns", "stale_incoming"})
 # The folder of a product's versions in a project's export (A-ADR-049
 # decision 13): plain upper-case names for people; another product is its
-# upper-cased id. The names are English (Nogat plan 2026-12-02 E3); proper
-# names and acronyms (NMT, ORTO, BDOT, ZABAGED, RCN…) are kept (E2).
+# upper-cased id. The names are English (A-ADR-049 erratum 10); proper
+# names and acronyms (NMT, ORTO, BDOT, ZABAGED, RCN…) are kept.
 _EXPORT_FOLDERS = {
     "nmt": "NMT",
     "nmpt": "NMPT",
@@ -524,7 +524,7 @@ class KartografAdapter:
         """Ask GUGiK and CUZK what they have for an area (``check_availability``).
 
         The area's GeoJSON goes as ``geometry``, with Archiwista's own
-        metadata cache in ``cache_dir``, never Kartograf's default one (D5);
+        metadata cache in ``cache_dir``, never Kartograf's default one;
         ``force`` asks the services again.
         """
         return actions.availability(
@@ -547,7 +547,7 @@ class KartografAdapter:
         """Plan a run in the store at ``root`` (``check_command``, ``root=``).
 
         With Archiwista's own metadata cache in ``cache_dir``, never
-        Kartograf's default one (D5).
+        Kartograf's default one.
         """
         return actions.check(
             command,
@@ -571,7 +571,7 @@ class KartografAdapter:
         """Run a command in the store at ``root`` (``run_command``, ``root=``).
 
         With Archiwista's own metadata cache in ``cache_dir``, never
-        Kartograf's default one (D5); a plan, or ``upgrade`` without one, runs
+        Kartograf's default one; a plan, or ``upgrade`` without one, runs
         as ``update="upgrade"``.
         """
         return actions.run(

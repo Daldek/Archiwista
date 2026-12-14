@@ -1,10 +1,10 @@
-"""An AI agent over real HTTP, as the agent guide describes it (step 12).
+"""An AI agent over real HTTP, as the agent guide describes it.
 
 The agent takes a one-time token from ``archiwista token --json``, opens a
 session with a cookie jar and no ``Origin``, pages the catalog with cursors,
 starts a scan with the CSRF header and follows it over SSE, and meets the
 documented problems. It also snapshots a project's own file: the plan, the
-``snapshot`` job over SSE and the file's card (plan v0.2, step 9).
+``snapshot`` job over SSE and the file's card.
 """
 
 import io
@@ -230,7 +230,7 @@ def test_tokens_of_the_computers_owner_open_no_session_in_team_mode(
 
     A team has no local owner (ADR-046 decision 3); such a token, left from a
     run in local mode or handed to an agent, used to open a session with the
-    owner's roles, administrator included (review of v0.4, D4).
+    owner's roles, administrator included (review of v0.4).
     """
     # Arrange
     paths = local_paths(tmp_path)

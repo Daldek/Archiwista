@@ -1,4 +1,4 @@
-"""„Dziennik”: the action log of administrators in Chromium and Firefox (plan v0.4 T8).
+"""„Dziennik”: the action log of administrators in Chromium and Firefox.
 
 The state database holds a dated log, restored so that its entries keep their
 times: fifty scans Olga started ten days ago, then her change of a project's
@@ -10,7 +10,7 @@ the outcome, the person and the days, which the address keeps, opens a row
 with the state before and after, and exports the entries the filters select
 as CSV and JSON Lines. Igor (no administrator) has no „Dziennik” and gets the
 server's refusal. With ``ARCHIWISTA_SCREENSHOTS=<directory>`` the log is kept
-as ``07-dziennik.png`` (``docs/reports/v0.4-screenshots/``).
+as ``07-dziennik.png`` (``docs/screenshots/v0.4/``).
 """
 
 import csv
@@ -74,7 +74,7 @@ def entry(
     actor: str = OWNER,
     kind: ActorKind = "user",
     session: str | None = "5e1f0a9b3c",
-    client: str | None = "10.0.0.15",
+    client: str | None = "192.0.2.15",
     outcome: Outcome = "ok",
     before: dict[str, object] | None = None,
     after: dict[str, object] | None = None,
@@ -131,7 +131,7 @@ def dated_log(today: date) -> tuple[ActionEntry, ...]:
             "settings",
             actor=ADMIN,
             session="a41c9e7d20",
-            client="10.0.0.2",
+            client="192.0.2.2",
             before={"network_jobs_per_person": 2},
             after={"network_jobs_per_person": 3},
         ),
@@ -142,7 +142,7 @@ def dated_log(today: date) -> tuple[ActionEntry, ...]:
             "settings",
             actor=OTHER,
             session="c3d81f6a95",
-            client="10.0.0.22",
+            client="192.0.2.22",
             outcome="denied",
             details={"action": "settings.update", "route": "PUT /settings"},
         ),
@@ -165,7 +165,7 @@ def dated_log(today: date) -> tuple[ActionEntry, ...]:
             actor=LISTED,
             kind="agent",
             session="0d9b27e4f1",
-            client="10.0.0.17",
+            client="192.0.2.17",
             details={"size_bytes": 182044},
         ),
     )
@@ -249,7 +249,7 @@ def export(page: Page, button: str, tmp_path: Path, suffix: str) -> bytes:
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot for the report when ``ARCHIWISTA_SCREENSHOTS`` is set."""
+    """Keep a screenshot when ``ARCHIWISTA_SCREENSHOTS`` is set."""
     directory = os.environ.get(SCREENSHOTS)
     if directory:
         Path(directory).mkdir(parents=True, exist_ok=True)

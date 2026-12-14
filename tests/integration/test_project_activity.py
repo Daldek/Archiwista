@@ -1,4 +1,4 @@
-"""A project's activity over HTTP and by command (A-ADR-049 decision 14, plan P5).
+"""A project's activity over HTTP and by command (A-ADR-049 decision 14).
 
 The project's entries of the action log: its ``project.*`` entries (created,
 changed, pinned, unpinned, exported, shared) and the ``job.*`` entries of its
@@ -30,7 +30,7 @@ pytestmark = pytest.mark.filterwarnings("ignore:Dataset has no geotransform")
 
 PROJECT = "projekt-01"
 OTHER_PROJECT = "brak-wersji"
-CLIENT = "10.0.0.31"
+CLIENT = "192.0.2.31"
 
 
 @contextmanager

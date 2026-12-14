@@ -1,13 +1,13 @@
 /**
- * Previews on the map (docs/SPEC.md 5.4 and 6.1; plan v0.2 decisions 4 and
- * 7, steps 12b and 15): the preview of one object and the year layers of an
+ * Previews on the map (docs/SPEC.md 5.4 and 6.1): the preview of one object
+ * and the year layers of an
  * area.
  *
  * An object: „Pokaż podgląd na mapie” in the file card — or „Pokaż na
  * mapie” in the card of an own file (views/own.js) — opens the map with
  * `preview=<ref>` (and its style in `preview_style`): a raster's tiles within
  * its bounds and zooms (`tiles_url`), a vector's features of the view
- * simplified to the map's zoom (`features_url`, decision 4), and the
+ * simplified to the map's zoom (`features_url`), and the
  * object's outline. A store version (`version:`) comes with its card; an own
  * file or snapshot (`file:`, `snapshot:`) with its project's file card, its
  * `file_id` found by its path (map/own.js). A view without area (a single
@@ -16,14 +16,14 @@
  * store's layers of the product (`GET /local-layers`) are buttons of years
  * on the map; the chosen one (`layer=<key>`) shows the outlines of its
  * versions and one raster source of the layer's tiles (`/local-layers/
- * tiles`, decision 7) from the layer's `minzoom` — below it only the
+ * tiles`) from the layer's `minzoom` — below it only the
  * outlines and „Przybliż, aby zobaczyć podgląd”. The build of the chosen
  * layer's missing previews (else of the first layer being built) is
  * followed, and the layers are read again when it ends: their addresses
  * change with every preview that gets ready. The legends and states of both
  * are parts of the map's legend (map/legend.js). The same layers
  * (`useLayers`, with `group=campaign` split by campaign) feed the Wachlarz,
- * the catalog's timeline and the details panel (step 13): one choice, `layer`
+ * the catalog's timeline and the details panel: one choice, `layer`
  * of the address.
  *
  * Every address comes from an answer (`apiTemplate` adds `style`); MapLibre
@@ -134,7 +134,7 @@ export function shownFrom(source) {
 
 /**
  * The raster source of a year layer: one source for all its versions
- * (decision 7), from the layer's `minzoom`, within its versions' bounds.
+ * from the layer's `minzoom`, within its versions' bounds.
  *
  * @param {import("../types.js").Layer|null} layer
  * @returns {object|null} A MapLibre source; null while none of its previews
@@ -299,8 +299,8 @@ function ownMissing(ref) {
 }
 
 /**
- * The features of a vector version in the map's view, simplified to its zoom
- * (decision 4), asked again when the map stops; none outside the version.
+ * The features of a vector version in the map's view, simplified to its
+ * zoom, asked again when the map stops; none outside the version.
  *
  * @param {import("../types.js").PreviewInfo|null} info
  * @param {import("./canvas.js").MapMove|null} move

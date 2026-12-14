@@ -1,4 +1,4 @@
-"""Models of the local layers (plan v0.2, step 11; decision 7).
+"""Models of the local layers.
 
 ``LayerSet`` answers ``GET /local-layers`` and ``archiwista layers``: the
 layers of a store's product — a variant × a data year, an edition or a
@@ -361,7 +361,7 @@ class LayerVersionPreview(BaseModel):
 class LayerVersion(BaseModel):
     """A version of a layer: in the area, or an own file's working file or snapshot."""
 
-    ref: str = Field(description="The version's `ref` (decision 10).")
+    ref: str = Field(description="The version's `ref`.")
     slot: str = Field(
         description="Its slot path; an own file's: the file's path in its data folder."
     )
@@ -425,7 +425,7 @@ class Layer(BaseModel):
 
 
 class LayerSet(IndexAnswer):
-    """Layers of a product in the store (decision 7), newest first.
+    """Layers of a product in the store, newest first.
 
     With an area, its slots are rescanned first (at most 500), unless they
     were in the last minute; an unavailable store, a rescan out of time or

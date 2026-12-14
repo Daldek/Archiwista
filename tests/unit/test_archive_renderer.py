@@ -1,7 +1,7 @@
 """ZIP archives: members listed from the central directory, never unpacked.
 
 ``zipfile`` is replaced by a trap in every test: the renderer reads the end
-records and the central directory itself (SPEC 10.1, decision 5). An
+records and the central directory itself (SPEC 10.1). An
 archive of exactly one raster (GUGiK's NMT as an XYZ grid in a ZIP) is
 previewed as that raster, read by GDAL through ``/vsizip/``.
 """

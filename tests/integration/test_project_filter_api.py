@@ -4,7 +4,7 @@ Two projects pin versions of the same store: ``Raba`` an older version of a
 sheet and the current one of another, ``Odra`` a third version. With
 ``project`` the catalog and the map list exactly the versions the project
 pins (on top of ``versions``); a project the session cannot see answers as
-an unknown one, ``404`` (decision 8, "Granice widoczności").
+an unknown one, ``404``.
 """
 
 from collections.abc import Iterator

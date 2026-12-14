@@ -1,4 +1,4 @@
-"""Signing in through the company's reverse proxy (ADR-046, plan v0.4 C6).
+"""Signing in through the company's reverse proxy (ADR-046).
 
 A team server with TLS in the server trusts the proxy at ``PROXY_PEER``, which
 names the person in ``X-Remote-User`` and the person's computer in
@@ -28,8 +28,8 @@ from tests.fixtures.permissions import last_entry, log_entries
 from tests.fixtures.team_server import PEER_PORT, PERSON_PEER, save_team, team_client
 
 HEADER = "X-Remote-User"
-PROXY_PEER = "10.0.0.2"
-OTHER_PEER = "10.0.0.9"
+PROXY_PEER = "192.0.2.2"
+OTHER_PEER = "192.0.2.9"
 PROXY = "/api/v1/session/proxy"
 METHODS = "/api/v1/session/methods"
 PERSON = "kasia"
@@ -207,7 +207,7 @@ def test_proxy_autocreate_makes_an_account_without_roles(tmp_path: Path) -> None
 
         # Act
         answer = through_proxy(api, "Nowy.Pracownik").post(PROXY)
-        invalid = through_proxy(api, "nowy@firma.local").post(PROXY)
+        invalid = through_proxy(api, "nowy@example.org").post(PROXY)
         entries = log_entries(api.state, after=logged)
         created = api.state.user("nowy.pracownik")
 
@@ -222,7 +222,7 @@ def test_proxy_autocreate_makes_an_account_without_roles(tmp_path: Path) -> None
     ] == [
         ("user.add", "-", "nowy.pracownik", PERSON_PEER),
         ("session.login", "nowy.pracownik", "nowy.pracownik", PERSON_PEER),
-        ("session.login_failed", "-", "nowy@firma.local", PERSON_PEER),
+        ("session.login_failed", "-", "nowy@example.org", PERSON_PEER),
     ]
     assert entries[-1].details == {"reason": "unknown_proxy_user", "method": "proxy"}
 

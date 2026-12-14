@@ -71,7 +71,7 @@ DEFAULT_FULL_SCAN_INTERVAL_H = 24
 DEFAULT_PREVIEW_CACHE_LIMIT_GB = 20
 SHARE_FILESYSTEMS = frozenset({"cifs", "smb3", "smbfs", "nfs", "nfs4"})
 MOUNTINFO_PATH = Path("/proc/self/mountinfo")
-# A project's data folder unless the settings name another (decision 8) is
+# A project's data folder unless the settings name another is
 # ``data/``, ``dane/`` in 0.5.0's names (``project_layout.default_data_dir``).
 # Network jobs one person runs at once, their agents' included (ADR-047).
 DEFAULT_NETWORK_JOBS_PER_PERSON = 2
@@ -1063,7 +1063,7 @@ def parse_schedule_entry(data: Mapping[str, object]) -> ScheduleEntry:
 
 
 class ScheduleAlert(BaseModel):
-    """The command a scheduled run that went wrong runs: ``[schedule_alert]`` (D7).
+    """The command a scheduled run that went wrong runs: ``[schedule_alert]``.
 
     Parameters
     ----------
@@ -1727,7 +1727,7 @@ def validate_settings(
 def check_own_data_dirs(
     settings: AppSettings, *, previous: AppSettings | None = None
 ) -> tuple[SettingsProblem, ...]:
-    """Check the data folders of ``own_data_dirs`` (decision 8).
+    """Check the data folders of ``own_data_dirs`` (SPEC 4.7.1).
 
     A new or changed folder must be an existing, readable directory. Every
     folder must lie outside the stores' producer directories and apart from
@@ -1787,7 +1787,7 @@ def own_folder_conflict(
     app_data: Iterable[Path],
     others: Iterable[Path],
 ) -> tuple[OwnFolderReason, Path] | None:
-    """Return why a data folder may not be used, or ``None`` (decision 8).
+    """Return why a data folder may not be used, or ``None``.
 
     Paths are compared after ``realpath`` (a folder that does not exist is
     resolved as far as it does), so a symbolic link does not hide a store.

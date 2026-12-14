@@ -18,9 +18,9 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   topic branch is allowed.
 - Run `scripts/gate.sh` before every commit and do not commit while it fails (DEV-7.6).
 - Order of work: specification, then plan, then implementation. A change of a public
-  interface or across modules starts with a plan in `docs/plans/YYYY-MM-DD-slug.md`
-  (DEV-17.4) that the author approves (`Approved:` line); decisions with alternatives
-  are ADRs (DEV-17.2).
+  interface or across modules starts with a plan (DEV-17.4) that the author approves
+  (`Approved:` line); plans are kept outside the repository (ECO-116). Decisions with
+  alternatives are ADRs (DEV-17.2).
 - Kartograf and Obserwator are dependencies, public API only (`kartograf.__all__`,
   `obserwator.__all__`). Archiwista has no downloading or processing of its own; a
   missing function is a requirement for the producer (SPEC section 12), reported as a
@@ -58,7 +58,7 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   call and that no other module holds such a text) and in `src/archiwista/web/src/labels/`
   (DEV-2.3). Documents quote Polish interface labels as they appear.
 - A change that users see ships with its `docs/CHANGELOG.md` entry in the same commit
-  (DOC-7.2); `docs/PROGRESS.md` is updated before the last commit of a session
+  (DOC-7.2); the progress note is updated before the last commit of a session
   (DEV-17.3).
 
 ## Environment and commands
@@ -126,7 +126,7 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
   Validate at the boundary: a path from outside is resolved and must lie inside a
   configured root (`PathOutsideRootError`, SPEC 10.1).
 - **Before a commit** run `scripts/gate.sh`; the change also updates the documents it
-  makes untrue (SPEC, DECISIONS, CHANGELOG, PROGRESS). Code, comments and docstrings
+  makes untrue (SPEC, DECISIONS, CHANGELOG). Code, comments and docstrings
   are English (NumPy docstrings, enforced by ruff `D`); texts for people are in the
   catalogs only.
 
@@ -134,23 +134,22 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
 
 | For | Read |
 |---|---|
-| Current state, next steps | [docs/PROGRESS.md](docs/PROGRESS.md) |
 | Product requirements, scope and stages | [docs/PRD.md](docs/PRD.md), [docs/SCOPE.md](docs/SCOPE.md) |
 | Details, use cases, API, requirements for the producers | [docs/SPEC.md](docs/SPEC.md) (13: scope and acceptance of each version; 12: producers) |
 | Code architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Decisions | [docs/DECISIONS.md](docs/DECISIONS.md) (A-ADR-001 to 029; from 030 in [docs/decisions/](docs/decisions/)) |
 | Views for users; API and CLI for scripts and agents | [docs/USAGE.md](docs/USAGE.md), [docs/AGENT_API.md](docs/AGENT_API.md) |
-| Plans (v0.1 and v0.2 executed; the later ones built in `develop`) | [docs/plans/](docs/plans/) |
-| Measurements and acceptance | [docs/reports/](docs/reports/) |
 | Changes for users | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 | Formats on disk (sidecar, `data/`, plan) | Kartograf, not Archiwista: its `docs/ARCHITECTURE.md`; the project file `archiwista-project/1`: [A-ADR-049](docs/decisions/0049-projects-in-archiwista.md) |
 
 ## Session workflow
 
-Start (DEV-17.1): read this file and `docs/PROGRESS.md`, run `git status` and
+Start (DEV-17.1): read this file and the progress note, run `git status` and
 `git log --oneline -10`, confirm the branch, list the open GitHub issues labelled
-`request`. End (DEV-17.3): update `docs/PROGRESS.md` (Status, Next, Open questions)
-before the last commit. Change only this repository (DEV-17.5).
+`request`. The progress note and the plans are kept outside the repository (ECO-116);
+the host's local agent configuration says where. Work on a topic branch from `develop`
+(DEV-3.1). End: update the progress note (DEV-17.3) and the CHANGELOG (DOC-7.2) before
+the last commit. Change only this repository (DEV-17.5).
 
 ## Cross-project context
 
@@ -165,7 +164,7 @@ its commands, A-ADR-050).
 
 - DEV-3.6, DEV-13.6, DEV-13.7, REL-2.1, REL-2.4: no ruleset protects `main`, `develop` or `v*`,
   merges are pushed after the gate, mostly without a pull request, and Dependabot security
-  updates and private vulnerability reporting are off; the author decides (PROGRESS).
+  updates and private vulnerability reporting are off; the decision is open.
 - DEV-5.2: `tests/e2e` (browser tests, one Chromium per package) and `tests/perf` (measurements
   on explicit stores) stand beside the standard tree.
 - DEV-7.7, REL-7.1: CI and support are Linux only until the Windows and macOS port of v1.0.
@@ -174,7 +173,7 @@ its commands, A-ADR-050).
 - DEV-15.13: no `/admin/` page; „Zgłoszenia” is `<nogat-admin-feedback>` on `/api/v1/admin/feedback`
   behind the session and `feedback.manage`, no `X-Admin-Key`, no statistics (A-ADR-054 erratum 3).
 - DEV-15.17: „Polecenia producenta” and the schedule's form build a producer's command with
-  Archiwista's own fields, not `<nogat-command-form>` (ECO-093: its own plan, step A1).
+  Archiwista's own fields, not `<nogat-command-form>` (ECO-093).
 - DEV-16.5: the CLA is signed by a comment on the pull request (`docs/CLA.md`).
 - DEV-18, DEV-19 (profile `tool`): its own `config.toml`; of `nogat.toml` it reads `data_dir`,
   `cache_dir`, `state_dir`, `lang` and `gui` (`[archiwista]` before `[nogat]`), not the

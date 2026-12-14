@@ -1,4 +1,4 @@
-"""The catalog's timeline and the details panel in Chromium (plan v0.2, step 13b).
+"""The catalog's timeline and the details panel in Chromium.
 
 One offline server over the layer store for the module
 (``tests.fixtures.layer_browser``): the NMT layers of the store — of an area

@@ -1,4 +1,4 @@
-"""The read API over HTTP (plan step 9a, SPEC 9).
+"""The read API over HTTP (SPEC 9).
 
 A generated Kartograf store is scanned through the real adapter into a fresh
 index and served by the application; every route is called with a session
@@ -429,7 +429,7 @@ def test_api_settings_basemaps_give_the_page_its_entries_and_the_csp(
             "attribution": "© Gmina",
             "grayscale": False,
         }
-        mirror = "https://kafle.firma.local/planet"
+        mirror = "https://kafle.example.org/planet"
         changed = {
             **current,
             "basemaps": ["gugik-ortho", "openfreemap"],
@@ -464,7 +464,7 @@ def test_api_settings_basemaps_give_the_page_its_entries_and_the_csp(
     assert (copy["id"], copy["url"], copy["origin"]) == (
         "openfreemap",
         mirror,
-        "https://kafle.firma.local",
+        "https://kafle.example.org",
     )
     assert (copy["label"], copy["default"], copy["blocks"]) == (
         "OpenFreeMap szary",
@@ -480,7 +480,7 @@ def test_api_settings_basemaps_give_the_page_its_entries_and_the_csp(
         {"text": "© Gmina", "links": []},
     )
     policy = read.headers["content-security-policy"]
-    assert "connect-src 'self' https://kafle.firma.local" in policy
+    assert "connect-src 'self' https://kafle.example.org" in policy
     assert "https://mapy.geoportal.gov.pl https://wms.gmina.example;" in policy
     assert "tiles.openfreemap.org" not in policy
     assert narrowed.status_code == 200, narrowed.text
@@ -514,8 +514,8 @@ def test_api_settings_keep_the_team_table_and_round_trip_the_team_numbers(
     """PUT /settings writes [team] back as read; no body shows or changes it."""
     paths = local_paths(tmp_path)
     team = TeamSettings(
-        origin="https://archiwista.firma.local",
-        trusted_proxies=("10.0.0.2",),
+        origin="https://archiwista.example.org",
+        trusted_proxies=("192.0.2.2",),
         proxy_user_header="X-Remote-User",
     )
     ConfigStore(paths.config_file).save(AppSettings(team=team))

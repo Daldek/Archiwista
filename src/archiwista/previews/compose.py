@@ -1,12 +1,12 @@
-"""Layers composed from their versions: thumbnails and map tiles (plan v0.2, step 5a3).
+"""Layers composed from their versions: thumbnails and map tiles.
 
-A layer (a variant's year, campaign or edition — decision 7) is drawn from
+A layer (a variant's year, campaign or edition) is drawn from
 the previews of its versions, so the same bytes are rendered once whatever
 layers share them (A-ADR-008 errata 2):
 
 - ``layer_thumbnail`` (Wachlarz): each version's thumbnail in the layer's
   planar frame (PL: EPSG:2180, CZ: EPSG:5514), warped with the pinned
-  operation (decision 4), laid over each other;
+  operation, laid over each other;
 - ``layer_tile`` (a year on the map): each version's EPSG:3857 tile ``z/x/y``
   laid over each other — only versions whose WGS84 bounds meet the tile.
 

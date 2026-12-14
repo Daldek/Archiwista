@@ -1,4 +1,4 @@
-"""Local coverage measured in the planar CRS of the product's country (decision 5)."""
+"""Local coverage measured in the planar CRS of the product's country."""
 
 from dataclasses import dataclass, field
 from typing import Any

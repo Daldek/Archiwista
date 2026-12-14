@@ -71,13 +71,13 @@ MOVE_LOCK = "move.lock"
 # The event of the move's record: the module, as a logger's records are named.
 RECORD_EVENT = "archiwista.local_state"
 PARTIAL_SUFFIX = ".partial"
-# A copy needs the room of its files and this share of it more (step 4).
+# A copy needs the room of its files and this share of it more.
 SPACE_MARGIN_PERCENT = 10
 # Seconds the old databases are waited for before they count as in use.
 BUSY_TIMEOUT_S = 1.0
 # File systems of an SMB share. Without SMB3 POSIX extensions (the mount
 # option ``posix``) Linux's CIFS client cannot upgrade a shared byte-range lock
-# to an exclusive one, which SQLite needs (Nogat plan 2026-12-12, S0).
+# to an exclusive one, which SQLite needs (A-ADR-067).
 SQLITE_SHARE_FILESYSTEMS = frozenset({"cifs", "smb3"})
 _DATABASE_SIDECARS = ("-wal", "-shm", "-journal")
 
@@ -245,7 +245,7 @@ def _parts(paths: AppPaths) -> list[_Part]:
 
 
 def _move(paths: AppPaths, parts: list[_Part]) -> None:
-    """Check, then move every part and write the record (steps 3 to 8)."""
+    """Check, then move every part and write the record."""
     started = time.monotonic()
     old = former_paths(paths)
     locks = owner_locks(old.jobs_dir)

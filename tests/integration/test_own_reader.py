@@ -1,4 +1,4 @@
-"""The own-data reader process (plan v0.2, step 7a; decisions 3 and 8).
+"""The own-data reader process.
 
 Every family of an own-data folder is read as written: drivers, sets of
 files, layers, CRS (or none), rasters with or without their own

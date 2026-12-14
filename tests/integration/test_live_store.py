@@ -1,8 +1,7 @@
 r"""The index of Kartograf's live 0.8.0 store equals ``iter_store`` (SPEC 13 v0.1).
 
 Criterion 1 of v0.1: the store written by Kartograf's live release test
-(``<katalog-danych>/data``, Kartograf
-``docs/research/2026-10-17-release-0.8.0-live``) gives an index with the same
+(``<katalog-danych>/data``) gives an index with the same
 versions, links, ``full_sheet/`` links and problems as ``kartograf.iter_store``,
 segments as ``describe_segment`` names them and the dataset keys of every
 sidecar — those written by development releases too. Run deliberately, on

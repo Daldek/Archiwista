@@ -96,7 +96,7 @@ def test_config_store_round_trip_restores_all_settings(
             make_store("dom", roots[1], kind="local"),
         ),
         basemaps=("openfreemap", "gugik-ortho"),
-        basemap_mirrors={"openfreemap": "https://kafle.firma.local/planet"},
+        basemap_mirrors={"openfreemap": "https://kafle.example.org/planet"},
         basemap_extra=(
             BasemapConfig(
                 id="orto-gminy",
@@ -234,7 +234,7 @@ OWN_BASEMAP: dict[str, object] = {
     "url": "https://kafle.gmina.example/{z}/{x}/{y}.png",
     "attribution": "© Gmina",
 }
-MIRROR = "https://kafle.firma.local:8443/osm/{z}/{x}/{y}.png"
+MIRROR = "https://kafle.example.org:8443/osm/{z}/{x}/{y}.png"
 
 
 def problems_of(data: dict[str, object]) -> dict[str, str]:
@@ -267,9 +267,9 @@ def test_config_basemaps_kept_in_the_catalogue_order_once_each() -> None:
     ("mirrors", "reason"),
     [
         ({"osm": MIRROR}, "katalog Nogata nie ma podkładu „osm”"),
-        ({"gugik-osm": "kafle.firma.local/{z}/{x}/{y}.png"}, "http:// albo https://"),
-        ({"openfreemap": "https://kafle.firma.local/{z}/{x}/{y}.pbf"}, "TileJSON"),
-        ({"gugik-osm": "https://kafle.firma.local/osm/tile.png"}, "{z}, {x} i {y}"),
+        ({"gugik-osm": "kafle.example.org/{z}/{x}/{y}.png"}, "http:// albo https://"),
+        ({"openfreemap": "https://kafle.example.org/{z}/{x}/{y}.pbf"}, "TileJSON"),
+        ({"gugik-osm": "https://kafle.example.org/osm/tile.png"}, "{z}, {x} i {y}"),
     ],
     ids=["unknown_entry", "no_origin", "vector_tiles", "raster_without_tokens"],
 )
@@ -286,7 +286,7 @@ def test_config_basemap_mirrors_refuse_a_copy_the_page_could_not_draw(
 
 def test_config_basemap_mirrors_accept_a_wms_copy_of_an_entry_not_allowed() -> None:
     """A raster copy may be a WMS template; a copy of an entry not offered is unused."""
-    wms = "https://wms.firma.local/osm?LAYERS=osm&BBOX={bbox-epsg-3857}"
+    wms = "https://wms.example.org/osm?LAYERS=osm&BBOX={bbox-epsg-3857}"
 
     settings = parse_settings(
         {"basemaps": ["openfreemap"], "basemap_mirrors": {"gugik-osm": wms}}
@@ -358,7 +358,7 @@ def test_config_basemap_entries_give_a_copy_its_provider_s_place_then_the_own() 
     # Arrange
     settings = AppSettings(
         basemaps=("gugik-ortho", "openfreemap"),
-        basemap_mirrors={"openfreemap": "https://kafle.firma.local/planet"},
+        basemap_mirrors={"openfreemap": "https://kafle.example.org/planet"},
         basemap_extra=(
             BasemapConfig(
                 id="orto-gminy",
@@ -383,8 +383,8 @@ def test_config_basemap_entries_give_a_copy_its_provider_s_place_then_the_own() 
         "orto-gminy",
     ]
     assert (copy["url"], copy["origin"]) == (
-        "https://kafle.firma.local/planet",
-        "https://kafle.firma.local",
+        "https://kafle.example.org/planet",
+        "https://kafle.example.org",
     )
     assert (copy["label"], copy["kind"], copy["credit"]["text"]) == (
         "OpenFreeMap szary",
@@ -420,17 +420,17 @@ def test_config_basemap_origins_each_once_a_copy_s_in_its_entry_s_place() -> Non
 
     assert settings.basemap_origins() == (
         "https://tiles.openfreemap.org",
-        "https://kafle.firma.local:8443",
+        "https://kafle.example.org:8443",
         "https://mapy.geoportal.gov.pl",
     )
 
 
 TEAM = {
     "enabled": True,
-    "origin": "https://archiwista.firma.local",
+    "origin": "https://archiwista.example.org",
     "tls_cert": "/etc/archiwista/tls/fullchain.pem",
     "tls_key": "/etc/archiwista/tls/privkey.pem",
-    "trusted_proxies": ["127.0.0.1", "10.0.0.0/24"],
+    "trusted_proxies": ["127.0.0.1", "192.0.2.0/24"],
     "proxy_user_header": "X-Remote-User",
     "proxy_autocreate": True,
 }
@@ -473,38 +473,41 @@ def test_config_team_origin_kept_lower_case_without_the_https_port() -> None:
         {
             "team": {
                 "enabled": True,
-                "origin": "HTTPS://Archiwista.Firma.Local:443",
-                "trusted_proxies": [" 10.0.0.7 ", "fd00::/120", "192.168.5.0/24"],
+                "origin": "HTTPS://Archiwista.Example.Org:443",
+                "trusted_proxies": [" 192.0.2.7 ", "2001:db8::/120", "203.0.113.0/24"],
             }
         }
     ).team
-    other_port = parse_settings({"team": {"origin": "https://[FD00::5]:8443"}}).team
+    other_port = parse_settings({"team": {"origin": "https://[2001:DB8::5]:8443"}}).team
 
-    assert team.origin == "https://archiwista.firma.local"
-    assert team.trusted_proxies == ("10.0.0.7", "fd00::/120", "192.168.5.0/24")
-    assert other_port.origin == "https://[fd00::5]:8443"
+    assert team.origin == "https://archiwista.example.org"
+    assert team.trusted_proxies == ("192.0.2.7", "2001:db8::/120", "203.0.113.0/24")
+    assert other_port.origin == "https://[2001:db8::5]:8443"
 
 
 @pytest.mark.parametrize(
     ("team", "field"),
     [
         ({"enabled": True}, "team.origin"),
-        ({"origin": "http://archiwista.firma.local"}, "team.origin"),
-        ({"origin": "https://archiwista.firma.local/"}, "team.origin"),
-        ({"origin": "https://archiwista.firma.local/archiwista"}, "team.origin"),
-        ({"origin": "https://kasia@archiwista.firma.local"}, "team.origin"),
-        ({"origin": "https://archiwista.firma.local?a=1"}, "team.origin"),
+        ({"origin": "http://archiwista.example.org"}, "team.origin"),
+        ({"origin": "https://archiwista.example.org/"}, "team.origin"),
+        ({"origin": "https://archiwista.example.org/archiwista"}, "team.origin"),
+        ({"origin": "https://kasia@archiwista.example.org"}, "team.origin"),
+        ({"origin": "https://archiwista.example.org?a=1"}, "team.origin"),
         ({"origin": "https://archiwista firma"}, "team.origin"),
-        ({"origin": "https://archiwista.firma.local:0"}, "team.origin"),
-        ({"origin": "archiwista.firma.local"}, "team.origin"),
+        ({"origin": "https://archiwista.example.org:0"}, "team.origin"),
+        ({"origin": "archiwista.example.org"}, "team.origin"),
         ({"tls_cert": "/etc/tls/cert.pem"}, "team.tls_key"),
         ({"tls_key": "/etc/tls/key.pem"}, "team.tls_key"),
         ({"tls_cert": "cert.pem", "tls_key": "/etc/tls/key.pem"}, "team.tls_cert"),
         ({"trusted_proxies": ["0.0.0.0/0"]}, "team.trusted_proxies[0]"),
-        ({"trusted_proxies": ["127.0.0.1", "10.0.0.0/16"]}, "team.trusted_proxies[1]"),
-        ({"trusted_proxies": ["10.0.0.0/23"]}, "team.trusted_proxies[0]"),
-        ({"trusted_proxies": ["fd00::/64"]}, "team.trusted_proxies[0]"),
-        ({"trusted_proxies": ["proxy.firma.local"]}, "team.trusted_proxies[0]"),
+        (
+            {"trusted_proxies": ["127.0.0.1", "198.51.100.0/16"]},
+            "team.trusted_proxies[1]",
+        ),
+        ({"trusted_proxies": ["192.0.2.0/23"]}, "team.trusted_proxies[0]"),
+        ({"trusted_proxies": ["2001:db8::/64"]}, "team.trusted_proxies[0]"),
+        ({"trusted_proxies": ["proxy.example.org"]}, "team.trusted_proxies[0]"),
         ({"proxy_user_header": "X-Remote-User"}, "team.proxy_user_header"),
         ({"proxy_autocreate": True}, "team.proxy_autocreate"),
         ({"login": "ldap"}, "team.login"),
@@ -537,7 +540,7 @@ def test_config_team_problems_name_their_field(
 )
 def test_config_team_refuses_a_header_name_a_proxy_may_not_use(header: str) -> None:
     """The person's header is a token outside the request's and Archiwista's own."""
-    team = {"trusted_proxies": ["10.0.0.2"], "proxy_user_header": header}
+    team = {"trusted_proxies": ["192.0.2.2"], "proxy_user_header": header}
 
     with pytest.raises(SettingsValidationError) as error:
         parse_settings({"team": team})
@@ -900,7 +903,7 @@ def test_config_parse_translates_old_own_basemaps_into_basemap_extra() -> None:
         {
             "name": "openfreemap",
             "kind": "vector",
-            "url": "https://kafle.firma.local/planet",
+            "url": "https://kafle.example.org/planet",
             "attribution": "© Firma",
         },
         {**OLD_GUGIK_OSM, "name": "OSM", "attribution": ""},

@@ -1,4 +1,4 @@
-"""The Timeline tab of a station product's Catalog (plan I8.3, ADR-045).
+"""The Timeline tab of a station product's Catalog (ADR-045).
 
 ``layout=timeline`` draws the stations of one dataset (the address's, else
 the product's first) as ``GET /stations/timeline`` pages them with the

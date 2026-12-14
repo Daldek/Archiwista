@@ -176,7 +176,7 @@ def test_prepare_stand_in_leaves_an_unknown_account_one_verification(
 
     The stand-in hash used to be made at the first unknown account, which
     then cost a hash and a verification while every other failure costs one
-    verification (review of v0.4, D10; ADR-046 decision 5).
+    verification (review of v0.4; ADR-046 decision 5).
     """
     passwords.prepare_stand_in()
     prepared = hasher.hashed

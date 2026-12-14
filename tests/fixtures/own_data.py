@@ -1,6 +1,6 @@
 """Own-data folders, a QGIS-like GeoPackage editor and snapshots for tests.
 
-Plan v0.2, step 2 (decisions 8 and 9):
+The fixtures of own data:
 
 - ``make_own_folder(path, families=...)`` writes a project's data folder with
   every own-data family the reader must handle (GeoPackage, Shapefile with
@@ -912,7 +912,7 @@ def write_snapshot_fixture(
     created_at : datetime
         Publication moment, with an offset; its date starts the label.
     content : (method, sha256), optional
-        Content identity of decision 8. Required for SQLite files and file
+        Content identity of the file. Required for SQLite files and file
         sets (the identity code computes them); a single other file
         defaults to ``("bytes", sha256 of the file)``.
     note, author, layers, raster, extent : optional

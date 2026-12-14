@@ -1,4 +1,4 @@
-"""Discovery of Archiwista's project files (A-ADR-049, plan P2 commit 2).
+"""Discovery of Archiwista's project files (A-ADR-049).
 
 A project is a directory holding ``archiwista-project.json``; a producer's
 manifest alone makes none. Each test writes project files below a project

@@ -1,4 +1,4 @@
-"""Vector features drawn into RGBA thumbnails and map tiles (plan v0.2, step 5b).
+"""Vector features drawn into RGBA thumbnails and map tiles.
 
 The vector renderer (``archiwista.previews.renderers.vector``) draws what it
 read on a ``Canvas`` over a ``Grid`` of pixels: polygons filled
@@ -7,7 +7,7 @@ they touch), points as round markers of ``MARKER_RADIUS_PX``; a polygon or
 a line within one pixel is that pixel. Each layer has its colour
 (``LAYER_COLORS``), later layers lie over earlier ones, and where nothing is
 drawn the image is transparent, so thumbnails and tiles of several files
-compose over each other (step 5a3). Pixels come from GDAL
+compose over each other. Pixels come from GDAL
 (``rasterio.features.rasterize``) and numpy, the PNG from rio-tiler
 (``archiwista.previews.tiles.encode_png``).
 

@@ -1,4 +1,4 @@
-"""Read an uploaded area file in a worker process (SPEC 10.1, plan step 9c).
+"""Read an uploaded area file in a worker process (SPEC 10.1).
 
 ``python -m archiwista.area_reader <directory> [--layer NAME]`` reads
 ``<directory>/upload``: a GeoJSON file, a GeoPackage, or a ZIP archive with

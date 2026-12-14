@@ -1,6 +1,6 @@
 """The administrators' „Konta” and „Grupy” on a team server, in Chromium and Firefox.
 
-Plan v0.4, step T6. A real ``archiwista serve`` in team mode over TLS: the
+A real ``archiwista serve`` in team mode over TLS: the
 administrator anna creates kasia and gives her a temporary password, which
 kasia changes at her first sign-in in a second browser; the role „zapis do
 magazynu” counts from kasia's next request, and disabling kasia ends her
@@ -12,7 +12,7 @@ administrator can neither be disabled nor lose the role, said at the
 control. On a short window the navigation scrolls on its own, so „Dziennik”
 at its bottom opens with the view in place. With
 ``ARCHIWISTA_SCREENSHOTS=<directory>`` Chromium keeps screenshots there
-(``docs/reports/v0.4-screenshots/``).
+(``docs/screenshots/v0.4/``).
 """
 
 import re

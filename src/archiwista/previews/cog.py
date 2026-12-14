@@ -1,4 +1,4 @@
-"""Local COG of a raster for its map tiles (plan v0.2, decision 6, step 5a2).
+"""Local COG of a raster for its map tiles.
 
 A file whose tiles cannot be read from it directly — an ASC or XYZ grid, a
 JPEG sheet georeferenced by its header outline, a GeoTIFF in strips or
@@ -37,7 +37,7 @@ from archiwista.formats import open_raster
 from archiwista.previews.tiles import raster_view
 from archiwista.previews.types import PreviewProbe, PreviewSource, RasterFile
 
-# Longest side of a local COG (decision 6).
+# Longest side of a local COG.
 MAX_SIDE_PX = 8192
 BLOCK_SIZE_PX = 512
 JPEG_QUALITY = 90

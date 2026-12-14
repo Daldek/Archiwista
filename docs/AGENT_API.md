@@ -17,8 +17,7 @@ commands, plans and downloads, the download schedule, projects and jobs. Team mo
 sessions, per-person permissions and preferences, a shared queue, file downloads
 and the action log. The agent uses `/api/v1` or `archiwista … --json`; there is
 no chat tool and no MCP server. The v0.4 LAN scenario ran with three people on
-two computers of a LAN; a third computer remains untested
-([`reports/v0.4-lan-runbook.md`](reports/v0.4-lan-runbook.md)).
+two computers of a LAN; a third computer remains untested.
 
 Until v1.0 the API may change. The full schema with examples is at
 `/api/v1/openapi.json` (requires a session). `/api/docs` is available in local
@@ -245,7 +244,7 @@ the same as the token exchange's, with `method` `password` and the
 `csrf_token`; a session cookie the request carried ends.
 
 ```sh
-BASE=https://archiwista.firma.local/api/v1
+BASE=https://archiwista.example.org/api/v1
 JAR="$(mktemp)"
 read -rs PASSWORD          # typed without echo; never an argument or a file
 CSRF="$(jq -Rn '{account: "anna.nowak", password: input}' <<<"$PASSWORD" |
@@ -904,7 +903,7 @@ curl -sf -b "$JAR" -H "$H" "$BASE/local-coverage?area_id=$AREA&product=nmt&store
 archiwista search --area-id="$AREA" --product=nmt --json
 ```
 
-**Stations and the coverage of their series** (the Obserwator source, plans I6 and I8).
+**Stations and the coverage of their series** (the Obserwator source).
 `GET /stations` pages the stations of the station catalogs of IMGW-PIB and ČHMÚ along
 rivers (`sort=river`, the default: by the hydrographic code, so a tributary follows
 its river, then the provider's order on the river, then the name) or by name
@@ -1767,7 +1766,7 @@ archiwista log export --format csv --since 2026-10-01T00:00:00+02:00 --output dz
 
 - Actions run the commands of Kartograf's catalog and Obserwator's `store sync`
   ([A-ADR-050](decisions/0050-obserwator-commands.md), [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)). An area is a drawn, sheet or file area as in v0.1, not
-  the name of an administrative unit (plan A15, Kartograf KB-7).
+  the name of an administrative unit (Kartograf KB-7).
 - The files of an Obserwator store are indexed (archives, series, station
   catalogs), and its stations and the coverage of their series are read through
   `/stations` and `archiwista stations` (section 5) and shown in the interface;

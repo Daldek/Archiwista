@@ -1,4 +1,4 @@
-"""Vector previews: layers, thumbnails, tiles, features (plan v0.2, step 5b).
+"""Vector previews: layers, thumbnails, tiles, features.
 
 Files are written by GDAL (pyogrio), as a desktop GIS writes them, or come
 from the store and own-data fixtures. A position on the map is checked
@@ -539,7 +539,7 @@ def test_vector_shapefile_with_linked_member_refused(
 
 
 def _edited(path: Path, state: str) -> GpkgEditor:
-    """Leave the GeoPackage in a state of decision 8 with a committed row in WAL."""
+    """Leave the GeoPackage in an edit's state with a committed row in WAL."""
     editor = GpkgEditor(path)
     editor.begin()
     editor.insert("zlewnie", _BASIN, nazwa="Zlewnia C")

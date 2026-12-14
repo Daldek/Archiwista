@@ -1,4 +1,4 @@
-"""Producers' commands run as jobs over HTTP (plan of 2026-10-25, A4, A5; SPEC 9.2).
+"""Producers' commands run as jobs over HTTP (SPEC 9.2).
 
 ``POST /jobs`` starts a job of calls of commands of a producer's catalog on a
 configured store, all the lines of a report's row in one job (ADR-044), kind

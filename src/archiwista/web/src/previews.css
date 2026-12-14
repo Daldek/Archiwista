@@ -1,4 +1,4 @@
-/* Previews (previews.js; plan v0.2 step 12a): a file's preview pane, its
+/* Previews (previews.js): a file's preview pane, its
    legend and reason, the build of its local preview and the details of
    vectors, point clouds and archives. Loaded by the module with
    loadStylesheet; tokens and shared controls come from styles.css. */

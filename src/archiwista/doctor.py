@@ -477,7 +477,7 @@ def schedule_checks(
 
 
 def project_layout_checks(settings: AppSettings) -> list[DoctorCheck]:
-    """Name each project of the project directories by its folders' names (E8).
+    """Name each project of the project directories by its folders' names (A-ADR-062).
 
     Each project directory discovery finds
     (``index.projects.project_directories``) whose file Archiwista reads:

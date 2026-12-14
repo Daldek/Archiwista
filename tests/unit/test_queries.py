@@ -1,4 +1,4 @@
-"""Index queries: search by identifiers, the map, areas and cards (step 5)."""
+"""Index queries: search by identifiers, the map, areas and cards."""
 
 import json
 import sqlite3

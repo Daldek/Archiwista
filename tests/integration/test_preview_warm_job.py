@@ -1,4 +1,4 @@
-"""The ``preview_warm`` job (plan of 2026-10-25, A9; SPEC 5.7, ADR-041).
+"""The ``preview_warm`` job (SPEC 5.7, ADR-041).
 
 A generated store, scanned into a fresh index, with real render processes;
 the jobs run in real worker processes (slowed down by

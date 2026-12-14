@@ -1,4 +1,4 @@
-"""Areas and local coverage over HTTP (SPEC 9.2, 6.3, 10.1; plan step 9c).
+"""Areas and local coverage over HTTP (SPEC 9.2, 6.3, 10.1).
 
 ``POST /areas`` keeps an area: GeoJSON in WGS84 as ``application/json``
 (``AreaInput``), or a file as the raw body of any other type — GeoJSON,
@@ -9,7 +9,7 @@ area. ``GET /local-coverage`` first rescans the area's slots of the product
 each rescan is noted in ``AreaRefreshes``, which ``/local-layers`` reuses
 for a minute), then measures the
 share of the area under the current versions in the planar CRS of each
-country (decision 5); an unavailable store, a rescan out of time or too many
+country; an unavailable store, a rescan out of time or too many
 slots answer from the index with ``stale_reason``. The functions without
 HTTP (``read_area``, ``save_area``, ``save_area_file``,
 ``read_local_coverage``, ``refresh_area``) take the same models.
@@ -64,8 +64,7 @@ router = APIRouter(tags=["areas"])
 # twice the target of a view refresh on a share (SPEC 4.5).
 REFRESH_TIMEOUT_S = 10.0
 # Seconds a rescan of an area's segment stands for the next answers: the
-# local coverage and the local layers of one view rescan its slots once
-# (plan v0.2, step 11).
+# local coverage and the local layers of one view rescan its slots once.
 REFRESH_MEMORY_S = 60.0
 
 _JSON = "application/json"

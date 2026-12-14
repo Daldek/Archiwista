@@ -1,4 +1,4 @@
-"""A pasted command to its plan, in Chromium (plan A11).
+"""A pasted command to its plan, in Chromium.
 
 UC-15: „Wklej polecenie producenta” in the step „U źródła” reads a line with
 the producer's own parser and checks it without the network against the
@@ -10,7 +10,7 @@ of the line's own root. With the stand-in producer
 Offline, over Kartograf's fixture store (``kartograf.testing``), Kartograf
 checks a Kartograf line without the network and the plan's check is refused
 (``409 offline_mode``). With ``ARCHIWISTA_SCREENSHOTS=<directory>`` the steps
-keep screenshots there (``docs/reports/v0.3-screenshots/``).
+keep screenshots there (``docs/screenshots/v0.3/``).
 """
 
 import os
@@ -132,7 +132,7 @@ def described(page: Page, field: Locator) -> Locator:
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot for the report when ``ARCHIWISTA_SCREENSHOTS`` is set."""
+    """Keep a screenshot when ``ARCHIWISTA_SCREENSHOTS`` is set."""
     directory = os.environ.get(SCREENSHOTS)
     if directory:
         Path(directory).mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-"""Styles and legends of raster previews (plan v0.2, step 5a3; decision 5).
+"""Styles and legends of raster previews.
 
 Hillshade tiles meet without a seam, the hypsometric ramp follows the
 file's 2–98% or a ``rescale``, gray stretches 2–98%, and class rasters

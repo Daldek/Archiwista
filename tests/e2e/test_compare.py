@@ -1,4 +1,4 @@
-"""The comparison in Chromium on a real server (plan v0.2, step 14).
+"""The comparison in Chromium on a real server.
 
 One generated store is served for the module, online with base maps from a
 local tile server on another origin: a copy of OpenFreeMap's entry of Nogat's

@@ -112,8 +112,8 @@ WEB_DIR = Path(__file__).resolve().parent / "web"
 # beside the interface, its stylesheet and pictures under /static/guide/.
 GUIDE_PATH = "/guide"
 GUIDE_PAGE = Path("guide") / "index.html"
-# The guide's path before 0.5.1: a permanent alias, never removed (Nogat plan
-# 2026-12-02 E4, E5). It answers 308 with the relative ``Location`` "guide", so
+# The guide's path before 0.5.1: a permanent alias, never removed (A-ADR-048).
+# It answers 308 with the relative ``Location`` "guide", so
 # a mount prefix and the query stay and the browser keeps the fragment.
 OLD_GUIDE_PATH = "/instrukcja"
 
@@ -266,7 +266,7 @@ def create_app(
         prune_area_copies(paths.areas_dir)
         if transport.team:
             # An unknown account's first sign-in costs no hash besides its
-            # verification (ADR-046 decision 5; review of v0.4, D10).
+            # verification (ADR-046 decision 5).
             await asyncio.to_thread(passwords.prepare_stand_in)
         yield
         queries.close()

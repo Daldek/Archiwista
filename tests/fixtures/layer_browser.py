@@ -1,6 +1,6 @@
 """The layer store behind a real ``archiwista serve`` for interface tests.
 
-The Wachlarz, the timeline and the details panel (plan v0.2, step 13) show
+The Wachlarz, the timeline and the details panel show
 the layers of ``tests.fixtures.layer_store``: around the 1:25 000 sheet
 ``AREA_SHEET`` the NMT flights of 2019 and 2023 (one 2023 sheet also as an
 ASCII-NMT archive: one variant in two formats), a sheet whose variant is its

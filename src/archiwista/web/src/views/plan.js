@@ -1,6 +1,6 @@
 /**
  * The „Okno planu” of a download (docs/SPEC.md 6.1 „Plan przed akcją”, 6.5 h,
- * UC-15; plan 2026-10-25 A11; ADR-043, ADR-044): what a run of the producer's
+ * UC-15; ADR-043, ADR-044): what a run of the producer's
  * commands would do in a configured store, and then the run.
  *
  * The variant's lines in the chosen format (`commands`; nothing is chosen

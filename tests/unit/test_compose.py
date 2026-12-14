@@ -1,4 +1,4 @@
-"""Layers composed from their versions (plan v0.2, step 5a3; decisions 4 and 7).
+"""Layers composed from their versions.
 
 Real render processes (``RenderPool`` with the production renderers) draw
 a layer's thumbnail in a planar frame and its map tiles from the versions'

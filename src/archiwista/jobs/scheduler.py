@@ -1,4 +1,4 @@
-"""Scheduled scans of the configured stores (SPEC 4.4, plan step 6b).
+"""Scheduled scans of the configured stores (SPEC 4.4).
 
 When the server starts, a store whose last scan ended more than 15 minutes
 ago (or never) gets an incremental scan at once; otherwise its first scan

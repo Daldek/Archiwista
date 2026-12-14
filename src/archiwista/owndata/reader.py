@@ -1,4 +1,4 @@
-"""Reader of own-data files: a sandboxed process, one JSON line per file (decision 8).
+"""Reader of own-data files: a sandboxed process, one JSON line per file.
 
 ``python -P -m archiwista.owndata.reader --config-file F --data-dir D --state-dir S``
 imports GDAL, prints ``{"ready": true}`` and then answers every request line

@@ -1,4 +1,4 @@
-"""What the server serves, ``GET /api/v1/server`` (plan of 0.9.0, S1 and S2).
+"""What the server serves, ``GET /api/v1/server``.
 
 Latarnik and Goniec read ``nogat-server/1`` before a sign-in, so it answers
 without a session in local and in team mode, while the other rules of a

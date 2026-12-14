@@ -1,6 +1,6 @@
 """A hand-written store of one product's years, campaigns and editions.
 
-The local layers (plan v0.2, step 11; decision 7) group a product's versions
+The local layers group a product's versions
 by variant and data year. ``make_store`` writes no campaign ids and no sheet
 of one year in two formats, so ``make_layer_store`` writes a small store of
 its own: slot paths from Kartograf's ``FileStorage``, versions, links and
@@ -162,7 +162,7 @@ def make_layer_store(base: Path) -> LayerStore:
 
 
 def make_variant_store(base: Path) -> LayerStore:
-    """Write one sheet, ``SHEET_NW``, in three variants of NMT (decision 2026-10-31).
+    """Write one sheet, ``SHEET_NW``, in three variants of NMT.
 
     Each variant is its own segment with its own current version, as in a
     real store: ``nmt/pl_1992_1m_kron86`` of 2014, ``nmt/pl_1992_5m_evrf2007``

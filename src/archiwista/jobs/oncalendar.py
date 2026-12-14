@@ -1,7 +1,7 @@
 """Calendar events of systemd's ``OnCalendar`` syntax with a named time zone.
 
-A download schedule says when to run as systemd's timers do (Nogat plan
-``2026-12-12-archiwista-download-schedule``, D2), always with the time zone as
+A download schedule says when to run as systemd's timers do (A-ADR-065),
+always with the time zone as
 the last word: ``Mon..Fri *-*-* 22:00 Europe/Warsaw``, ``daily UTC``. The
 subset of systemd.time(7) read here is ``[weekdays] [[year-]month-day]
 [hour:minute[:second]] zone`` and the words ``minutely``, ``hourly``,

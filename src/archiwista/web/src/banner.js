@@ -2,7 +2,7 @@
  * The index state banner under the top bar: what `GET /health` and the
  * settings say about the index — no store yet, a first scan waiting, a scan
  * and its progress (the wizard's new store is scanned by the server's
- * scheduler, step 6b), an unavailable store answered from the index as of
+ * scheduler), an unavailable store answered from the index as of
  * its last pass (`stale`, never shown as an empty result), a failed scan, an
  * unavailable producer plugin with its fix. Nothing while all is well. A
  * download of the session is not repeated here: the top bar's „Pobieranie”

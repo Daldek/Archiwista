@@ -1,4 +1,4 @@
-"""The Wachlarz in Chromium on a real server (plan v0.2, step 13a).
+"""The Wachlarz in Chromium on a real server.
 
 One offline server over the layer store for the module
 (``tests.fixtures.layer_browser``): the NMT layers of an area of four 1:10 000

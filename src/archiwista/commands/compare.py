@@ -1,4 +1,4 @@
-"""``archiwista compare REF REF`` (plan v0.2, decision 11; steps 9-10).
+"""``archiwista compare REF REF`` (SPEC 8.5).
 
 Compares the metadata of two objects as ``GET /compare`` does, by calling
 ``services.compare.compare`` without HTTP as the owner of the installation:

@@ -142,7 +142,7 @@ _LABEL_BYTES = 4
 _AGENT_GENERATION = "agent_session_generation"
 # ``POST /api/v1/areas`` reads its body itself, up to its own limit.
 _AREAS_PATH = f"{API_PREFIX}/areas"
-# The file downloads (plan v0.4 C11): a version's, an own file's or a snapshot's,
+# The file downloads (A-ADR-047 decision 5): a version's, an own file's or a snapshot's,
 # and a project export's ZIP (A-ADR-049 decision 13, erratum 1).
 _FILE_PATH = re.compile(
     rf"{API_PREFIX}/(?:stores/[^/]+/versions/.+/file"

@@ -1,5 +1,5 @@
-/* Own data of projects (views/own.js, map/own.js, the group in views/projects.js;
-   plan v0.2 step 15). The card reuses the file card's drawer, axis and tabs
+/* Own data of projects (views/own.js, map/own.js, the group in views/projects.js).
+   The card reuses the file card's drawer, axis and tabs
    (views/cards.css); tokens and controls come from styles.css. */
 
 .own-path { overflow-wrap: anywhere; }

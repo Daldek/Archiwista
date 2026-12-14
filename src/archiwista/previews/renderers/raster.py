@@ -1,8 +1,8 @@
-"""Renderer of rasters and images (plan v0.2, steps 5a1–5a3; decisions 3–6).
+"""Renderer of rasters and images.
 
 Files of kind ``raster`` (GeoTIFF, ASC, XYZ) and ``image`` (JPEG, PNG),
 always opened through the format table with their one driver
-(``archiwista.formats.open_raster``, decision 3), never by a path GDAL
+(``archiwista.formats.open_raster``), never by a path GDAL
 could take for another format.
 
 - ``probe``: driver, size, bands, type, the georeference the preview uses
@@ -14,17 +14,17 @@ could take for another format.
   pixels a side, or ``out_shape`` of 1024 pixels without overviews; a file
   too large for that and without overviews is sampled in windows spread
   over it — never GDAL's statistics (they write ``.aux.xml`` next to the
-  data); the styles of the file with the default one from its product
-  (decision 5); ``needs_cog`` and the pixels and bytes of the auto-build
-  limits (decision 6). Reasons: ``no_georeference``, ``no_crs``,
+  data); the styles of the file with the default one from its product;
+  ``needs_cog`` and the pixels and bytes of the auto-build
+  limits. Reasons: ``no_georeference``, ``no_crs``,
   ``transform_unavailable`` (a thumbnail is still made),
   ``unsupported_format`` (an ungridded XYZ file).
 - ``thumbnail``: in the file's CRS from a decimated read, or in a frame
   (``Extent``: a layer's planar frame) warped with the pinned operation and
   painted only on the window of the frame the file covers.
 - ``tile``: the 256-pixel EPSG:3857 tile warped by ``reproject`` with the
-  pinned operation as ``COORDINATE_OPERATION`` from the nearest overview
-  (decision 4), with the margin its style looks at.
+  pinned operation as ``COORDINATE_OPERATION`` from the nearest overview,
+  with the margin its style looks at.
 - ``build``: the local COG (``archiwista.previews.cog``) of a file that
   ``needs_cog``; its thumbnails and tiles then come from it.
 
@@ -88,11 +88,11 @@ SAMPLE_WINDOW_PX = 128
 # Values of a class raster's palette kept in its probe at most.
 MAX_PALETTE_ENTRIES = 256
 # Side above which a raster in strips or without overviews gets a local COG
-# for its tiles (decision 6).
+# for its tiles.
 DIRECT_MAX_SIDE_PX = 4096
 # Drivers whose files always get a local COG: text grids read line by line.
 COG_DRIVERS = frozenset({"AAIGrid", "XYZ"})
-# Products of heights: hillshade first, values in metres (decision 5).
+# Products of heights: hillshade first, values in metres.
 ELEVATION_PRODUCTS = frozenset({"nmt", "nmpt"})
 # What GDAL's XYZ driver says of points that are no regular grid.
 _UNGRIDDED = "ungridded"
@@ -211,7 +211,7 @@ def probe_raster(
                     )
                 except PreviewUnavailableError:
                     reason = "transform_unavailable"
-        # A georeference or CRS from the index travels in the COG (decision 6).
+        # A georeference or CRS from the index travels in the COG.
         needs_cog = reason is None and (
             dataset.driver in COG_DRIVERS
             or georeference is not None
@@ -413,7 +413,7 @@ def _paint_within(look: Style, values: Values, context: StyleContext) -> Rgba:
     sheet of a year): the style — a hillshade above all — is applied to the
     values' window with the style's margin and laid into a transparent
     frame. The pixels are those of painting the whole grid, whose cells
-    without values are transparent anyway (plan v0.2, step 16).
+    without values are transparent anyway.
     """
     margin = look.margin_px
     rows, columns = values.shape[1] - 2 * margin, values.shape[2] - 2 * margin
@@ -567,7 +567,7 @@ def _styles(
     class_table: str | None,
     product: str | None,
 ) -> tuple[tuple[StyleName, ...], StyleName]:
-    """Return the styles of a file and its default one (decision 5)."""
+    """Return the styles of a file and its default one."""
     if kind == "image":
         if palette:
             return ("rgb",), "rgb"

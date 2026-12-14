@@ -1,4 +1,4 @@
-"""The chart of a station's series on synthetic values (plan I8.4, SPEC 6.7).
+"""The chart of a station's series on synthetic values (SPEC 6.7).
 
 Units are calendar units counted from the range's first; a longer range than
 ``max_points`` units is cut into intervals of ``ceil(units / max_points)``

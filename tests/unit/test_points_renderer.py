@@ -1,4 +1,4 @@
-"""Point clouds: header, ASPRS classes from a bounded sample, 2D image (decision 5).
+"""Point clouds: header, ASPRS classes from a bounded sample, 2D image.
 
 The class counts are checked against laspy reading the whole file, an
 independent reader of the same records.

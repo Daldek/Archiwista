@@ -1,4 +1,4 @@
-"""Obserwator's commands from the Store view to a download (plan 2026-11-05 A4).
+"""Obserwator's commands from the Store view to a download.
 
 „Polecenia producenta” of the Store view is a form read from Obserwator's
 catalog (Polish texts): ``store sync`` with the dataset ``pl.imgw.hydro_daily``

@@ -1,4 +1,4 @@
-"""The download job: a run of a producer's command in a store (plan 2026-10-25, A5).
+"""The download job: a run of a producer's command in a store.
 
 The stand-in producer (``tests/fixtures/actions.py``) fetches a station's
 four files into the store it is given (``hydro/<station>/<file>``), keeps a

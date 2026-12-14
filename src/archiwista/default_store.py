@@ -1,8 +1,7 @@
 """The settings in effect: ``config.toml`` with what ``nogat.toml`` gives (ADR-066).
 
 Nogat DEV-18.7 keeps every store and project of a deployment under one
-``data_dir`` named in one file, ``nogat.toml`` (the approved plan
-``2026-12-12-one-place-for-paths``, questions 1 and 2). So Archiwista takes its
+``data_dir`` named in one file, ``nogat.toml`` (A-ADR-066). So Archiwista takes its
 default store from the producers' default roots, as each producer resolves its
 own from its variable, ``nogat.toml`` or ``<data_dir>/<name>`` (DEV-18.1:
 ``sources.registry.read_default_root``, the adapters' capability of ADR-033 and

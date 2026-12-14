@@ -1,4 +1,4 @@
-"""Jobs run in the foreground of a command (plan v0.2, contract "Zadania").
+"""Jobs run in the foreground of a command.
 
 ``run_foreground`` submits a job to the command's own ``JobSupervisor`` and
 follows it to its end: what the command makes of each event (progress,

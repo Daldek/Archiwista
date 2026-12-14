@@ -1,4 +1,4 @@
-"""Controls of background jobs for every interface (plan of 2026-10-25, A6).
+"""Controls of background jobs for every interface (ADR-038).
 
 ``cancel``, ``retry`` and ``log`` take a job the principal sees and refuse any
 other one as an unknown job (``404``, ``job.not_found``), for ``POST

@@ -1,4 +1,4 @@
-"""Renderer of point clouds: LAS and LAZ (plan v0.2, decisions 3, 5 and 6).
+"""Renderer of point clouds: LAS and LAZ.
 
 The probe reads the public header (version, point format, count, extent,
 scales), the CRS from the VLRs (WKT or GeoTIFF keys; the horizontal part
@@ -60,13 +60,13 @@ if TYPE_CHECKING:
 # Styles of a cloud's 2D image: its heights.
 STYLES: tuple[StyleName, ...] = ("elevation",)
 
-# The sample of the probe and the thumbnail (decision 5).
+# The sample of the probe and the thumbnail.
 SAMPLE_MAX_POINTS = 2_000_000
 SAMPLE_MAX_BYTES = 256 * 1024**2
 # Windows of an uncompressed file's sample, spaced along the file.
 SAMPLE_WINDOWS = 64
 # The 2D image: cells of at least 1 m (in a geographic CRS the same in
-# degrees of latitude), at most 8192 pixels the longest side (decision 6).
+# degrees of latitude), at most 8192 pixels the longest side.
 GRID_MIN_CELL_M = 1.0
 GRID_MAX_SIDE_PX = 8192
 # Points read at once while building the 2D image.

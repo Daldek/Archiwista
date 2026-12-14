@@ -1,4 +1,4 @@
-"""Content identity of own-data files (plan v0.2, step 7a; decision 8).
+"""Content identity of own-data files.
 
 The logical hash of a SQLite file follows its committed rows and schema and
 nothing else: not the page layout, a checkpoint, an open transaction (also

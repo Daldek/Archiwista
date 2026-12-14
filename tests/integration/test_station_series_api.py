@@ -1,4 +1,4 @@
-"""A station's series as a chart, the route of the station card (plan I8.4).
+"""A station's series as a chart, the route of the station card.
 
 ``GET /stations/{code}/series`` reads the values of one or two variables of a
 station's current series through the producer over the index of a scanned
@@ -10,8 +10,8 @@ gauge) and the accumulated sums as markers, with the lines the providers'
 terms require (A-ADR-055), which a hand-off to Hydrolog carries too.
 ``archiwista stations series`` prints the same. Building the chart of
 27,393 days takes less than the 500 ms
-of SPEC 4.5 (``perf``; the read of a real 75-year file is measured on the
-author's store).
+of SPEC 4.5 (``perf``; the read of a real 75-year file is measured on a real
+store).
 """
 
 import json

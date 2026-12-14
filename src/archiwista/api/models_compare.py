@@ -1,4 +1,4 @@
-"""Models of the metadata comparison (plan v0.2, steps 9-10; decision 10, level 1).
+"""Models of the metadata comparison (SPEC 8.5, level 1).
 
 ``Comparison`` answers ``GET /compare?a=<ref>&b=<ref>`` and ``archiwista
 compare REF REF``: both sides (reference, kind, title, the address of their

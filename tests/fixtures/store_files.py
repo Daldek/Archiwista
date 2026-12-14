@@ -6,7 +6,7 @@ the file) differ between versions. The v0.1 encoders are pure Python: the
 bulk of a 50 000-slot store only needs genuine headers (Kartograf's
 ``file_footprint`` reads ASC/GeoTIFF/JPEG + world file/GPKG/LAS headers), so
 rasters are 64 x 64 pixels, a GeoPackage holds one point and a point cloud a
-few points. The file families of plan v0.2 (decision 5: palette, tiling and
+few points. The v0.2 file families (palette, tiling and
 overviews, RGBA strips, a compressed LAZ, two-layer GeoPackages, archives
 with members) are written once per store, so they use GDAL (rasterio) and
 laspy to get the real structure previews depend on.
@@ -383,7 +383,7 @@ def las_points(bounds: Bounds, nonce: int, *, points: int = 5) -> bytes:
     return header + body
 
 
-# --- v0.2 file families (plan v0.2, decision 5) --------------------------------
+# --- v0.2 file families -------------------------------------------------------
 
 NONCE_TAG = "ARCHIWISTA_NONCE"
 """GDAL metadata item carrying ``nonce`` in the GDAL-written rasters."""

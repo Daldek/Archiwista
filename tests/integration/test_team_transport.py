@@ -34,10 +34,10 @@ from tests.fixtures.api_session import assert_problem, running_api
 from tests.fixtures.local_server import NoSources, local_paths
 from tests.fixtures.team_server import team_client
 
-ORIGIN = "https://archiwista.firma.local"
-PLAIN = "http://archiwista.firma.local"
-PROXY = "10.0.0.2"
-PERSON = "10.0.0.5"
+ORIGIN = "https://archiwista.example.org"
+PLAIN = "http://archiwista.example.org"
+PROXY = "192.0.2.2"
+PERSON = "192.0.2.5"
 # Named only: the transport rules do not open them (serve_main does).
 TLS = {
     "tls_cert": "/etc/archiwista/tls/fullchain.pem",
@@ -148,7 +148,7 @@ def test_team_transport_every_answer_carries_hsts(tmp_path: Path) -> None:
         "https://evil.example",
         "https://127.0.0.1:8443",
         "https://localhost:8443",
-        "https://archiwista.firma.local:8443",
+        "https://archiwista.example.org:8443",
     ],
 )
 def test_team_transport_host_other_than_the_origin_is_refused(

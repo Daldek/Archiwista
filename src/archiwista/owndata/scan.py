@@ -1,11 +1,11 @@
-"""Scan the data folders of projects: files, content, snapshots (decision 8).
+"""Scan the data folders of projects: files, content, snapshots (SPEC 4.7.1).
 
 ``scan_own_data`` takes each project's data folder (``AppSettings.own_data_dir``)
 and first checks it (``check_own_folder``): a folder whose path lies inside
 the project's directory (the default ``data/``, ``dane/`` in a project in
 0.5.0's names, and every folder an owner who is no administrator sets) must
 still lie there after ``realpath``, so a folder replaced by a symbolic link
-out of the project is ``invalid``; and, by the rules of decision 8
+out of the project is ``invalid``; and, by the folder rules of SPEC 4.7.1
 (``own_folder_conflict``), a folder in a store, overlapping Archiwista's data
 or another project's folder is ``invalid``. An ``invalid`` folder is never
 read. A valid folder is walked in the order of its paths (relative, in NFC),
@@ -482,7 +482,7 @@ def check_own_folder(
     owner who is no administrator sets (``set_data_dir`` saves it as its
     real path), so a folder replaced later by a symbolic link out of the
     project is not read. Only an administrator's folder elsewhere lies
-    outside the project. Then the rules of decision 8
+    outside the project. Then the folder rules of SPEC 4.7.1
     (``own_folder_conflict``).
 
     Parameters
@@ -833,7 +833,7 @@ class _FolderScan:
             return None, "transform_unavailable"
 
     def _scan_snapshots(self, root: Path, budget: _ScanBudget) -> None:
-        """Index the snapshots of both folders, the project's names first (E9).
+        """Index the snapshots of both folders, the project's names first (A-ADR-062).
 
         A snapshot (its file's path and label) present under both names is
         indexed once, the one under the project's names; ``archiwista

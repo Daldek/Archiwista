@@ -1,6 +1,6 @@
 /**
  * The chart of a station's series: the tab „Wykres” of the station card
- * (docs/SPEC.md 6.7 „Wykres” and sketch 6.5 k; plan I8.5, ADR-045 decision
+ * (docs/SPEC.md 6.7 „Wykres” and sketch 6.5 k; ADR-045 decision
  * 11, A-ADR-051), drawn by Nogat's kit chart module (`chart.js` `KitChart` over
  * `nogat/nogat-chart.js`, Nogat DEV-15.16, A-ADR-060).
  *

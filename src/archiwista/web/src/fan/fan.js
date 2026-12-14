@@ -1,6 +1,6 @@
 /**
- * „Wachlarz” (docs/SPEC.md 5.4, 6.5 c; A-ADR-018 errata 1; plan v0.2 step
- * 13a): the layers of a `LayerSet` — a product's years, editions or
+ * „Wachlarz” (docs/SPEC.md 5.4, 6.5 c; A-ADR-018 errata 1): the layers of a
+ * `LayerSet` — a product's years, editions or
  * campaigns in the area, newest first — as thumbnails of the area on an arc
  * like a stack in the macOS dock (fan/layout.js), each whole in its own
  * place, the chosen one enlarged on the arc and, where the stage has room,
@@ -19,7 +19,7 @@
  *
  * Any `LayerSet` fits: the map view gives the store's layers of the area; an
  * own file's working file and snapshots (`GET /projects/{project}/files/
- * {file_id}/layers`, plan v0.2 step 15) take the same props with their own
+ * {file_id}/layers`) take the same props with their own
  * `heading`.
  */
 

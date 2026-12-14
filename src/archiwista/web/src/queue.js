@@ -1,6 +1,6 @@
 /**
  * The number of the queue's running jobs next to „Zadania” in the navigation
- * (docs/SPEC.md 6.2; plan v0.4 C13): everyone's jobs, those of projects the
+ * (docs/SPEC.md 6.2): everyone's jobs, those of projects the
  * session does not see too (ADR-047), read every 5 s while the page is
  * visible.
  */

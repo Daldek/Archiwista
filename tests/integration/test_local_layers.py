@@ -1,4 +1,4 @@
-"""Local layers of a product over HTTP (plan v0.2, step 11; decision 7).
+"""Local layers of a product over HTTP.
 
 The hand-written store of ``tests.fixtures.layer_store`` (NMT sheets by
 flight, one sheet also as ASCII-NMT, a cutout labelled by its download date,

@@ -39,13 +39,13 @@ ADMIN_ACCOUNT = "anna"
 ADMIN_PASSWORD = "kajak-po-Rabie-o-swicie"
 # A team that no server of the tests serves: the transport rules never open its
 # TLS files (``serve_main`` would), so they are named only.
-TEAM_ORIGIN = "https://archiwista.firma.local"
+TEAM_ORIGIN = "https://archiwista.example.org"
 NAMED_TLS = {
     "tls_cert": "/etc/archiwista/tls/fullchain.pem",
     "tls_key": "/etc/archiwista/tls/privkey.pem",
 }
 # A person's computer on the team's network: the peer of ``running_api``'s client.
-PERSON_PEER = "10.0.0.5"
+PERSON_PEER = "192.0.2.5"
 
 
 def cheap_hasher() -> argon2.PasswordHasher:
@@ -53,7 +53,7 @@ def cheap_hasher() -> argon2.PasswordHasher:
 
     Tests check what Archiwista does with hashes, not what they cost, so they
     replace ``archiwista.auth.passwords.HASHER`` with it; the defaults of the
-    code stay as they are (plan v0.4, rule 4).
+    code stay as they are.
     """
     return argon2.PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
 

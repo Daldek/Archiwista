@@ -1,4 +1,4 @@
-r"""Scan and view refresh times on the 50 000-slot store (SPEC 4.5, step 6a).
+r"""Scan and view refresh times on the 50 000-slot store (SPEC 4.5).
 
 Run explicitly on the reference machine, against the generated store in an
 explicit data directory (never in the repository or ``/tmp``)::

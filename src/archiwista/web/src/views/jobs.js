@@ -1,6 +1,6 @@
 /**
- * „Zadania” (docs/SPEC.md 6.2, 6.5 f and 5.6; plan v0.4 T9, ADR-047; A12 of
- * plan 2026-10-25), in two tabs whose choice the address keeps (`tab`):
+ * „Zadania” (docs/SPEC.md 6.2, 6.5 f and 5.6; ADR-047), in two tabs whose
+ * choice the address keeps (`tab`):
  * „Kolejka i historia”, the queue and history of everyone's background jobs,
  * newest first, read again every 2 s while one waits or runs and every 15 s
  * otherwise, while the page is visible; and „Harmonogram” (`tab=schedule`),

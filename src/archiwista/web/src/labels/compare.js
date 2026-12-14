@@ -1,6 +1,6 @@
 /**
  * Texts of the comparison (views/compare.js, map/compare.js; docs/SPEC.md
- * 8.5, plan v0.2 decision 10): the two sides and their previews, the
+ * 8.5): the two sides and their previews, the
  * comparison map — curtain, fade, side by side — the metadata table with
  * „tylko różnice” and its CSV, and two year layers side by side. Field names
  * of the `/compare` rows come from the server's dictionary

@@ -398,8 +398,8 @@ function SessionsDialog({ session, onClose }) {
 }
 
 /**
- * „przeglądarka · Firefox, Linux · 10.0.0.31 · od …”, or „agent (token) ·
- * 10.0.0.31 · do …”, with „Zakończ” unless it is this session.
+ * „przeglądarka · Firefox, Linux · 192.0.2.31 · od …”, or „agent (token) ·
+ * 192.0.2.31 · do …”, with „Zakończ” unless it is this session.
  */
 function SessionRow({ item, busy, onEnd }) {
   const facts = [item.kind === "agent" ? A.sessions.agent : A.sessions.browser];

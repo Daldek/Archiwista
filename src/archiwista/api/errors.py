@@ -372,7 +372,7 @@ def problem_response(
 
 
 class DenialLog:
-    """Refusals of requests in the action log (A-ADR-047, plan v0.4 C8).
+    """Refusals of requests in the action log (A-ADR-047).
 
     A ``PermissionDeniedError`` of a request writes ``permission.denied``
     (outcome ``denied``) with what was refused (the error's target, else the

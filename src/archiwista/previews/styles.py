@@ -1,4 +1,4 @@
-"""Styles of raster previews: values on a grid to RGBA (plan v0.2, steps 5a1, 5a3).
+"""Styles of raster previews: values on a grid to RGBA.
 
 ``STYLES`` registers each style under its name (``StyleName``), one line per
 style. A render process reads the bands a style asks for (``bands``) onto

@@ -1,4 +1,4 @@
-"""Sandbox of the processes that read untrusted files (plan v0.2, decision 3).
+"""Sandbox of the processes that read untrusted files.
 
 Every process opening data files with GDAL, OGR, laspy or ``zipfile`` (the
 area reader, the render processes, the COG builds and the own-data reader)

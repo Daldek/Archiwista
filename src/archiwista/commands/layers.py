@@ -1,7 +1,7 @@
 """``archiwista layers``: the layers of a product for people and AI agents.
 
 ``archiwista layers --store S --product P [--area-id A] [--segment G]
-[--group year|campaign] [--json]`` (plan v0.2, decision 11) prints the
+[--group year|campaign] [--json]`` prints the
 ``LayerSet`` that ``GET /local-layers`` answers, after the same view refresh
 of the area's slots. ``--thumbnail KLUCZ --output PLIK.png [--size N]
 [--style STYL]`` also writes the layer's thumbnail (``GET

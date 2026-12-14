@@ -1,5 +1,5 @@
 /**
- * „Katalog” (docs/SPEC.md 6.8; plan v0.1 step 10c, v0.2 step 13b): every
+ * „Katalog” (docs/SPEC.md 6.8): every
  * indexed file of the filters — also the files without an outline, which
  * the map never shows — as a list paged by the cursor of `GET /slots` and
  * drawn only near the view, so the 50 000-slot store stays fast; or, as
@@ -7,9 +7,9 @@
  * (views/catalog-timeline.js), the chosen one in the right panel
  * „Szczegóły zestawu” (views/set-details.js). A product of the station
  * producer (`obserwator`, `GET /products`) is listed as its stations instead
- * (views/catalog-stations.js, plan I8.2), or as `layout=timeline` as the
- * years of one dataset's stations (views/catalog-station-timeline.js, plan
- * I8.3), with the fields of `GET /stations` in the filter panel.
+ * (views/catalog-stations.js), or as `layout=timeline` as the
+ * years of one dataset's stations (views/catalog-station-timeline.js),
+ * with the fields of `GET /stations` in the filter panel.
  *
  * The address is the query: its parameters are those of `GET /slots`
  * (`search.js` `SLOT_PARAMS`), so a shared link, the map's „bez obrysu”

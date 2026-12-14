@@ -1,4 +1,4 @@
-"""The alert of a scheduled run that went wrong (A-ADR-065; Nogat plan D7).
+"""The alert of a scheduled run that went wrong (A-ADR-065).
 
 A run of the scheduler that failed, or ended ``partial`` after a ``partial``
 run of the same entry, runs ``[schedule_alert] command`` with its summary as

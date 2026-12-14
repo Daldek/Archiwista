@@ -1,4 +1,4 @@
-"""Obserwator's two directories in the first-run wizard and the settings (plan I2).
+"""Obserwator's two directories in the first-run wizard and the settings.
 
 SPEC 5.8, A-ADR-056: the fields „Katalog surowy Obserwatora” (its raw root) and
 „Katalog danych Obserwatora” (its data root) are offered while the source

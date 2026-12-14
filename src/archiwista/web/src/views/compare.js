@@ -1,9 +1,9 @@
 /**
- * „Porównanie” — two objects side by side (docs/SPEC.md 8.5 and UC-11; plan
- * v0.2 decision 10, steps 14 and 15). Not in the navigation: „Porównaj z…”
+ * „Porównanie” — two objects side by side (docs/SPEC.md 8.5 and UC-11). Not
+ * in the navigation: „Porównaj z…”
  * opens it from the file card (another version of the slot), from the card
  * of an own file (the working file and its snapshots, views/own.js) and from
- * „Szczegóły zestawu” (another year layer, step 13b).
+ * „Szczegóły zestawu” (another year layer).
  *
  * The sides are two `ref`s (`a`, `b`: store versions, own files and
  * snapshots) or two year layers of `/local-layers` (`a_layer`, `b_layer`

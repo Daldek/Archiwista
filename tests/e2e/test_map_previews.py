@@ -1,4 +1,4 @@
-"""Previews on the map in Chromium on a real server (plan v0.2, step 12b).
+"""Previews on the map in Chromium on a real server.
 
 One generated store is served for the module, online with a copy of
 OpenFreeMap's entry of Nogat's catalogue (the default base map) on a local

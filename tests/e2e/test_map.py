@@ -1,4 +1,4 @@
-"""The map view in Chromium on a real server (plan v0.1, step 10b).
+"""The map view in Chromium on a real server.
 
 The area tools (rectangle, polygon, the map view, a sheet typed or clicked in
 the sheet grid, a geometry file), the local state of an area after the

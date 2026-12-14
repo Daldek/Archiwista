@@ -1,4 +1,4 @@
-"""``/availability`` and ``archiwista availability`` (plan 2026-10-25, A2).
+"""``/availability`` and ``archiwista availability``.
 
 The routes and the command run over the stand-in producer
 (``tests/fixtures/availability.py``) with a supervisor of real workers. A

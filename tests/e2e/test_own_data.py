@@ -1,4 +1,4 @@
-"""Projects' own data and snapshots in Chromium on a real server (plan v0.2, step 15).
+"""Projects' own data and snapshots in Chromium on a real server.
 
 One generated store is served for the module, offline; its project
 ``projekt-01`` gets a data folder with a GeoPackage of two layers, a
@@ -41,7 +41,7 @@ PROJECT = "projekt-01"
 OTHER_PROJECT = "projekt-02"
 FAMILIES = ("gpkg_layers", "shp_full", "tif_2180", "geojson_wgs84", "gpkg_5514_control")
 WAIT_S = 60.0
-# Directory for the screenshots of a step's report; none are taken when unset.
+# Directory for the screenshots; none are taken when unset.
 SHOTS = os.environ.get("ARCHIWISTA_SCREENSHOTS")
 BLOB = re.compile(r"^blob:")
 API = """async ([method, path, body]) => {
@@ -167,7 +167,7 @@ def query_of(page: Page) -> dict[str, str]:
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot of the page for the step's report (if asked for)."""
+    """Keep a screenshot of the page (if asked for)."""
     if SHOTS is None:
         return
     Path(SHOTS).mkdir(parents=True, exist_ok=True)

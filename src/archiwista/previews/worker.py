@@ -1,6 +1,6 @@
 """Render process: ``python -P -m archiwista.previews.worker [--work-dir DIR]``.
 
-The render pool keeps a few of these processes alive (decision 3); the
+The render pool keeps a few of these processes alive; the
 ``preview`` job starts one per file it builds (operation ``build``). Each is
 started with the sandbox (``archiwista.sandbox``: no network, no sibling
 files, explicit drivers, ``RLIMIT_AS`` on Linux), reads requests of
@@ -194,7 +194,7 @@ def work_dir() -> Path:
 def cached_file(source: PreviewSource, name: str) -> Iterator[Path | None]:
     """Hold a large file of the source's preview cache object while reading it.
 
-    For ``cog.tif`` and ``source.gpkg`` (decision 3). The file is linked
+    For ``cog.tif`` and ``source.gpkg``. The file is linked
     into this process's work directory, so another process evicting the
     object meanwhile leaves it readable to the end of the block, also to
     libraries opening it more than once; where no link can be made (another
@@ -475,7 +475,7 @@ def _tile_target(
     return cache_key(source), name
 
 
-# Operations of the render pool (decision 3; one line each).
+# Operations of the render pool (one line each).
 OPERATIONS: Mapping[str, Operation] = {
     "probe": Operation(20.0, _probe, INFO_NAME, _info_target),
     "thumbnail": Operation(30.0, _thumbnail, IMAGE_NAME, _thumbnail_target),
@@ -488,7 +488,7 @@ OPERATIONS: Mapping[str, Operation] = {
     LAYER_TILE: Operation(15.0, layer_tile, IMAGE_NAME, layer_tile_target),
 }
 # The ``preview`` job's build of one file, in a process of its own with
-# 10 minutes and 4 GiB (decision 3); never an operation of the pool.
+# 10 minutes and 4 GiB; never an operation of the pool.
 BUILD = Operation(600.0, _build, INFO_NAME)
 
 

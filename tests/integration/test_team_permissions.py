@@ -1,4 +1,4 @@
-"""The permissions of v0.4 (plan v0.4 C7, T12) over services, HTTP and the command line.
+"""The permissions of v0.4 over services, HTTP and the command line.
 
 ``Authorizer.can`` answers each new action for every kind of principal: the
 computer's owner and their agent, the scheduler, a person and their agent,
@@ -91,7 +91,7 @@ STORE_JOBS: dict[str, tuple[str, dict[str, str] | None]] = {
     "footprints": (f"/stores/{STORE}/footprints", None),
     "link-check": (f"/stores/{STORE}/link-check", {"slot": "nmt/arkusz.asc"}),
 }
-# Who may do each action of v0.4 (plan v0.4 T12, criterion 2) on the project
+# Who may do each action of v0.4 (SPEC 13 v0.4, criterion 2) on the project
 # Kasia owns and shares with her group, and on a job of hers (``job.cancel``):
 # the computer's owner, the scheduler, Anna (``admin``, ``store_writer``),
 # Marek (``store_writer``), Kasia (no role), the agents of each, and Marek
@@ -359,7 +359,7 @@ def test_all_team_actions_follow_the_role_and_resource_matrix(place: TeamPlace) 
             kind="user",
             roles=marek.roles,
             groups=marek.groups,
-            client="10.0.0.5",
+            client="192.0.2.5",
         ),
     }
     actions: tuple[Action, ...] = get_args(Action.__value__)
@@ -412,8 +412,8 @@ ACCOUNTS = {"admin": ADMIN, "writer": OTHER, "user": OWNER}
 TARGET = "ola"
 PASSWORD = "wiosla-w-szuwarach-Wisly"
 NEW_PASSWORD = "most-na-Sanie-w-Przemyslu"
-# The reverse proxy names the person in HEADER (plan v0.4 C6).
-PROXY_PEER = "10.0.0.2"
+# The reverse proxy names the person in HEADER.
+PROXY_PEER = "192.0.2.2"
 HEADER = "X-Remote-User"
 
 type Rule = Literal["public", "proxy", "session", "no agent", "password"]
@@ -422,7 +422,7 @@ type Body = Callable[["Scene", str], object]
 
 @dataclass(frozen=True)
 class Route:
-    """A route of plan v0.4 C9: who may call it, its answer then, its request.
+    """A route of v0.4: who may call it, its answer then, its request.
 
     ``may`` is an action of ``MATRIX``, or a rule: ``public`` (no session
     needed), ``proxy`` (a request of the trusted proxy only), ``session``

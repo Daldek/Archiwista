@@ -1,4 +1,4 @@
-"""The action log at the command line: ``archiwista log`` (plan v0.4 T8).
+"""The action log at the command line: ``archiwista log`` (A-ADR-047).
 
 ``action_<name>`` names each action of the log (SPEC 10.2, ``ActionName``;
 the dot of a name is an underscore here), ``outcome_<outcome>`` each outcome.

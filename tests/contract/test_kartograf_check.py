@@ -1,4 +1,4 @@
-"""Kartograf's plan of a run through the adapter's capability (plan 2026-10-25, A4).
+"""Kartograf's plan of a run through the adapter's capability.
 
 ``check_command`` of ``store init`` plans the marker of a store root without the
 network, so the conversion of Kartograf's ``kartograf-plan/1`` is shown on its

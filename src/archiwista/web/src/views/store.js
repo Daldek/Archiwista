@@ -1,5 +1,5 @@
 /**
- * The Store view (docs/SPEC.md UC-07 and UC-13; plan v0.1 step 11): one
+ * The Store view (docs/SPEC.md UC-07 and UC-13): one
  * configured store (`?view=store&store=<id>`, the first one by default) —
  * its availability, source plugin and index, the last scan with who started
  * it and the last full scan (the only check of files deleted or added inside
@@ -8,7 +8,7 @@
  * and „Uzupełnij obrysy jednostek” (`…/footprints`, which needs the network
  * and is off in offline mode) followed live through the job's events; a
  * `409` follows the job already running. The three are an administrator's
- * (`store.scan`, plan v0.4 T7): anyone else sees them disabled with the
+ * (`store.scan`): anyone else sees them disabled with the
  * reason. Below: disk usage per product with each
  * version counted once, the versions neither current, nor in `full_sheet/`,
  * nor pinned (a report for a decision — Archiwista deletes nothing), the

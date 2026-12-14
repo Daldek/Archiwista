@@ -1,4 +1,4 @@
-"""The sandbox of processes reading untrusted files (plan v0.2, decision 3).
+"""The sandbox of processes reading untrusted files.
 
 Children started by ``run_untrusted`` get no proxy or credential, GDAL and
 PROJ stay offline, side files and sibling files are off, VRT drivers are

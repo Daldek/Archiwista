@@ -62,7 +62,7 @@ from archiwista.server import open_in_browser, serve_main, token_main
 from archiwista.shared_settings import CONFIG_ENV, SharedSettings
 from archiwista.sources.registry import PluginRegistry, load_registry
 
-# Modules of commands per function (contract "CLI"): one line each.
+# Modules of commands per function: one line each.
 COMMAND_MODULES: tuple[CommandModule, ...] = (
     previews,
     owndata,

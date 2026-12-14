@@ -1,4 +1,4 @@
-r"""Content identity of own-data files and consistent reading of SQLite (decision 8).
+r"""Content identity of own-data files and consistent reading of SQLite (SPEC 4.7.1).
 
 The identity (``ContentIdentity``: method and SHA-256) tells whether a file
 changed since its last snapshot and keys its previews:
@@ -93,7 +93,7 @@ _MODULE = re.compile(
 
 @dataclass(frozen=True, slots=True)
 class ContentIdentity:
-    """Identity of a file's content (decision 8).
+    """Identity of a file's content.
 
     Parameters
     ----------
@@ -127,7 +127,7 @@ class SqliteRead:
         work directory (``backup``, ``copy``), a single file without a
         journal. Open it only with ``sqlite_uri`` or ``gdal_options``.
     state : {"in_place", "backup", "copy"}
-        State (a), (b) or (c) of decision 8; ``backup`` and ``copy`` mean an
+        One of the three SQLite states of SPEC 4.7.1; ``backup`` and ``copy`` mean an
         editor has the file open or left it so.
     source : FileStamp
         The file in the folder before it was read.
@@ -264,7 +264,7 @@ def fileset_sha256(members: Iterable[tuple[str, str]]) -> str:
 
 
 def sqlite_content_sha256(connection: sqlite3.Connection) -> str:
-    """Return the logical SHA-256 of a SQLite database (decision 8).
+    """Return the logical SHA-256 of a SQLite database.
 
     The hash covers ``application_id``, ``user_version``, the sorted schema
     entries and the rows of every table, so it does not depend on the page

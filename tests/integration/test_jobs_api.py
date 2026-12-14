@@ -1,4 +1,4 @@
-"""Background jobs over HTTP and their events as SSE (plan step 9b).
+"""Background jobs over HTTP and their events as SSE.
 
 The application serves a generated Kartograf store with a real job
 supervisor whose workers carry test hooks (``tests.fixtures.job_worker``):
@@ -561,8 +561,8 @@ def test_event_stream_ends_with_its_session(
     """An open stream ends about a second after its session ends; the job goes on.
 
     After a sign-out, or the revocation of agent sessions under an agent's
-    stream, the stream used to follow the job to its end (review of v0.4,
-    D6; ASVS 7.4.1, 7.4.2).
+    stream, the stream used to follow the job to its end (review of v0.4;
+    ASVS 7.4.1, 7.4.2).
     """
     # Arrange: a scan of about 16 s followed over a real connection.
     monkeypatch.setenv(DELAY_ENV, str(SLOW_ENTRY_S * 4))

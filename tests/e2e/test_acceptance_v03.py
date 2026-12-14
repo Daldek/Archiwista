@@ -1,4 +1,4 @@
-"""Acceptance of v0.3 "Actions" on the whole path, in Chromium (plan A14).
+"""Acceptance of v0.3 "Actions" on the whole path, in Chromium.
 
 SPEC 13 v0.3 without the network: UC-01 and UC-06 with the stand-in producer
 (``tests/fixtures/action_source``, its store ``pomiary``, the kept area
@@ -24,9 +24,8 @@ files lost and brought back with „Przywróć brakujące”, confirmed in the s
 plan window after the set's own check (ADR-042 erratum 2).
 
 Criteria 1, 2 and 6 need the network and real stores:
-``tests/integration/test_live_actions.py`` (marker ``live``, run by the
-author). Criterion 8 is ``tests/perf/test_warm_perf.py`` and the report
-``docs/reports/v0.3-measurements.md``.
+``tests/integration/test_live_actions.py`` (marker ``live``, run by hand).
+Criterion 8 is ``tests/perf/test_warm_perf.py``.
 """
 
 import json

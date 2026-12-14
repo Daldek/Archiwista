@@ -1,4 +1,4 @@
-"""Metadata of two objects side by side (plan v0.2, decision 10, level 1).
+"""Metadata of two objects side by side (SPEC 8.5, level 1).
 
 ``compare`` answers ``GET /compare?a=<ref>&b=<ref>`` and ``archiwista
 compare REF REF`` from the local index alone: no data file is opened. For a

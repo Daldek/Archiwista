@@ -1826,7 +1826,7 @@ class IndexWriter:
                 ],
             )
 
-    # Own data of projects (decision 8).
+    # Own data of projects (SPEC 4.7.1).
 
     def write_own_folder(
         self,

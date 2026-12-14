@@ -1,4 +1,4 @@
-"""The stations of an Obserwator product on the map (plan I8.1, ADR-045).
+"""The stations of an Obserwator product on the map (ADR-045).
 
 A product of the producer ``obserwator`` shows its stations in place of outlines:
 a point's tooltip names the station, its type and river and labels every

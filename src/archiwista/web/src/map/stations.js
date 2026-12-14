@@ -1,5 +1,5 @@
 /**
- * The stations on the map (docs/SPEC.md 6.7, 4.8.4; plan I8.1, ADR-045).
+ * The stations on the map (docs/SPEC.md 6.7, 4.8.4; ADR-045).
  *
  * A product whose segments belong to the producer of the station catalogs
  * (`obserwator`) is drawn as its stations in place of outlines. A station is a
@@ -178,7 +178,7 @@ export function stationChoice(params, product, answer) {
 }
 
 /**
- * The shape of a station: its type (SPEC 6.7; D12: a synoptic station is a
+ * The shape of a station: its type (SPEC 6.7: a synoptic station is a
  * square like a climatological one, a meteo station of no kind too; a
  * groundwater station is a diamond, as Obserwator draws it).
  *

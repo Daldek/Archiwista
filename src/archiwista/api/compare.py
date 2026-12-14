@@ -1,4 +1,4 @@
-"""The metadata comparison over HTTP (plan v0.2, step 10; SPEC 9.2, 8.5).
+"""The metadata comparison over HTTP (SPEC 9.2, 8.5).
 
 ``GET /compare?a=<ref>&b=<ref>`` translates only: ``services.compare``
 reads both objects from the local index; ``archiwista compare`` calls the

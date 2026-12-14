@@ -1,4 +1,4 @@
-r"""Preview targets of plan v0.2 (decision 12) through ``archiwista serve`` (step 16).
+r"""Preview targets through ``archiwista serve``.
 
 Run on the reference machine with the preview fixtures of real sizes written
 next to the 50 000-slot store (``tests.fixtures.preview_store``); for the SMB
@@ -89,7 +89,7 @@ MEMORY_BYTES = 500 * 10**6
 RENDER_BYTES = 2**30
 JOB_TIMEOUT_S = 1800.0
 BUILDS = build_processes()
-"""``n`` of decision 3: build processes of one ``preview`` job (2 on 4 CPUs)."""
+"""``n``: build processes of one ``preview`` job (2 on 4 CPUs)."""
 # Every first layer thumbnail is of another area of the same sheets: its
 # frame differs by 11 cm, so nothing of it is in the cache.
 AREA_SHIFT_DEG = 1e-6
@@ -101,7 +101,7 @@ TILES = morecantile.tms.get("WebMercatorQuad")
 
 @dataclass(frozen=True)
 class Target:
-    """Where the fixtures lie and the limits of decision 12 there (seconds)."""
+    """Where the fixtures lie and the limits there (seconds)."""
 
     name: str
     variable: str

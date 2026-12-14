@@ -1,7 +1,7 @@
-r"""Planted files that try to make a reader open something else (plan v0.2).
+r"""Planted files that try to make a reader open something else.
 
-``hostile_files(path)`` writes, for the sandbox and format-table tests
-(decision 3), files that are not what their names say or that point outside
+``hostile_files(path)`` writes, for the sandbox and format-table tests,
+files that are not what their names say or that point outside
 the folder they are in:
 
 - GDAL VRT XML under raster names (``.tif``, ``.asc``) and OGR VRT XML under

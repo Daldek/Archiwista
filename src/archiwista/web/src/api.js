@@ -1,6 +1,6 @@
 /**
  * Client of the Archiwista HTTP API (`/api/v1`): the only way the interface
- * talks to the server (docs/plans/2026-10-18-plan-v0.1.md, WWW contract). One function per
+ * talks to the server. One function per
  * route, named after its OpenAPI `operationId` in camelCase (`list_slots` →
  * `listSlots`); answers are typed in `types.js`. Addresses the API gives in
  * its answers (`thumbnail_url`, `members_url` of `PreviewInfo`) are never
@@ -301,7 +301,7 @@ export async function requestEach(items, send) {
 /**
  * An address the API gave in an answer (`thumbnail_url`, `members_url`…)
  * with documented query parameters added: the client never composes the
- * addresses of objects itself (plan v0.2, `PreviewInfo`).
+ * addresses of objects itself (`PreviewInfo`).
  *
  * @param {string} address - The address from the answer, under `/api/v1/` of
  *   this server.
@@ -409,7 +409,7 @@ export async function buildLinked(address, { force = false } = {}) {
   return readBody(response, "json");
 }
 
-// Session (step 8) ------------------------------------------------------------
+// Session ---------------------------------------------------------------------
 
 /**
  * Exchange a one-time token for a session (`exchange_token`); the answer
@@ -1388,7 +1388,7 @@ export function getLocalCoverage(query, { signal } = {}) {
   return request("GET", "/local-coverage", { query, signal });
 }
 
-// Local layers (v0.2, step 11) ------------------------------------------------
+// Local layers ----------------------------------------------------------------
 
 /**
  * The layers of a store's product (`get_local_layers`): its data years,
@@ -1403,7 +1403,7 @@ export function getLocalLayers(query, { signal } = {}) {
   return request("GET", "/local-layers", { query, signal });
 }
 
-// Comparison (v0.2, step 10) --------------------------------------------------
+// Comparison ------------------------------------------------------------------
 
 /**
  * The metadata of two objects side by side (`get_comparison`): both sides
@@ -1421,7 +1421,7 @@ export function getComparison(a, b, { signal } = {}) {
   return request("GET", "/compare", { query: { a, b }, signal });
 }
 
-// Previews (v0.2, step 6) -----------------------------------------------------
+// Previews --------------------------------------------------------------------
 
 /**
  * The preview of a version: its state, why something is missing, styles,
@@ -1457,7 +1457,7 @@ export function buildPreview(store, version, { force = false } = {}) {
   });
 }
 
-// Own data and snapshots (v0.2, step 9) ---------------------------------------
+// Own data and snapshots ------------------------------------------------------
 
 /**
  * A project's data folder and its files by path (`list_own_files`): the
@@ -1853,7 +1853,7 @@ export function checkScheduleEntry(id) {
   return request("POST", `/schedule/${one(id)}/check`);
 }
 
-// Accounts and groups (v0.4, step T6) -----------------------------------------
+// Accounts and groups ---------------------------------------------------------
 
 /**
  * Every account with its roles, groups and the state of its password

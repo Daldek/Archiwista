@@ -1,4 +1,4 @@
-"""Obserwator's commands as jobs, and a project's IMGW pins (plan 2026-11-05, P2).
+"""Obserwator's commands as jobs, and a project's IMGW pins.
 
 Real job workers run Obserwator's ``check_command`` and ``run_command`` with
 IMGW-PIB stood in for by Obserwator's own fixture archives

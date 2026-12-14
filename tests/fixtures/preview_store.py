@@ -1,4 +1,4 @@
-"""A store of preview fixtures of real sizes for the measurements (plan v0.2, step 16).
+"""A store of preview fixtures of real sizes for the measurements.
 
 ``make_preview_store(base, source=…)`` writes a Kartograf store under
 ``base`` (``data/`` and an empty ``projects/``; slot paths from
@@ -9,15 +9,14 @@ other fixtures) from three real files of a Kartograf store ``source``
 ``iter_store`` and lists its groups in ``MANIFEST`` (``PreviewStore.load``):
 
 - ``ortho``: the orthophoto ``ORTHO_SHEET`` of ``orto/pl_1992`` as
-  downloaded, 22 528 × 24 326 px tiled by 256 with JPEG and overviews
-  (decision 12);
+  downloaded, 22 528 × 24 326 px tiled by 256 with JPEG and overviews;
 - ``asc_year``: 35 neighbouring 1:5000 NMT sheets of 2025 in ASC 1 m, each
   the real sheet's 38 MB grid placed at the sheet, with a first cell of its
   own so that every sheet has its own content; ``asc_singles``: five more of
   2024, away from them, for builds one at a time;
 - ``sm5_year``: 50 neighbouring SM5 sheets of 2024 near Ostrava, each the
   real sheet at 20 cm instead of 12.5 cm — 12 500 × 10 000 px, the 125 Mpx of
-  decision 12 — encoded once, a JPEG comment of its own making every file
+  the preview targets — encoded once, a JPEG comment of its own making every file
   distinct; each with its world file, a slot of its own as Kartograf keeps
   them; ``sm5_singles``: five more of 2023 west of them; ``sm5_sheet``: the
   real 20 000 × 16 000 px sheet ``SM5_SHEET`` with its world file;

@@ -157,7 +157,7 @@ export const catalog = {
       no_current: "brak bieżącej wersji",
     },
   },
-  /** The catalog's layouts (plan v0.2 step 13b): the list of files and the timeline. */
+  /** The catalog's layouts: the list of files and the timeline. */
   layouts: {
     label: "Układ katalogu",
     list: "Lista",

@@ -1,4 +1,4 @@
-"""Renderer of documents, auxiliary files and unknown files (plan v0.2, decision 5).
+"""Renderer of documents, auxiliary files and unknown files.
 
 None of these has a thumbnail or map tiles: the probe only confirms the file
 can be read and gives the reason, which the interface shows with its

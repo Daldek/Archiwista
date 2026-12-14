@@ -1,4 +1,4 @@
-/* The station card (views/station.js; plan I8.5). The drawer, tabs, key-value lists and
+/* The station card (views/station.js). The drawer, tabs, key-value lists and
    copy actions come from styles.css and cards.css. */
 
 .station-card { width: clamp(440px, 44vw, 760px); }
@@ -36,7 +36,7 @@
 .sc-alias { display: inline-flex; align-items: center; gap: 4px; }
 .sc-json { margin: 0; max-height: 320px; overflow: auto; justify-self: stretch; min-width: 0; }
 
-/* The chart of the tab „Wykres” (views/station-chart.js; plan I8.5). */
+/* The chart of the tab „Wykres” (views/station-chart.js). */
 .sch { display: grid; gap: 8px; min-width: 0; }
 .sch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sch-spacer { flex: 1; }
