@@ -43,7 +43,9 @@ command-line interface may change.
 
 - The working documents (the progress note, the plans and the measurement and acceptance
   reports) are kept outside the repository and the documentation is neutral (Nogat ECO-116,
-  DOC-1.9). The screenshots the guides show moved to `docs/screenshots/`.
+  DOC-1.9). The screenshots the guides show moved to `docs/screenshots/`. `schemas/nogat/`
+  `handoff-1.schema.json` and `server-1.schema.json` are copied again from Nogat `0eb8fef`
+  (standard 1.10), whose descriptions no longer refer to plans; nothing they validate changes.
 
 - **A new look, Nogat's** ([A-ADR-068](decisions/0068-nogat-visual-identity.md), DEV-15.3): the
   interface and the guide take Nogat's `tokens.css` (copied byte for byte from `std-1.9`):
