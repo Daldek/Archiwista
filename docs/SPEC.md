@@ -4091,6 +4091,13 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `GET /health` | versions of Archiwista, Kartograf and Obserwator, state of stores (producers' directories, a running job), index, the preview cache and the last scan of own data |
 | `GET /server` | without a session, in local and team mode (from 0.9.0; Nogat AGI-6.7, [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 3), also `HEAD`: Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`) with one service, `tool` `archiwista`, its `version` as `/health` reports it, `api` `{"1": "/api/v1"}` (relative), `gui` Archiwista's entry of `[nogat.gui]` of `nogat.toml`, else `/`, and `capabilities`, each only when served: `stores`, `map`, `previews` (with the render pool), `projects`, `jobs`, `schedule` and `commands` (with the background jobs), `stations` (while the Obserwator plugin is available); no `instance`, `terms`, `attribution` or `terms_notice`; Latarnik and Goniec read it before a sign-in |
 
+Outside `/api/v1`, `GET` and `HEAD /health` at the root of the server (from 0.9.0; Nogat
+AGI-6.11, standard 1.11) is what uptime monitors check: without a session in local and team
+mode, `200` with `Cache-Control: no-store` and `{"status": "ok", "app": "archiwista",
+"version": "<installed version>"}`, read from none of the server's data (no index, state
+database, store or producer), not in the OpenAPI document. `GET /api/v1/health` stays the
+state the interface polls and `GET /server` the discovery document.
+
 ### 9.3 Examples
 
 **Search** — `GET /api/v1/slots?q=N-34-130-D-d-2-4&versions=current&limit=1`
@@ -4583,7 +4590,7 @@ over TLS.
   isolation policy). A client without `Origin` and `Sec-Fetch-*` (curl,
   an agent script) passes only with a session and the CSRF header — also
   for reads. UI files (the page `/`, the user guide `/guide` of [A-ADR-048](decisions/0048-the-user-guide.md), its old path `/instrukcja`, and
-  `/static/…`) do not require a session, `/api/*` (except the
+  `/static/…`) and from 0.9.0 the uptime path `/health` (9.2) do not require a session, `/api/*` (except the
   token exchange, the files of `/api/docs` in local mode, from v0.4 `GET /session/methods` and the two sign-in routes of 10.2, and from 0.9.0 `GET /server`)
   does.
 - **Further sessions (external agent):** a single-use token valid for 5 min

@@ -32,6 +32,12 @@ command-line interface may change.
   `[nogat.gui]` (else `/`) and the capabilities it serves (`stores`, `map`, `previews`,
   `projects`, `jobs`, `schedule`, `commands`, and `stations` with the Obserwator plugin). The
   schema is copied byte for byte from `std-1.9` into `schemas/nogat/server-1.schema.json`.
+- **`GET /health` for uptime monitors** (Nogat AGI-6.11, standard 1.11): at the server's root,
+  also `HEAD`, without a session in local and team mode, `200` with `Cache-Control: no-store`
+  and `{"status": "ok", "app": "archiwista", "version": "…"}`. It reads none of the data (no
+  index, state database, store or producer), so a monitor sees the server alive while a store
+  is unavailable; the access log records it like any request. The interface's polled state
+  stays `GET /api/v1/health`, and `GET /api/v1/server` the discovery document.
 - **`--lang pl|en`** on the command line (Nogat AGI-9.2; [A-ADR-053](decisions/0053-nogat-toml.md) erratum 2), before or after the
   command (`archiwista --lang en doctor`, `archiwista doctor --lang en`): the help, usage
   errors, a command's text for a person (the doctor's too, which names the option as the

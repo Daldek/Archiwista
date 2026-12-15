@@ -2039,6 +2039,13 @@ The data folder, the state folder and the folder of the copies have mode `0700`,
 jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' <state_dir>/archiwista/logs/*.jsonl
 ```
 
+**Uptime** (Nogat AGI-6.11, standard 1.11). A monitor checks `GET` or `HEAD /health` at the
+server's root (`http://127.0.0.1:8090/health`, on a team server the team's address with
+`/health`): `200` with `{"status": "ok", "app": "archiwista", "version": "…"}` and
+`Cache-Control: no-store`, without a session, read from none of the data, so it answers while a
+store is unavailable. The interface's state of the index and the stores stays `GET
+/api/v1/health`, behind the session; `GET /api/v1/server` stays the discovery document.
+
 ## Capabilities
 
 | Task | CLI (`--json`) | HTTP (`/api/v1`) |
