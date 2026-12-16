@@ -1170,17 +1170,37 @@ class JobSupervisor:
         return len(events)
 
     def subscribe(
-        self, listener: JobListener, *, job_id: str | None = None
+        self,
+        listener: JobListener,
+        *,
+        job_id: str | None = None,
+        replay: bool = False,
     ) -> Callable[[], None]:
         """Call ``listener(event)`` for each new event of one job or of all.
+
+        Parameters
+        ----------
+        listener : JobListener
+            Called in the supervisor's thread that records the event.
+        job_id : str or None, optional
+            The job whose events the listener hears; ``None``: every job's.
+        replay : bool, default False
+            First hand ``listener`` the events ``job_id`` recorded so far.
+            Each event is published under the lock it is recorded in, so the
+            ones replayed and the new ones join: none is missed or told twice.
 
         Returns
         -------
         Callable[[], None]
             Ends the subscription.
         """
+        if replay and job_id is None:
+            raise ValueError("replay needs a job_id")
         entry = (job_id, listener)
         with self._lock:
+            if replay and job_id is not None:
+                for event in self.events(job_id):
+                    _tell(listener, event)
             self._listeners.append(entry)
 
         def unsubscribe() -> None:
@@ -2081,12 +2101,8 @@ class JobSupervisor:
 
     def _publish(self, event: JobEvent) -> None:
         for job_id, listener in tuple(self._listeners):
-            if job_id is not None and job_id != event.job_id:
-                continue
-            try:
-                listener(event)
-            except Exception:
-                logger.exception("Job listener %r failed", listener)
+            if job_id is None or job_id == event.job_id:
+                _tell(listener, event)
 
     def _settings_changed(self, previous: AppSettings, current: AppSettings) -> None:
         """Cancel the jobs of removed stores, follow the new stores and limits."""
@@ -2136,6 +2152,14 @@ class JobSupervisor:
             yield connection
         finally:
             connection.execute("COMMIT")
+
+
+def _tell(listener: JobListener, event: JobEvent) -> None:
+    """Hand a listener an event; its failure is logged, not raised."""
+    try:
+        listener(event)
+    except Exception:
+        logger.exception("Job listener %r failed", listener)
 
 
 def _job_kind(kind: str) -> JobKind:

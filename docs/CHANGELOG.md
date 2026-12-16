@@ -100,6 +100,10 @@ command-line interface may change.
 - The error document of a usage error is English whatever the person's language: the text of a
   refused value (`--port 0`, a `--options` that is no JSON object) was Polish in it under
   `lang = "pl"`.
+- A command that runs a job in the foreground (`archiwista jobs start`, `reindex`, `preview
+  --build`, `own-scan`, `snapshot`, `availability check`) tells every notice and progress of
+  its job: what the job told before the command began to follow it, such as „The station index
+  answered from the cache.”, was lost on a busy computer.
 
 ## [0.8.0] - 2026-12-13
 

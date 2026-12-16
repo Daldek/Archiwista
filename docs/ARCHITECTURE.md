@@ -427,7 +427,9 @@ answers), a `threading.Timer`
 killing an interrupted process after `STOP_TIMEOUT_S` (30 s), a timer removing the
 startup file after the token validity ends, and the `webbrowser.open` thread. Listeners of
 `JobSupervisor.subscribe` run in the supervisor thread under its lock, so the
-SSE stream only wakes up through `loop.call_soon_threadsafe`.
+SSE stream only wakes up through `loop.call_soon_threadsafe`. With `replay` a listener first
+hears the events its job recorded so far, in the subscribing thread under the same lock, so
+no event falls between them: a foreground command (`jobs/foreground.py`) follows its job so.
 
 **Threads of the scan worker process.** The thread calling `scan_store` is
 the only user of `IndexWriter`. The `archiwista-scan` pool (`_Readers`)
