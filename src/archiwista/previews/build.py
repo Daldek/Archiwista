@@ -78,7 +78,12 @@ from archiwista.previews.types import (
 )
 from archiwista.previews.worker import BUILD
 from archiwista.refs import job_resolver
-from archiwista.sandbox import child_limits, kill_untrusted, untrusted_env
+from archiwista.sandbox import (
+    child_limits,
+    kill_untrusted,
+    limited_argv,
+    untrusted_env,
+)
 
 if TYPE_CHECKING:
     from archiwista.jobs.worker import Emitter
@@ -344,13 +349,13 @@ class _Builder:
                 raise _Interrupted
             try:
                 process = subprocess.Popen(
-                    argv,
+                    limited_argv(argv, BUILD_MEMORY_BYTES),
                     stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,
                     cwd=self._cache.root,
                     env=untrusted_env(),
-                    **child_limits(BUILD_MEMORY_BYTES),
+                    **child_limits(),
                 )
             except (OSError, subprocess.SubprocessError) as error:
                 logger.exception("A build process could not be started")
