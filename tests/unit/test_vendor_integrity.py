@@ -19,10 +19,7 @@ import archiwista
 PACKAGE_DIR = Path(archiwista.__file__).resolve().parent
 MANIFEST_NAME = "vendor.json"
 # Vendored directory -> Archiwista's own files in it (exempt from the manifest).
-VENDORED_DIRS = {
-    PACKAGE_DIR / "web" / "vendor": frozenset({MANIFEST_NAME}),
-    PACKAGE_DIR / "api" / "swagger": frozenset({MANIFEST_NAME, "archiwista-docs.js"}),
-}
+VENDORED_DIRS = {PACKAGE_DIR / "web" / "vendor": frozenset({MANIFEST_NAME})}
 KIT_DIR = PACKAGE_DIR / "web" / "nogat"
 KIT_MANIFEST = "nogat-kit.json"
 KIT_RECORD = "nogat.json"
@@ -71,7 +68,7 @@ def vendor_problems(root: Path, own_files: frozenset[str]) -> list[str]:
 @pytest.mark.parametrize(
     ("root", "own_files"),
     list(VENDORED_DIRS.items()),
-    ids=["web-vendor", "api-swagger"],
+    ids=["web-vendor"],
 )
 def test_vendor_manifest_files_match_recorded_sha256(
     root: Path, own_files: frozenset[str]
@@ -87,18 +84,18 @@ def test_vendor_manifest_files_match_recorded_sha256(
 def test_vendor_manifest_flipped_byte_reported(tmp_path: Path) -> None:
     """One changed byte of a vendored file is reported as changed."""
     # Arrange
-    root = tmp_path / "swagger"
-    shutil.copytree(PACKAGE_DIR / "api" / "swagger", root)
-    license_file = root / "LICENSE"
+    root = tmp_path / "vendor"
+    shutil.copytree(PACKAGE_DIR / "web" / "vendor", root)
+    license_file = root / "htm" / "LICENSE"
     data = bytearray(license_file.read_bytes())
     data[0] ^= 0x01
     license_file.write_bytes(bytes(data))
 
     # Act
-    problems = vendor_problems(root, VENDORED_DIRS[PACKAGE_DIR / "api" / "swagger"])
+    problems = vendor_problems(root, VENDORED_DIRS[PACKAGE_DIR / "web" / "vendor"])
 
     # Assert
-    assert problems == ["changed: LICENSE"]
+    assert problems == ["changed: htm/LICENSE"]
 
 
 def test_vendor_manifest_unlisted_file_reported(tmp_path: Path) -> None:

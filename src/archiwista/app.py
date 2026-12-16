@@ -5,7 +5,8 @@ its texts from ``Accept-Language``), outermost, and ``SecurityMiddleware``
 (in team mode TLS and trusted proxies; ``Host``, ``Origin``/``Sec-Fetch-Site``,
 session cookie and CSRF token rules, body limits, CSP and other headers),
 answers errors with RFC 9457 problems, mounts the routers under ``/api/v1``
-(with the OpenAPI document, and ``/api/docs`` in local mode only) and serves
+(with the OpenAPI document, and the kit's API page ``/api/v1/docs/`` in both
+modes, Nogat AGI-6.12, the former ``/api/docs`` answering ``308`` to it) and serves
 the build-free interface from ``archiwista/web`` (``/``, its Open Graph tags
 that name an address filled from Archiwista's entry of ``[nogat] gui``,
 Nogat DEV-15.18: ``preview_tags``; the user guide at ``/guide`` and
@@ -341,8 +342,7 @@ def create_app(
         app.include_router(schedule_routes.router, prefix=API_PREFIX)
         app.include_router(preview_routes.job_router, prefix=API_PREFIX)
     install_openapi(app)
-    if not transport.team:
-        install_docs(app)
+    install_docs(app)
 
     uptime_body = json.dumps(
         {"status": "ok", "app": TOOL, "version": app.version}
