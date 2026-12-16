@@ -17,7 +17,12 @@ from pathlib import Path
 import pytest
 
 from archiwista.config import AppPaths
-from archiwista.sandbox import child_limits, process_work_dir, run_untrusted
+from archiwista.sandbox import (
+    child_limits,
+    limited_argv,
+    process_work_dir,
+    run_untrusted,
+)
 
 GIB = 1024**3
 CHILD_TIMEOUT_S = 60.0
@@ -125,21 +130,32 @@ def test_sandbox_child_memory_limited_and_files_private() -> None:
     assert limited["umask"] == 0o077
 
 
-@pytest.mark.parametrize(("platform", "limited"), [("linux", True), ("darwin", False)])
-def test_child_limits_memory_cap_on_linux_only(
-    monkeypatch: pytest.MonkeyPatch, platform: str, limited: bool
+def test_limited_argv_leaves_the_command_alone_on_macos(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The memory cap is Linux-only: macOS refuses every ``RLIMIT_AS``."""
     # Arrange
-    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    command = [sys.executable, "-c", "pass"]
 
     # Act
-    limits = child_limits(GIB)
+    started = limited_argv(command, GIB)
 
     # Assert
-    assert ("preexec_fn" in limits) is limited
-    assert limits["start_new_session"] is True
-    assert limits["umask"] == 0o077
+    assert started == command
+    assert child_limits() == {"start_new_session": True, "umask": 0o077}
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the cap is Linux-only (DEV-7.7)")
+def test_limited_argv_missing_program_fails_in_the_parent() -> None:
+    """A capped command whose program is missing fails at start, as without a cap."""
+    # Act
+    with pytest.raises(FileNotFoundError):
+        run_untrusted(
+            ["archiwista-no-such-program", "--version"],
+            timeout_s=CHILD_TIMEOUT_S,
+            memory_bytes=GIB,
+        )
 
 
 def test_sandbox_child_killed_with_its_group_at_time_limit(tmp_path: Path) -> None:

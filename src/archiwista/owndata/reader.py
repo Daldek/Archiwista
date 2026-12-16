@@ -45,6 +45,7 @@ from archiwista.owndata.formats import fileset_members, is_sqlite
 from archiwista.sandbox import (
     child_limits,
     kill_untrusted,
+    limited_argv,
     process_work_dir,
     untrusted_env,
 )
@@ -383,12 +384,12 @@ class OwnReader:
         self._stop()
         try:
             process = subprocess.Popen(
-                self._argv,
+                limited_argv(self._argv, self._memory_bytes),
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 env=untrusted_env(),
-                **child_limits(self._memory_bytes),
+                **child_limits(),
             )
         except (OSError, subprocess.SubprocessError) as error:
             logger.exception("The own-data reader could not be started")
