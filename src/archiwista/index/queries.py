@@ -51,7 +51,7 @@ from archiwista.index.geometry import (
     require_wgs84_bbox,
     widen_bounds,
 )
-from archiwista.index.schema import SCHEMA_VERSION, connect, initialize
+from archiwista.index.schema import SCHEMA_VERSION, ThreadReaders, initialize
 from archiwista.index.series import (
     DEFAULT_YEAR_TYPES,
     VALUED_STATES,
@@ -478,22 +478,19 @@ class IndexQueries:
     Notes
     -----
     Safe to share between threads: each thread reads through its own
-    read-only connection.
+    read-only connection, closed when the thread ends (``ThreadReaders``).
     """
 
     def __init__(self, path: Path) -> None:
         initialize(path)
         self._path = path
+        self._readers = ThreadReaders(path)
+        # Each thread's catalog totals with the connection that read them.
         self._local = threading.local()
-        self._lock = threading.Lock()
-        self._connections: list[sqlite3.Connection] = []
 
     def close(self) -> None:
         """Close every thread's connection."""
-        with self._lock:
-            connections, self._connections = self._connections, []
-        for connection in connections:
-            connection.close()
+        self._readers.close()
         self._local = threading.local()
 
     def __enter__(self) -> Self:
@@ -2494,27 +2491,19 @@ class IndexQueries:
 
     # Connections.
 
-    def _connection(self) -> sqlite3.Connection:
-        connection: sqlite3.Connection | None = getattr(self._local, "connection", None)
-        if connection is None:
-            connection = connect(self._path, readonly=True)
-            connection.row_factory = sqlite3.Row
-            self._local.connection = connection
-            with self._lock:
-                self._connections.append(connection)
-        return connection
-
     def _map_groups(
         self, connection: sqlite3.Connection, versions: VersionsMode, where: _Where
     ) -> LocationCounts:
         """Reuse catalog totals until the index changes, per reader connection."""
         revision = connection.execute("PRAGMA data_version").fetchone()[0]
         cached = getattr(self._local, "map_groups", None)
-        if cached is None or revision != cached[0]:
+        # A revision counts the changes one connection has seen: compared with
+        # that of another connection it says nothing.
+        if cached is None or cached[0] is not connection or cached[1] != revision:
             cache: dict[tuple[object, ...], LocationCounts] = {}
-            self._local.map_groups = (revision, cache)
+            self._local.map_groups = (connection, revision, cache)
         else:
-            cache = cached[1]
+            cache = cached[2]
         key = (versions, where.sql(), tuple(where.params))
         groups = cache.get(key)
         if groups is None:
@@ -2527,7 +2516,7 @@ class IndexQueries:
     @contextmanager
     def _read(self) -> Iterator[sqlite3.Connection]:
         """One read snapshot for every statement of a query."""
-        connection = self._connection()
+        connection = self._readers.connection()
         connection.execute("BEGIN")
         try:
             yield connection

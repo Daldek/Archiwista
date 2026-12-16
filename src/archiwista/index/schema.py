@@ -54,6 +54,8 @@ the index.
 """
 
 import sqlite3
+import threading
+import weakref
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, NamedTuple
@@ -810,6 +812,70 @@ def connect(path: Path, *, readonly: bool = False) -> sqlite3.Connection:
 def _casefold(text: str | None) -> str | None:
     """Return the case-folded text (``NULL`` stays ``NULL``): ``casefold`` of SQL."""
     return None if text is None else text.casefold()
+
+
+class ThreadReaders:
+    """Read-only connections of the index, one per live thread.
+
+    Parameters
+    ----------
+    path : Path
+        The index file; ``initialize`` must have created it before the first
+        ``connection``.
+
+    Notes
+    -----
+    A thread opens its connection (``connect(path, readonly=True)``, rows as
+    ``sqlite3.Row``) on its first ``connection``. The connection lies in the
+    thread's slot of a ``threading.local`` and closes when the thread ends,
+    which releases the slot: a server's threads come and go (its thread pool
+    ends a worker idle for 10 s), and every connection holds two file
+    descriptors, the index's and its WAL's, so the connections open never
+    outnumber the threads alive. ``close`` closes the connections of the
+    threads still alive; a thread's next ``connection`` opens a new one.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._lock = threading.Lock()
+        self._local = threading.local()
+        # The finalizers of the open connections, and of those closed with
+        # their threads since the last opening (dropped by the next).
+        self._finalizers: list[weakref.finalize[[], _Reader]] = []
+
+    def connection(self) -> sqlite3.Connection:
+        """Return this thread's connection, opened on the thread's first call."""
+        reader: _Reader | None = getattr(self._local, "reader", None)
+        if reader is None:
+            connection = connect(self._path, readonly=True)
+            connection.row_factory = sqlite3.Row
+            reader = _Reader(connection)
+            with self._lock:
+                self._finalizers = [item for item in self._finalizers if item.alive]
+                self._finalizers.append(weakref.finalize(reader, connection.close))
+                self._local.reader = reader
+        return reader.connection
+
+    def close(self) -> None:
+        """Close the connection of every thread."""
+        with self._lock:
+            finalizers, self._finalizers = self._finalizers, []
+            self._local = threading.local()
+        for finalizer in finalizers:
+            finalizer()
+
+
+class _Reader:
+    """A thread's connection, held by the thread's slot of ``ThreadReaders`` alone.
+
+    The slot's release at the thread's end drops it, and its finalizer closes
+    the connection.
+    """
+
+    __slots__ = ("__weakref__", "connection")
+
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self.connection = connection
 
 
 def initialize(path: Path) -> SchemaState:

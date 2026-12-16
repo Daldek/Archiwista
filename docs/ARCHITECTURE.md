@@ -647,8 +647,10 @@ A cache rebuilt from the producers' files (A-ADR-002),
   `IndexWriter` adds `analysis_limit = 1000`
   and `wal_autocheckpoint = 8192`. Reader (`readonly=True`):
   `query_only`, 4 MiB of page cache, no `mmap` — the server keeps one
-  connection per thread (`IndexQueries`, `threading.local`), and each
-  mapping would count the same pages in process memory. Every connection
+  connection per live thread (`ThreadReaders` of `IndexQueries` and
+  `JobSupervisor`: in the thread's slot of a `threading.local`, closed when
+  the thread ends), and each mapping would count the same pages in process
+  memory. Every connection
   has the SQL function `casefold` (Python's `str.casefold`; SQLite's `lower`
   folds ASCII letters only), with which a station search compares names.
 - **Manual rebuild:** `archiwista reindex [--store ID]` — a full scan in the

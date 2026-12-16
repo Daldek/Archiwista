@@ -41,6 +41,7 @@ from archiwista.previews.cache import COG_NAME, INFO_NAME, PreviewCache, cache_k
 from archiwista.previews.types import PreviewSource
 from archiwista.sources.registry import load_registry
 from tests.fixtures.cli_errors import refusal
+from tests.fixtures.descriptors import one_thread_each, open_descriptors
 from tests.fixtures.job_worker import (
     BUILD_PROCESSES_ENV,
     BUILD_START_REFUSED_ENV,
@@ -701,6 +702,29 @@ def test_job_list_pages_with_cursor_of_its_filters(env: JobsEnv) -> None:
         env.jobs.list(kind="scan", cursor=first.next_cursor)
     with pytest.raises(IndexQueryError):
         env.jobs.list(limit=0)
+
+
+def test_job_reads_of_threads_that_ended_leave_no_connection_open(
+    tmp_path: Path,
+) -> None:
+    """The supervisor closes a thread's connection to the index when it ends.
+
+    The server reads its jobs in request threads that come and go: 0.8.0 kept
+    every thread's connection until ``close`` and ran out of descriptors.
+    """
+    # Arrange
+    paths = AppPaths(config_file=tmp_path / "config.toml", data_dir=tmp_path / "data")
+    settings = SettingsService(ConfigStore(paths.config_file), NoSources())
+    with JobSupervisor(paths, settings) as jobs:
+        before = open_descriptors(paths.index_file)
+
+        # Act
+        pages = one_thread_each(jobs.list, 200)
+        after = open_descriptors(paths.index_file)
+
+    # Assert: SQLite may keep a closed connection's descriptor for the next one
+    assert len(pages) == 200
+    assert after <= before + 1
 
 
 def test_server_scans_configured_store_at_start(tmp_path: Path) -> None:

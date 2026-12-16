@@ -19,6 +19,7 @@ from archiwista.index import (
     VersionsMode,
 )
 from archiwista.sources import Footprint, SourceSegment
+from tests.fixtures.descriptors import one_thread_each, open_descriptors
 from tests.fixtures.index_data import (
     BDOT,
     CZ_NMT,
@@ -266,6 +267,62 @@ def test_queries_map_json_keeps_outlines_and_refreshes_group_counts(
     writer.write_footprints(STORE, [(second, box(22.0, 52.0, 22.1, 52.1))])
     after, _ = queries.footprints_json(view, visible=ALL_PROJECTS)
     assert (after.total, after.groups.none, after.groups.footprint) == (1, 0, 2)
+
+
+def test_queries_threads_that_ended_leave_no_connection_open(
+    index: Index, tmp_path: Path
+) -> None:
+    """A thread's connection is closed when the thread ends.
+
+    A server's request threads come and go (its thread pool ends a worker idle
+    for 10 s) and each reads through its own connection: 0.8.0 kept them all
+    until ``close``, two descriptors a thread, and ran out of descriptors.
+    """
+    # Arrange
+    _, queries = index
+    path = tmp_path / "index.sqlite"
+    before = open_descriptors(path)
+
+    # Act
+    statuses = one_thread_each(queries.status, 200)
+
+    # Assert: SQLite may keep a closed connection's descriptor for the next one
+    assert len(statuses) == 200
+    assert open_descriptors(path) <= before + 1
+
+
+def test_queries_read_after_close_sees_the_writes_since(index: Index) -> None:
+    """A thread whose connection ``close`` closed reads again, the index as it is.
+
+    The map's group counts kept for the closed connection do not answer for
+    the new one, though a new connection may start at the revision (``PRAGMA
+    data_version``) the closed one had read them at.
+    """
+    # Arrange
+    writer, queries = index
+    first = version(slot_path(NMT, "T-001"), "2023-06-11_93763", 1)
+    second = version(slot_path(NMT, "T-002"), "2023-06-11_93763", 2)
+    write_pass(
+        writer,
+        [
+            link(slot_path(NMT, "T-001"), first),
+            first,
+            link(slot_path(NMT, "T-002"), second),
+            second,
+        ],
+        footprints={first.relative_path.as_posix(): box(19.1, 49.1, 19.2, 49.2)},
+    )
+    view = MapQuery(bbox=(19.0, 49.0, 20.0, 50.0))
+    before = queries.footprints(view, visible=ALL_PROJECTS)
+    queries.close()
+    writer.write_footprints(STORE, [(second, box(22.0, 52.0, 22.1, 52.1))])
+
+    # Act
+    after = queries.footprints(view, visible=ALL_PROJECTS)
+
+    # Assert
+    assert (before.groups.none, before.groups.footprint) == (1, 1)
+    assert (after.groups.none, after.groups.footprint) == (0, 2)
 
 
 def test_queries_map_draws_the_versions_of_the_mode(index: Index) -> None:
