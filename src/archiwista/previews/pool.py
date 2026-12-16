@@ -89,7 +89,12 @@ from archiwista.previews.types import (
     PreviewSource,
 )
 from archiwista.previews.worker import OPERATIONS, Operation, parse_object_file
-from archiwista.sandbox import child_limits, kill_untrusted, untrusted_env
+from archiwista.sandbox import (
+    child_limits,
+    kill_untrusted,
+    limited_argv,
+    untrusted_env,
+)
 
 QUEUE_SIZE = 64
 # Seconds a process without work lives on.
@@ -776,13 +781,13 @@ class RenderPool:
                 argv += ["--log-dir", str(self._log_dir)]
             try:
                 process = subprocess.Popen(
-                    argv,
+                    limited_argv(argv, self._memory_bytes),
                     stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.DEVNULL,
                     cwd=self._cache.root,
                     env=untrusted_env(),
-                    **child_limits(self._memory_bytes),
+                    **child_limits(),
                 )
             except (OSError, subprocess.SubprocessError) as error:
                 raise RendererStartError from error

@@ -12,8 +12,9 @@ is started through this module:
   reads its ``.shx .dbf .prj .cpg`` and a MapInfo table its ``.dat .map
   .id``), ``GDAL_SKIP`` of the drivers that refer to other files or to the
   network (``SKIPPED_GDAL_DRIVERS``) and a bounded GDAL block cache;
-- ``child_limits()``: the child in its own session (killed as a whole),
-  ``umask 077`` and, on Linux, ``RLIMIT_AS``;
+- ``child_limits()``: the child in its own session (killed as a whole)
+  and ``umask 077``; ``limited_argv()``: on Linux, its ``RLIMIT_AS``, set
+  by the command itself before it becomes the child's program;
 - ``run_untrusted()``: one such process run to its end, its group killed
   after a time limit;
 - ``process_dir()``: the calling process's own scratch directory
@@ -30,7 +31,7 @@ an explicit driver (``archiwista.formats``).
 """
 
 import contextlib
-import functools
+import errno
 import logging
 import os
 import re
@@ -47,9 +48,6 @@ from typing import Any
 
 from archiwista.config import AppPaths
 from archiwista.paths import private_directory
-
-if sys.platform != "win32":
-    import resource
 
 # Inherited by the child: what Python and its libraries need to start on
 # Linux and Windows, ARCHIWISTA_* (the application's own) and COVERAGE_*
@@ -129,6 +127,14 @@ UNTRUSTED_FORCED = {
 }
 # Files are the user's alone, also what a child writes.
 UNTRUSTED_UMASK = 0o077
+# Run by a capped child before its command: set the address-space limit,
+# then become the command (argv: limit in bytes, program, its arguments).
+_LIMIT_THEN_EXEC = (
+    "import os, resource, sys\n"
+    "limit = int(sys.argv[1])\n"
+    "resource.setrlimit(resource.RLIMIT_AS, (limit, limit))\n"
+    "os.execv(sys.argv[2], sys.argv[2:])\n"
+)
 
 # <host>_<pid>: a process of a computer; the host part has no "_" (``_host``).
 _OWNER = re.compile(r"(?P<host>[^_]+)_(?P<pid>[1-9][0-9]{0,9})")
@@ -160,23 +166,14 @@ def untrusted_env() -> dict[str, str]:
     return {**kept, **UNTRUSTED_FORCED}
 
 
-def child_limits(memory_bytes: int | None = None) -> dict[str, Any]:
+def child_limits() -> dict[str, Any]:
     """Return the ``subprocess.Popen`` arguments limiting a child.
 
     The child gets its own session (``kill_untrusted`` ends it with all
     its descendants) and ``umask 077``. On Windows only its own process
-    group (limits there come with v1.0).
-
-    The memory cap is Linux-only: macOS has no settable ``RLIMIT_AS``
-    (it is ``RLIMIT_RSS`` there and ``setrlimit`` refuses every value),
-    so a child there keeps the inherited limit; the macOS port comes
-    with v1.0 (DEV-7.7).
-
-    Parameters
-    ----------
-    memory_bytes : int or None, optional
-        Address space of the child (``RLIMIT_AS``, Linux), set before it
-        starts; ``None`` keeps the inherited limit.
+    group (limits there come with v1.0). The memory cap is in the command
+    itself (``limited_argv``): no Python code runs between ``fork`` and
+    ``exec``, which can deadlock the child of a process with threads.
 
     Returns
     -------
@@ -185,11 +182,53 @@ def child_limits(memory_bytes: int | None = None) -> dict[str, Any]:
     """
     if sys.platform == "win32":  # pragma: no cover - Windows (v1.0)
         return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
-    limits: dict[str, Any] = {"start_new_session": True, "umask": UNTRUSTED_UMASK}
-    if memory_bytes is not None and sys.platform != "darwin":
-        # Runs between fork and exec: one system call, no lock taken.
-        limits["preexec_fn"] = functools.partial(_limit_memory, memory_bytes)
-    return limits
+    return {"start_new_session": True, "umask": UNTRUSTED_UMASK}
+
+
+def limited_argv(argv: Sequence[str], memory_bytes: int | None) -> list[str]:
+    """Return the command of a child whose address space is capped.
+
+    On Linux a short Python program sets ``RLIMIT_AS`` and replaces itself
+    with the command (``exec``), so the cap holds before the command reads
+    anything. The cap is Linux-only: macOS has no settable ``RLIMIT_AS``
+    (it is ``RLIMIT_RSS`` there and ``setrlimit`` refuses every value),
+    so a child there keeps the inherited limit; the macOS port comes with
+    v1.0 (DEV-7.7).
+
+    Parameters
+    ----------
+    argv : Sequence[str]
+        The command.
+    memory_bytes : int or None
+        Address space of the child; ``None`` keeps the inherited limit.
+
+    Returns
+    -------
+    list[str]
+        The command to start, ``argv`` itself without a cap.
+
+    Raises
+    ------
+    FileNotFoundError
+        The program of a capped command is not found on ``PATH``, as
+        ``subprocess.Popen`` raises for a command without a cap.
+    """
+    command = list(argv)
+    if memory_bytes is None or sys.platform in {"win32", "darwin"}:
+        return command
+    program = shutil.which(command[0])
+    if program is None:
+        raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), command[0])
+    return [
+        sys.executable,
+        "-I",
+        "-S",
+        "-c",
+        _LIMIT_THEN_EXEC,
+        str(memory_bytes),
+        program,
+        *command[1:],
+    ]
 
 
 def run_untrusted(
@@ -229,13 +268,13 @@ def run_untrusted(
         The process ran longer than ``timeout_s``; it is killed and reaped.
     """
     process = subprocess.Popen(
-        list(argv),
+        limited_argv(argv, memory_bytes),
         stdin=subprocess.DEVNULL if input is None else subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         cwd=cwd,
         env=untrusted_env(),
-        **child_limits(memory_bytes),
+        **child_limits(),
     )
     try:
         output, _ = process.communicate(input, timeout=timeout_s)
@@ -247,7 +286,7 @@ def run_untrusted(
         kill_untrusted(process)
         process.wait()
         raise
-    return subprocess.CompletedProcess(process.args, process.returncode, output)
+    return subprocess.CompletedProcess(list(argv), process.returncode, output)
 
 
 def kill_untrusted(process: subprocess.Popen[Any]) -> None:
@@ -403,7 +442,3 @@ def _alive(pid: int) -> bool:
 def _host() -> str:
     """Return this computer's name as written in process directory names."""
     return _HOST_UNSAFE.sub("-", socket.gethostname()) or "host"
-
-
-def _limit_memory(memory_bytes: int) -> None:  # pragma: no cover - in the child
-    resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))

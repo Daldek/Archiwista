@@ -21,13 +21,13 @@ MISSING_PROGRAM = "/nonexistent/archiwista-refused-start"
 class RefusedStarts:
     """``child_limits`` whose children fail before they run while ``on``."""
 
-    def __init__(self, limits: Callable[[int | None], dict[str, Any]]) -> None:
+    def __init__(self, limits: Callable[[], dict[str, Any]]) -> None:
         self.on = True
         self._limits = limits
 
-    def __call__(self, memory_bytes: int | None = None) -> dict[str, Any]:
+    def __call__(self) -> dict[str, Any]:
         """Return the ``Popen`` arguments of a child, refused while ``on``."""
-        found = self._limits(memory_bytes)
+        found = self._limits()
         if self.on:
             found["executable"] = MISSING_PROGRAM
         return found

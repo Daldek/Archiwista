@@ -107,7 +107,7 @@ from archiwista.errors import (
     OfflineModeError,
 )
 from archiwista.index import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, IndexWriter
-from archiwista.index.schema import connect, initialize
+from archiwista.index.schema import ThreadReaders, connect, initialize
 from archiwista.jobs.error import JobError
 from archiwista.jobs.protocol import (
     CODE_CANCELLED,
@@ -742,8 +742,7 @@ class JobSupervisor:
         self._running: dict[str, _Run] = {}
         self._listeners: list[tuple[str | None, JobListener]] = []
         self._db: sqlite3.Connection | None = None
-        self._local = threading.local()
-        self._readers: list[sqlite3.Connection] = []
+        self._readers = ThreadReaders(paths.index_file)
         self._owner: Path | None = None
         self._unsubscribe: Callable[[], None] | None = None
         self._synced: AppSettings | None = None
@@ -862,11 +861,10 @@ class JobSupervisor:
                 run.reader.join(self._stop_timeout_s + 10)
         with self._lock:
             self._phase = "closed"
-            for connection in (self._db, *self._readers):
-                if connection is not None:
-                    connection.close()
+            if self._db is not None:
+                self._db.close()
             self._db = None
-            self._readers.clear()
+            self._readers.close()
             if self._owner is not None:
                 _release_owner_lock(self._owner)
                 self._owner = None
@@ -2125,12 +2123,7 @@ class JobSupervisor:
         """Yield this thread's read-only connection, in one snapshot."""
         if self._phase in ("new", "closed"):
             raise RuntimeError("the job supervisor is not running")
-        connection: sqlite3.Connection | None = getattr(self._local, "connection", None)
-        if connection is None:
-            connection = _connect(self._paths.index_file, readonly=True)
-            self._local.connection = connection
-            with self._lock:
-                self._readers.append(connection)
+        connection = self._readers.connection()
         connection.execute("BEGIN")
         try:
             yield connection
@@ -2690,8 +2683,8 @@ def _transaction(db: sqlite3.Connection) -> Iterator[None]:
     db.execute("COMMIT")
 
 
-def _connect(path: Path, *, readonly: bool = False) -> sqlite3.Connection:
-    connection = connect(path, readonly=readonly)
+def _connect(path: Path) -> sqlite3.Connection:
+    connection = connect(path)
     connection.row_factory = sqlite3.Row
     return connection
 

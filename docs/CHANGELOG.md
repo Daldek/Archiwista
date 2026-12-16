@@ -101,6 +101,31 @@ command-line interface may change.
   refused value (`--port 0`, a `--options` that is no JSON object) was Polish in it under
   `lang = "pl"`.
 
+## [0.8.1] - 2026-12-16
+
+A patch from the tag `v0.8.0` (REL-2.4) with two fixes; Kartograf `v0.12.0` and Obserwator
+`v3.10.0` stay pinned.
+
+### Fixed
+
+- **The server no longer runs out of file descriptors after enough idle periods**
+  (`ThreadReaders` of `index/schema.py`, used by `IndexQueries` and `JobSupervisor`): every
+  thread that read the index, the catalog's or the jobs', opened its own read-only connection,
+  two descriptors (the index and its WAL), and kept it until the server stopped. The server
+  answers requests in a pool of threads that ends a worker idle for 10 s, so each burst of
+  requests after an idle period opened new connections: after enough idle periods the server
+  reached its limit of open files and answered `500` until it was restarted. A thread's
+  connection is now closed when the thread ends, so the connections open never outnumber the
+  threads alive.
+- **A child with a memory cap can no longer hang at its start** (`limited_argv` of
+  `sandbox.py`, used by the render processes, the preview builds, the own-data reader and
+  `run_untrusted`): the cap (`RLIMIT_AS`, Linux) was set by Python code run between `fork`
+  and `exec` (`preexec_fn`), which can deadlock the child of a process with threads, the
+  server's case; such a child waited for ever on a lock held by a thread that no longer
+  existed in it. The cap is now set by a short Python program the child runs first, which then
+  becomes the child's command, so nothing runs between `fork` and `exec`. A missing program
+  still fails at start in the parent.
+
 ## [0.8.0] - 2026-12-13
 
 A minor from `develop`, Archiwista's part of Nogat's release set v0.9.0 (candidate-24, verified
