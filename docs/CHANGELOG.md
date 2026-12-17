@@ -5,6 +5,25 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.8.2] - 2026-12-17
+
+A patch from the tag `v0.8.1` (REL-2.4) with one fix; Kartograf `v0.12.0` and Obserwator
+`v3.10.0` stay pinned.
+
+### Fixed
+
+- **A job no longer hangs when a scan holds the index while the job reports its progress**
+  (`JobSupervisor` of `jobs/supervisor.py`): the server keeps each event of a job (progress,
+  notices) in the index. A scan writing the index for longer than the busy timeout (10 s)
+  made that write fail with `database is locked`; the server then stopped reading the job's
+  worker and waited for it to end, while the worker went on until its output pipe was full
+  and then waited for ever. The job stayed „running” until it was cancelled, and a paced
+  download, such as the nightly one of IMGW-PIB's operational data, met such a scan most
+  nights. An event refused as busy is now tried again every second, with the server free in
+  between, for up to 5 minutes and then left out while the worker's output is read on; the
+  end of a job is tried until it is written; and a worker whose output can no longer be
+  followed is killed, so its job ends `failed` instead of hanging.
+
 ## [0.8.1] - 2026-12-16
 
 A patch from the tag `v0.8.0` (REL-2.4) with two fixes; Kartograf `v0.12.0` and Obserwator

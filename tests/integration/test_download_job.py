@@ -12,6 +12,7 @@ several calls is ``tests/integration/test_row_jobs.py``.
 
 import io
 import json
+import sqlite3
 import time
 from collections.abc import Iterator
 from dataclasses import replace
@@ -20,6 +21,7 @@ from types import ModuleType
 
 import pytest
 
+import archiwista.index.schema as index_schema
 from archiwista.auth import LOCAL_OWNER
 from archiwista.config import AppPaths
 from archiwista.index import IndexQueries, IndexWriter
@@ -81,6 +83,16 @@ def _until_completed(jobs: JobSupervisor, job_id: str) -> None:
     raise AssertionError(f"job {job_id} reported no file")
 
 
+def _until_fetched(folder: Path) -> None:
+    """Wait until the run wrote all its files into ``folder``."""
+    deadline = time.monotonic() + JOB_TIMEOUT_S
+    while time.monotonic() < deadline:
+        if all((folder / name).exists() for name in FILES):
+            return
+        time.sleep(0.05)
+    raise AssertionError(f"the run wrote not all of {FILES}")
+
+
 def _checked(paths: AppPaths, root: Path, jobs: JobSupervisor) -> str:
     """Plan the station's files in a ``check`` job of this process; its id."""
     job = jobs.submit("check", store=STORE, params=CHECK, actor=LOCAL_OWNER)
@@ -114,6 +126,53 @@ def test_a_run_writes_the_store_and_the_index_shows_its_versions_at_once(
     ]
     notices = [e.data["code"] for e in events if e.type == "notice"]
     assert notices == ["run_done"]
+    assert _versions(paths) == 4
+
+
+def test_a_run_keeps_its_events_while_another_process_holds_the_index(
+    paths: AppPaths,
+    tmp_path: Path,
+    standin: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A scan holding the index past the busy timeout neither loses nor stops a run.
+
+    The run's events wait for the lock. Until 0.8.2 the supervisor stopped
+    reading the worker at the first refused event and waited for it to end,
+    while the worker went on until its full pipe stopped it for good.
+    """
+    # Arrange: this process's busy timeout only; the worker keeps its 10 s.
+    monkeypatch.setattr(index_schema, "BUSY_TIMEOUT_MS", 100)
+    root = store_root(tmp_path)
+    hold = root / standin.HOLD
+    hold.touch()
+
+    with action_supervisor(paths) as jobs:
+        job = jobs.submit("download", store=STORE, params=DOWNLOAD, actor=LOCAL_OWNER)
+        _until_completed(jobs, job.id)
+
+        # Act: the run fetches its other files while another process holds
+        # the index's write lock.
+        writer = sqlite3.connect(paths.index_file, isolation_level=None)
+        try:
+            writer.execute("BEGIN IMMEDIATE")
+            hold.unlink()
+            _until_fetched(root / FOLDER)
+            time.sleep(1.0)
+        finally:
+            writer.execute("ROLLBACK")
+            writer.close()
+        record = jobs.wait(job.id, timeout=JOB_TIMEOUT_S)
+        events = jobs.events(job.id)
+
+    # Assert
+    assert (record.state, record.error) == ("succeeded", None)
+    progress = [e.data for e in events if e.type == "progress"]
+    assert [(p["current"], p["status"]) for p in progress] == [
+        (done, "completed") for done in range(1, 5)
+    ]
+    assert [e.data["code"] for e in events if e.type == "notice"] == ["run_done"]
+    assert [e.seq for e in events] == list(range(1, len(events) + 1))
     assert _versions(paths) == 4
 
 
