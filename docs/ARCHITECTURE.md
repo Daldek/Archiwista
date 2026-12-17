@@ -1145,7 +1145,12 @@ ends all of them.
    the upkeep that writes the index (`prune`, the stores of the settings,
    `recover`) is left for its next turn while another process holds the write
    lock past the busy timeout, so `archiwista jobs list|show|log|plan` read during
-   a scan (E2-06).
+   a scan (E2-06). A running job's event that another process's write lock refuses
+   past the busy timeout is tried again every `BUSY_RETRY_S` (1 s), with the
+   supervisor's lock free in between, for up to `EVENT_BUSY_S` (5 min), then left
+   out, while the worker's output is read on: a worker never waits on a full pipe
+   for a supervisor that stopped reading it. The end of a job is tried until it is
+   written, and a worker whose output can no longer be followed is killed (0.8.2).
 6. **History** — `prune` at start and from the scheduler: finished jobs
    and logs of 90 days (`LOG_MAX_AGE`; the last job of each store
    and kind stays), logs together at most 1 GB, routine scans
