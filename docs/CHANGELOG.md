@@ -124,6 +124,9 @@ command-line interface may change.
   --build`, `own-scan`, `snapshot`, `availability check`) tells every notice and progress of
   its job: what the job told before the command began to follow it, such as „The station index
   answered from the cache.”, was lost on a busy computer.
+- The two Firefox interface tests expected to crash Firefox 159 under Playwright 1.65.2 no
+  longer fail a run in which Firefox does not crash: their expected failure is not strict, a
+  crash is still expected and any other error still fails.
 
 ## [0.8.1] - 2026-12-16
 

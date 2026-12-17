@@ -8,7 +8,8 @@ its policy and made no request outside the server; ``Tab.settle`` waits for
 the page's requests to end before a test navigates away from it, and
 ``Tab.most_in_flight`` is the most of them in flight at once.
 ``FIREFOX_KNOWN_CRASH`` is the Firefox of ``engine_tab`` for a test that
-Firefox 159 with Playwright 1.65.2 crashes in.
+Firefox 159 with Playwright 1.65.2 may crash in: a non-strict expected
+failure, since whether it crashes depends on how the test names elements.
 
 For frame rates ``gpu_browser`` gives a Chromium
 drawing WebGL on the GPU when it can: Chrome of a graphical session over CDP
@@ -60,6 +61,11 @@ SOFTWARE_GL = ("SwiftShader", "llvmpipe", "softpipe")
 # `ariaLabelledByElements`; its Firefox 159 (firefox-1572) crashes the page's content
 # process when an element named so in Playwright's own world is named again in the
 # page's world (`evaluate_all` or `all_inner_texts` under a `get_by_role(name=...)`).
+# Whether it crashes depends on how a test names elements: the legend test of the
+# stations' map reads its legend through `nogat-map-legend` by CSS since 528e5dd and
+# no longer crashes, the chart's hollow-dot test still does. The mark is therefore not
+# strict: a crash (a Playwright `Error`) is an expected failure, any other exception
+# still fails, a run without the crash is an XPASS. Other Playwright versions: no mark.
 # The engine of `engine_tab` for a test that does so.
 FIREFOX_KNOWN_CRASH = pytest.param(
     "firefox",
@@ -67,7 +73,7 @@ FIREFOX_KNOWN_CRASH = pytest.param(
         version("playwright") == "1.65.2",
         reason="Firefox 159 / Playwright 1.65.2 content-process crash",
         raises=Error,
-        strict=True,
+        strict=False,
     ),
 )
 _RENDERER = """
