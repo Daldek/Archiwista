@@ -5,6 +5,19 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Fixed
+
+- **„Dziennik” of a job in „Zadania” follows the job's log while the job waits or runs**
+  (`JobLogView` of `web/src/views/jobs.js`): the log was read once, when „Dziennik” opened,
+  and stayed as it was then, while the list and „Szczegóły” went on, so a job that worked on
+  looked stuck (a healthy job was once cancelled for it); new lines also landed below the
+  visible part of the box. The log is now read again every 2 s while the job waits or runs and
+  once more when its state changes, so its last lines show too; it opens at its newest line
+  and stays there as lines come, unless the person scrolled up. A reading that fails keeps the
+  text read before beside its problem.
+
 ## [0.8.2] - 2026-12-17
 
 A patch from the tag `v0.8.1` (REL-2.4) with one fix; Kartograf `v0.12.0` and Obserwator
