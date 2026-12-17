@@ -5,7 +5,19 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.8.3] - 2026-12-17
+
+A patch from the tag `v0.8.2` (REL-2.4) with one fix and the pin Obserwator `v3.10.1`;
+Kartograf `v0.12.0` stays pinned.
+
+### Changed
+
+- **Obserwator is pinned by the tag `v3.10.1`** (extra `obserwator`; 0.8.0 to 0.8.2 pinned
+  the tag `v3.10.0`, which `uv sync --locked` installs from their `uv.lock`): since
+  2026-12-17 IMGW-PIB's hydro-back takes only some values of `hoursInterval` and refuses the
+  others with `400`, so with 3.10.0 every download of its operational hydrological data
+  (`pl.imgw.hydro_operational`, such as the nightly scheduled one) fails; Obserwator's hotfix
+  3.10.1 asks only the values it takes. The range `>=3.9.0,<4` is unchanged.
 
 ### Fixed
 
