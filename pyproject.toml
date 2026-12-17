@@ -60,8 +60,10 @@ dependencies = [
 [project.optional-dependencies]
 # The IMGW-PIB and ČHMÚ source (plan 2026-10-25, I1): archives, series and station
 # catalogs of an Obserwator store (the tool IMGWTools renamed, Nogat ECO-057).
-# Obserwator 3.10.0, the tag v3.10.0 of Nogat's release set v0.9.0 (candidate-24, which
-# held the commit efda7db of its `develop` while the release was pending, REL-5.3; 0.7.3
+# Obserwator 3.10.1, the tag v3.10.1 of its hotfix that asks IMGW-PIB's hydro-back only the
+# `hoursInterval` values it takes since 2026-12-17 (0.8.0 to 0.8.2 pinned the tag v3.10.0 of
+# Nogat's release set v0.9.0, candidate-24, which held the commit efda7db of its `develop`
+# while the release was pending, REL-5.3; 0.7.3
 # pinned the tag v3.9.8, 0.7.2 v3.9.7, 0.7.1 v3.9.0, 0.7.0 v3.7.0, 0.5.1 to 0.6.0 v3.5.1, 0.5.0 v3.5.0),
 # keeps a store in two roots,
 # the raw root `store sync` downloads into and the data root of the series, catalogs
@@ -76,11 +78,12 @@ dependencies = [
 # and 3.7.0 its `profiles/`, which it lists (A-ADR-063); 3.9.0 the attribution lines of
 # every provider in its public API (SMHI, Syke, FMI); 3.10.0 the options of its scheduled
 # downloads, `last_years` among those a kept plan stands for (`_SELECTION` of the
-# adapter's actions, A-ADR-065). `[store]` brings `pyarrow` for the
+# adapter's actions, A-ADR-065), and 3.10.1 changes nothing the adapter calls. `[store]`
+# brings `pyarrow` for the
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
 # `archiwista.adapter.obserwator` (REL-5.6), `>=3.9.0,<4` (was `>=3.2.0,<4`: the adapter imports the attribution API of 3.9.0).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.10.0",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.10.1",
 ]
 
 [dependency-groups]

@@ -101,6 +101,31 @@ command-line interface may change.
   refused value (`--port 0`, a `--options` that is no JSON object) was Polish in it under
   `lang = "pl"`.
 
+## [0.8.3] - 2026-12-17
+
+A patch from the tag `v0.8.2` (REL-2.4) with one fix and the pin Obserwator `v3.10.1`;
+Kartograf `v0.12.0` stays pinned.
+
+### Changed
+
+- **Obserwator is pinned by the tag `v3.10.1`** (extra `obserwator`; 0.8.0 to 0.8.2 pinned
+  the tag `v3.10.0`, which `uv sync --locked` installs from their `uv.lock`): since
+  2026-12-17 IMGW-PIB's hydro-back takes only some values of `hoursInterval` and refuses the
+  others with `400`, so with 3.10.0 every download of its operational hydrological data
+  (`pl.imgw.hydro_operational`, such as the nightly scheduled one) fails; Obserwator's hotfix
+  3.10.1 asks only the values it takes. The range `>=3.9.0,<4` is unchanged.
+
+### Fixed
+
+- **„Dziennik” of a job in „Zadania” follows the job's log while the job waits or runs**
+  (`JobLogView` of `web/src/views/jobs.js`): the log was read once, when „Dziennik” opened,
+  and stayed as it was then, while the list and „Szczegóły” went on, so a job that worked on
+  looked stuck (a healthy job was once cancelled for it); new lines also landed below the
+  visible part of the box. The log is now read again every 2 s while the job waits or runs and
+  once more when its state changes, so its last lines show too; it opens at its newest line
+  and stays there as lines come, unless the person scrolled up. A reading that fails keeps the
+  text read before beside its problem.
+
 ## [0.8.2] - 2026-12-17
 
 A patch from the tag `v0.8.1` (REL-2.4) with one fix; Kartograf `v0.12.0` and Obserwator
