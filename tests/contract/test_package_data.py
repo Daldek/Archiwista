@@ -22,8 +22,6 @@ PACKAGE_DATA: dict[str, list[str]] = tomllib.loads(
     (REPO / "pyproject.toml").read_text(encoding="utf-8")
 )["tool"]["setuptools"]["package-data"]
 MANIFEST = "vendor.json"
-# Files of the package Archiwista wrote itself, next to the vendored ones.
-SWAGGER_OWN_FILES = ("archiwista-docs.js", MANIFEST)
 
 
 def shipped(package: str) -> set[str]:
@@ -102,16 +100,19 @@ def test_vendored_interface_libraries_are_shipped_and_readable() -> None:
         assert vendor.joinpath(name).read_bytes(), name
 
 
-def test_swagger_ui_files_are_shipped_and_readable() -> None:
-    """The local Swagger UI of ``/api/docs`` ships with its license and page script."""
+def test_api_page_files_are_shipped_and_readable() -> None:
+    """The kit's API page of ``/api/v1/docs/`` ships with the files it loads."""
     # Arrange
-    swagger = resources.files("archiwista.api").joinpath("swagger")
+    kit = resources.files("archiwista.api").joinpath("nogat")
+    page = kit.joinpath("nogat-api-docs.html").read_text(encoding="utf-8")
 
     # Act
-    names = [*listed_files(swagger), *SWAGGER_OWN_FILES]
+    loaded = re.findall(r'(?:src|href)="(nogat-[^"]+)"', page)
 
     # Assert
-    assert "swagger-ui-bundle.js" in names
-    assert {f"swagger/{name}" for name in names} <= shipped("archiwista.api")
-    for name in names:
-        assert swagger.joinpath(name).read_bytes(), name
+    assert sorted(loaded) == ["nogat-api-docs.css", "nogat-api-docs.js"]
+    assert {f"nogat/{name}" for name in [*loaded, "nogat-api-docs.html"]} <= shipped(
+        "archiwista.api"
+    )
+    for name in loaded:
+        assert kit.joinpath(name).read_bytes(), name

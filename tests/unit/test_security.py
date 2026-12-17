@@ -616,15 +616,6 @@ def test_security_body_over_limit_refused_before_reading(api: Api) -> None:
         assert_problem(response, 400, "validation_error", "request_too_large")
 
 
-def test_security_docs_files_need_no_session(api: Api) -> None:
-    """/api/docs serves its files to a tab; the OpenAPI document needs the session."""
-    page = api.client.get("/api/docs")
-    document = api.client.get("/api/v1/openapi.json")
-
-    assert page.status_code == 200
-    assert_problem(document, 401, "unauthorized", "session_required")
-
-
 def test_security_client_without_origin_passes_with_session_and_csrf(
     api: Api,
 ) -> None:
@@ -717,7 +708,7 @@ def test_security_navigation_from_another_site_never_reads_the_api(
     data = api.client.get(
         "/api/v1/session", headers={**navigation, **cookies(session_id, csrf)}
     )
-    docs = api.client.get("/api/docs", headers=navigation)
+    docs = api.client.get("/api/v1/docs/", headers=navigation)
 
     assert_problem(data, 403, "forbidden", "csrf_rejected")
     assert_problem(docs, 403, "forbidden", "csrf_rejected")
