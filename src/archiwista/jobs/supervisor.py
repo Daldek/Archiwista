@@ -177,6 +177,13 @@ LOG_MAX_BYTES = 1024**3
 LOG_TAIL_BYTES = 1024**2
 # Seconds between two looks of a supervisor for cancel requests of its jobs.
 CANCEL_POLL_S = 0.5
+# Seconds a job's event waits, in tries ``BUSY_RETRY_S`` apart, for the index's
+# write lock, which another process (a scan) may hold past the busy timeout;
+# the event is then left out and the worker's output read on, so the worker
+# never waits on a full pipe for a supervisor that stopped reading it.
+EVENT_BUSY_S = 300.0
+# Seconds between two tries of a job's write that the index refused as busy.
+BUSY_RETRY_S = 1.0
 # Routine scans (scheduled, incremental, nothing changed) older than this go.
 ROUTINE_SCAN_MAX_AGE = timedelta(hours=48)
 # ``-P``: the working directory (the jobs directory) is not on ``sys.path``.
@@ -1790,6 +1797,9 @@ class JobSupervisor:
                 self._receive(run, message)
         except Exception:  # the job must not stay running
             logger.exception("Following job %s failed", run.job_id)
+            # Nobody reads the worker's output any more: with its pipe full it
+            # would wait for good, and so would the wait below.
+            _kill(run.process)
         finally:
             self._finish(run, run.process.wait())
 
@@ -1801,50 +1811,92 @@ class JobSupervisor:
         if message.type == "error":
             run.error = message.data
             return
-        with self._lock:
-            db = self._open_db()
-            now = _now()
-            with _transaction(db):
-                event = _insert_event(
-                    db, run.job_id, run.seq + 1, message.type, message.data, now
-                )
-            run.seq += 1
-            self._publish(event)
+        kind = message.type
+        written = self._write_event(
+            run,
+            lambda db, now: _insert_event(
+                db, run.job_id, run.seq + 1, kind, message.data, now
+            ),
+            wait_s=EVENT_BUSY_S,
+        )
+        if not written:
+            logger.warning(
+                "Job %s: the index stayed busy for %g s; its %s event is left out",
+                run.job_id,
+                EVENT_BUSY_S,
+                message.type,
+            )
+
+    def _write_event(
+        self,
+        run: _Run,
+        write: Callable[[sqlite3.Connection, datetime], JobEvent],
+        *,
+        wait_s: float | None,
+    ) -> bool:
+        """Write a job's event in a transaction of the index and publish it.
+
+        Another process (a scan) may hold the index's write lock past the busy
+        timeout: the write is tried again every ``BUSY_RETRY_S``, with the
+        supervisor's lock free in between, for at most ``wait_s`` seconds
+        (None: until it is written). Returns whether it was written.
+        """
+        deadline = None if wait_s is None else time.monotonic() + wait_s
+        waited = False
+        while True:
+            with self._lock:
+                db = self._open_db()
+                try:
+                    with _transaction(db):
+                        event = write(db, _now())
+                except sqlite3.OperationalError as error:
+                    if not _busy(error):
+                        raise
+                else:
+                    run.seq += 1
+                    self._publish(event)
+                    return True
+            if deadline is not None and time.monotonic() >= deadline:
+                return False
+            if not waited:
+                logger.info("Job %s: the index is busy; its event waits", run.job_id)
+                waited = True
+            time.sleep(BUSY_RETRY_S)
 
     def _finish(self, run: _Run, status: int) -> None:
         with self._lock:
             state, error = _outcome(
                 run, status, _log_path(self._paths.jobs_dir, run.job_id)
             )
-            try:
-                if run.killer is not None:
-                    run.killer.cancel()
-                data: JsonObject = {"state": state}
-                if run.result is not None and state in SUMMARY_STATES:
-                    data["result"] = run.result
-                if error is not None:
-                    data["error"] = error.to_json()
-                db = self._open_db()
-                now = _now()
-                with _transaction(db):
-                    db.execute(
-                        "UPDATE jobs SET state = ?, finished_at = ?, summary = ?,"
-                        " error = ? WHERE id = ?",
-                        (
-                            state,
-                            _iso(now),
-                            _json(run.result) if state in SUMMARY_STATES else None,
-                            None if error is None else _json(data["error"]),
-                            run.job_id,
-                        ),
-                    )
-                    db.execute("DELETE FROM job_claims WHERE job_id = ?", (run.job_id,))
-                    event = _insert_event(
-                        db, run.job_id, run.seq + 1, "state", data, now
-                    )
-                run.seq += 1
-                self._publish(event)
-            finally:
+        try:
+            if run.killer is not None:
+                run.killer.cancel()
+            data: JsonObject = {"state": state}
+            if run.result is not None and state in SUMMARY_STATES:
+                data["result"] = run.result
+            if error is not None:
+                data["error"] = error.to_json()
+
+            def end(db: sqlite3.Connection, now: datetime) -> JobEvent:
+                db.execute(
+                    "UPDATE jobs SET state = ?, finished_at = ?, summary = ?,"
+                    " error = ? WHERE id = ?",
+                    (
+                        state,
+                        _iso(now),
+                        _json(run.result) if state in SUMMARY_STATES else None,
+                        None if error is None else _json(data["error"]),
+                        run.job_id,
+                    ),
+                )
+                db.execute("DELETE FROM job_claims WHERE job_id = ?", (run.job_id,))
+                return _insert_event(db, run.job_id, run.seq + 1, "state", data, now)
+
+            # The end of a job is never left out: the worker is gone, so
+            # nothing waits for this thread but the job's own record.
+            self._write_event(run, end, wait_s=None)
+        finally:
+            with self._lock:
                 self._running.pop(run.job_id, None)
                 _set_active(run.job_id, active=False)
                 _drop_cancel_request(self._paths.jobs_dir, run.job_id)
@@ -2690,10 +2742,15 @@ def _unless_busy[T](what: str, call: Callable[[], T], later: T) -> T:
     try:
         return call()
     except sqlite3.OperationalError as error:
-        if error.sqlite_errorcode & 0xFF != sqlite3.SQLITE_BUSY:
+        if not _busy(error):
             raise
         logger.info("The index is busy: %s of the jobs left for later", what)
         return later
+
+
+def _busy(error: sqlite3.OperationalError) -> bool:
+    """Whether the index refused a write because another one holds its lock."""
+    return error.sqlite_errorcode & 0xFF == sqlite3.SQLITE_BUSY
 
 
 @contextmanager
@@ -2701,10 +2758,12 @@ def _transaction(db: sqlite3.Connection) -> Iterator[None]:
     db.execute("BEGIN IMMEDIATE")
     try:
         yield
+        db.execute("COMMIT")
     except BaseException:
-        db.execute("ROLLBACK")
+        # A COMMIT refused as busy leaves the transaction open: end it too.
+        if db.in_transaction:
+            db.execute("ROLLBACK")
         raise
-    db.execute("COMMIT")
 
 
 def _connect(path: Path) -> sqlite3.Connection:
