@@ -8,9 +8,11 @@ directory ``tajny`` is Olga's private project. Igor (``store_writer``) opens
 held download and her scan of her project's data folder show her name, the
 second without any detail; his planned download of a station her download
 claimed lists those positions as hers. A download stopped by a restart of the
-server is „przerwane” and „Ponów” runs it again. „Ponów” of a job only an
-administrator retries (a store's scan, outlines and link check, the scan of
-every project's data folder) is disabled for Igor with its reason. With
+server is „przerwane” and „Ponów” runs it again. The open „Dziennik” of a held
+download shows the lines its log gets, at the newest one unless scrolled up, and
+its last line once the job ended. „Ponów” of a job only an administrator retries
+(a store's scan, outlines and link check, the scan of every project's data
+folder) is disabled for Igor with its reason. With
 ``ARCHIWISTA_SCREENSHOTS=<directory>`` the queue is kept as ``08-zadania.png``
 (``docs/screenshots/v0.4/``).
 """
@@ -76,6 +78,15 @@ API = """async ([method, path, body]) => {
   const answer = await fetch(`/api/v1${path}`, { method, headers, body });
   return { status: answer.status, body: await answer.json() };
 }"""
+# Lines a log gets at a time: more than „Dziennik” shows without scrolling.
+LOG_LINES = 40
+# Scrolls a log to its top; resolves once the page's handlers had the scroll.
+SCROLL_TOP = """pre => new Promise((done) => {
+  pre.addEventListener("scroll", () => done(), { once: true });
+  pre.scrollTop = 0;
+})"""
+# How far a log is from its end, in px.
+BELOW_END = "pre => pre.scrollHeight - pre.scrollTop - pre.clientHeight"
 
 
 @pytest.fixture
@@ -242,6 +253,17 @@ def row(page: Page, job: str) -> Locator:
     )
 
 
+def write_log(paths: AppPaths, job: str, name: str) -> str:
+    """Return the last of ``LOG_LINES`` lines appended to a job's log.
+
+    They stand for lines of the job's worker, whose standard error the log is.
+    """
+    lines = [f"INFO standin: {name} {number}" for number in range(1, LOG_LINES + 1)]
+    with (paths.jobs_dir / f"{job}.log").open("a", encoding="utf-8") as log:
+        log.writelines(f"{line}\n" for line in lines)
+    return lines[-1]
+
+
 def shot(page: Page, name: str) -> None:
     """Keep a screenshot when ``ARCHIWISTA_SCREENSHOTS`` is set."""
     directory = os.environ.get(SCREENSHOTS)
@@ -375,6 +397,56 @@ def test_a_download_stopped_by_a_restart_is_interrupted_and_runs_again(
             "zakończone"
         )
         expect(interrupted.locator(".state-badge").first).to_have_text("przerwane")
+    engine_tab.assert_clean()
+
+
+def test_an_open_log_of_a_running_job_shows_its_new_lines(
+    engine_tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """„Dziennik” follows a running download's log without being opened again.
+
+    New lines show with the newest in sight; scrolled up, the log stays where
+    the person left it; once the job ended, its worker's last line shows.
+    """
+    # Arrange: the owner's download waits after its first file; its log is open.
+    paths, root, _ = team_paths(tmp_path)
+    hold = root / standin.HOLD
+    page = engine_tab.page
+    registry = load_registry(cache_dir=paths.cache_dir)
+    with serving(paths, registry=registry) as (server, _):
+        served = Served(server, paths)
+        open_jobs(page, served, served.token_url())
+        hold.touch()
+        job = call(page, "POST", "/jobs", body("download", UNPLANNED))["id"]
+        held(page, job)
+        running = row(page, job)
+        running.get_by_role("button", name="Dziennik").click()
+        log = running.locator(".jobs-log-text")
+        expect(log).to_contain_text(f"Job {job} (download)")
+
+        # Act: the worker writes more lines than the log shows at once.
+        first = write_log(paths, job, "first")
+
+        # Assert: they show while the job runs, the newest in sight.
+        expect(log).to_contain_text(first)
+        expect(running.locator(".state-badge").first).to_have_text("trwa")
+        assert log.evaluate(BELOW_END) <= 1
+
+        # Act: the person scrolls up to read; more lines come.
+        log.evaluate(SCROLL_TOP)
+        more = write_log(paths, job, "more")
+
+        # Assert: they show and the log stays where the person left it.
+        expect(log).to_contain_text(more)
+        assert log.evaluate("pre => pre.scrollTop") == 0
+
+        # Act: the job ends.
+        hold.unlink()
+        ended(page, job)
+
+        # Assert: its worker's last line shows, the log still open.
+        expect(running.locator(".state-badge").first).to_have_text("zakończone")
+        expect(log).to_contain_text(f"Job {job} succeeded")
     engine_tab.assert_clean()
 
 

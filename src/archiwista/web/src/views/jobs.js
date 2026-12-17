@@ -9,7 +9,7 @@
  * Each job shows its kind and what it works on, who started it, its state
  * and its progress or when it ended, the positions another download fetches
  * for it (`taken`) and why it failed. „Szczegóły” follows its events
- * (progress, notices, its summary or why it failed), „Dziennik” shows the end
+ * (progress, notices, its summary or why it failed), „Dziennik” follows the end
  * of its log, „Anuluj” stops one that waits or runs (for whoever started it
  * and administrators), „Ponów” runs one that did not succeed again as a job
  * of the session, also one „przerwane” by a restart of the server, and is
@@ -25,7 +25,7 @@
 import { cancelJob, getJobLog, listJobs, retryJob } from "../api.js";
 import { useApp } from "../context.js";
 import { bytes, int, plural, stamp } from "../format.js";
-import { usePolled, useResource } from "../hooks.js";
+import { usePolled } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { jobs as L } from "../labels/jobs.js";
 import { setParams } from "../router.js";
@@ -39,6 +39,8 @@ import {
   Tech,
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "../ui.js";
 import {
@@ -71,6 +73,8 @@ const WRITES = "download";
 /** Kinds of a store's jobs, whose retry is an administrator's (`store.scan`), as the server's `STORE_SCAN_KINDS`. */
 const STORE_SCANS = new Set(["scan", "footprints", "link_check"]);
 const FILTERS = ["all", "active", "errors", "mine"];
+/** Within this many px of its end a log counts as at its end, where new lines keep it. */
+const LOG_END_PX = 4;
 
 /**
  * „Zadania” (route `jobs`).
@@ -305,15 +309,34 @@ function JobDetails({ job }) {
   return html`<div class="jobs-details"><${JobStatus} job=${followed} summary=${summary} /></div>`;
 }
 
-/** „Dziennik”: the end of the job's log, its worker's standard error. */
+/**
+ * „Dziennik”: the end of the job's log, its worker's standard error, read again
+ * every 2 s while the job waits or runs, at once when its state changes (for its
+ * last lines), else every 15 s. It opens at its newest line and stays there as
+ * lines come, unless the person scrolled up from it.
+ */
 function JobLogView({ job }) {
-  const log = useResource((signal) => getJobLog(job.id, { signal }), [job.id]);
-  if (log.error) return html`<div class="jobs-log"><${ProblemView} problem=${log.error.problem} compact /></div>`;
-  if (!log.data) return html`<div class="jobs-log"><${Spinner} /></div>`;
+  const log = usePolled(
+    (signal) => getJobLog(job.id, { signal }),
+    () => ACTIVE.has(job.state),
+    [job.id, job.state],
+  );
+  const text = useRef(null);
+  const atEnd = useRef(true);
+  useLayoutEffect(() => {
+    if (text.current && atEnd.current) text.current.scrollTop = text.current.scrollHeight;
+  }, [log.data?.text]);
+  const scrolled = ({ currentTarget: pre }) => {
+    atEnd.current = pre.scrollHeight - pre.scrollTop - pre.clientHeight <= LOG_END_PX;
+  };
+  const problem = log.problem ? html`<${ProblemView} problem=${log.problem} compact />` : null;
+  if (!log.data) return html`<div class="jobs-log">${problem ?? html`<${Spinner} />`}</div>`;
   return html`<div class="jobs-log">
+    ${problem}
     ${log.data.truncated ? html`<p class="hint">${t(L.log.truncated, { size: bytes(log.data.size_bytes) })}</p>` : null}
     ${log.data.text
-      ? html`<pre class="jobs-log-text" tabindex="0" aria-label=${t(L.log.label, { job: job.id })}>${log.data.text}</pre>`
+      ? html`<pre class="jobs-log-text" tabindex="0" ref=${text} onScroll=${scrolled}
+          aria-label=${t(L.log.label, { job: job.id })}>${log.data.text}</pre>`
       : html`<p class="hint">${L.log.empty}</p>`}
   </div>`;
 }
