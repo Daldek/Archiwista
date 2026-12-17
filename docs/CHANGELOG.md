@@ -44,6 +44,13 @@ command-line interface may change.
   language's source) and the line before an error document in that language, beating `lang`
   of `nogat.toml`; Polish stays the default. `--json` output and the error document stay
   English.
+- **The API page `/api/v1/docs/`** (Nogat AGI-6.12, standard 1.11): the OpenAPI document drawn
+  as one page, Nogat's kit page (kit 1.6.0, its `nogat-api-docs.html`, `.js` and `.css` copied
+  byte for byte), in local and team mode: the operations by tag with their parameters, request
+  bodies, responses and examples, a filter and links to each operation. Its files need no
+  session and answer with `Cache-Control: no-cache`, an `ETag` and a CSP naming no other origin;
+  the page reads `/api/v1/openapi.json` with the browser's session and calls no operation.
+  `/api/v1/docs` leads to it.
 
 ### Changed
 
@@ -100,6 +107,13 @@ command-line interface may change.
   folder of `state.sqlite`, the state folder or the caches lie on a `cifs` or `smb3` mount without
   the option `posix`, it does not start (`io_error`, reason `sqlite_on_share`), and the hint names
   the key of `nogat.toml` to set to a local directory.
+- **Swagger UI is gone** (Nogat AGI-6.12): the local page `/api/docs` and its vendored Swagger UI
+  5.33.3, with the licence files that covered it, are no longer shipped; `/api/docs` answers
+  `308` to the API page `/api/v1/docs/`.
+- **`GET /api/v1/openapi.json` reads with the session cookie alone** ([A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 4): it
+  no longer needs `X-Archiwista-CSRF`, so the API page reads it; every other request keeps the
+  header, a read from another site stays refused, and without a session the answer is still
+  `401 session_required` in local and team mode.
 
 ### Fixed
 

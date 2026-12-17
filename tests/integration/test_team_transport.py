@@ -165,21 +165,6 @@ def test_team_transport_host_other_than_the_origin_is_refused(
     assert ORIGIN in response.json()["detail"]
 
 
-def test_team_transport_serves_no_api_docs(tmp_path: Path) -> None:
-    """Swagger UI is a feature of local mode; the OpenAPI document needs a session."""
-    with (
-        team_app(tmp_path, **TLS) as (app, _),
-        team_client(app, peer=PERSON) as client,
-    ):
-        docs = client.get("/api/docs")
-        files = client.get("/api/docs/swagger-ui.css")
-        document = client.get("/api/v1/openapi.json")
-
-    assert docs.status_code == 404
-    assert files.status_code == 404
-    assert_problem(document, 401, "unauthorized", "session_required")
-
-
 def test_team_transport_session_cookie_is_host_prefixed_and_secure(
     tmp_path: Path,
 ) -> None:
@@ -224,10 +209,9 @@ def test_team_transport_session_cookie_is_host_prefixed_and_secure(
 def test_team_transport_local_mode_is_unchanged_and_without_hsts(
     tmp_path: Path,
 ) -> None:
-    """Local mode keeps its Host rule, cookie name and docs, and sends no HSTS."""
+    """Local mode keeps its Host rule and cookie name, and sends no HSTS."""
     with running_api(local_paths(tmp_path)) as api:
         page = api.client.get("/")
-        docs = api.client.get("/api/docs")
         exchanged = api.client.post(
             "/api/v1/session",
             json={
@@ -238,7 +222,7 @@ def test_team_transport_local_mode_is_unchanged_and_without_hsts(
         )
         api.client.cookies.clear()
 
-    assert page.status_code == 200 and docs.status_code == 200
+    assert page.status_code == 200
     assert "strict-transport-security" not in page.headers
     cookie = exchanged.headers["set-cookie"]
     assert cookie.startswith(f"{SESSION_COOKIE}=")

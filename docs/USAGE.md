@@ -1644,8 +1644,8 @@ tls_key = "/etc/archiwista/tls/privkey.pem"
 
 Every request comes over TLS and every answer carries
 `Strict-Transport-Security: max-age=31536000`; `Host` must be the host of
-`origin`, the session cookie is `__Host-archiwista_session` (`Secure`), and
-`/api/docs` is not served. `archiwista serve` prints `origin` on a terminal (its
+`origin` and the session cookie is `__Host-archiwista_session` (`Secure`).
+`archiwista serve` prints `origin` on a terminal (its
 lifecycle record `start` on standard error names it anyway) and issues no
 startup address. It refuses to start (exit 2) when team mode is off and `--host`
 is not `127.0.0.1` (`host_refused`), without TLS files and trusted proxies
@@ -2046,6 +2046,14 @@ server's root (`http://127.0.0.1:8090/health`, on a team server the team's addre
 store is unavailable. The interface's state of the index and the stores stays `GET
 /api/v1/health`, behind the session; `GET /api/v1/server` stays the discovery document.
 
+**API page** (Nogat AGI-6.12, standard 1.11). `/api/v1/docs/` of a running server
+(`http://127.0.0.1:8090/api/v1/docs/`, on a team server the team's address with
+`/api/v1/docs/`) shows its OpenAPI document as a page: the operations by tag, each with its
+parameters, request body, responses and examples. The page itself needs no session; it reads
+`/api/v1/openapi.json` with the browser's session, so open it in the browser where Archiwista
+is open (in team mode: signed in), else it shows the server's refusal („serwer odpowiedział
+401”). The former address `/api/docs` leads to it.
+
 ## Capabilities
 
 | Task | CLI (`--json`) | HTTP (`/api/v1`) |
@@ -2079,7 +2087,7 @@ The read commands work without a running server: they use the local index and th
 
 ## For AI agents
 
-The guide for scripts and agents is [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md): the HTTP session, filters, paging, background jobs and errors. The full schema is `/api/v1/openapi.json` of a running server (it needs a session) and the interactive documentation is `/api/docs` (in local mode). With `--json` a command prints only JSON of the schema of the API answer on standard output. There is no MCP server.
+The guide for scripts and agents is [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md): the HTTP session, filters, paging, background jobs and errors. The full schema is `/api/v1/openapi.json` of a running server (it needs a session) and the page for a person `/api/v1/docs/` shows it. With `--json` a command prints only JSON of the schema of the API answer on standard output. There is no MCP server.
 
 Archiwista never writes to a store itself: a download goes through the producer's API and needs `store.write`; its only own writes outside its index and cache are the project file (`archiwista-project.json`, its area), its exports and snapshots, which need `project.write`, and `archiwista snapshot PROJECT FILE --plan` shows what a snapshot would do without writing. Always pass `--json`, and decide on `code` and `details.reason` of an error, never on its text.
 

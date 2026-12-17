@@ -95,7 +95,7 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 | `local_state.py` | the local state under `state_dir` and the caches under `cache_dir` ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): `move` carries `index.sqlite`, `jobs/`, `work/`, `previews/` and `cache/` out of the data folder under `move.lock` (a rename, or across file systems a checked copy through SQLite's backup; refusals `local_state_in_use`, `no_space`), `pending` names what still waits there, `share_problems` the folders of SQLite files on a `cifs` or `smb3` mount without `posix` | `move`, `pending`, `share_problems`, `former_paths`, `ShareProblem` |
 | `server.py` | `archiwista serve` (first the refusal of SQLite files on an SMB share, `local_state.share_problems`, `sqlite_on_share`, [A-ADR-067](decisions/0067-local-state-under-state-dir.md); where it may listen, `team_refusal`: `127.0.0.1` in local mode, team mode with TLS or trusted proxies; team mode only with an administrator who can sign in, `admin_refusal`; socket, startup token in local mode, the address printed on a terminal only, Uvicorn with the TLS files of team mode and no logging of its own, Nogat's logs with `AccessLog` outside the application, the settings in effect from `default_store.open_settings` ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)), job supervisor, the scans' `ScanScheduler`, the `DownloadScheduler` of the schedule and the `ScheduleAlerts` of its runs, [A-ADR-065](decisions/0065-download-schedule.md)) and `archiwista token` (for the local owner, or with `--user` for an enabled account, which team mode requires; `token.issue` and `token.revoke_all` in the action log) | `serve_main`, `token_main`, `team_refusal`, `admin_refusal`, `Refusal`, `AppServer`, `LaunchFile`, `bind_address`, `open_in_browser`, `ACCESS_QUIET`, `LIMIT_CONCURRENCY` |
 | `logs.py`, `nogat_logging.py` | the command line's log on stderr (`--verbose`, `--quiet`, `ARCHIWISTA_LOG_LEVEL`) and the server's logs (Nogat DEV-12.4 to DEV-12.9, [A-ADR-057](decisions/0057-nogat-server-logs.md)): `nogat_logging.py` is Nogat's reference module copied byte for byte (`ServerLog`, `AccessLog`); `server_logging` sets the package's handler aside while the server serves, `log_to_server` gives a job or render process its app records | `configure_logging`, `server_log`, `server_logging`, `log_to_server` |
-| `app.py` | FastAPI application factory: shared objects in `app.state` (the `Transport` built once from the settings), routers under `/api/v1`, the OpenAPI document, `/api/docs` in local mode only, interface files, `SecurityMiddleware` | `create_app`, `WEB_DIR` |
+| `app.py` | FastAPI application factory: shared objects in `app.state` (the `Transport` built once from the settings), routers under `/api/v1`, the OpenAPI document and the kit's API page `/api/v1/docs/`, interface files, `SecurityMiddleware` | `create_app`, `WEB_DIR` |
 | `reader.py` | read commands `status`, `sources`, `search`, `entry`, `version`, `projects`, `project` built on API functions and models | `add_read_commands`, `read_main`, `search_filters`, `READ_COMMANDS` |
 | `admin.py` | commands `users`, `groups`, `share`, `state export`, `state import` and `state backup` (a copy of the state database at once, `state.backup.write_copy`), run as `LOCAL_OWNER` | `add_admin_commands`, `admin_main`, `ADMIN_COMMANDS` |
 | `doctor.py` | `archiwista doctor`: diagnostics without writing — settings, `nogat.toml` and the source of each of its values, plugins and their default roots with their sources, the default store or why there is none and the project directory of `nogat.toml` with the key that gave it ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)), stores and project directories, the schedule's entries a run of which would be refused and an alert program it cannot find ([A-ADR-065](decisions/0065-download-schedule.md)), the folder names of each project found there ([A-ADR-062](decisions/0062-english-project-folders.md): old, new or, as a warning, mixed with both paths, from `projects/migration.py` `layout_report`), Archiwista's folders with the setting that placed each (the data folder, the state folder, the caches, the copies of the state database with the newest one) and their checks ([A-ADR-067](decisions/0067-local-state-under-state-dir.md): an error for SQLite files on an SMB share, a note while files wait for the move, warnings for copies that stopped, a folder of copies that cannot be written and a state folder with less room than the index), team mode (address, TLS files, trusted proxies, the administrators who can sign in, read by `read_users` without creating or upgrading the state database), port | `run_doctor`, `doctor_main`, `DoctorCheck`, `DoctorReport`, `source_check`, `team_checks`, `team_admin_check`, `is_port_available`, `REQUIRED_PRODUCERS` |
@@ -114,13 +114,13 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 
 | Module | Role | Key symbols |
 |---|---|---|
-| `security.py` | the rules of local and team mode for every request (`Transport`: origin, `Host` values, trusted proxies, TLS, the proxy's header; the client address), one-time tokens, in-memory sessions with the limits of the mode and their cookie (`__Host-archiwista_session` in team mode), the public requests (the exchange, the sign-ins, the ways to sign in, what the server serves), the person a trusted proxy names and the end of a proxy session whose proxy names someone else or nobody, the proxy's header from other peers logged once an hour per address, the gate of a temporary password, CSP and HSTS, TLS files checked as a pair | `SecurityMiddleware`, `Transport`, `client_address`, `transport_rejection`, `named_by_proxy`, `ProxyHeaderLog`, `tls_problem`, `session_cookie_name`, `SessionStore`, `Session`, `SessionMethod`, `PASSWORD_CHANGE_ROUTES`, `issue_one_time_token`, `redeem_one_time_token`, `revoke_agent_sessions`, `session_principals`, `require_session`, `current_principal`, `csp_header`, `fragment_url` |
-| `api/__init__.py` | path constants | `API_PREFIX` (`/api/v1`), `DOCS_PATH` (`/api/docs`) |
+| `security.py` | the rules of local and team mode for every request (`Transport`: origin, `Host` values, trusted proxies, TLS, the proxy's header; the client address), one-time tokens, in-memory sessions with the limits of the mode and their cookie (`__Host-archiwista_session` in team mode), the public requests (the exchange, the sign-ins, the ways to sign in, what the server serves, the API page's files), the OpenAPI document read with the cookie alone (`cookie_read`), the person a trusted proxy names and the end of a proxy session whose proxy names someone else or nobody, the proxy's header from other peers logged once an hour per address, the gate of a temporary password, CSP (the API page's `DOCS_CSP`) and HSTS, TLS files checked as a pair | `SecurityMiddleware`, `Transport`, `client_address`, `transport_rejection`, `named_by_proxy`, `ProxyHeaderLog`, `tls_problem`, `session_cookie_name`, `SessionStore`, `Session`, `SessionMethod`, `PASSWORD_CHANGE_ROUTES`, `issue_one_time_token`, `redeem_one_time_token`, `revoke_agent_sessions`, `session_principals`, `require_session`, `current_principal`, `csp_header`, `DOCS_CSP`, `cookie_read`, `fragment_url` |
+| `api/__init__.py` | path constants | `API_PREFIX` (`/api/v1`), `OPENAPI_PATH`, `DOCS_PATH` (`/api/v1/docs`), `FORMER_DOCS_PATH` (`/api/docs`) |
 | `api/dependencies.py` | route dependencies taken from `app.state`; the server's directories (`app.state.paths`, its `AppPaths`) | `authorizer`, `index_queries`, `settings_service`, `app_paths`, `plugin_registry`, `visible_projects` |
 | `api/errors.py` | RFC 9457 problems with the codes of the Nogat registry; the same `Problem` serves the CLI; a `403 permission_denied` of a request goes to the action log (`permission.denied` with the action and the route, at most one entry per person and action a minute) | `ApiError`, `DenialLog`, `problem_body`, `problem_response`, `problem_responses`, `install_error_handlers` |
 | `api/language.py` | the outermost middleware: the language of a request from `Accept-Language`, `Content-Language` and `Vary` | `LanguageMiddleware` |
 | `api/models.py` | Pydantic models of requests and responses (except the session and administration models, which live next to their routers) — also the OpenAPI schema; the lines the data providers' terms require as the fields `attribution` and `terms_notice` of an answer ([A-ADR-055](decisions/0055-provider-attribution.md)) | `CatalogFilters`, `MapFilters`, `IndexAnswer`, `CatalogPage`, `SlotCard`, `VersionCard`, `MapView`, `Health`, `StoreDetail`, `ProjectCard`, `JobDetail`, `Area`, `AreaCoverage`, `Settings`, `ProblemDetails`, `AttributionLines`, `TermsNotice` |
-| `api/docs.py` | OpenAPI (`operationId` = route function name) and local Swagger UI from `api/swagger/` | `install_docs`, `operation_id`, `openapi_document` |
+| `api/docs.py` | OpenAPI (`operationId` = route function name) and the kit's API page from `api/nogat/` with its redirects (Nogat AGI-6.12) | `install_docs`, `operation_id`, `openapi_document` |
 | `api/session.py` | `/session`: how a session starts here (`/methods`), a sign-in with an account's password (team mode; one answer for every refused account, the wait of `auth/throttle.py`), a sign-in through the reverse proxy (`/proxy`; `proxy_autocreate`), the token exchange, the session's state, the password change (a new session), signing out, agent tokens; each in the action log | `session_methods`, `sign_in`, `proxy_sign_in`, `exchange_token`, `read_session`, `change_password`, `end_session`, `issue_token`, models `SessionMethods`, `SignIn`, `PasswordChange`, `SessionExchange`, `NewSession`, `SessionState`, `OneTimeToken` |
 | `api/sessions.py` | `/sessions`: a person's live sessions and their agents' (`?user=` an administrator's), ending one by its label | `list_sessions`, `end_session_label`, models `SessionItem`, `SessionList` |
 | `api/health.py` | `/health`, `/sources` | `read_health`, `source_infos`, `source_list` |
@@ -985,7 +985,7 @@ of the code):
    request is over TLS when its connection is, or when a trusted peer's last
    `X-Forwarded-Proto` is `https` (`403 tls_required`). Local mode skips this.
 1. **Response headers** computed at the start of the request: CSP from the current
-   settings (`csp_header`), `Referrer-Policy: no-referrer`,
+   settings (`csp_header`; under `/api/v1/docs` and `/api/docs` `DOCS_CSP`), `Referrer-Policy: no-referrer`,
    `X-Content-Type-Options: nosniff`, in team mode
    `Strict-Transport-Security: max-age=31536000`, and for `/api/v1/session*` and
    `/api/v1/admin/*` `Cache-Control: no-store`; every response gets them, including a refusal.
@@ -1002,7 +1002,7 @@ of the code):
    (curl, an agent script) passes on.
 4. Paths outside `/api` (`/`, `/guide`, `/instrukcja`, `/static/…`, `/health`) and public requests
    (`POST /api/v1/session`, `POST /api/v1/session/login`, `POST /api/v1/session/proxy`,
-   `GET /api/v1/session/methods`, `GET /api/v1/server`, the `/api/docs` files) end the
+   `GET /api/v1/session/methods`, `GET /api/v1/server`, the files and redirects of the API page `/api/v1/docs/` and of `/api/docs`) end the
    session check here.
 5. **Session:** the `archiwista_session` cookie (`__Host-archiwista_session` in team
    mode) in `SessionStore` → otherwise `401 session_required`; a session signed in
@@ -1035,13 +1035,15 @@ of the code):
     `problem_body` renders `title`, `detail`, `hint`, the texts in `details`
     and `errors[]` in the language of the request, `Problem.localized`).
 
-Step 6 has one exception ([ADR-047](decisions/0047-team-shared-work.md) decision 5, `file_link`): a `GET` or `HEAD` of a
+Step 6 has two exceptions. The first ([ADR-047](decisions/0047-team-shared-work.md) decision 5, `file_link`): a `GET` or `HEAD` of a
 file download (`…/versions/{version}/file`, `…/files/{file_id}/file`,
 `…/snapshots/{label}/file`, a project export's `…/exports/{name}/zip`) without
 `X-Archiwista-CSRF` passes with the session cookie when `Sec-Fetch-Site` is
 `same-origin` (a link of the interface) or `none` (an address typed in): a link
 cannot send the header, and step 3 refuses the other sites. A request with the
-header, or without fetch metadata, keeps step 6.
+header, or without fetch metadata, keeps step 6. The other (`cookie_read`, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)
+erratum 4): `GET /api/v1/openapi.json` passes with the session cookie alone, as the API page
+reads it; step 3 still refuses another site.
 
 A session starts with a one-time token: `archiwista serve` issues a
 startup token (`issue_one_time_token(…, "startup", minted_by=LOCAL_OWNER)`,
@@ -1282,8 +1284,8 @@ with errata. State of the code in brief:
   `proxy_user_header` (`admin_refusal`, `team_no_admin`), before the port is bound.
 - **Check of every request** — `SecurityMiddleware` (section 5.3):
   `Host`, `Origin`/`Sec-Fetch-Site`, session, CSRF token in every `/api`
-  request (the browser sends the cookie to every port of the host, so it never
-  works alone), principal from the state database, content limit. No
+  request but a read of the OpenAPI document (the browser sends the cookie to every port of
+  the host, so it never works alone in anything else), principal from the state database, content limit. No
   CORS headers.
 - **One-time tokens** of 128 bits, only the SHA-256 hash in the index:
   startup 10 min, agent 5 min (`TOKEN_TTL`); issued by
@@ -1303,7 +1305,9 @@ with errata. State of the code in brief:
   (the allowed entries of Nogat's catalogue, a copy of `basemap_mirrors` in its entry's place,
   the own base maps of `basemap_extra`; [A-ADR-061](decisions/0061-nogat-shared-base-maps.md)), each once, none with `offline = true` and
   never a scheme source; plus `Referrer-Policy: no-referrer`
-  and `X-Content-Type-Options: nosniff`.
+  and `X-Content-Type-Options: nosniff`. The API page's paths (`/api/v1/docs`, `/api/docs`,
+  Nogat AGI-6.12) get `DOCS_CSP` instead, which names no other origin: `default-src 'self';
+  object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`.
 - **Paths.** Files are designated by an identifier from the index, never by a path
   from the client: `resolve_indexed_path` resolves a relative path in the root
   of the store or project and rejects leaving it, including via a
@@ -1327,7 +1331,7 @@ with errata. State of the code in brief:
   server. The record `start` names the origin, never the startup token; an IP address
   in a message or a traceback is written `[ip]`. Uvicorn keeps no log of its own.
 - **Local data** is private (`0700`, `umask 077`, section 4); UI libraries
-  and Swagger UI are bundled with SHA-256 checksums (section 9).
+  are bundled with SHA-256 checksums, and the API page's kit files are pinned by theirs (section 9).
 
 ---
 
@@ -1487,8 +1491,8 @@ Rules in the code: Pydantic models (`api/models.py`, `models_previews.py`,
 `models_layers.py`, `models_compare.py`, `models_owndata.py`, `models_commands.py`, `models_availability.py`, `models_actions.py`, `models_schedule.py`, `models_stations.py`, `models_exports.py`, `models_project_jobs.py`, `models_activity.py`, `models_handoff.py`, `models_feedback.py`; session
 and administration next to the routers) also produce the OpenAPI schema
 with examples; `operationId` = the name of the route function
-(`operation_id`); `/api/v1/openapi.json` requires a session, and `/api/docs` is
-a local Swagger UI from `api/swagger/` (no CDN and no inline scripts). List
+(`operation_id`); `/api/v1/openapi.json` requires a session (its cookie alone), and the
+API page `/api/v1/docs/` is the kit's, from `api/nogat/` (no CDN and no inline scripts). List
 filters are models with `extra="forbid"` (unknown parameter → `400 validation_error`); `limit`
 1–200 (`MAX_PAGE_LIMIT`, default 50); the cursor is opaque and bound
 to the query (pagination by sort key); dates are ISO. Responses
@@ -1542,6 +1546,16 @@ nothing; the request's `Host` is never used, and the `ETag` is the filled page's
 at the start, so it reads no index, state database, store or producer and needs no worker
 thread. The interface's polled state stays `GET /api/v1/health` (`api/health.py`); the access
 log records `/health` like any request.
+`api/docs.py` (`install_docs`) answers the API page (Nogat AGI-6.12, standard 1.11) in both
+modes: `GET` and `HEAD` of `/api/v1/docs/`, `…/nogat-api-docs.js` and `…/nogat-api-docs.css`
+give the kit's `nogat-api-docs.html`, `.js` and `.css` of kit 1.6.0 (`api/nogat/`, Nogat
+`91ed444`, copied byte for byte, read once through `importlib.resources`) as `text/html`,
+`text/javascript` and `text/css` with `charset=utf-8`, `Cache-Control: no-cache` and an `ETag` of
+the file (`304` when it matches), without a session and outside the OpenAPI document; the
+middleware gives them `DOCS_CSP`. `/api/v1/docs` answers `308` `Location: docs/`, the former
+Swagger UI page `/api/docs` `308` `Location: v1/docs/`, both relative; another name under
+`/api/v1/docs/` is a `404 not_found` problem. The page reads `../openapi.json` with the origin's
+cookies (`cookie_read`).
 
 **Files.** `index.html` (`<html lang="pl">`: first `theme-init.js`, which sets `data-theme` from
 the browser's `nogat-theme` before the first paint, [A-ADR-068](decisions/0068-nogat-visual-identity.md); no inline scripts: the
@@ -1558,8 +1572,7 @@ tokens, in both themes, and its WebP pictures; "Instrukcja" in the top bar opens
 Sans Regular from openmaptiles/fonts 2.0 (OFL-1.1; ranges U+0000–U+02FF,
 U+0400–U+04FF and U+2000–U+20FF). `vendor/vendor.json` lists every file
 with its SHA-256 sum, source and license; `tests/unit/test_vendor_integrity.py`
-rejects a file that is changed, missing or not listed (the same for
-`api/swagger/`). `nogat/` is Nogat's GUI kit 1.5.0 of the tag `std-1.9` (Nogat `99dbb61`; [A-ADR-054](decisions/0054-nogat-gui-kit.md)
+rejects a file that is changed, missing or not listed. `nogat/` is Nogat's GUI kit 1.5.0 of the tag `std-1.9` (Nogat `99dbb61`; [A-ADR-054](decisions/0054-nogat-gui-kit.md)
 errata 1 to 12, Nogat DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15 to DEV-15.17, DEV-15.19, DEV-19.21, DEV-20.5, ECO-064, ECO-065, ECO-067, ECO-068, ECO-071, ECO-079 to ECO-083, ECO-087, ECO-089, ECO-092, ECO-099, ECO-103), copied whole, byte for byte
 and never edited: `nogat-app-menu.js` and `.css` (the element `<nogat-app-menu>`, the
 menu „Aplikacje”), `nogat-handoff.js` (the hand-off's labels, file name and text, the

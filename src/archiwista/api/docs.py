@@ -1,31 +1,41 @@
-"""The API's own documentation: OpenAPI document and local ``/api/docs``.
+"""The API's own documentation: the OpenAPI document and the kit's API page.
 
 ``/api/v1/openapi.json`` documents every route under ``/api/v1`` with the
 models' examples. Error responses are RFC 9457 problems
 (``application/problem+json``, schema ``ProblemDetails``): each route lists
 the statuses it answers, every route of a session also ``401`` and ``403``
-(CSRF). ``/api/docs`` is Swagger UI served from the package
-(``archiwista/api/swagger``: swagger-ui-dist 5.33.3, Apache-2.0, see its
-``LICENSE`` and ``NOTICE``), without a CDN and without inline scripts, so the
-server's CSP holds; both need a session, like the rest of ``/api``.
+(CSRF). The document needs a session, its cookie alone being enough (a read
+of no data of a person; the CSRF token keeps guarding the operations).
+
+``/api/v1/docs/`` is the API page of Nogat's GUI kit (Nogat AGI-6.12): the
+kit's ``nogat-api-docs.html``, ``.js`` and ``.css``, copied byte for byte into
+``archiwista/api/nogat/`` and answered as they are, in local and team mode,
+without a session and outside the document. The page reads
+``../openapi.json`` with its origin's cookies.
 """
 
-from pathlib import Path
+import hashlib
+from collections.abc import Awaitable, Callable
+from importlib import resources
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import HTMLResponse
+from fastapi.responses import RedirectResponse
 from fastapi.routing import APIRoute
-from fastapi.staticfiles import StaticFiles
 
-from archiwista.api import API_PREFIX
+from archiwista.api import API_PREFIX, DOCS_PATH, FORMER_DOCS_PATH
 from archiwista.api.errors import PROBLEM_MEDIA_TYPE, problem_responses
 from archiwista.api.models import ProblemDetails
 
-SWAGGER_DIR = Path(__file__).resolve().parent / "swagger"
-DOCS_PATH = "/api/docs"
 SESSION_EXCHANGE = (f"{API_PREFIX}/session", "post")
+# The API page's files: the path under DOCS_PATH -> the kit's file, its type.
+DOCS_FILES = {
+    "/": ("nogat-api-docs.html", "text/html"),
+    "/nogat-api-docs.js": ("nogat-api-docs.js", "text/javascript"),
+    "/nogat-api-docs.css": ("nogat-api-docs.css", "text/css"),
+}
+_KIT_DIR = "nogat"
 _DESCRIPTION = """\
 HTTP API of Archiwista, a local browser of Kartograf data stores (read only
 in v0.1). The browser interface uses the same API.
@@ -39,7 +49,9 @@ Without a session every route answers `401 session_required`, without the
 header (or with another token) `403 csrf_rejected`. `DELETE /api/v1/session`
 ends the session. `GET /api/v1/server` (Nogat's `nogat-server/1`: the version,
 the API's base, the interface's address and what this server serves) and
-`GET /api/v1/session/methods` answer without a session.
+`GET /api/v1/session/methods` answer without a session. This document,
+`GET /api/v1/openapi.json`, needs the session's cookie only; the page
+`/api/v1/docs/` shows it to a person.
 
 **Identifiers.** Stores are named by their configured id, slots and versions
 by their path in the store, projects by their id; only the file card's
@@ -101,21 +113,6 @@ _TAGS = [
         "description": "Feedback reports: sent by any session, read by administrators.",
     },
 ]
-_PAGE = """\
-<!doctype html>
-<html lang="pl">
-<head>
-<meta charset="utf-8">
-<title>Archiwista — API</title>
-<link rel="stylesheet" href="/api/docs/swagger-ui.css">
-</head>
-<body>
-<div id="swagger-ui"></div>
-<script src="/api/docs/swagger-ui-bundle.js"></script>
-<script src="/api/docs/archiwista-docs.js"></script>
-</body>
-</html>
-"""
 
 
 def operation_id(route: APIRoute) -> str:
@@ -135,9 +132,52 @@ def install_openapi(app: FastAPI) -> None:
 
 
 def install_docs(app: FastAPI) -> None:
-    """Serve ``/api/docs``: Swagger UI of local mode, not of a team (ADR-046)."""
-    app.add_api_route(DOCS_PATH, _docs_page, include_in_schema=False)
-    app.mount(DOCS_PATH, StaticFiles(directory=SWAGGER_DIR), name="api-docs")
+    """Serve the kit's API page and the redirects to it (Nogat AGI-6.12).
+
+    ``/api/v1/docs/``, ``…/nogat-api-docs.js`` and ``…/nogat-api-docs.css``
+    answer ``GET`` and ``HEAD`` with the packaged file, read once, under
+    ``Cache-Control: no-cache`` and an ``ETag`` (``304`` when it matches).
+    ``/api/v1/docs`` answers ``308 docs/`` and the former Swagger UI page
+    ``/api/docs`` ``308 v1/docs/``: relative, so they hold under any prefix.
+    """
+    kit = resources.files("archiwista.api").joinpath(_KIT_DIR)
+    for path, (name, media_type) in DOCS_FILES.items():
+        app.add_api_route(
+            f"{DOCS_PATH}{path}",
+            _kit_file(kit.joinpath(name).read_bytes(), media_type),
+            methods=["GET", "HEAD"],
+            include_in_schema=False,
+        )
+    for path, target in ((DOCS_PATH, "docs/"), (FORMER_DOCS_PATH, "v1/docs/")):
+        app.add_api_route(
+            path, _redirect(target), methods=["GET", "HEAD"], include_in_schema=False
+        )
+
+
+def _kit_file(body: bytes, media_type: str) -> Callable[[Request], Awaitable[Response]]:
+    etag = f'"{hashlib.sha256(body).hexdigest()[:32]}"'
+    headers = {"cache-control": "no-cache", "etag": etag}
+
+    async def kit_file(request: Request) -> Response:
+        if _not_modified(etag, request.headers.get("if-none-match")):
+            return Response(status_code=304, headers=headers)
+        return Response(body, media_type=media_type, headers=headers)
+
+    return kit_file
+
+
+def _not_modified(etag: str, if_none_match: str | None) -> bool:
+    if if_none_match is None:
+        return False
+    tags = {tag.strip().removeprefix("W/") for tag in if_none_match.split(",")}
+    return "*" in tags or etag in tags
+
+
+def _redirect(target: str) -> Callable[[], Awaitable[Response]]:
+    async def redirect() -> Response:
+        return RedirectResponse(target, status_code=308)
+
+    return redirect
 
 
 def openapi_document(app: FastAPI) -> dict[str, Any]:
@@ -189,7 +229,3 @@ def openapi_document(app: FastAPI) -> dict[str, Any]:
                 if PROBLEM_MEDIA_TYPE not in responses.get(key, {}).get("content", {}):
                     responses[key] = response
     return document
-
-
-def _docs_page() -> HTMLResponse:
-    return HTMLResponse(_PAGE)

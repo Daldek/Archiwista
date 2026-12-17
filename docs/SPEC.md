@@ -3906,8 +3906,8 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 
 - Prefix `/api/v1`, JSON in UTF-8; field names in English (`snake_case`),
   texts for people (labels, messages) in English or Polish (text language below). OpenAPI schema:
-  `/api/v1/openapi.json`; interactive documentation `/api/docs` (only
-  in local mode). Until v1.0 the API may change; from v1.0 `/api/v1` is
+  `/api/v1/openapi.json`; the API page `/api/v1/docs/` shows it to a person (9.2). Until v1.0
+  the API may change; from v1.0 `/api/v1` is
   stable.
 - **Readable identifiers:** a store has a short name (`zespol`), a slot
   and a version are addressed by a path relative to the store
@@ -3984,9 +3984,10 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 - **Filters** in the query have the names of the interface filters (6.6); an area
   in the query as `bbox` + `bbox_crs`, in the body as GeoJSON (WGS84) or an
   area identifier.
-- **Security:** no CORS; every `/api` request (except the token exchange, the sign-ins, `GET /session/methods` and `GET /server`),
-  including reads, requires a session and the `X-Archiwista-CSRF` header with the session's
-  CSRF token (10.1); clients without a browser (scripts, the agent) use the same
+- **Security:** no CORS; every `/api` request (except the token exchange, the sign-ins, `GET /session/methods`,
+  `GET /server` and the API page `/api/v1/docs/`), including reads, requires a session and the
+  `X-Archiwista-CSRF` header with the session's CSRF token (10.1), the OpenAPI document the
+  session's cookie only; clients without a browser (scripts, the agent) use the same
   session and header; in team mode — the session of a logged-in person and a role (10.2).
 
 ### 9.2 Resources
@@ -4097,6 +4098,20 @@ mode, `200` with `Cache-Control: no-store` and `{"status": "ok", "app": "archiwi
 "version": "<installed version>"}`, read from none of the server's data (no index, state
 database, store or producer), not in the OpenAPI document. `GET /api/v1/health` stays the
 state the interface polls and `GET /server` the discovery document.
+
+The API page `/api/v1/docs/` (from 0.9.0; Nogat AGI-6.12, standard 1.11) shows the OpenAPI
+document to a person in local and team mode: `GET` and `HEAD` of `/api/v1/docs/`,
+`/api/v1/docs/nogat-api-docs.js` and `/api/v1/docs/nogat-api-docs.css` answer Nogat's kit files
+`nogat-api-docs.html`, `.js` and `.css` (kit 1.6.0, copied byte for byte into
+`src/archiwista/api/nogat/`) as `text/html`, `text/javascript` and `text/css` with
+`charset=utf-8`, `Cache-Control: no-cache` and an `ETag` (`304` when it matches), under a
+`Content-Security-Policy` naming no other origin (`default-src 'self'`), without a session and
+outside the OpenAPI document. `/api/v1/docs` answers `308` with `Location: docs/`, and the
+former Swagger UI page `/api/docs` `308` with `Location: v1/docs/`. The page reads
+`../openapi.json` with the origin's cookies and no header of its own, so the document answers
+`GET` with the session's cookie alone (no `X-Archiwista-CSRF`; [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 4) and
+refuses a request without a session (`401 session_required`) in both modes; without a session
+the page shows the server's refusal.
 
 ### 9.3 Examples
 
@@ -4564,10 +4579,12 @@ over TLS.
   in the response to `POST /api/v1/session` and to a sign-in (not in a cookie and not in a
   `GET`).
   **Every** `/api` request — reads too — requires the `X-Archiwista-CSRF`
-  header equal to this token (otherwise `403 csrf_rejected`). The one exception (from v0.4,
-  [A-ADR-047](decisions/0047-team-shared-work.md)): a `GET` or `HEAD` of a file download (`…/file`) with the session cookie and
+  header equal to this token (otherwise `403 csrf_rejected`). The exceptions: (from v0.4,
+  [A-ADR-047](decisions/0047-team-shared-work.md)) a `GET` or `HEAD` of a file download (`…/file`) with the session cookie and
   `Sec-Fetch-Site: same-origin` or `none` passes without it, since a link cannot send a header
-  and a page on another port of the host sends `same-site`.
+  and a page on another port of the host sends `same-site`; (from 0.9.0, [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)
+  erratum 4) a `GET` of the OpenAPI document `/api/v1/openapi.json` passes with the session
+  cookie alone, as the API page reads it (9.2); a read from another site stays rejected.
   The UI keeps it in the `sessionStorage` of its own origin (scheme, host
   and port), so a page on another port of this computer does not know it; a new tab
   gets it from an open Archiwista tab (`BroadcastChannel`). It reads job
@@ -4591,7 +4608,7 @@ over TLS.
   an agent script) passes only with a session and the CSRF header — also
   for reads. UI files (the page `/`, the user guide `/guide` of [A-ADR-048](decisions/0048-the-user-guide.md), its old path `/instrukcja`, and
   `/static/…`) and from 0.9.0 the uptime path `/health` (9.2) do not require a session, `/api/*` (except the
-  token exchange, the files of `/api/docs` in local mode, from v0.4 `GET /session/methods` and the two sign-in routes of 10.2, and from 0.9.0 `GET /server`)
+  token exchange, from v0.4 `GET /session/methods` and the two sign-in routes of 10.2, and from 0.9.0 `GET /server` and the files and redirects of the API page `/api/v1/docs/` with the former `/api/docs`)
   does.
 - **Further sessions (external agent):** a single-use token valid for 5 min
   is issued by the owner's browser session (`POST /api/v1/session/tokens`)
@@ -4681,15 +4698,14 @@ over TLS.
   (`CLMS_CREDENTIALS`) — as in 5.6.
 - **Dependencies:** pinned versions; a vulnerability audit of the locked PyPI dependencies
   (`pip-audit` in CI, DEV-13.6). External UI files
-  (`src/archiwista/web/vendor/`) and Swagger UI from `/api/docs`
-  (`src/archiwista/api/swagger/`) are built into the package, with no CDN. Each of these
-  directories has a `vendor.json` manifest: name, version, license, source
+  (`src/archiwista/web/vendor/`) are built into the package, with no CDN. The
+  directory has a `vendor.json` manifest: name, version, license, source
   (an npm package with the registry's `integrity` or an archive with sha256), for each
   file the path in the source (`from`) and the sha256 sum; exceptions are described
   (`modified`). The test `tests/unit/test_vendor_integrity.py` checks without
-  the network that every file in these directories is in the manifest and has a recorded sum;
-  an unknown or changed file is an error. Archiwista's own files
-  (`vendor.json`, `archiwista-docs.js`) are excluded by name. Nogat's GUI kit
+  the network that every file in the directory is in the manifest and has a recorded sum;
+  an unknown or changed file is an error. Archiwista's own file
+  (`vendor.json`) is excluded by name. Nogat's GUI kit
   (`src/archiwista/web/nogat/`: the menu "Aplikacje", the hand-off module, the strip of
   the providers' lines `<nogat-sources>`, the administrators' views (`<nogat-admin-feedback>`), the regulamin files and the marks of the GUIs,
   the base maps (`nogat-basemaps.json`, `.js` and `.css`: the catalogue, which the server and
@@ -4698,7 +4714,9 @@ over TLS.
   chart over axes; [A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md)), the map legend and its MapLibre control, which the map view and the comparison load, and the command form, which no page loads;
   kit 1.5.0) is copied from Nogat whole, byte for byte and never edited; the same
   test checks each kit file against the kit's own manifest `nogat-kit.json`
-  ([A-ADR-054](decisions/0054-nogat-gui-kit.md)). The Python
+  ([A-ADR-054](decisions/0054-nogat-gui-kit.md)). The three files of the API page (9.2), `nogat-api-docs.html`, `.js` and
+  `.css` of kit 1.6.0, lie in `src/archiwista/api/nogat/`, copied byte for byte and never edited;
+  `tests/integration/test_api_docs_page.py` pins their SHA-256 of Nogat's `nogat-kit.json`. The Python
   environment is pinned by `uv.lock` (`uv sync --locked`, DEV-6.3); Kartograf and Obserwator
   are pinned by tag in `pyproject.toml` (release 0.4.0: `v0.8.2` and `v3.2.0`; by commit while a producer's release is pending, REL-5.3). Updating an external library: download
   the package from the source, check `integrity`, replace the files and sums
@@ -4737,8 +4755,8 @@ over TLS.
   must be `origin` (the rules of 10.1); `X-Forwarded-Host` is not read, so the proxy keeps
   `Host`. The client address of the action log, the limits and the session list is the peer,
   or behind a trusted proxy the right-most `X-Forwarded-For` address that is no trusted proxy.
-  Every response carries `Strict-Transport-Security: max-age=31536000`. `/api/docs` is not
-  served, and there is no startup token.
+  Every response carries `Strict-Transport-Security: max-age=31536000`. The API page
+  `/api/v1/docs/` is served as in local mode (9.2), and there is no startup token.
 - **Accounts and passwords (v0.4):** local accounts of the state database (4.3). A password is
   kept as an Argon2id hash (argon2-cffi defaults: 64 MiB, 3 passes, 4 lanes; rehashed at the
   next sign-in when the defaults grow) in a table of its own; no answer, log or export of the
