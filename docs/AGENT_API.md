@@ -141,6 +141,12 @@ relative to the server's address, `gui` is Archiwista's entry of `[nogat.gui]` o
 `stations` while the Obserwator plugin is available. It names no provider and no
 terms; those come with the data answers.
 
+An uptime monitor checks `GET` (or `HEAD`) `/health` at the server's root, outside `/api/v1`
+(from 0.9.0; Nogat AGI-6.11, standard 1.11): without a session in local and team mode, `200`,
+`Cache-Control: no-store`, `{"status": "ok", "app": "archiwista", "version": "0.9.0"}`, from
+none of the server's data. The state of the index and the stores stays `GET /api/v1/health`,
+behind the session.
+
 1. The owner starts the server: `archiwista serve --no-browser`.
 2. The agent takes a one-time token: `archiwista token --json` →
    `{"token": "…", "url": "http://127.0.0.1:8090/#token=…", "label": "…", "expires_at": "…"}`.

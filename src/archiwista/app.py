@@ -10,7 +10,10 @@ the build-free interface from ``archiwista/web`` (``/``, its Open Graph tags
 that name an address filled from Archiwista's entry of ``[nogat] gui``,
 Nogat DEV-15.18: ``preview_tags``; the user guide at ``/guide`` and
 ``/static/…``, revalidated on every use: ``InterfaceFiles``), which needs no
-session; the guide's old path ``/instrukcja`` answers ``308`` to it.
+session; the guide's old path ``/instrukcja`` answers ``308`` to it. ``GET``
+and ``HEAD /health`` answer uptime monitors without a session (Nogat
+AGI-6.11): ``ok`` and the version, never kept, read from nothing of the
+server's data; the interface's state stays ``/api/v1/health``.
 Routers reach the shared objects through ``request.app.state``: ``settings``
 (``SettingsService``), ``transport`` (``Transport``: local or team mode, built
 once from the settings the server started with), ``sessions``
@@ -37,6 +40,7 @@ names).
 import asyncio
 import hashlib
 import html
+import json
 import os
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
@@ -116,6 +120,8 @@ GUIDE_PAGE = Path("guide") / "index.html"
 # It answers 308 with the relative ``Location`` "guide", so
 # a mount prefix and the query stay and the browser keeps the fragment.
 OLD_GUIDE_PATH = "/instrukcja"
+# What uptime monitors ask (Nogat AGI-6.11): alive, and which version.
+UPTIME_PATH: Final = "/health"
 
 # The start page's social preview (Nogat DEV-15.18, ECO-102): the line of
 # index.html the route / replaces with ``preview_tags``, the image's path below
@@ -338,6 +344,9 @@ def create_app(
     if not transport.team:
         install_docs(app)
 
+    uptime_body = json.dumps(
+        {"status": "ok", "app": TOOL, "version": app.version}
+    ).encode()
     index_page = web_dir / "index.html"
     guide_page = web_dir / GUIDE_PAGE
     interface_files = InterfaceFiles(directory=web_dir)
@@ -374,6 +383,15 @@ def create_app(
         if query:
             target = f"{target}?{query}"
         return RedirectResponse(target, status_code=308)
+
+    @app.api_route(UPTIME_PATH, methods=["GET", "HEAD"], include_in_schema=False)
+    async def uptime() -> Response:
+        # Monitors check this alone: no session, no index, store or producer.
+        return Response(
+            uptime_body,
+            media_type="application/json",
+            headers={"cache-control": "no-store"},
+        )
 
     app.mount("/static", interface_files, name="static")
     app.add_middleware(

@@ -998,7 +998,7 @@ of the code):
    a state change only from `same-origin`
    and with `Origin` → otherwise `403 csrf_rejected`. A client without these headers
    (curl, an agent script) passes on.
-4. Paths outside `/api` (`/`, `/guide`, `/instrukcja`, `/static/…`) and public requests
+4. Paths outside `/api` (`/`, `/guide`, `/instrukcja`, `/static/…`, `/health`) and public requests
    (`POST /api/v1/session`, `POST /api/v1/session/login`, `POST /api/v1/session/proxy`,
    `GET /api/v1/session/methods`, `GET /api/v1/server`, the `/api/docs` files) end the
    session check here.
@@ -1534,6 +1534,12 @@ unchanged), so after an upgrade it never keeps the modules of the previous versi
 address in `[nogat.gui]` (`app.state.gui`), `og:url` (that address with the request's query)
 and `og:image` (`static/nogat/og-image.png` under it, with its type, size and alt), else
 nothing; the request's `Host` is never used, and the `ETag` is the filled page's.
+`app.py` also answers `GET` and `HEAD /health` (`UPTIME_PATH`, Nogat AGI-6.11, standard
+1.11), what uptime monitors check: without a session, outside the OpenAPI document, `200` with
+`Cache-Control: no-store` and `{"status": "ok", "app": "archiwista", "version": …}` built once
+at the start, so it reads no index, state database, store or producer and needs no worker
+thread. The interface's polled state stays `GET /api/v1/health` (`api/health.py`); the access
+log records `/health` like any request.
 
 **Files.** `index.html` (`<html lang="pl">`: first `theme-init.js`, which sets `data-theme` from
 the browser's `nogat-theme` before the first paint, [A-ADR-068](decisions/0068-nogat-visual-identity.md); no inline scripts: the
