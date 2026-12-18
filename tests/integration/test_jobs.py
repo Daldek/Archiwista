@@ -683,6 +683,38 @@ def test_foreground_follows_joined_job_then_runs_own(
     ]
 
 
+def test_foreground_tells_events_recorded_before_it_follows(env: JobsEnv) -> None:
+    """Events the job recorded before the command followed it are told too.
+
+    ``submit`` returns only after the worker's first progress is recorded, so
+    those events are older than the follower's subscription; the command hears
+    every event of its job once, in order.
+    """
+    # Arrange
+    heard: list[JobEvent] = []
+
+    def submit() -> JobRecord:
+        job = env.jobs.submit(
+            "scan", store=STORE, params={"mode": "full"}, actor=LOCAL_OWNER
+        )
+        env.follow(job.id, lambda event: event.type == "progress")
+        return job
+
+    # Act
+    record = run_foreground(
+        env.jobs,
+        submit,
+        io.StringIO(),
+        started=lambda job: f"started {job.id}",
+        event=lambda event: heard.append(event),
+        cancelling=lambda job: f"cancelling {job.id}",
+    )
+
+    # Assert
+    assert record.state == "succeeded"
+    assert heard == list(env.jobs.events(record.id))
+
+
 def test_job_list_pages_with_cursor_of_its_filters(env: JobsEnv) -> None:
     """Jobs list newest first in pages; a cursor of other filters is refused."""
     # Arrange

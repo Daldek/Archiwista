@@ -123,7 +123,11 @@ def _follow(
     event: Callable[[JobEvent], str | None],
     cancelling: Callable[[JobRecord], str],
 ) -> JobRecord:
-    """Follow the command's own job to its end; Ctrl+C cancels it."""
+    """Follow the command's own job to its end; Ctrl+C cancels it.
+
+    Its worker may have started, and told something, before the command
+    follows it: the events recorded so far are told first (``replay``).
+    """
     _say(err, started(record))
     lang = current_language()  # the listener runs in a thread of the supervisor
 
@@ -131,7 +135,7 @@ def _follow(
         with language(lang):
             _say(err, event(heard))
 
-    unsubscribe = jobs.subscribe(heard_in_language, job_id=record.id)
+    unsubscribe = jobs.subscribe(heard_in_language, job_id=record.id, replay=True)
     try:
         try:
             return jobs.wait(record.id)

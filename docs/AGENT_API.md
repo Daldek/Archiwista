@@ -20,8 +20,8 @@ no chat tool and no MCP server. The v0.4 LAN scenario ran with three people on
 two computers of a LAN; a third computer remains untested.
 
 Until v1.0 the API may change. The full schema with examples is at
-`/api/v1/openapi.json` (requires a session). `/api/docs` is available in local
-mode only; team mode disables it. Field names,
+`/api/v1/openapi.json` (requires a session, its cookie alone being enough); the page
+`/api/v1/docs/` shows it to a person in local and team mode (Nogat AGI-6.12). Field names,
 parameter names and codes are English; texts for people (`title`, `detail`,
 `hint`, `message`) are English, and Polish for the request header
 `Accept-Language: pl` (section 7), except the few that are stored in Polish.
@@ -128,8 +128,8 @@ account's sessions; no answer and no log holds a password or its hash (`GET
 The server listens on `127.0.0.1` only (port `8090` by default, the setting
 `port`; a team server: below). Every request `/api/*` except the token exchange,
 `GET /session/methods`, `GET /server`, the sign-ins `POST /session/login` and `POST
-/session/proxy` (team mode only, `409 local_mode` else) and the pages of
-`/api/docs` needs a session.
+/session/proxy` (team mode only, `409 local_mode` else) and the files of the API page
+`/api/v1/docs/` needs a session.
 
 Before a session, `GET /server` (also `HEAD`, from 0.9.0) tells a client what this
 server serves, as Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`):
@@ -140,6 +140,12 @@ relative to the server's address, `gui` is Archiwista's entry of `[nogat.gui]` o
 `stores`, `map`, `previews`, `projects`, `jobs`, `schedule`, `commands`, and
 `stations` while the Obserwator plugin is available. It names no provider and no
 terms; those come with the data answers.
+
+An uptime monitor checks `GET` (or `HEAD`) `/health` at the server's root, outside `/api/v1`
+(from 0.9.0; Nogat AGI-6.11, standard 1.11): without a session in local and team mode, `200`,
+`Cache-Control: no-store`, `{"status": "ok", "app": "archiwista", "version": "0.9.0"}`, from
+none of the server's data. The state of the index and the stores stays `GET /api/v1/health`,
+behind the session.
 
 1. The owner starts the server: `archiwista serve --no-browser`.
 2. The agent takes a one-time token: `archiwista token --json` →
@@ -160,7 +166,8 @@ terms; those come with the data answers.
 4. **Every** request to `/api`, `GET` too, carries the session cookie and the
    header `X-Archiwista-CSRF` equal to `csrf_token`; without the header or with
    another token the answer is `403 forbidden` (`details.reason`
-   `csrf_rejected`).
+   `csrf_rejected`). `GET /api/v1/openapi.json` (from 0.9.0) needs the cookie only,
+   as the API page reads it.
 
 An example with `curl` and a cookie jar (`jq` or another JSON parser):
 
