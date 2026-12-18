@@ -60,9 +60,9 @@ dependencies = [
 [project.optional-dependencies]
 # The IMGW-PIB and ČHMÚ source (plan 2026-10-25, I1): archives, series and station
 # catalogs of an Obserwator store (the tool IMGWTools renamed, Nogat ECO-057).
-# Obserwator is pinned to a pending release commit below; this commit does not yet include
-# the 3.10.1 fix for IMGW-PIB's hydro-back. The pin must advance to a commit with the fix
-# before release. Archiwista 0.8.0 to 0.8.2 pinned tag v3.10.0 of Nogat's release set
+# Obserwator is pinned to the pending release commit below; it includes
+# the 3.10.1 fix for IMGW-PIB's hydro-back. Archiwista 0.8.0 to 0.8.3 pinned
+# tag v3.10.0 or v3.10.1 of Nogat's release set
 # v0.9.0 (candidate-24 held commit efda7db while that release was pending, REL-5.3);
 # 0.7.3 pinned tag v3.9.8, 0.7.2 v3.9.7, 0.7.1 v3.9.0, 0.7.0 v3.7.0,
 # 0.5.1 to 0.6.0 v3.5.1 and 0.5.0 v3.5.0. Obserwator keeps a store in two roots,
@@ -83,7 +83,7 @@ dependencies = [
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
 # `archiwista.adapter.obserwator` (REL-5.6), `>=3.9.0,<4` (was `>=3.2.0,<4`: the adapter imports the attribution API of 3.9.0).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@05749c207a668532f914db070a54485aaf643939",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@fca440961a8b74733d2bb25d898a01fb9919041a",
 ]
 
 [dependency-groups]
