@@ -16,9 +16,9 @@ PACKAGE = "kartograf"
 # hold the range; the range starts at the release Archiwista pins, or at the
 # development versions of the pending release while it pins a commit (REL-5.6).
 # From 0.11.0: `UnitExtent` and a footprint's `unit` and `outline` (Kartograf
-# ADR-065, A-ADR-064), so a 0.10 without them is `incompatible`; from 0.12.0
-# (A-ADR-024 erratum 11) the range is that of the tag `v0.12.0` Archiwista pins.
-SUPPORTED_VERSIONS = ">=0.12.0,<0.13"
+# ADR-065, A-ADR-064), so a 0.10 without them is `incompatible`; from 0.13.0
+# the range is that of the tag `v0.13.0` Archiwista pins.
+SUPPORTED_VERSIONS = ">=0.13.0,<0.14"
 SCHEMAS = ("kartograf-meta/1", "kartograf-store/1")
 
 
