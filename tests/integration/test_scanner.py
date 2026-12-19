@@ -1,4 +1,4 @@
-"""Scans of a generated Kartograf store into the local index (plan step 6a).
+"""Scans of a generated Kartograf store into the local index.
 
 Every test scans a fresh synthetic store through the real Kartograf adapter
 (offline) and checks the index with ``IndexQueries``.

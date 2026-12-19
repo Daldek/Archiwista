@@ -1,4 +1,4 @@
-"""Local COG of rasters (plan v0.2, step 5a2; decision 6).
+"""Local COG of rasters.
 
 A file whose tiles cannot come from it directly gets a COG in the preview
 cache: ASC and XYZ grids, a JPEG sheet georeferenced by its header

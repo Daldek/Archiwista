@@ -77,7 +77,7 @@ def _shared_state(path: Path) -> StateStore:
         "user.password_reset",
         ADMIN,
         outcome="denied",
-        client="10.0.0.7",
+        client="192.0.2.7",
         details={"reason": "test"},
     )
     return state
@@ -145,7 +145,7 @@ def _action(entry_id: int, at: str) -> dict[str, Any]:
         "actor": "-",
         "actor_kind": "anonymous",
         "session": None,
-        "client": "10.0.0.7",
+        "client": "192.0.2.7",
         "action": "user.password_reset",
         "target": "jan",
         "outcome": "denied",
@@ -273,7 +273,7 @@ def test_action_log_refuses_to_change_an_entry(tmp_path: Path) -> None:
     path = tmp_path / "state.sqlite"
     state = StateStore(path)
     entry = state.record(
-        None, "user.password_reset", "ada", outcome="failed", client="10.0.0.7"
+        None, "user.password_reset", "ada", outcome="failed", client="192.0.2.7"
     )
     connection = sqlite3.connect(path, isolation_level=None)
 
@@ -286,7 +286,7 @@ def test_action_log_refuses_to_change_an_entry(tmp_path: Path) -> None:
     assert (entry.actor, entry.actor_kind, entry.client) == (
         "-",
         "anonymous",
-        "10.0.0.7",
+        "192.0.2.7",
     )
     assert state.actions().entries == (entry,)
 
@@ -398,7 +398,7 @@ def test_backup_round_trips_passwords_preferences_and_actions(tmp_path: Path) ->
                 "actor": "ada",
                 "actor_kind": "user",
                 "session": "s-1",
-                "client": "10.0.0.8",
+                "client": "192.0.2.8",
                 "action": "user.add",
                 "target": "jan",
                 "outcome": "ok",

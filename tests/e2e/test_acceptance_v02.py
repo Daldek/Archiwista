@@ -1,4 +1,4 @@
-"""Acceptance of v0.2 in Chromium on real servers (plan v0.2, step 17).
+"""Acceptance of v0.2 in Chromium on real servers.
 
 The journey of SPEC 13 v0.2 runs on a real ``archiwista serve`` over a
 generated store, offline, and asks nothing outside the server: file cards
@@ -12,7 +12,7 @@ line over a store bind-mounted read-only (previews work from the local
 cache, the store stays as it was) and a share that disconnects (the
 previews seen before still show, the others say why not). With
 ``ARCHIWISTA_SCREENSHOTS=<katalog-danych>/…`` the journey keeps screenshots
-there for the report (``docs/reports/v0.2-screenshots/``).
+there (``docs/screenshots/v0.2/``).
 """
 
 import json
@@ -174,10 +174,10 @@ def query_of(page: Page) -> dict[str, str]:
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot for the report when ``ARCHIWISTA_SCREENSHOTS`` is set.
+    """Keep a screenshot when ``ARCHIWISTA_SCREENSHOTS`` is set.
 
     Local paths (``code.path``: the test's directory) are covered, so the
-    report has no private path.
+    screenshot has no private path.
     """
     directory = os.environ.get(SCREENSHOTS)
     if directory:
@@ -505,11 +505,11 @@ def test_acceptance_v02_walkthrough(serve: Serve, tab: Tab, tmp_path: Path) -> N
     button.click()
     expect(button).to_have_attribute("aria-pressed", "true")
     count = len(chosen["versions"])
-    expect(
-        page.locator(".map-legend").get_by_role(
-            "region", name=f"Warstwa {chosen['title']}"
-        )
-    ).to_contain_text(
+    layer = page.locator("nogat-map-legend > section[data-part='preview-layer']")
+    expect(layer.locator(".nogat-map-legend-label")).to_have_text(
+        f"Warstwa {chosen['title']}"
+    )
+    expect(layer).to_contain_text(
         f"gotowe podglądy: {count} z {count}", timeout=BUILD_TIMEOUT_S * 1000
     )
     on_map = wait_for(page, lambda: layer_tiles(seen, base, chosen["key"]), "tiles")
@@ -676,6 +676,7 @@ def test_acceptance_v02_read_only_store_previews(
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
     monkeypatch.setenv("PYTHONUNBUFFERED", "1")
     paths = AppPaths.default()
     ConfigStore(paths.config_file).save(offline_settings(store))

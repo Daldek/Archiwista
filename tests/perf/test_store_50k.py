@@ -16,16 +16,15 @@ configuration and index in ``<katalog-danych>/perf-50k-<ssd|smb>/`` (rebuilt
 on each run, offline, scheduled rescans pushed out of the measurement). Its
 scheduler fully scans the never-indexed store at start; the tests then ask
 for an unchanged incremental scan, view refreshes of an area of at most 500
-slots (``/local-coverage``) and that area's layers (``/local-layers``, plan
-v0.2 decision 12), list, search, card and map answers over HTTP (p95 of 40
+slots (``/local-coverage``) and that area's layers (``/local-layers``), list,
+search, card and map answers over HTTP (p95 of 40
 after a warm-up), sample the memory of the server, its job workers and its
 render processes, pan the map with up to 5000 outlines in Chromium, and count
-the sidecars a full and an incremental scan open against the cost table of
-the plan (decision 3). Since v0.2 the index has schema 6 with outlines as
-polygons (decision 4).
+the sidecars a full and an incremental scan open. Since v0.2 the index has
+schema 6 with outlines as polygons.
 
-The frame rate counts only with WebGL drawn on the GPU (plan v0.2, decision
-1): ``ARCHIWISTA_BROWSER_CDP=http://127.0.0.1:<port>`` names a Chrome started
+The frame rate counts only with WebGL drawn on the GPU:
+``ARCHIWISTA_BROWSER_CDP=http://127.0.0.1:<port>`` names a Chrome started
 with ``--remote-debugging-port`` in a graphical session, otherwise
 Playwright's Chromium starts with the GPU flags; WebGL in software skips the
 assertion, or fails it with ``ARCHIWISTA_REQUIRE_GPU=1`` (the gate). Coverage
@@ -102,7 +101,7 @@ MANIFEST = "archiwista-project.json"
 FRAME_SECONDS = 4.0
 FRAMES_PER_S = 30.0
 # Every sample of ``/local-layers`` is another area of the same slots: one
-# rescanned within a minute is not rescanned again (plan v0.2, step 11).
+# rescanned within a minute is not rescanned again.
 AREA_SHIFT_DEG = 1e-6
 PREVIEW_JOBS_S = 1800.0
 

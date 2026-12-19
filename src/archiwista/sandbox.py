@@ -1,4 +1,4 @@
-"""Sandbox of the processes that read untrusted files (plan v0.2, decision 3).
+"""Sandbox of the processes that read untrusted files.
 
 Every process opening data files with GDAL, OGR, laspy or ``zipfile`` (the
 area reader, the render processes, the COG builds and the own-data reader)
@@ -18,9 +18,9 @@ is started through this module:
 - ``run_untrusted()``: one such process run to its end, its group killed
   after a time limit;
 - ``process_dir()``: the calling process's own scratch directory
-  ``<root>/<host>_<pid>_<token>/``: ``process_work_dir()`` in
-  ``<data_dir>/work/`` and the incoming files of the preview cache in
-  ``<data_dir>/previews/.incoming/``. Creating one removes those of this
+  ``<root>/<host>_<pid>_<token>/``: ``process_work_dir()`` in the local
+  state's ``work/`` and the incoming files of the preview cache in
+  ``previews/.incoming/`` of the caches. Creating one removes those of this
   host's dead processes (``prune_dead_process_dirs()``); ``process_owner()``
   and ``owner_alive()`` tell a dead process's leftovers (its directories, its
   preview cache pins) from a live one's.
@@ -303,17 +303,17 @@ def kill_untrusted(process: subprocess.Popen[Any]) -> None:
 def process_work_dir(paths: AppPaths) -> Path:
     """Return this process's scratch directory, created on the first call.
 
-    ``<data_dir>/work/<host>_<pid>_<token>/`` (mode ``0700``, ``process_dir``)
-    is the process's own: consistent copies of SQLite files and other
-    temporary files of one read. Creating it removes the directories of this
-    host's dead processes (a crashed or killed reader), never those of a live
-    process or of another host, so a command line and the server running
-    side by side keep their files.
+    ``work/<host>_<pid>_<token>/`` of the local state (``<state_dir>/archiwista``;
+    mode ``0700``, ``process_dir``) is the process's own: consistent copies
+    of SQLite files and other temporary files of one read. Creating it
+    removes the directories of this host's dead processes (a crashed or
+    killed reader), never those of a live process or of another host, so a
+    command line and the server running side by side keep their files.
 
     Parameters
     ----------
     paths : AppPaths
-        Local application data (``AppPaths.work_dir``).
+        Local application data (``AppPaths.work_dir``, in the local state).
 
     Returns
     -------

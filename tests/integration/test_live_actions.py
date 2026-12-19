@@ -1,4 +1,4 @@
-r"""Criteria 1 and 6 of SPEC 13 v0.3 against the real source (plan A14).
+r"""Criteria 1 and 6 of SPEC 13 v0.3 against the real source.
 
 UC-01 live, with one NMT sheet of GUGiK (``N-34-130-D-d-2-4``, 1 m,
 EVRF2007) through Archiwista and through Kartograf's own command line, each
@@ -15,7 +15,7 @@ The project cases (criterion 2 and UC-06) left with the producers' project
 manifests (A-ADR-049); the pins of Archiwista's project file bring their
 successors.
 
-Run deliberately, by the author (plan D10). The variable opts in, so the
+Run deliberately, by hand. The variable opts in, so the
 weekly ``live`` workflow skips the file; the run downloads about 400 MB::
 
     ARCHIWISTA_LIVE_ACTIONS=1 .venv/bin/python -m pytest -m live \\

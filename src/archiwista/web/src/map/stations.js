@@ -1,5 +1,5 @@
 /**
- * The stations on the map (docs/SPEC.md 6.7, 4.8.4; plan I8.1, ADR-045).
+ * The stations on the map (docs/SPEC.md 6.7, 4.8.4; ADR-045).
  *
  * A product whose segments belong to the producer of the station catalogs
  * (`obserwator`) is drawn as its stations in place of outlines. A station is a
@@ -12,8 +12,10 @@
  * Never colour alone: the fill and outline tell the states apart, and the
  * legend names each (`StationSymbol` draws the same shapes as SVG; the
  * neutral fill of a type in the legend and the lists is grey, Obserwator's
- * brown for the groundwater diamond). The 20 images `<shape>-<state>` are
- * drawn once on a canvas and added with `map.addImage`.
+ * brown for the groundwater diamond). The colours are the theme's, the
+ * `--map-*` variables of styles.css (A-ADR-068): the 20 images
+ * `<shape>-<state>` are drawn on a canvas in them and added with
+ * `map.addImage`, and drawn again when the theme changes.
  *
  * The points are one GeoJSON source clustered by MapLibre; a cluster is a
  * neutral circle with its count, never a coverage colour. A click on a
@@ -59,17 +61,6 @@ export const SPREAD_MAX = 8;
 /** Layers a pointer can hit, the topmost first. */
 export const STATION_LAYERS = ["station-spread-points", "station-points", "station-clusters", "station-cells"];
 
-const COLORS = {
-  green: "#16a34a",
-  orange: "#d97706",
-  grey: "#98a2b3",
-  greyInk: "#667085",
-  ink: "#344054",
-  cluster: "#475467",
-  // Obserwator's groundwater symbol (`--station-groundwater` of its GUI).
-  groundwater: "#a0612a",
-  groundwaterInk: "#5c3510",
-};
 // Logical size of a point's image and the device pixels per unit drawn.
 const ICON_PX = 18;
 const ICON_RATIO = 2;
@@ -187,7 +178,7 @@ export function stationChoice(params, product, answer) {
 }
 
 /**
- * The shape of a station: its type (SPEC 6.7; D12: a synoptic station is a
+ * The shape of a station: its type (SPEC 6.7: a synoptic station is a
  * square like a climatological one, a meteo station of no kind too; a
  * groundwater station is a diamond, as Obserwator draws it).
  *
@@ -256,8 +247,9 @@ export function stationType(station) {
 
 /**
  * A station's shape and fill as SVG, for the legend and the lists: the
- * same drawing as the map's images. The state `shape` is the neutral fill
- * the legend draws a type with.
+ * same drawing as the map's images, in the theme's colours (styles.css
+ * `--map-*`, A-ADR-068). The state `shape` is the neutral fill the legend
+ * draws a type with.
  *
  * @param {{shape: string, state: string, size?: number, title?: string}} props
  */
@@ -268,9 +260,9 @@ export function StationSymbol({ shape, state, size = 16, title = null }) {
   return html`<svg class="station-symbol" width=${size} height=${size} viewBox="0 0 16 16"
     role=${title ? "img" : null} aria-label=${title} aria-hidden=${title ? null : "true"}
     data-shape=${shape}>
-    <path d=${outline} fill=${half ? "#ffffff" : style.fill} />
-    ${half ? html`<path d=${halfPath(shape, 16)} fill=${style.fill} />` : null}
-    <path d=${outline} fill="none" stroke=${style.stroke} stroke-width="1.6"
+    <path d=${outline} style=${{ fill: themed(half ? "paper" : style.fill) }} />
+    ${half ? html`<path d=${halfPath(shape, 16)} style=${{ fill: themed(style.fill) }} />` : null}
+    <path d=${outline} fill="none" style=${{ stroke: themed(style.stroke) }} stroke-width="1.6"
       stroke-dasharray=${style.dashed ? "2.4 1.8" : null} />
   </svg>`;
 }
@@ -282,17 +274,20 @@ export function StationSymbol({ shape, state, size = 16, title = null }) {
  */
 export function ClusterSymbol({ label }) {
   return html`<svg class="station-symbol" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-    <circle cx="10" cy="10" r="8.6" fill="#f2f4f7" stroke=${COLORS.cluster} stroke-width="1.4" />
-    <text x="10" y="13.6" text-anchor="middle" font-size="10" fill=${COLORS.ink}>${label}</text>
+    <circle cx="10" cy="10" r="8.6" style=${{ fill: themed("cluster"), stroke: themed("cluster-line") }}
+      stroke-width="1.4" />
+    <text x="10" y="13.6" text-anchor="middle" font-size="10" style=${{ fill: themed("label") }}>${label}</text>
   </svg>`;
 }
 
 /**
- * Add the 20 images of the points: `<shape>-<state>`, drawn once.
+ * Draw the 20 images of the points, `<shape>-<state>`, in the theme's colours: added to the
+ * map, or in the place of those of the theme before.
  *
  * @param {*} map - A MapLibre map whose style is loaded.
+ * @param {Object<string, string>} colors - The map's colours (style.js `mapColors`).
  */
-export function addStationImages(map) {
+export function addStationImages(map, colors) {
   const side = ICON_PX * ICON_RATIO;
   const canvas = document.createElement("canvas");
   canvas.width = side;
@@ -301,29 +296,22 @@ export function addStationImages(map) {
   for (const shape of STATION_SHAPES) {
     for (const state of STATION_STATES) {
       context.clearRect(0, 0, side, side);
-      drawSymbol(context, shape, state, side);
-      map.addImage(`${shape}-${state}`, context.getImageData(0, 0, side, side), { pixelRatio: ICON_RATIO });
+      drawSymbol(context, shape, state, side, colors);
+      const name = `${shape}-${state}`;
+      const image = context.getImageData(0, 0, side, side);
+      if (map.hasImage(name)) map.updateImage(name, image);
+      else map.addImage(name, image, { pixelRatio: ICON_RATIO });
     }
   }
 }
 
 /**
- * Add the sources and layers of the stations, over the area, under the drawing.
+ * The layers of the stations in the theme's colours, bottom to top.
  *
- * @param {*} map
- * @param {string} before - The layer they lie under.
+ * @param {Object<string, string>} colors - The map's colours (style.js `mapColors`).
+ * @returns {object[]} MapLibre layers.
  */
-export function addStationLayers(map, before) {
-  addStationImages(map);
-  map.addSource("stations", {
-    type: "geojson",
-    data: EMPTY,
-    cluster: true,
-    clusterRadius: CLUSTER_RADIUS_PX,
-    clusterMaxZoom: CLUSTER_MAX_ZOOM,
-  });
-  map.addSource("station-cells", { type: "geojson", data: EMPTY });
-  map.addSource("station-spread", { type: "geojson", data: EMPTY });
+export function stationLayers(colors) {
   const count = {
     "text-font": [GLYPH_FONT],
     "text-size": 11.5,
@@ -331,8 +319,8 @@ export function addStationLayers(map, before) {
     "text-ignore-placement": true,
   };
   const neutral = (radius) => ({
-    "circle-color": "#f2f4f7",
-    "circle-stroke-color": COLORS.cluster,
+    "circle-color": colors.cluster,
+    "circle-stroke-color": colors["cluster-line"],
     "circle-stroke-width": ["case", ["boolean", ["feature-state", "hover"], false], 2.6, 1.6],
     "circle-radius": radius,
   });
@@ -341,7 +329,7 @@ export function addStationLayers(map, before) {
     "icon-allow-overlap": true,
     "icon-ignore-placement": true,
   };
-  const layers = [
+  return [
     {
       id: "station-cells",
       type: "circle",
@@ -353,7 +341,7 @@ export function addStationLayers(map, before) {
       type: "symbol",
       source: "station-cells",
       layout: { "text-field": ["get", "label"], ...count },
-      paint: { "text-color": COLORS.ink },
+      paint: { "text-color": colors.label },
     },
     {
       id: "station-clusters",
@@ -368,7 +356,7 @@ export function addStationLayers(map, before) {
       source: "stations",
       filter: ["has", "point_count"],
       layout: { "text-field": ["get", "point_count_abbreviated"], ...count },
-      paint: { "text-color": COLORS.ink },
+      paint: { "text-color": colors.label },
     },
     {
       id: "station-points",
@@ -384,14 +372,14 @@ export function addStationLayers(map, before) {
         "text-anchor": "top",
         "text-optional": true,
       },
-      paint: { "text-color": "#1d2939", "text-halo-color": "rgba(255,255,255,0.92)", "text-halo-width": 1.3 },
+      paint: { "text-color": colors.label, "text-halo-color": colors.halo, "text-halo-width": 1.3 },
     },
     {
       id: "station-spread-lines",
       type: "line",
       source: "station-spread",
       filter: ["==", ["geometry-type"], "LineString"],
-      paint: { "line-color": COLORS.cluster, "line-width": 1.2 },
+      paint: { "line-color": colors["cluster-line"], "line-width": 1.2 },
     },
     {
       id: "station-spread-points",
@@ -401,7 +389,27 @@ export function addStationLayers(map, before) {
       layout: icon,
     },
   ];
-  for (const layer of layers) map.addLayer(layer, before);
+}
+
+/**
+ * Add the images, sources and layers of the stations, over the area, under the drawing.
+ *
+ * @param {*} map
+ * @param {string} before - The layer they lie under.
+ * @param {Object<string, string>} colors - The map's colours (style.js `mapColors`).
+ */
+export function addStationLayers(map, before, colors) {
+  addStationImages(map, colors);
+  map.addSource("stations", {
+    type: "geojson",
+    data: EMPTY,
+    cluster: true,
+    clusterRadius: CLUSTER_RADIUS_PX,
+    clusterMaxZoom: CLUSTER_MAX_ZOOM,
+  });
+  map.addSource("station-cells", { type: "geojson", data: EMPTY });
+  map.addSource("station-spread", { type: "geojson", data: EMPTY });
+  for (const layer of stationLayers(colors)) map.addLayer(layer, before);
 }
 
 /**
@@ -547,24 +555,31 @@ function samePosition(leaves) {
   return leaves.every((leaf) => leaf.geometry.coordinates[0] === lon && leaf.geometry.coordinates[1] === lat);
 }
 
-/** A state's fill and outline; the neutral `shape` fill of the diamond is Obserwator's brown. */
+/**
+ * A state's fill and outline as names of the map's colours (style.js `mapColors`, the
+ * variables `--map-<name>`); the neutral `shape` fill of the diamond is Obserwator's brown.
+ */
 function fillStyle(state, shape) {
   switch (state) {
     case "continuous":
-      return { fill: COLORS.green, stroke: "#14532d", dashed: false };
+      return { fill: "continuous", stroke: "continuous-line", dashed: false };
     case "gaps":
-      return { fill: COLORS.orange, stroke: "#7c2d12", dashed: false };
     case "partial":
-      return { fill: COLORS.orange, stroke: "#7c2d12", dashed: false };
+      return { fill: "gaps", stroke: "gaps-line", dashed: false };
     case "no_data":
-      return { fill: "#ffffff", stroke: COLORS.greyInk, dashed: false };
+      return { fill: "paper", stroke: "no-data-line", dashed: false };
     case "shape":
       return shape === "diamond"
-        ? { fill: COLORS.groundwater, stroke: COLORS.groundwaterInk, dashed: false }
-        : { fill: COLORS.cluster, stroke: "#1d2939", dashed: false };
+        ? { fill: "groundwater", stroke: "groundwater-line", dashed: false }
+        : { fill: "station", stroke: "station-line", dashed: false };
     default:
-      return { fill: "#ffffff", stroke: COLORS.grey, dashed: true };
+      return { fill: "paper", stroke: "unknown-line", dashed: true };
   }
+}
+
+/** A map colour of `fillStyle` as CSS, which follows the theme by itself. */
+function themed(name) {
+  return `var(--map-${name})`;
 }
 
 /** The outline of a shape in a square of `side`, as an SVG path. */
@@ -601,19 +616,19 @@ function halfPath(shape, side) {
   return `M${mid - r} ${mid} A${r} ${r} 0 0 0 ${mid + r} ${mid} Z`;
 }
 
-function drawSymbol(context, shape, state, side) {
+function drawSymbol(context, shape, state, side, colors) {
   const style = fillStyle(state, shape);
   const path = new Path2D(shapePath(shape, side));
   const half = state === "partial";
   context.save();
-  context.fillStyle = half ? "#ffffff" : style.fill;
+  context.fillStyle = colors[half ? "paper" : style.fill];
   context.fill(path);
   if (half) {
-    context.fillStyle = style.fill;
+    context.fillStyle = colors[style.fill];
     context.fill(new Path2D(halfPath(shape, side)));
   }
   context.lineWidth = 1.6 * ICON_RATIO;
-  context.strokeStyle = style.stroke;
+  context.strokeStyle = colors[style.stroke];
   context.setLineDash(style.dashed ? [2.4 * ICON_RATIO, 1.8 * ICON_RATIO] : []);
   context.stroke(path);
   context.restore();

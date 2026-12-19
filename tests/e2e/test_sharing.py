@@ -1,6 +1,6 @@
 """A project's sharing screen on a team server, in Chromium and Firefox.
 
-Plan v0.4, step T7. A real ``archiwista serve`` in team mode over TLS with a
+A real ``archiwista serve`` in team mode over TLS with a
 store and a project directory: kasia, who is no administrator, creates a
 project with „Nowy projekt…” and owns it, and on its sharing screen
 („Udostępnij…”) shares it with the group hydro: marek, outside hydro, does
@@ -8,7 +8,7 @@ not see it and ola, in hydro, does; made private, only kasia and the
 administrator anna see it. A data folder outside the project is refused at
 its field and one inside it is saved. Without ``admin`` the Store view's
 scans are disabled with the reason. With ``ARCHIWISTA_SCREENSHOTS=<directory>``
-Chromium keeps the screenshot 06 there (``docs/reports/v0.4-screenshots/``).
+Chromium keeps the screenshot 06 there (``docs/screenshots/v0.4/``).
 """
 
 import json

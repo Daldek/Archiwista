@@ -1,4 +1,4 @@
-"""Models of the previews over HTTP and ``archiwista preview`` (plan v0.2, step 6).
+"""Models of the previews over HTTP and ``archiwista preview``.
 
 ``PreviewInfo`` describes the preview of one object (``GET …/preview``):
 what it shows and in which state, why something is missing (a code with a
@@ -29,9 +29,9 @@ from archiwista.previews.types import (
 # Sides of a thumbnail in pixels; the default.
 THUMBNAIL_SIZES = (128, 256, 512, 1024)
 DEFAULT_THUMBNAIL_SIZE = 256
-# Zoom levels of map tiles and of the features of a view (decision 13).
+# Zoom levels of map tiles and of the features of a view.
 MAX_ZOOM = 22
-# Features of one answer at most (decision 4).
+# Features of one answer at most.
 FEATURES_LIMIT = 5000
 _EPSG = re.compile(r"EPSG:[0-9]{4,6}")
 
@@ -240,7 +240,7 @@ class PreviewInfo(BaseModel):
     auto_build: bool = Field(
         description=(
             "Whether the build starts at the first view: a file of at most"
-            " 2 GB, a raster of at most 1 Gpx and 8 GB unpacked (decision 6)."
+            " 2 GB, a raster of at most 1 Gpx and 8 GB unpacked."
         )
     )
     job: PreviewJob | None = Field(description="The job building it, if any.")

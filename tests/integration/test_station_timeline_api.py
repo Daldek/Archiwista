@@ -1,4 +1,4 @@
-"""The years of a page of stations, the route of the Timeline tab (plan I8.3).
+"""The years of a page of stations, the route of the Timeline tab.
 
 ``GET /stations/timeline`` pages the stations of one dataset with the filters,
 order and cursor of ``GET /stations`` over the index of a scanned copy of

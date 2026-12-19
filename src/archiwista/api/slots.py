@@ -10,7 +10,7 @@ index too. Routes only translate: ``IndexQueries`` reads and filters, also by
 the projects the principal sees; copy paths also go through the principal's
 own path aliases (``CopyPath.personal``). A page and a version carry the lines
 their providers' terms require, by each producer's ``DataOriginAdapter``
-(A-ADR-055). ``archiwista search`` and ``archiwista entry`` (step 12) call
+(A-ADR-055). ``archiwista search`` and ``archiwista entry`` call
 ``search_slots`` and ``slot_card``.
 """
 

@@ -20,7 +20,7 @@ ended), ``POST /jobs/{job}/retry`` starts one that did not succeed again as a
 new job of the session (``409`` for one that succeeded or is active), and
 ``GET /jobs/{job}/log`` returns the end of its log (ADR-038,
 ``archiwista.services.jobs``). What a session sees of the jobs follows their
-scope (plan v0.2 "Zadania", ``JobSupervisor``): a job of a store or of
+scope (``JobSupervisor``): a job of a store or of
 versions (``version:`` refs), or of no project at all, everyone sees; one of
 projects only (an ``own_scan`` of a project, a ``snapshot``, a ``preview`` of
 own files) only whoever sees one of them, the others find it neither in

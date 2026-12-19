@@ -1,4 +1,4 @@
-"""Renderers of the previews, one module per family of files (plan v0.2, steps 5a1–5c).
+"""Renderers of the previews, one module per family of files.
 
 Only render processes import this package (``archiwista.previews.worker``
 loads it as it starts): renderers use GDAL, OGR and laspy, which the server

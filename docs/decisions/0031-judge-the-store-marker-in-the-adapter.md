@@ -1,7 +1,7 @@
 # ADR-031: Judge the store marker in the adapter, and refuse a store without one
 
 **Date:** 2026-10-25
-**Status:** proposed (done on the topic branch `feature/kartograf-data-output`; decisions D1 and D2 of the plan `docs/plans/2026-10-25-archiwista-next.md` were accepted by delegated approval; accepted when the author approves and merges the branch)
+**Status:** proposed (done on the topic branch `feature/kartograf-data-output`; accepted when the branch is merged)
 
 **Context:** The data-output convention (Nogat DEV §19, ECO-051; Kartograf ADR-054) makes a
 store a root directory with a marker, `kartograf-store.json` of the schema
@@ -11,22 +11,22 @@ marks an existing store after verifying its layout; a root that has the layout o
 no marker is `store_unavailable` (`no_marker`) for a writer; a store never holds another store,
 whichever tool wrote it (DEV-19.12 to DEV-19.14). IMGWTools keeps the same convention with
 `imgw-store.json`. Archiwista only reads, so the rule falls to its probe of a configured
-directory (`probe`, SPEC 5.3), which until now looked at the segments only: it said `incompatible`
+directory (`probe`, [SPEC 5.3](../SPEC.md#53-server-modules)), which until now looked at the segments only: it said `incompatible`
 when none was a segment of Kartograf and `available` otherwise, the marker unseen. Kartograf's
 public API has no function that tells a marked, an unmarked and a foreign directory apart
-(`describe_store` lists segments; the request `store_state(root)` is in the plan).
+(`describe_store` lists segments; a function `store_state(root)` is yet to be asked of Kartograf).
 
 **Options:**
-- A) Strict (D1): a directory with the layout and no marker is unavailable until the
-  producer's `store init` has run; Archiwista shows the command and never runs it (D2).
+- A) Strict: a directory with the layout and no marker is unavailable until the
+  producer's `store init` has run; Archiwista shows the command and never runs it.
 - B) Lenient: index such a directory and warn. Rejected: a store with no marker is exactly the
   store the producer's own writer refuses, so an action of v0.3 (download into it) would fail
   where the reading works, and a directory that is not a store at all would be indexed as one.
 - C) Strict, and Archiwista writes the marker through `kartograf.init_store` in a job
   (an action "Utwórz znacznik" with `store.write`). Not now: the store is read-only for
-  Archiwista (ADR-003); the author may take it later (D2).
+  Archiwista ([ADR-003](../DECISIONS.md#adr-003-read-only-store-writes-only-through-kartograf)); it may be taken up later.
 - D) Judge the marker in the generic layer for every producer. Rejected: the marker is a
-  producer's format (ADR-014); each adapter judges its own, and a state travels as the
+  producer's format ([ADR-014](../DECISIONS.md#adr-014-knowledge-of-the-store-format-only-in-kartograf)); each adapter judges its own, and a state travels as the
   producer-neutral `SourceState` (`status`, `detail`, `reason`, `hint`).
 
 **Decision:** A, judged in the Kartograf adapter (`adapter/kartograf/marker.py`) by file name
@@ -53,7 +53,7 @@ and schema, after `list_segments`:
    still staging, are a store that does not exist yet.
 3. **Nothing of another tool is imported.** The file names are `kartograf-store.json` and
    `imgw-store.json` (DEV-19.12); the judgement is a copy of producer knowledge, kept until
-   Kartograf offers `store_state(root)` (plan, "Requests"), and a contract test pins it to the
+   Kartograf offers `store_state(root)`, and a contract test pins it to the
    producer's own writers: `kartograf.testing.build_fixture_store` builds the stores,
    `kartograf.init_store` heals one, and Kartograf's own refusals (`InvalidLayoutError`,
    `ConflictError` `nested_store`) agree with the states. Archiwista does not check the
@@ -74,15 +74,15 @@ and schema, after `list_segments`:
 **Consequences:**
 - **Breaking.** A store written by an earlier Kartograf has no marker, so every configured
   store of an existing installation is `unavailable` at the first start on the new pin, until
-  `kartograf store init --root <path>` has run once for it (D9). That command verifies the layout
+  `kartograf store init --root <path>` has run once for it. That command verifies the layout
   first and refuses a store with stray entries (`invalid_layout`, the list in
-  `details.problems`), which the author moves out. That is for the live-test store; the large
+  `details.problems`), which are moved out by hand. That holds for a live-test store; the large
   synthetic stores of the `perf` and `smb` runs have deliberate defects that `init` refuses,
   so they are generated again (the generator marks first).
 - A directory that is not a store and has no segments (a new mount point) is `available` and
   empty, as before; a directory with segments none of which is Kartograf's is `not_a_store`
   with a text that names the marker instead of `--output`.
-- The IMGW source (step I1) adds the judgement of `imgw-store.json` in its own adapter;
+- The IMGW source adds the judgement of `imgw-store.json` in its own adapter;
   `OTHER_MARKERS` of the Kartograf adapter lists it by name for `foreign_store`.
 - A change of the marker's name or schema in Kartograf, or of what it takes for a layout,
   fails a contract test when the pin moves, instead of a person's store being mis-judged.
@@ -99,4 +99,4 @@ marker is Kartograf's `OSError`, so `error`. The reasons keep their names; the t
 `source.foreign_store`, `source.unsupported_marker` and `source.invalid_marker` are gone. The
 contract test holds the probe to Kartograf's writers as before.
 
-**Erratum 2 (2026-11-14, audit against the code):** `feature/kartograf-data-output` reached `develop` on 2026-11-03 with the stack of `feature/archiwista-projects`, merged by the author's decision (`6f1caef`): the decision is accepted.
+**Erratum 2 (2026-11-14, audit against the code):** `feature/kartograf-data-output` reached `develop` on 2026-11-03 with the stack of `feature/archiwista-projects` (merge `6f1caef`): the decision is accepted.

@@ -1,4 +1,4 @@
-"""The availability at the source over HTTP (plan of 2026-10-25, A2, A3; SPEC 9.2).
+"""The availability at the source over HTTP (SPEC 9.2).
 
 ``POST /availability`` asks what the source has for an area and a product:
 a report the index keeps that is younger than seven days answers ``200`` at

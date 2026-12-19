@@ -1,4 +1,4 @@
-"""Producers' commands through the service of every interface (plan 2026-10-25, A1).
+"""Producers' commands through the service of every interface.
 
 The stand-in producer (``tests/fixtures/action_source``) is registered the way
 production plugins are, by an entry point on ``sys.path``. It takes the store

@@ -1,4 +1,4 @@
-"""File download over HTTP (plan v0.4 C11, A-ADR-047 decision 5; SPEC 9.2, 10.2).
+"""File download over HTTP (A-ADR-047 decision 5; SPEC 9.2, 10.2).
 
 - ``GET|HEAD /stores/{store}/versions/{version}/file``: a version's file;
 - ``GET|HEAD /projects/{project}/files/{file_id}/file?member=``: an own-data

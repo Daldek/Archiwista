@@ -2,12 +2,14 @@
  * The map of the map view (docs/SPEC.md 5.4, 6.3): MapLibre with the base
  * map of Nogat's kit (map/style.js), the store's outlines in the view — or,
  * above the limit, their grid — the sheet grid, the area, the drawing tools
- * and the previews (plan v0.2 step 12b): one raster source of the chosen
+ * and the previews: one raster source of the chosen
  * year layer's tiles, a version's tiles or its features, and its outline. In
- * a project's context (step 15) the extents of the project's own files lie
+ * a project's context the extents of the project's own files lie
  * over the outlines in a colour of their own; a click opens a file's card.
- * The stations of a station product (plan I8.1) are points, clusters or grid
- * cells of their own layers (map/stations.js) over the area.
+ * The stations of a station product are points, clusters or grid
+ * cells of their own layers (map/stations.js) over the area. Its corners are
+ * Nogat's (map/corners.js): „Podkład mapy” top right, the legend bottom left,
+ * the zoom buttons, the scale and the credit bottom right.
  *
  * The view owns the data and passes it in; the map reports moves, drawn
  * shapes and choices. Each move says whether it is the map's first, at its
@@ -30,33 +32,26 @@ import { map as L } from "../labels/map.js";
 import { own as O } from "../labels/own.js";
 import { GLYPH_FONT, loadMapLibre } from "../maplibre.js";
 import { html, Icon, render, useEffect, useLayoutEffect, useRef, useState } from "../ui.js";
+import { useMapCorners } from "./corners.js";
 import { startDrawing } from "./draw.js";
 import { centerBounds, HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
+import { MapLegend } from "./legend.js";
 import { changeText } from "./own.js";
 import {
+  addStationImages,
   addStationLayers,
   cellFeatures,
   closeSpread,
   openCluster,
   STATION_LAYERS,
   stationFeatures,
+  stationLayers,
   StationTip,
 } from "./stations.js";
-import { BASEMAP_SOURCE, CREDIT_FOLDS, mapStyle, showBasemap } from "./style.js";
+import { BASEMAP_SOURCE, CREDIT_FOLDS, followTheme, mapColors, mapStyle, showBasemap } from "./style.js";
 
 const EMPTY = { type: "FeatureCollection", features: [] };
 const NO_OWN = [];
-/** Colours of the neutral theme: store data in the local blue, the area in indigo. */
-export const COLORS = {
-  footprint: "#1d4ed8",
-  cell: "#1d4ed8",
-  sheet: "#475467",
-  area: "#3730a3",
-  draw: "#4f46e5",
-  preview: "#ea580c",
-  features: "#0d9488",
-  own: "#7c3aed",
-};
 // Raster sources of preview tiles: the chosen year layer, a version.
 const LAYER_TILES = "layer-preview";
 const VERSION_TILES = "version-preview";
@@ -98,26 +93,31 @@ function cellGeometry(cell) {
   };
 }
 
-function addDataLayers(map) {
-  for (const id of ["cells", "footprints", "own", "preview-features", "preview-outline", "sheets", "area", "draw"]) {
-    map.addSource(id, { type: "geojson", data: EMPTY });
-  }
-  const text = (field, size, color) => ({
+/**
+ * The map's data layers in the theme's colours (style.js `mapColors`): grid cells,
+ * outlines, own files, a preview's features and outline, the sheet grid, the area and the
+ * drawing, bottom to top.
+ *
+ * @param {Object<string, string>} colors
+ * @returns {object[]} MapLibre layers.
+ */
+function dataLayers(colors) {
+  const text = (field, size) => ({
     layout: {
       "text-field": ["get", field],
       "text-font": [GLYPH_FONT],
       "text-size": size,
       "text-allow-overlap": false,
     },
-    paint: { "text-color": color, "text-halo-color": "rgba(255,255,255,0.9)", "text-halo-width": 1.3 },
+    paint: { "text-color": colors.label, "text-halo-color": colors.halo, "text-halo-width": 1.3 },
   });
-  const layers = [
+  return [
     {
       id: "cells-fill",
       type: "fill",
       source: "cells",
       paint: {
-        "fill-color": COLORS.cell,
+        "fill-color": colors.cell,
         "fill-opacity": [
           "interpolate", ["linear"], ["get", "share"], 0, 0.1, 1, 0.55,
         ],
@@ -127,15 +127,15 @@ function addDataLayers(map) {
       id: "cells-line",
       type: "line",
       source: "cells",
-      paint: { "line-color": ["case", HOVER, "#0b1f5c", "#ffffff"], "line-width": ["case", HOVER, 2, 1] },
+      paint: { "line-color": ["case", HOVER, colors.hover, colors.paper], "line-width": ["case", HOVER, 2, 1] },
     },
-    { id: "cells-label", type: "symbol", source: "cells", ...text("label", 11, "#0b1f5c") },
+    { id: "cells-label", type: "symbol", source: "cells", ...text("label", 11) },
     {
       id: "footprints-fill",
       type: "fill",
       source: "footprints",
       paint: {
-        "fill-color": COLORS.footprint,
+        "fill-color": colors.footprint,
         "fill-opacity": ["case", HOVER, 0.35, 0.1],
         "fill-antialias": false,
       },
@@ -147,8 +147,8 @@ function addDataLayers(map) {
       type: "fill",
       source: "footprints",
       paint: {
-        "fill-color": "rgba(0, 0, 0, 0)",
-        "fill-outline-color": ["case", HOVER, "#0b1f5c", COLORS.footprint],
+        "fill-color": "transparent",
+        "fill-outline-color": ["case", HOVER, colors.hover, colors.footprint],
       },
     },
     {
@@ -156,27 +156,27 @@ function addDataLayers(map) {
       id: "own-fill",
       type: "fill",
       source: "own",
-      paint: { "fill-color": COLORS.own, "fill-opacity": ["case", HOVER, 0.3, 0.08] },
+      paint: { "fill-color": colors.own, "fill-opacity": ["case", HOVER, 0.3, 0.08] },
     },
     {
       id: "own-line",
       type: "line",
       source: "own",
-      paint: { "line-color": COLORS.own, "line-width": ["case", HOVER, 2.6, 1.6] },
+      paint: { "line-color": colors.own, "line-width": ["case", HOVER, 2.6, 1.6] },
     },
     {
       id: "preview-features-fill",
       type: "fill",
       source: "preview-features",
       filter: POLYGONS,
-      paint: { "fill-color": COLORS.features, "fill-opacity": 0.22 },
+      paint: { "fill-color": colors.features, "fill-opacity": 0.22 },
     },
     {
       id: "preview-features-line",
       type: "line",
       source: "preview-features",
       filter: ["any", POLYGONS, LINES],
-      paint: { "line-color": COLORS.features, "line-width": 1.4 },
+      paint: { "line-color": colors.features, "line-width": 1.4 },
     },
     {
       id: "preview-features-points",
@@ -185,8 +185,8 @@ function addDataLayers(map) {
       filter: POINTS,
       paint: {
         "circle-radius": 3.5,
-        "circle-color": COLORS.features,
-        "circle-stroke-color": "#ffffff",
+        "circle-color": colors.features,
+        "circle-stroke-color": colors.paper,
         "circle-stroke-width": 1,
       },
     },
@@ -194,45 +194,45 @@ function addDataLayers(map) {
       id: "preview-outline",
       type: "line",
       source: "preview-outline",
-      paint: { "line-color": COLORS.preview, "line-width": 2.4 },
+      paint: { "line-color": colors.preview, "line-width": 2.4 },
     },
     {
       id: "sheets-fill",
       type: "fill",
       source: "sheets",
-      paint: { "fill-color": COLORS.sheet, "fill-opacity": ["case", HOVER, 0.16, 0] },
+      paint: { "fill-color": colors.sheet, "fill-opacity": ["case", HOVER, 0.16, 0] },
     },
     {
       id: "sheets-line",
       type: "line",
       source: "sheets",
-      paint: { "line-color": COLORS.sheet, "line-width": 0.8, "line-dasharray": [3, 2] },
+      paint: { "line-color": colors.sheet, "line-width": 0.8, "line-dasharray": [3, 2] },
     },
-    { id: "sheets-label", type: "symbol", source: "sheets", ...text("sheet", 10.5, "#344054") },
+    { id: "sheets-label", type: "symbol", source: "sheets", ...text("sheet", 10.5) },
     {
       id: "area-fill",
       type: "fill",
       source: "area",
-      paint: { "fill-color": COLORS.area, "fill-opacity": 0.06 },
+      paint: { "fill-color": colors.area, "fill-opacity": 0.06 },
     },
     {
       id: "area-line",
       type: "line",
       source: "area",
-      paint: { "line-color": COLORS.area, "line-width": 2.6 },
+      paint: { "line-color": colors.area, "line-width": 2.6 },
     },
     {
       id: "draw-fill",
       type: "fill",
       source: "draw",
       filter: ["==", ["geometry-type"], "Polygon"],
-      paint: { "fill-color": COLORS.draw, "fill-opacity": 0.12 },
+      paint: { "fill-color": colors.area, "fill-opacity": 0.12 },
     },
     {
       id: "draw-line",
       type: "line",
       source: "draw",
-      paint: { "line-color": COLORS.draw, "line-width": 2, "line-dasharray": [2, 1.5] },
+      paint: { "line-color": colors.area, "line-width": 2, "line-dasharray": [2, 1.5] },
     },
     {
       id: "draw-points",
@@ -241,13 +241,19 @@ function addDataLayers(map) {
       filter: ["==", ["geometry-type"], "Point"],
       paint: {
         "circle-radius": 4.5,
-        "circle-color": "#ffffff",
-        "circle-stroke-color": COLORS.draw,
+        "circle-color": colors.paper,
+        "circle-stroke-color": colors.area,
         "circle-stroke-width": 2,
       },
     },
   ];
-  for (const layer of layers) map.addLayer(layer);
+}
+
+function addDataLayers(map, colors) {
+  for (const id of ["cells", "footprints", "own", "preview-features", "preview-outline", "sheets", "area", "draw"]) {
+    map.addSource(id, { type: "geojson", data: EMPTY });
+  }
+  for (const layer of dataLayers(colors)) map.addLayer(layer);
 }
 
 /**
@@ -285,12 +291,10 @@ function addDataLayers(map) {
  * The MapLibre map with the data of the view.
  *
  * @param {object} props
- * @param {import("../types.js").BasemapEntry|null} props.basemap - The base map
- *   to draw under the data (none: the background alone).
- * @param {number} [props.basemapAttempt] - Grows with each choice of a base
- *   map, so one that failed is asked for again when chosen again.
- * @param {(id: string) => void} [props.onBasemapFailed] - The base map's
- *   TileJSON or first tiles failed: the map shows the background and its data.
+ * @param {import("./corners.js").BasemapChoice} props.choice - The base map drawn
+ *   under the data (none: the background alone) and the switcher's choice of it,
+ *   in the control top right; each choice asks again for one that failed.
+ * @param {*} props.legend - The parts of the legend bottom left (map/legend.js).
  * @param {{center: [number, number], zoom: number}|null} props.start - Position of
  *   the address; else the home view until the view frames something.
  * @param {import("../types.js").Area|null} props.area
@@ -330,9 +334,8 @@ function addDataLayers(map) {
  * @param {*} [props.children] - Overlays of the view over the map.
  */
 export function MapCanvas({
-  basemap,
-  basemapAttempt = 0,
-  onBasemapFailed = null,
+  choice,
+  legend,
   start,
   area,
   footprints,
@@ -359,6 +362,7 @@ export function MapCanvas({
 }) {
   const box = useRef(null);
   const [map, setMap] = useState(null);
+  const legendHome = useRef(null);
   const [failure, setFailure] = useState(null);
   const [basemapFailed, setBasemapFailed] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -382,11 +386,11 @@ export function MapCanvas({
     tool,
     stationColor,
     onStation,
-    onBasemapFailed,
+    onBasemapFailed: choice.fail,
     onExtent,
     gridOn: sheets.length > 0,
   };
-  const basemapKey = basemap ? JSON.stringify(basemap) : "";
+  const basemapKey = choice.entry ? JSON.stringify(choice.entry) : "";
   const layerKey = layerTiles ? JSON.stringify(layerTiles) : "";
   const versionKey = versionTiles ? JSON.stringify(versionTiles) : "";
 
@@ -443,8 +447,9 @@ export function MapCanvas({
         });
         created.once("load", () => {
           if (!live) return;
-          addDataLayers(created);
-          addStationLayers(created, "draw-fill");
+          const colors = mapColors();
+          addDataLayers(created, colors);
+          addStationLayers(created, "draw-fill", colors);
           pointer.current = bindPointer(created, props, data, {
             setTip,
             setPick,
@@ -477,21 +482,34 @@ export function MapCanvas({
     };
   }, []);
 
+  useMapCorners(map, legendHome, choice);
+
   useEffect(() => {
     if (!map) return undefined;
     let live = true;
     setBasemapFailed(false);
-    showBasemap(map, basemap, {
+    showBasemap(map, choice.entry, {
       onFailure: (id) => {
         if (!live) return;
         setBasemapFailed(true);
-        props.current.onBasemapFailed?.(id);
+        props.current.onBasemapFailed(id);
       },
     });
     return () => {
       live = false;
     };
-  }, [map, basemapKey, basemapAttempt]);
+  }, [map, basemapKey, choice.attempt]);
+
+  // A change of theme repaints what CSS cannot: the background, the base map, the data
+  // layers and the stations' images (A-ADR-068).
+  useEffect(() => {
+    if (!map) return undefined;
+    return followTheme(
+      map,
+      (colors) => [...dataLayers(colors), ...stationLayers(colors)],
+      (colors) => addStationImages(map, colors),
+    );
+  }, [map]);
 
   useEffect(() => {
     if (!map) return;
@@ -616,6 +634,7 @@ export function MapCanvas({
           }} />`
       : null}
     ${children}
+    <${MapLegend} home=${legendHome}>${legend}</${MapLegend}>
     ${basemapFailed || previewFailed
       ? html`<p class="map-note float-card" role="status">
           ${basemapFailed ? html`<span>${L.canvas.basemap_failed}</span>` : null}

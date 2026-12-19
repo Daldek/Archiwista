@@ -1,18 +1,21 @@
 """The base maps of a page in the interface tests (A-ADR-061).
 
 Nogat's catalogue of base maps (``nogat-basemaps.json``) as a person meets
-it: the legend's switcher ``<nogat-basemaps>``, a radiogroup „Podkład
-kartograficzny” under „Podkłady kartograficzne”, the catalogue's entries by
-their labels and credits, the note of a base map that does not answer, the
-credit in MapLibre's attribution control and the choice the browser keeps
-(``nogat-basemap``). ``pixel`` reads the colour the page shows at a point of
-the screen, so a test sees what is drawn over what.
+it: the map's button „Podkład mapy”, top right, whose dialog holds the kit's
+switcher ``<nogat-basemaps>``, a radiogroup „Podkład kartograficzny”, with
+the catalogue's entries by their labels and credits, the note of a base map
+that does not answer, the credit in MapLibre's attribution control and the
+choice the browser keeps (``nogat-basemap``). ``choose`` opens the dialog and
+picks an entry as a person does; ``radio`` finds an entry's radio with the
+dialog open or closed, so a test reads the base map shown without opening
+it. ``pixel`` reads the colour the page shows at a point of the screen, so a
+test sees what is drawn over what.
 """
 
 import struct
 import zlib
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, expect
 
 # The catalogue's entries as the switcher labels them, in its order.
 OPENFREEMAP = "OpenFreeMap szary"
@@ -25,34 +28,66 @@ CREDITS = {
     GUGIK_OSM: "© autorzy OpenStreetMap, GUGiK",
     GUGIK_ORTHO: "Ortofotomapa © GUGiK",
 }
-GROUP = "Podkłady kartograficzne"
+CONTROL = "Podkład mapy"
 NAME = "Podkład kartograficzny"
 NO_BASEMAP = "bez podkładu"
 FAILED = "Podkład nie odpowiada"
 NOTE = (
-    "Podkład nie odpowiada — sprawdź połączenie albo wybierz inny podkład w "
-    "legendzie mapy."
+    "Podkład nie odpowiada — sprawdź połączenie albo wybierz inny podkład "
+    "przyciskiem „Podkład mapy”."
 )
 CREDIT_BUTTON = "Pokaż lub ukryj źródło podkładu"
 STORAGE = "nogat-basemap"
 _REMEMBERED = f"() => localStorage.getItem('{STORAGE}')"
 
 
+def basemap_button(scope: Page | Locator) -> Locator:
+    """Return the button „Podkład mapy” in a map's top-right corner."""
+    corner = scope.locator(".maplibregl-ctrl-top-right")
+    return corner.get_by_role("button", name=CONTROL, exact=True)
+
+
+def basemap_dialog(page: Page) -> Locator:
+    """Return the open dialog „Podkład mapy” that holds the switcher."""
+    return page.get_by_role("dialog", name=CONTROL, exact=True)
+
+
+def open_basemaps(page: Page) -> Locator:
+    """Open the dialog „Podkład mapy” by its button; return the dialog."""
+    basemap_button(page).click()
+    dialog = basemap_dialog(page)
+    expect(dialog).to_be_visible()
+    return dialog
+
+
 def switcher(page: Page) -> Locator:
-    """Return the legend's radiogroup of base maps."""
-    basemaps = page.locator(".legend-basemaps")
-    return basemaps.get_by_role("radiogroup", name=NAME, exact=True)
-
-
-def radio(page: Page, label: str) -> Locator:
-    """Return a base map's radio in the switcher, by its label alone."""
-    return switcher(page).get_by_role("radio", name=label, exact=True)
+    """Return the switcher's radiogroup, with the dialog open or closed."""
+    return page.locator("nogat-basemaps").get_by_role(
+        "radiogroup", name=NAME, exact=True, include_hidden=True
+    )
 
 
 def entry_row(page: Page, label: str) -> Locator:
     """Return a base map's row in the switcher: its radio, label and any mark."""
     rows = switcher(page).locator(".nogat-basemaps-entry")
     return rows.filter(has=page.get_by_text(label, exact=True))
+
+
+def radio(page: Page, label: str) -> Locator:
+    """Return a base map's radio in the switcher, by its label, marked or not."""
+    return entry_row(page, label).locator("input[type=radio]")
+
+
+def choose(page: Page, label: str) -> None:
+    """Choose a base map as a person does: the button, then its radio.
+
+    A choice by the pointer closes the dialog, and the focus returns to the
+    button.
+    """
+    dialog = open_basemaps(page)
+    radio(page, label).click()
+    expect(dialog).to_be_hidden()
+    expect(radio(page, label)).to_be_checked()
 
 
 def labels(page: Page) -> Locator:

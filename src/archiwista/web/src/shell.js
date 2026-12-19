@@ -1,14 +1,14 @@
 /**
- * The shell around the views (mockup layout): the top bar with the stores,
- * the downloads in the background, „Zgłoś uwagę” (feedback.js), the link to
- * the user guide, „Aplikacje” (the menu of the ecosystem's GUIs from Nogat's
- * kit, `AppMenu`) and the session — on a team server the account menu
- * (`AccountMenu`) —, the navigation (a rail on a computer, a bar at the
- * bottom of a phone), the index state banner, the current view of the
- * address and the overlays opened over it, and over all of them the plan
- * windows, the list of downloads and their toasts (downloads.js). Views and
- * overlays come from `routes.js`; the first run, without any store, opens the
- * wizard.
+ * The shell around the views (mockup layout): the top bar with Archiwista's
+ * mark, the stores, the downloads in the background, „Zgłoś uwagę”
+ * (feedback.js), the link to the user guide, „Aplikacje” (the menu of the
+ * ecosystem's GUIs from Nogat's kit, `AppMenu`), „Motyw” (`ThemeButton`) and
+ * the session — on a team server the account menu (`AccountMenu`) —, the
+ * navigation (a rail on a computer, a bar at the bottom of a phone), the index
+ * state banner, the current view of the address and the overlays opened over
+ * it, and over all of them the plan windows, the list of downloads and their
+ * toasts (downloads.js). Views and overlays come from `routes.js`; the first
+ * run, without any store, opens the wizard.
  */
 
 import "../nogat/nogat-app-menu.js";
@@ -31,6 +31,7 @@ import { SourcesScope } from "./provider-lines.js";
 import { Link, navigate, readRoute, setParams, useRoute } from "./router.js";
 import { findView, OVERLAYS, startView, VIEWS } from "./routes.js";
 import { SearchButton } from "./search.js";
+import { nextTheme, onThemeChange, setTheme, shownTheme } from "./theme.js";
 import {
   CopyButton,
   html,
@@ -194,6 +195,7 @@ function TopBar({ onSessionChange, onSignOut }) {
       <${FeedbackButton} />
       <${GuideLink} />
       <${AppMenu} gui=${session.gui} />
+      <${ThemeButton} />
       ${session.team
         ? html`<${AccountMenu} session=${session} onSessionChange=${onSessionChange} onSignOut=${onSignOut} />`
         : html`<span class="session-chip" title=${t(L.session_expires, { expires_at: stamp(session.expires_at) })}>
@@ -217,13 +219,31 @@ function GuideLink() {
 /**
  * „Aplikacje” (Nogat DEV-15.4, A-ADR-054): the kit's menu of the deployment's GUIs, the
  * table `gui` of `nogat.toml` the session gives, each opened in its own tab; with no other
- * GUI the element draws nothing. It stands where Nogat's shell has the theme switch, left of
- * the session.
+ * GUI the element draws nothing. It stands left of the theme switch, as in Nogat's shell.
  *
  * @param {{gui: Object<string, string>|undefined}} props
  */
 function AppMenu({ gui }) {
   return html`<nogat-app-menu current="archiwista" marks=${MARKS} apps=${gui}></nogat-app-menu>`;
+}
+
+/** The icon of each theme of „Motyw”. */
+const THEME_ICONS = { auto: "contrast", light: "sun", dark: "moon" };
+
+/**
+ * „Motyw” (Nogat DEV-15.4, A-ADR-068): one button right of „Aplikacje” that goes from the
+ * system's theme to the light one, the dark one and back, named after the one shown and
+ * kept in this browser only (theme.js), in team mode too.
+ */
+function ThemeButton() {
+  const [choice, setChoice] = useState(shownTheme);
+  // A change of another tab of the origin reaches this one too.
+  useEffect(() => onThemeChange(() => setChoice(shownTheme())), []);
+  const label = L.theme[choice];
+  return html`<button type="button" class="btn sm icon-btn theme-button" title=${label}
+    aria-label=${label} onClick=${() => setTheme(nextTheme(choice))}>
+    <${Icon} name=${THEME_ICONS[choice]} size=${15} />
+  </button>`;
 }
 
 /**
@@ -378,8 +398,8 @@ function SessionsDialog({ session, onClose }) {
 }
 
 /**
- * „przeglądarka · Firefox, Linux · 10.0.0.31 · od …”, or „agent (token) ·
- * 10.0.0.31 · do …”, with „Zakończ” unless it is this session.
+ * „przeglądarka · Firefox, Linux · 192.0.2.31 · od …”, or „agent (token) ·
+ * 192.0.2.31 · do …”, with „Zakończ” unless it is this session.
  */
 function SessionRow({ item, busy, onEnd }) {
   const facts = [item.kind === "agent" ? A.sessions.agent : A.sessions.browser];

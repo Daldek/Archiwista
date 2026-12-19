@@ -1,6 +1,6 @@
 /**
- * The comparison map (docs/SPEC.md 8.5, level 2; plan v0.2 decision 10,
- * step 14): two MapLibre maps, of sides A and B, always at one position —
+ * The comparison map (docs/SPEC.md 8.5, level 2): two MapLibre maps, of
+ * sides A and B, always at one position —
  * moving either moves the other — shown in one of three ways:
  *
  * - `curtain` (the default): B over A, cut away left of the curtain by a
@@ -14,9 +14,13 @@
  *
  * Each map shows its side's preview tiles (a raster source of
  * map/previews.js or `sideTiles`), a vector's features and the outline, over
- * the base map the map view would open on (map/style.js, A-ADR-061).
- * MapLibre sends the session's CSRF header to this server's API only
- * (`transformRequest` through `apiHeaders`, as map/canvas.js does).
+ * the base map, chosen and kept as the map view's (map/style.js, A-ADR-061).
+ * The stage has the map view's corners over both maps (map/corners.js): one
+ * „Podkład mapy” top right, whose choice draws both maps, and one legend
+ * bottom left; each map keeps its zoom buttons, scale and credit bottom
+ * right, the one on top taking the clicks. MapLibre sends the session's CSRF
+ * header to this server's API only (`transformRequest` through `apiHeaders`,
+ * as map/canvas.js does).
  */
 
 import { BASEMAP_TEXTS } from "../../nogat/nogat-basemaps.js";
@@ -26,10 +30,11 @@ import { t } from "../labels/index.js";
 import { map as M } from "../labels/map.js";
 import { loadMapLibre } from "../maplibre.js";
 import { html, useEffect, useRef, useState } from "../ui.js";
-import { COLORS } from "./canvas.js";
+import { useMapCorners } from "./corners.js";
 import { HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
+import { MapLegend } from "./legend.js";
 import { versionTiles } from "./previews.js";
-import { BASEMAP_SOURCE, CREDIT_FOLDS, mapStyle, showBasemap } from "./style.js";
+import { BASEMAP_SOURCE, CREDIT_FOLDS, followTheme, mapColors, mapStyle, showBasemap } from "./style.js";
 
 /** How the two sides are shown (`mode` of the address); the first is the default. */
 export const MODES = ["curtain", "fade", "side"];
@@ -117,11 +122,13 @@ export function sideTiles(info, style, rescale = null) {
 }
 
 /**
- * The two maps of a comparison at one position, in one of the `MODES`.
+ * The two maps of a comparison at one position, in one of the `MODES`, with the map view's
+ * corners on their stage.
  *
  * @param {object} props
- * @param {import("../types.js").BasemapEntry|null} props.basemap - The base map
- *   both maps draw under their sides (none: the background).
+ * @param {import("./corners.js").BasemapChoice} props.choice - The base map both maps draw
+ *   under their sides (none: the background) and the stage's switcher's choice of it.
+ * @param {*} props.legend - The parts of the stage's legend (map/legend.js).
  * @param {{center: [number, number], zoom: number}|null} props.start - Position of
  *   the address; else the home view until the view frames the sides.
  * @param {"curtain"|"fade"|"side"} props.mode
@@ -129,10 +136,12 @@ export function sideTiles(info, style, rescale = null) {
  * @param {(api: CompareApi) => void} props.onReady
  * @param {(move: import("./canvas.js").MapMove) => void} props.onMove - A move of
  *   either map, when it ends.
- * @param {*} [props.children] - Overlays over both maps (notes, legend).
+ * @param {*} [props.children] - Overlays over both maps (notes).
  */
-export function CompareMaps({ basemap, start, mode, sides, onReady, onMove, children }) {
+export function CompareMaps({ choice, legend, start, mode, sides, onReady, onMove, children }) {
   const boxes = [useRef(null), useRef(null)];
+  const stage = useRef(null);
+  const legendHome = useRef(null);
   const [maps, setMaps] = useState(null);
   const [failure, setFailure] = useState(null);
   const [notes, setNotes] = useState({ basemap: false, tiles: false });
@@ -141,12 +150,14 @@ export function CompareMaps({ basemap, start, mode, sides, onReady, onMove, chil
   const [split, setSplit] = useState(50);
   const [fade, setFade] = useState(50);
   const props = useRef({});
-  props.current = { onReady, onMove };
+  props.current = { onReady, onMove, onBasemapFailed: choice.fail };
+  const basemapKey = choice.entry ? JSON.stringify(choice.entry) : "";
 
   useEffect(() => {
     let live = true;
     let created = [];
     let unsync = null;
+    let unfollow = [];
     loadMapLibre()
       .then((maplibre) => {
         if (!live) return;
@@ -155,9 +166,10 @@ export function CompareMaps({ basemap, start, mode, sides, onReady, onMove, chil
         );
         Promise.all(created.map((map) => new Promise((resolve) => map.once("load", resolve)))).then(() => {
           if (!live) return;
-          for (const map of created) addSideLayers(map);
-          const onFailure = () => live && setNotes((current) => ({ ...current, basemap: true }));
-          for (const map of created) showBasemap(map, basemap, { before: TILES, onFailure });
+          const colors = mapColors();
+          for (const map of created) addSideLayers(map, colors);
+          // A change of theme repaints both maps (A-ADR-068).
+          unfollow = created.map((map) => followTheme(map, sideLayers));
           unsync = syncMaps(created, (map, byUser) => props.current.onMove?.(moveOf(map, byUser)));
           setMaps(created);
           props.current.onReady?.({
@@ -172,12 +184,35 @@ export function CompareMaps({ basemap, start, mode, sides, onReady, onMove, chil
     return () => {
       live = false;
       unsync?.();
+      for (const stop of unfollow) stop();
       for (const map of created) map.remove();
     };
   }, []);
 
+  useMapCorners(maps?.[0] ?? null, legendHome, choice, stage);
+
+  // The base map under both sides: each choice draws it on both maps.
+  useEffect(() => {
+    if (!maps) return undefined;
+    let live = true;
+    setNotes((current) => (current.basemap ? { ...current, basemap: false } : current));
+    for (const map of maps) {
+      showBasemap(map, choice.entry, {
+        before: TILES,
+        onFailure: (id) => {
+          if (!live) return;
+          setNotes((current) => ({ ...current, basemap: true }));
+          props.current.onBasemapFailed(id);
+        },
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [maps, basemapKey, choice.attempt]);
+
   const style = { "--split": `${split}%`, "--fade": String(fade / 100) };
-  return html`<div class=${`cmp-stage ${mode}`} style=${style}>
+  return html`<div class=${`cmp-stage ${mode}`} style=${style} ref=${stage}>
     ${SIDES.map(
       (side, index) => html`<div key=${side} class=${`cmp-pane ${side}`}>
         <div class="cmp-gl" ref=${boxes[index]}></div>
@@ -197,6 +232,9 @@ export function CompareMaps({ basemap, start, mode, sides, onReady, onMove, chil
     ${mode === "curtain" ? html`<${CurtainHandle} value=${split} onChange=${setSplit} />` : null}
     ${mode === "fade" ? html`<${FadeSlider} value=${fade} onChange=${setFade} />` : null}
     ${children}
+    <div class="maplibregl-ctrl-top-right"></div>
+    <div class="maplibregl-ctrl-bottom-left"></div>
+    <${MapLegend} home=${legendHome}>${legend}</${MapLegend}>
     ${failure
       ? html`<p class="map-failure float-card" role="alert">
           ${t(L.map.failed, { message: failure.message ?? String(failure) })}</p>`
@@ -334,31 +372,38 @@ function makeMap(maplibre, container, { side, start, setNotes, setFailure }) {
   return map;
 }
 
+/** The layers of a side's features and outline in the theme's colours (style.js `mapColors`). */
+function sideLayers(colors) {
+  return [
+    {
+      id: `${FEATURES}-fill`,
+      type: "fill",
+      source: FEATURES,
+      filter: POLYGONS,
+      paint: { "fill-color": colors.features, "fill-opacity": 0.22 },
+    },
+    {
+      id: `${FEATURES}-line`,
+      type: "line",
+      source: FEATURES,
+      filter: ["any", POLYGONS, LINES],
+      paint: { "line-color": colors.features, "line-width": 1.4 },
+    },
+    {
+      id: `${FEATURES}-points`,
+      type: "circle",
+      source: FEATURES,
+      filter: POINTS,
+      paint: { "circle-radius": 3.5, "circle-color": colors.features, "circle-stroke-color": colors.paper, "circle-stroke-width": 1 },
+    },
+    { id: OUTLINE, type: "line", source: OUTLINE, paint: { "line-color": colors.preview, "line-width": 2.4 } },
+  ];
+}
+
 /** Sources and layers of a side's features and outline (its tiles come later, under them). */
-function addSideLayers(map) {
+function addSideLayers(map, colors) {
   for (const id of [FEATURES, OUTLINE]) map.addSource(id, { type: "geojson", data: EMPTY });
-  map.addLayer({
-    id: `${FEATURES}-fill`,
-    type: "fill",
-    source: FEATURES,
-    filter: POLYGONS,
-    paint: { "fill-color": COLORS.features, "fill-opacity": 0.22 },
-  });
-  map.addLayer({
-    id: `${FEATURES}-line`,
-    type: "line",
-    source: FEATURES,
-    filter: ["any", POLYGONS, LINES],
-    paint: { "line-color": COLORS.features, "line-width": 1.4 },
-  });
-  map.addLayer({
-    id: `${FEATURES}-points`,
-    type: "circle",
-    source: FEATURES,
-    filter: POINTS,
-    paint: { "circle-radius": 3.5, "circle-color": COLORS.features, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1 },
-  });
-  map.addLayer({ id: OUTLINE, type: "line", source: OUTLINE, paint: { "line-color": COLORS.preview, "line-width": 2.4 } });
+  for (const layer of sideLayers(colors)) map.addLayer(layer);
 }
 
 /**

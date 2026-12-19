@@ -1,4 +1,4 @@
-"""The shared queue: no position downloaded twice (plan v0.4 T9, ADR-047 decision 2).
+"""The shared queue: no position downloaded twice (ADR-047 decision 2).
 
 Two people plan downloads of overlapping stations with the stand-in producer
 (``tests/fixtures/actions.py``): each station's plan has two positions to

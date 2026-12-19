@@ -1,7 +1,7 @@
 """Projects' own data for people: the data folder, its scans and its problems.
 
 ``set_data_dir`` is the one way to give a project another data folder
-(``PUT /projects/{project}/data-dir``, step 9): the project's owner or an
+(``PUT /projects/{project}/data-dir``): the project's owner or an
 administrator (``project.write``), for one who is no administrator inside the
 project's directory (A-ADR-029 erratum 2), then the same rules as every scan
 (``check_own_folder``) and the settings' own checks; the folder is saved as
@@ -100,7 +100,7 @@ def set_data_dir(
     SettingsValidationError
         The folder lies outside the project's directory after ``realpath``
         and the principal is no administrator (``own_data_dir_outside_project``),
-        breaks a rule of decision 8 or is not a readable directory; nothing
+        breaks a folder rule or is not a readable directory; nothing
         changes.
     """
     record = queries.project(project, visible=authorizer.visible_projects(principal))

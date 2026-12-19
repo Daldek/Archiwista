@@ -1,6 +1,6 @@
 /**
  * „Oś czasu” of the catalog (`layout=timeline`; docs/SPEC.md 6.1, 6.5 b in
- * its local version; plan v0.2 step 13b): the product's layers in the store
+ * its local version): the product's layers in the store
  * — with an area, in the area — as a grid of variants × years. The years
  * run left to right, also those without data (a dot), then the editions and
  * labels without a year; with `group=campaign` a year has a column per

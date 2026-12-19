@@ -1,4 +1,4 @@
-"""Each person's own preferences and path aliases (plan v0.4 T11, C12, ADR-047).
+"""Each person's own preferences and path aliases (ADR-047).
 
 ``GET`` and ``PUT /preferences`` read and replace the preferences of the
 session's principal and of no one else: a person's, an agent's account's, the

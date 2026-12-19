@@ -2,9 +2,10 @@ r"""``archiwista serve`` as a person starts it, for the measurements (SPEC 4.5).
 
 The perf modules (``tests/perf/test_store_50k.py``, ``test_previews_perf.py``,
 ``test_own_data_perf.py``) run the server as its own process over a work
-directory (configuration, index and logs there, ``XDG_*_HOME`` pointing into
-it), on a terminal, talk to it as an agent with the one-time token it prints
-there, and sample the memory of the server and of every process it starts.
+directory (configuration, data, local state with the index and the logs, and
+caches there, ``XDG_*_HOME`` pointing into it), on a terminal, talk to it as an
+agent with the one-time token it prints there, and sample the memory of the
+server and of every process it starts.
 ``Medium`` names the mount a store lies on, so a report says what was
 measured: an SSD or a real SMB share, never a local directory standing for one.
 """
@@ -275,7 +276,7 @@ class ServerProcess:
         """Size of the index with its write-ahead log."""
         return sum(
             item.stat().st_size
-            for item in self.paths.data_dir.glob("index.sqlite*")
+            for item in self.paths.local_state.glob("index.sqlite*")
             if item.is_file()
         )
 
@@ -303,7 +304,9 @@ def serve_paths(work: Path) -> AppPaths:
     return AppPaths(
         config_file=work / "config" / "archiwista" / "config.toml",
         data_dir=work / "data" / "archiwista",
+        cache_home=work / "cache" / "nogat" / "archiwista",
         state_home=work / "state" / "nogat" / "archiwista",
+        backup_home=work / "data" / "nogat" / "backup" / "archiwista",
     )
 
 
@@ -321,6 +324,7 @@ def serve_process(work: Path, settings: AppSettings) -> Iterator[ServerProcess]:
         "XDG_CONFIG_HOME": str(work / "config"),
         "XDG_DATA_HOME": str(work / "data"),
         "XDG_STATE_HOME": str(work / "state"),
+        "XDG_CACHE_HOME": str(work / "cache"),
     }
     errors = work / "serve.err"
     with Terminal(work / "serve.out") as terminal, errors.open("wb") as stderr:

@@ -1,7 +1,7 @@
 """Survey control points: coordinates measured, never computed by PROJ.
 
 A control point checks that what Archiwista draws is where it is on the
-ground (decision 4 of the v0.2 plan, SPEC 13 v0.2 criterion 2). Its
+ground (SPEC 13 v0.2). Its
 reference coordinates come from the survey authority, so the transformation
 under test never computes the values it is compared with. Distances are
 measured with ``pyproj.Geod`` on the WGS84 ellipsoid, WGS84 taken as ETRS89:

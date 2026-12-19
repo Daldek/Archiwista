@@ -1,4 +1,4 @@
-"""``archiwista commands``: the producers' commands (plan of 2026-10-25, A1).
+"""``archiwista commands``: the producers' commands.
 
 ``commands list [--producer ID]`` prints the commands of the producers'
 catalogs (``GET /commands``), ``commands parse PRODUCER LINE`` reads a pasted

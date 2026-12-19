@@ -1,4 +1,4 @@
-"""The action log over HTTP: ``GET /log`` and ``GET /log/export`` (plan v0.4 C9).
+"""The action log over HTTP: ``GET /log`` and ``GET /log/export``.
 
 Both need ``log.read`` (administrators, A-ADR-047): anyone else is refused
 ``403 permission_denied``, which the log records. ``GET /log`` answers a page

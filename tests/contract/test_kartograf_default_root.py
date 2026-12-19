@@ -1,4 +1,4 @@
-"""The adapter reports the store root Kartograf uses when a call names none (M5).
+"""The adapter reports the store root Kartograf uses when a call names none.
 
 The root comes from ``kartograf.store_root()``, which gives the layer of the
 settings that chose it (``KARTOGRAF_ROOT``, ``[kartograf] root`` of

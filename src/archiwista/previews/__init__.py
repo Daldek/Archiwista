@@ -1,4 +1,4 @@
-"""Previews of data files: cache, render pool, ``preview`` job (plan v0.2, decision 3).
+"""Previews of data files: cache, render pool, ``preview`` job (SPEC 5.7).
 
 The server never opens a data file: ``RenderPool`` hands operations
 (``probe``, ``thumbnail``, ``tile``, ``features``, ``members``) to

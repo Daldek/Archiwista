@@ -1,6 +1,6 @@
 /**
  * Texts of the comparison (views/compare.js, map/compare.js; docs/SPEC.md
- * 8.5, plan v0.2 decision 10): the two sides and their previews, the
+ * 8.5): the two sides and their previews, the
  * comparison map — curtain, fade, side by side — the metadata table with
  * „tylko różnice” and its CSV, and two year layers side by side. Field names
  * of the `/compare` rows come from the server's dictionary
@@ -66,13 +66,12 @@ export const compare = {
     failed: "Mapa porównania nie działa w tej przeglądarce: {message}",
     nothing: "Strona {side} nie ma podglądu na mapie — powód w szczegółach porównania.",
   },
+  /** The parts of the stage's legend (map/legend.js), its heading the map's „Legenda”. */
   legend: {
-    title: "Legenda",
-    show: "Pokaż legendę",
-    hide: "Zwiń legendę",
     side: "Strona {side}",
     both: "A i B",
     common_scale: "Wspólna skala barw A i B: te same barwy to te same wartości.",
+    files: "Pliki",
     outline: "Obrysy plików A i B",
     features: "Obiekty pliku {side} w widoku",
   },

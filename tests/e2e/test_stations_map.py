@@ -1,4 +1,4 @@
-"""The stations of an Obserwator product on the map (plan I8.1, ADR-045).
+"""The stations of an Obserwator product on the map (ADR-045).
 
 A product of the producer ``obserwator`` shows its stations in place of outlines:
 a point's tooltip names the station, its type and river and labels every
@@ -144,9 +144,8 @@ def test_all_products_draw_the_stations_of_every_kind_without_a_fill(
 
     # Assert
     expect(tooltip(page)).to_contain_text("Raba Górna")
-    expect(page.locator(".map-legend")).to_contain_text(
-        "Stacje wszystkich typów, bez koloru pokrycia"
-    )
+    stations = page.locator("nogat-map-legend > section[data-part='stations']")
+    expect(stations).to_contain_text("Stacje wszystkich typów, bez koloru pokrycia")
     tab.assert_clean()
 
 
@@ -278,7 +277,7 @@ def test_legend_counter_and_chips_stand_beside_the_map(
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     counts = api(page, query)["counts"]
     open_stations(page, served, product="hydro")
-    legend = page.get_by_role("region", name="Legenda")
+    legend = page.locator("nogat-map-legend > section[data-part='stations']")
     colours = page.get_by_role("group", name="Kolor punktów")
     unlocated = page.get_by_role("link", name=re.compile("bez położenia"))
 
@@ -287,7 +286,10 @@ def test_legend_counter_and_chips_stand_beside_the_map(
         return bool(STATIONS.search(request.url)) and asked.get("dataset") == [DAILY]
 
     # Act
-    rows = [text.strip() for text in legend.locator(".legend-row").all_inner_texts()]
+    expect(legend.locator(".nogat-legend-row").last).to_contain_text(LEGEND[-1])
+    rows = [
+        text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()
+    ]
     colours.get_by_role("button", name="Q", exact=True).click()
     coloured = query_of(page)
     with page.expect_response(lambda response: of_daily(response.request)):

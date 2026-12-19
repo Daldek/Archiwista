@@ -1,4 +1,4 @@
-"""Whether a session may change each project, as the API says (plan 2026-10-25, A11).
+"""Whether a session may change each project, as the API says.
 
 ``project_write`` of ``GET /projects``, ``GET /projects/{project}`` and the
 projects of ``GET /stores/{store}``, over a project file naming Kartograf's

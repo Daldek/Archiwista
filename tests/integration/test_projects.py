@@ -1,6 +1,6 @@
 """The store fixture's project files found in its project directory and indexed.
 
-Each test indexes the synthetic store of step 4, then runs ``scan_projects``
+Each test indexes the synthetic store of ``make_store``, then runs ``scan_projects``
 over its project directories (``brak-wersji``: a pinned version that does
 not exist, ``inny-magazyn``: another store, ``zepsuty``: a file breaking a
 rule, ``projekt-NN``: regular, odd ones also pin an older version in a local

@@ -1,4 +1,4 @@
-"""Probes of the preview libraries, run in the sandbox (plan v0.2, step 1).
+"""Probes of the preview libraries, run in the sandbox.
 
 ``tests/contract/test_preview_stack.py`` starts this script with
 ``archiwista.sandbox.run_untrusted`` (a control: with one sandbox variable
@@ -285,7 +285,7 @@ def _rows(connection: sqlite3.Connection, table: str) -> list[str]:
 
 
 def probe_sqlite(request: dict[str, Any]) -> dict[str, Any]:
-    """Read a SQLite file one way of decision 8; the rows that way sees."""
+    """Read a SQLite file in one way; return the rows that way sees."""
     path, way, table = Path(request["path"]), request["way"], request["table"]
     if way in ("immutable", "read_only"):
         mode = "immutable=1" if way == "immutable" else "mode=ro"

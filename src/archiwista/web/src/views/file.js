@@ -1,6 +1,6 @@
 /**
- * The file card (docs/SPEC.md UC-04 and 6.5 e; plan v0.1 step 11, v0.2 step
- * 12a): an overlay over the current view with its own address,
+ * The file card (docs/SPEC.md UC-04 and 6.5 e): an overlay over the current
+ * view with its own address,
  * `file=<store>/<slot path>` and, for one version, `file_version=<version
  * path>`.
  *

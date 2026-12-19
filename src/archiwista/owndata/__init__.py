@@ -1,4 +1,4 @@
-"""Own data of projects: reading, content identity, file sets (decision 8).
+"""Own data of projects: reading, content identity, file sets (SPEC 4.7.1).
 
 Files of a project's data folder are read without a single write next to
 them: the reader process (``archiwista.owndata.reader``, imported on its

@@ -1,4 +1,4 @@
-"""The action log: every action logged once, who reads and exports it (T8).
+"""The action log: every action logged once, who reads and exports it.
 
 Each name of ``ActionName`` has a case in ``CASES`` that performs the action
 through the API, the command line or (for the pruning) the server's scheduler
@@ -91,7 +91,7 @@ AREA: dict[str, Any] = {
     ],
 }
 ACTION_NAMES: tuple[str, ...] = get_args(ActionName.__value__)
-# The team server of the cases of signing in (plan v0.4 T3, T4): Kasia signs in
+# The team server of the cases of signing in: Kasia signs in
 # with her password from PERSON_PEER, Anna (ADMIN_ACCOUNT) administers, and the
 # proxy at PROXY_PEER would name people in HEADER.
 PERSON = "kasia"
@@ -99,8 +99,8 @@ PERSON_PASSWORD = "wiosla-w-szuwarach-Wisly"
 NEW_PASSWORD = "most-na-Sanie-w-Przemyslu"
 WRONG_PASSWORD = "to-nie-jest-to-haslo"
 HEADER = "X-Remote-User"
-PROXY_PEER = "10.0.0.2"
-OTHER_PEER = "10.0.0.9"
+PROXY_PEER = "192.0.2.2"
+OTHER_PEER = "192.0.2.9"
 
 
 @dataclass(frozen=True)
@@ -1184,7 +1184,7 @@ def test_since_and_until_bound_the_entries_in_any_zone(tmp_path: Path) -> None:
             actor="-",
             actor_kind="anonymous",
             session=None,
-            client="10.0.0.9",
+            client="192.0.2.9",
             action="permission.denied",
             target="settings",
             outcome="denied",

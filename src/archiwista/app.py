@@ -5,19 +5,24 @@ its texts from ``Accept-Language``), outermost, and ``SecurityMiddleware``
 (in team mode TLS and trusted proxies; ``Host``, ``Origin``/``Sec-Fetch-Site``,
 session cookie and CSRF token rules, body limits, CSP and other headers),
 answers errors with RFC 9457 problems, mounts the routers under ``/api/v1``
-(with the OpenAPI document, and ``/api/docs`` in local mode only) and serves
+(with the OpenAPI document, and the kit's API page ``/api/v1/docs/`` in both
+modes, Nogat AGI-6.12, the former ``/api/docs`` answering ``308`` to it) and serves
 the build-free interface from ``archiwista/web`` (``/``, its Open Graph tags
 that name an address filled from Archiwista's entry of ``[nogat] gui``,
 Nogat DEV-15.18: ``preview_tags``; the user guide at ``/guide`` and
 ``/static/…``, revalidated on every use: ``InterfaceFiles``), which needs no
-session; the guide's old path ``/instrukcja`` answers ``308`` to it.
+session; the guide's old path ``/instrukcja`` answers ``308`` to it. ``GET``
+and ``HEAD /health`` answer uptime monitors without a session (Nogat
+AGI-6.11): ``ok`` and the version, never kept, read from nothing of the
+server's data; the interface's state stays ``/api/v1/health``.
 Routers reach the shared objects through ``request.app.state``: ``settings``
 (``SettingsService``), ``transport`` (``Transport``: local or team mode, built
 once from the settings the server started with), ``sessions``
 (``SessionStore``), ``login_throttle`` (``LoginThrottle``: the wait after
-failed sign-ins), ``index_path``, ``authorizer`` (``Authorizer`` over the
+failed sign-ins), ``paths`` (the server's ``AppPaths``) with ``index_path``
+(its index), ``authorizer`` (``Authorizer`` over the
 state database), ``queries`` (``IndexQueries``), ``registry`` (the producer
-plugins), the last three also as dependencies of
+plugins), the last three and ``paths`` also as dependencies of
 ``archiwista.api.dependencies``, ``jobs`` (``JobSupervisor``, ``None``
 without background jobs, which leaves out their routes), ``job_streams``
 (open job event streams, which the server ends as it stops), ``previews``
@@ -29,12 +34,14 @@ answers, for their images), ``file_streams`` (``FileStreams``: the file
 downloads each person streams), ``denials`` (``DenialLog``: refusals in the
 action log), ``on_redeem`` (told when a one-time token starts a session) and
 ``gui`` (the GUIs of the deployment, which ``GET /session`` gives the page's
-menu „Aplikacje”, A-ADR-054).
+menu „Aplikacje”, A-ADR-054, and whose Archiwista entry ``GET /server``
+names).
 """
 
 import asyncio
 import hashlib
 import html
+import json
 import os
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
@@ -74,6 +81,7 @@ from archiwista.api import owndata as owndata_routes
 from archiwista.api import preferences as preference_routes
 from archiwista.api import previews as preview_routes
 from archiwista.api import schedule as schedule_routes
+from archiwista.api import server as server_routes
 from archiwista.api import sessions as session_list_routes
 from archiwista.api import settings as settings_routes
 from archiwista.api import stations as station_routes
@@ -84,7 +92,7 @@ from archiwista.areas import AreaFiles, prune_area_copies
 from archiwista.auth import passwords
 from archiwista.auth.authorize import Authorizer
 from archiwista.auth.throttle import LoginThrottle
-from archiwista.config import SettingsService
+from archiwista.config import AppPaths, SettingsService
 from archiwista.index import IndexQueries
 from archiwista.jobs import JobSupervisor
 from archiwista.jobs.downloads import DownloadScheduler
@@ -109,10 +117,12 @@ WEB_DIR = Path(__file__).resolve().parent / "web"
 # beside the interface, its stylesheet and pictures under /static/guide/.
 GUIDE_PATH = "/guide"
 GUIDE_PAGE = Path("guide") / "index.html"
-# The guide's path before 0.5.1: a permanent alias, never removed (Nogat plan
-# 2026-12-02 E4, E5). It answers 308 with the relative ``Location`` "guide", so
+# The guide's path before 0.5.1: a permanent alias, never removed (A-ADR-048).
+# It answers 308 with the relative ``Location`` "guide", so
 # a mount prefix and the query stay and the browser keeps the fragment.
 OLD_GUIDE_PATH = "/instrukcja"
+# What uptime monitors ask (Nogat AGI-6.11): alive, and which version.
+UPTIME_PATH: Final = "/health"
 
 # The start page's social preview (Nogat DEV-15.18, ECO-102): the line of
 # index.html the route / replaces with ``preview_tags``, the image's path below
@@ -185,17 +195,15 @@ def create_app(
     *,
     port: int,
     settings: SettingsService,
-    index_path: Path,
+    paths: AppPaths,
     state: StateStore,
     registry: PluginRegistry,
-    areas_dir: Path,
     sessions: SessionStore | None = None,
     login_throttle: LoginThrottle | None = None,
     web_dir: Path = WEB_DIR,
     jobs: JobSupervisor | None = None,
     previews: RenderPool | None = None,
     on_redeem: Callable[[TokenKind], None] | None = None,
-    cache_home: Path | None = None,
     gui: Mapping[str, str] | None = None,
     downloads: DownloadScheduler | None = None,
 ) -> FastAPI:
@@ -209,16 +217,17 @@ def create_app(
         Settings in effect; each response's CSP follows their current value.
         Their table ``[team]`` gives the transport (``app.state.transport``):
         local mode, or team mode with its origin, TLS and trusted proxies.
-    index_path : Path
-        Local index (catalog, projects, hashes of one-time session tokens).
+    paths : AppPaths
+        The server's directories: the index (catalog, projects, hashes of
+        one-time session tokens) in the local state, the copies of uploaded
+        area files (``AppPaths.areas_dir``; those older than 7 days are
+        deleted at start-up, ``app.state.area_files``), and the directories
+        no project's data folder may overlap (``AppPaths.own_dirs``).
     state : StateStore
         State database: accounts, groups and project access (A-ADR-029).
     registry : PluginRegistry
         Producer plugins: their states, and adapters for requests needing a
         producer (project status, sheet grids, areas in another CRS).
-    areas_dir : Path
-        Copies of uploaded area files (``AppPaths.areas_dir``); those older
-        than 7 days are deleted at start-up (``app.state.area_files``).
     sessions : SessionStore or None, optional
         Live sessions; a new, empty store with the limits of the mode when
         omitted.
@@ -236,10 +245,6 @@ def create_app(
     on_redeem : Callable[[TokenKind], None] or None, optional
         Called with the token's kind after a one-time token starts a session,
         e.g. ``archiwista serve`` deleting the browser's launch file.
-    cache_home : Path or None, optional
-        The directory of the caches when it lies apart from the index's
-        (``AppPaths.cache_home``, ``<cache_dir>/archiwista`` of
-        ``nogat.toml``): no project's data folder may overlap it.
     gui : Mapping of str to str or None, optional
         The GUIs of the deployment by registry name (``[nogat.gui]`` of
         ``nogat.toml``), read once like ``[team]``: ``GET /session`` gives
@@ -256,6 +261,7 @@ def create_app(
     FastAPI
         The application, ready for Uvicorn or a test client.
     """
+    index_path = paths.index_file
     queries = IndexQueries(index_path)
     # The table [team] is read once: changing it needs a restart (ADR-046).
     transport = Transport.of(settings.get(), port)
@@ -264,10 +270,10 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        prune_area_copies(areas_dir)
+        prune_area_copies(paths.areas_dir)
         if transport.team:
             # An unknown account's first sign-in costs no hash besides its
-            # verification (ADR-046 decision 5; review of v0.4, D10).
+            # verification (ADR-046 decision 5).
             await asyncio.to_thread(passwords.prepare_stand_in)
         yield
         queries.close()
@@ -285,8 +291,8 @@ def create_app(
     app.state.transport = transport
     app.state.sessions = sessions
     app.state.login_throttle = login_throttle or LoginThrottle()
+    app.state.paths = paths
     app.state.index_path = index_path
-    app.state.cache_home = cache_home
     app.state.authorizer = Authorizer(state, settings.get)
     # Who sessions act as now: the middleware's check and the session routes.
     app.state.principals = session_principals(state, index_path)
@@ -296,7 +302,7 @@ def create_app(
     app.state.previews = previews
     app.state.job_streams = job_routes.JobStreams()
     app.state.registry = registry
-    app.state.area_files = AreaFiles(areas_dir)
+    app.state.area_files = AreaFiles(paths.areas_dir)
     app.state.on_redeem = on_redeem
     app.state.gui = dict(gui or {})
     app.state.area_refreshes = area_routes.AreaRefreshes()
@@ -304,6 +310,7 @@ def create_app(
     app.state.file_streams = FileStreams()
     app.state.denials = DenialLog(state)
     install_error_handlers(app)
+    app.include_router(server_routes.router, prefix=API_PREFIX)
     app.include_router(session.router, prefix=API_PREFIX)
     app.include_router(session_list_routes.router, prefix=API_PREFIX)
     app.include_router(admin.router, prefix=API_PREFIX)
@@ -335,9 +342,11 @@ def create_app(
         app.include_router(schedule_routes.router, prefix=API_PREFIX)
         app.include_router(preview_routes.job_router, prefix=API_PREFIX)
     install_openapi(app)
-    if not transport.team:
-        install_docs(app)
+    install_docs(app)
 
+    uptime_body = json.dumps(
+        {"status": "ok", "app": TOOL, "version": app.version}
+    ).encode()
     index_page = web_dir / "index.html"
     guide_page = web_dir / GUIDE_PAGE
     interface_files = InterfaceFiles(directory=web_dir)
@@ -374,6 +383,15 @@ def create_app(
         if query:
             target = f"{target}?{query}"
         return RedirectResponse(target, status_code=308)
+
+    @app.api_route(UPTIME_PATH, methods=["GET", "HEAD"], include_in_schema=False)
+    async def uptime() -> Response:
+        # Monitors check this alone: no session, no index, store or producer.
+        return Response(
+            uptime_body,
+            media_type="application/json",
+            headers={"cache-control": "no-store"},
+        )
 
     app.mount("/static", interface_files, name="static")
     app.add_middleware(

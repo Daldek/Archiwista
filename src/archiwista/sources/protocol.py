@@ -404,13 +404,13 @@ class ActionAdapter(Protocol):
 
     The catalog, the reading of a command line, the check of a call and the
     command line of a call: what the forms, the plan window and an agent need
-    before anything runs (plan of 2026-10-25, A1). None of them uses the
+    before anything runs (ADR-034). None of them uses the
     network or writes. A call the producer refuses raises ``ProducerError`` with
     the producer's registry code, its text and hint, and the names it gives
     (``details.option``, ``details.options``, ``details.allowed``). The
-    availability at the source (A2) and the plan of a run (A4) ask the network
+    availability at the source (ADR-035) and the plan of a run (ADR-036) ask the network
     and write only the producer's metadata cache, which the adapter keeps in its
-    ``cache_dir``; the run itself (A5) writes the store through the producer.
+    ``cache_dir``; the run itself (ADR-037) writes the store through the producer.
     ``narrow`` leaves out of a plan the positions another job fetches (ADR-047).
     """
 

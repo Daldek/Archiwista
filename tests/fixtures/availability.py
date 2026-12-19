@@ -1,4 +1,4 @@
-"""The stand-in producer's availability over a kept area (plan 2026-10-25, A2).
+"""The stand-in producer's availability over a kept area.
 
 The stand-in (``tests/fixtures/action_source``) is registered by its entry
 point on ``sys.path``, and on ``PYTHONPATH`` for worker processes. It records

@@ -1,4 +1,4 @@
-"""The map view in Chromium on a real server (plan v0.1, step 10b).
+"""The map view in Chromium on a real server.
 
 The area tools (rectangle, polygon, the map view, a sheet typed or clicked in
 the sheet grid, a geometry file), the local state of an area after the
@@ -29,6 +29,8 @@ from archiwista.config import AppSettings, BasemapConfig, StoreConfig
 from tests.fixtures.basemap_pages import (
     NAME,
     NO_BASEMAP,
+    basemap_button,
+    choose,
     credit,
     labels,
     radio,
@@ -470,7 +472,7 @@ def test_more_than_5000_footprints_aggregate_to_grid(
     assert inside["aggregated"] is False
     assert closer["aggregated"] is False
     assert 0 < len(closer["items"]) <= 5000
-    expect(page.get_by_text("Obrysy plików w magazynie")).to_be_visible()
+    expect(page.get_by_text("Obrysy plików (wersje: bieżące)")).to_be_visible()
     tab.assert_clean()
 
 
@@ -561,7 +563,7 @@ def test_online_basemap_from_local_tile_server_without_csp_violations(
         expect(radio(page, NO_BASEMAP)).to_be_checked()
         wait_still(page)
         unasked = list(tiles.requests)
-        radio(page, "Kafle testowe").check()
+        choose(page, "Kafle testowe")
         expect(credit(page)).to_have_text("© Kafle testowe")
         deadline = time.monotonic() + 30
         while not tiles.tiles():
@@ -590,7 +592,8 @@ def test_offline_makes_no_external_requests(
     """Offline, the whole flow asks nothing outside Archiwista.
 
     Every entry of the catalogue stays allowed: no TileJSON and no tile is
-    asked for, the CSP names no other origin and the legend has no switcher.
+    asked for, the CSP names no other origin and the map has no button
+    „Podkład mapy”.
     """
     store = make_store(tmp_path / "store", slots=24, seed=7)
     sheet = nmt_sheets(store)[0].unit
@@ -612,8 +615,64 @@ def test_offline_makes_no_external_requests(
     assert "connect-src 'self';" in policy
     assert tab.foreign_requests(served.base) == []
     expect(page.get_by_text("Tryb offline: bez podkładu")).to_be_visible()
-    expect(page.locator("nogat-basemaps")).to_have_count(0)
+    expect(basemap_button(page)).to_have_count(0)
     expect(page.get_by_role("radiogroup", name=NAME)).to_have_count(0)
+    tab.assert_clean()
+
+
+def test_legend_stands_bottom_left_with_its_parts_and_keeps_its_fold(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """The kit's legend in the map's corner: files, area, sheet grid, offline's note.
+
+    Each part stands under its subheading, offline mode's note last without
+    one; the fold a person chooses is kept in the browser
+    (``archiwista/map-legend``), so after a reload the legend opens folded.
+    """
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    sheet = nmt_sheets(store)[0].unit
+    assert sheet is not None
+    served = serve(offline_settings(store))
+    page = open_map(tab, served, "&product=nmt")
+    legend = page.locator(".maplibregl-ctrl-bottom-left nogat-map-legend")
+    parts = legend.locator("> section[data-part]")
+    fold = legend.get_by_role("button", name="Legenda", exact=True)
+    expect(parts).to_have_count(2)
+
+    choose_area_sheet(page, sheet)
+    page.get_by_role("button", name="Siatka godeł").click()
+    expect(parts).to_have_count(4)
+    expect(legend.locator(".nogat-map-legend-label")).to_have_text(
+        ["Pliki w magazynie", "Obszar", "Siatka godeł"]
+    )
+    expect(legend.locator(".nogat-legend-row")).to_have_text(
+        ["Obrysy plików (wersje: bieżące)", sheet, re.compile(r"^PL-1992 · 1:10\s000$")]
+    )
+    expect(parts.last).to_have_text(
+        "Tryb offline: bez podkładu i bez zapytań poza Archiwistę."
+    )
+    ids = parts.evaluate_all("(found) => found.map((part) => part.dataset.part)")
+    frame, card = map_box(page), legend.bounding_box()
+    expect(fold).to_have_attribute("aria-expanded", "true")
+    fold.click()
+    expect(fold).to_have_attribute("aria-expanded", "false")
+    expect(parts.first).to_be_hidden()
+    kept = page.evaluate("() => localStorage.getItem('archiwista/map-legend')")
+    page.reload()
+    expect(counter(page)).to_have_text(LOADED)
+    expect(legend).to_have_attribute("folded", "")
+    expect(fold).to_have_attribute("aria-expanded", "false")
+    fold.click()
+    expect(parts.first).to_be_visible()
+    reopened = page.evaluate("() => localStorage.getItem('archiwista/map-legend')")
+
+    assert ids == ["files", "area", "sheets", "offline"]
+    # MapLibre's bottom-left corner: the card 10 px inside the map's edges.
+    assert card is not None
+    assert frame["x"] <= card["x"] <= frame["x"] + 20
+    bottom = frame["y"] + frame["height"]
+    assert bottom - 20 <= card["y"] + card["height"] <= bottom
+    assert (kept, reopened) == ("folded", "open")
     tab.assert_clean()
 
 

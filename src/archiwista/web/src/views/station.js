@@ -1,5 +1,5 @@
 /**
- * The station card (docs/SPEC.md 6.7 and sketch 6.5 k; plan I8.5, ADR-045
+ * The station card (docs/SPEC.md 6.7 and sketch 6.5 k; ADR-045
  * decision 10): an overlay over the current view with its own address,
  * `station=<store>/<provider>/<code>` (codes of both providers hold no `/`),
  * over `GET /stations/{code}` with the address's `year_type`.

@@ -14,7 +14,7 @@ from archiwista.auth.throttle import (
 )
 
 START = datetime(2026, 10, 26, 9, 0, tzinfo=UTC)
-ANNA_HERE = throttle_keys("anna", "10.0.0.5")
+ANNA_HERE = throttle_keys("anna", "192.0.2.5")
 
 
 class Clock:
@@ -99,9 +99,9 @@ def test_an_account_waits_from_any_address_and_an_address_for_any_account() -> N
     for _ in range(FREE_FAILURES):
         fail(throttle)
 
-    elsewhere = wait_of(throttle, throttle_keys("anna", "10.0.0.9"))
-    other_account = wait_of(throttle, throttle_keys("kasia", "10.0.0.5"))
-    unrelated = wait_of(throttle, throttle_keys("kasia", "10.0.0.9"))
+    elsewhere = wait_of(throttle, throttle_keys("anna", "192.0.2.9"))
+    other_account = wait_of(throttle, throttle_keys("kasia", "192.0.2.5"))
+    unrelated = wait_of(throttle, throttle_keys("kasia", "192.0.2.9"))
 
     assert (elsewhere, other_account, unrelated) == (1, 1, None)
 
@@ -140,7 +140,7 @@ def test_attempts_under_way_pass_no_more_than_the_free_failures() -> None:
 
     Each admitted attempt counts as a failure that may come; the one that
     could not have started had they all failed already waits a second
-    (review of v0.4, D1).
+    (review of v0.4).
     """
     clock = Clock()
     throttle = LoginThrottle(clock=clock)

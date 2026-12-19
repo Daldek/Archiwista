@@ -1,4 +1,4 @@
-"""The warm-up of previews over HTTP and by the command (plan of 2026-10-25, A9).
+"""The warm-up of previews over HTTP and by the command.
 
 ``POST /previews/warm`` and ``archiwista preview-warm`` start the
 ``preview_warm`` job (SPEC 5.7, ADR-041) over a generated store, scanned into
@@ -51,7 +51,7 @@ pytestmark = pytest.mark.filterwarnings("ignore:Dataset has no geotransform")
 WARM = "/previews/warm"
 WAIT_S = 60.0
 # A person's preview while a warm-up runs: the target of a first thumbnail
-# (plan v0.2, decision 12) on a local disk.
+# on a local disk.
 INTERACTIVE_S = 2.0
 # The pane's thumbnail, the one the warm-up prepares.
 PANE = "?size=512"

@@ -4,7 +4,7 @@ A group is a set („zestaw”): ``open``, a set in the making whose content
 changes, or ``closed``, a frozen one (a group without ``state``). Only an
 open set takes pins, loses them or takes a call; a set is changed by opening
 it (``reopen_set``), changing it and closing it again (``close_set``, a new
-``pins_sha256``). An open set holds the data of one producer (D12, fixed by
+``pins_sha256``). An open set holds the data of one producer (fixed by
 its first call or pin; ``set_producer``).
 
 ``pin_local`` adds versions the index holds to a group of a project file: a
@@ -210,7 +210,7 @@ def set_producers(group: Mapping[str, Any]) -> list[str]:
 def require_producer(
     group: Mapping[str, Any], producer: str, *, call: bool = False
 ) -> None:
-    """Apply D12: an open set holds the data of the producer of its first call or pin.
+    """Apply the rule that an open set holds the data of one producer.
 
     A pin of a producer the set holds no data of is refused, and a call of
     a producer other than every one of the set's (a local set of several
@@ -423,7 +423,7 @@ def pin_local(
 def _require_one_producer(
     group: Mapping[str, Any], candidates: Sequence[VersionFacts]
 ) -> None:
-    """Refuse versions of another producer than an open set's (D12).
+    """Refuse versions of another producer than an open set's.
 
     A new set's producer is that of its first version.
     """

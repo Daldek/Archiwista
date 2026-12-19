@@ -314,12 +314,12 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.12.0",
-    "supported_versions": ">=0.12.0,<0.13",
+    "package_version": "0.13.0",
+    "supported_versions": ">=0.13.0,<0.14",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.12.0 (wspierane >=0.12.0,<0.13;"
+        "Wtyczka kartograf: wersja 0.13.0 (wspierane >=0.13.0,<0.14;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
@@ -2061,7 +2061,7 @@ class Job(BaseModel):
         )
 
 
-# Background jobs (step 9b) -------------------------------------------------
+# Background jobs -----------------------------------------------------------
 
 
 class JobFailure(BaseModel):
@@ -3952,8 +3952,7 @@ class Settings(BaseModel):
 
 # Preferences ----------------------------------------------------------------
 
-# The path aliases a person keeps, and the length of each of their prefixes
-# (plan v0.4 C12).
+# The path aliases a person keeps, and the length of each of their prefixes.
 MAX_PATH_ALIASES = 20
 MAX_ALIAS_PREFIX_CHARS = 400
 
@@ -4055,7 +4054,7 @@ _ACTION_ENTRY_EXAMPLE = {
     "actor": "marek.lis",
     "actor_kind": "user",
     "session": "b7e3c1d94a",
-    "client": "10.0.0.31",
+    "client": "192.0.2.31",
     "action": "job.start",
     "target": "3f9c1a7e5b2d4c60",
     "outcome": "ok",
@@ -4069,7 +4068,7 @@ _ACTION_DENIED_EXAMPLE = {
     "actor": "kasia.wrona",
     "actor_kind": "user",
     "session": "51d0e8c2f7",
-    "client": "10.0.0.22",
+    "client": "192.0.2.22",
     "action": "permission.denied",
     "target": _STORE,
     "outcome": "denied",
@@ -4381,7 +4380,7 @@ class AreaRef(BaseModel):
 
 
 class CountryCoverage(BaseModel):
-    """Local coverage of the area by the product in one country (decision 5)."""
+    """Local coverage of the area by the product in one country."""
 
     model_config = _examples(
         _COUNTRY_COVERAGE_EXAMPLE,

@@ -1,6 +1,5 @@
 /**
- * „Mapa” — the start view (docs/SPEC.md 6.1–6.3, plan v0.1 step 10b, v0.2
- * steps 12b and 13).
+ * „Mapa” — the start view (docs/SPEC.md 6.1–6.3).
  *
  * The left panel „Wybór” chooses a drawn, uploaded or project area, the
  * product of the index with filters and the area's local state; the centre
@@ -30,15 +29,15 @@
  * changes and a link naming more keep it. A download that ends (downloads.js,
  * also one started in another view) reads the outlines and the layers again.
  *
- * A product of the station producer (plan I8.1, ADR-045) shows its stations
+ * A product of the station producer (ADR-045) shows its stations
  * in place of the outlines (`/map/stations`, map/stations.js): the dataset
  * and type chips in the panel, "Kolor punktów" in the bar, the stations'
- * legend and the counter of stations without a position, which opens the
- * catalog with `location=none`. Its choices are address parameters of their
- * own (`STATION_PARAMS`), never filters of the outlines. While stations or
- * their grid are drawn, the view's one strip of the providers' lines stands
- * under the map; embedded beside the Catalog, the lines join the Catalog's
- * strip (provider-lines.js).
+ * part of the legend and the counter of stations without a position, which
+ * opens the catalog with `location=none`. Its choices are address parameters
+ * of their own (`STATION_PARAMS`), never filters of the outlines. While
+ * stations or their grid are drawn, the view's one strip of the providers'
+ * lines stands under the map; embedded beside the Catalog, the lines join the
+ * Catalog's strip (provider-lines.js).
  */
 
 import {
@@ -73,7 +72,8 @@ import {
   widenBounds,
   WORLD_BOUNDS,
 } from "../map/geo.js";
-import { Legend } from "../map/legend.js";
+import { useBasemapChoice } from "../map/corners.js";
+import { MapParts } from "../map/legend.js";
 import { areaName, areaSummary, SelectionPanel } from "../map/panel.js";
 import {
   CAMPAIGN_GROUP,
@@ -108,7 +108,6 @@ import {
   stationAddress,
   stationChoice,
 } from "../map/stations.js";
-import { entryOf, openingBasemap, preferenceOf } from "../map/style.js";
 import { ViewLayout } from "../panels.js";
 import { SourcesStrip, useProviderLines } from "../provider-lines.js";
 import { Link, openedAnew, setParams } from "../router.js";
@@ -127,9 +126,11 @@ import { DetailsToggle, SetDetails } from "./set-details.js";
 import { useProjectAreas } from "./project-areas.js";
 import { FAN_MODE, MODE_PARAM, SPLIT_MIN, ViewSwitch } from "./switch.js";
 
+// The kit's stylesheets first: the map's own rules follow them.
 await Promise.all([
-  loadStylesheet(new URL("../map/map.css", import.meta.url)),
   loadStylesheet(new URL("../../nogat/nogat-basemaps.css", import.meta.url)),
+  loadStylesheet(new URL("../../nogat/nogat-map-legend.css", import.meta.url)),
+  loadStylesheet(new URL("../map/map.css", import.meta.url)),
 ]);
 
 /** Address parameters that filter the map: the `/slots` names (`project`: its pinned versions). */
@@ -162,7 +163,7 @@ const areas = new Map();
  *   switch), beside the catalog on a wide screen.
  */
 export default function MapScreen({ route, embedded = false }) {
-  const { session, settings, health, preferences, preferencesError, savePreferences } = useApp();
+  const { settings, health } = useApp();
   const narrow = useMedia(NARROW);
   const params = route.params;
   const filtersKey = FILTERS.map((name) => params[name] ?? "").join("\n");
@@ -184,13 +185,8 @@ export default function MapScreen({ route, embedded = false }) {
   const [areaProblem, setAreaProblem] = useState(null);
   const [areaNote, setAreaNote] = useState(null);
   const [fileLayers, setFileLayers] = useState(null);
-  // The base map chosen in this view (the switcher's id, "none" for none), each
-  // choice counted, so one that failed is asked for again, and the ids whose
-  // provider does not answer.
-  const [basemapChosen, setBasemapChosen] = useState(undefined);
-  const [basemapAttempt, setBasemapAttempt] = useState(0);
-  const [basemapFailed, setBasemapFailed] = useState([]);
-  const [basemapUnsaved, setBasemapUnsaved] = useState(false);
+  // The base map: the switcher's choice top right, kept by the browser or the account.
+  const choice = useBasemapChoice();
   const areaStep = useRef(null);
   const userMoved = useRef(false);
   const [centre, setCentre] = useState(null);
@@ -207,22 +203,6 @@ export default function MapScreen({ route, embedded = false }) {
 
   const stores = settings?.stores ?? [];
   const indexKey = (health?.stores ?? []).map((item) => `${item.store}:${item.state.indexed_at ?? ""}`).join(",");
-  const team = Boolean(session?.team);
-  const basemaps = settings?.basemap_entries ?? [];
-  const basemapIds = basemaps.map((entry) => entry.id).join(",");
-  // In team mode no base map is asked for before the account's choice is
-  // known (its preferences); outside it the browser keeps the choice.
-  const choiceKnown =
-    settings !== undefined &&
-    (!team || preferences !== undefined || preferencesError !== undefined);
-  const opening = useMemo(
-    () => (choiceKnown ? openingBasemap(basemaps, team, preferences?.basemap) : null),
-    [choiceKnown, basemapIds, team, preferences?.basemap],
-  );
-  const basemapShown = basemapChosen ?? opening;
-  const basemap = entryOf(basemaps, basemapShown);
-  // A base map whose TileJSON or first tiles failed: marked in the switcher.
-  const markFailed = (id) => setBasemapFailed((ids) => (ids.includes(id) ? ids : [...ids, id]));
 
   const products = useResource(
     (signal) => listProducts(filters.store ? { store: filters.store } : {}, { signal }),
@@ -499,23 +479,32 @@ export default function MapScreen({ route, embedded = false }) {
   const viewError = stationMode ? stationView.error : (view.error ?? (allStations ? stationView.error : null));
   if (!tool && viewError) notes.push(html`<div key="error" class="float-card map-problem"><${ProblemView} problem=${viewError.problem} compact /></div>`);
   if (!tool && layers.error) notes.push(html`<div key="layers" class="float-card map-problem"><${ProblemView} problem=${layers.error.problem} compact /></div>`);
-  if (basemapUnsaved) notes.push(html`<div key="basemap" class="float-card map-problem" role="alert">${L.legend.basemap_unsaved}</div>`);
+  if (choice.unsaved) notes.push(html`<div key="basemap" class="float-card map-problem" role="alert">${L.legend.basemap_unsaved}</div>`);
   // Below the zoom of a preview's tiles: its outlines only, and a way closer.
   const hidden = move ? [layerSource, versionSource].filter((source) => source && !tilesShown(source, move.zoom)) : [];
   if (!tool && hidden.length) {
     notes.push(html`<${ZoomHint} key="zoom" onZoom=${() =>
       mapApi?.zoomTo(Math.max(...hidden.map(shownFrom)), unionBounds(hidden.map((source) => source.bounds ?? null)))} />`);
   }
-  const sections = [];
+  // The legend's parts (map/legend.js): the previews on the map first, then the map's own.
+  const legend = [];
   if (previewRef) {
-    sections.push(html`<${VersionLegend} key="version" reference=${previewRef} shown=${preview} style=${previewStyle}
+    legend.push(html`<${VersionLegend} key="version" reference=${previewRef} shown=${preview} style=${previewStyle}
       features=${features} onStyle=${(value) => setParams({ [PREVIEW_STYLE_PARAM]: value }, { replace: true })}
       onClose=${() => setParams({ [PREVIEW_PARAM]: null, [PREVIEW_STYLE_PARAM]: null })} />`);
   }
-  if (layer) sections.push(html`<${LayerLegend} key="layer" layer=${layer} legend=${layerLegend} job=${layers.job} />`);
+  if (layer) legend.push(html`<${LayerLegend} key="layer" layer=${layer} legend=${layerLegend} job=${layers.job} />`);
   if (own.project) {
-    sections.push(html`<${OwnLegend} key="own" own=${own} onFrame=${(bbox) => mapApi?.fit(widenBounds(bbox, FRAME_MIN_DEGREES))} />`);
+    legend.push(html`<${OwnLegend} key="own" own=${own} onFrame=${(bbox) => mapApi?.fit(widenBounds(bbox, FRAME_MIN_DEGREES))} />`);
   }
+  legend.push(html`<${MapParts} key="map" view=${footprints} versions=${filters.versions ?? "current"} grid=${grid}
+    area=${currentArea ? areaName(currentArea) : null} offline=${Boolean(settings?.offline)}
+    layer=${layer?.title ?? null}
+    stations=${stationMode
+      ? { variable: station.color, shape: kindShape(station.kind), aggregated: Boolean(stationView.data?.aggregated) }
+      : allStations && stationView.data
+        ? { variable: null, shape: "triangle", aggregated: Boolean(stationView.data.aggregated), all: true }
+        : null} />`);
   // The lines of the stations drawn: of the view's answer, kept while the next one loads;
   // embedded beside the Catalog, they join its strip.
   const stationLines = stationMode || allStations ? stationView.data : null;
@@ -564,8 +553,7 @@ export default function MapScreen({ route, embedded = false }) {
     </div>
     <div class=${`center-body map-body${fanMode ? (split ? " split" : " fan-only") : ""}`}>
       <div class="map-pane">
-        <${MapCanvas} basemap=${basemap} basemapAttempt=${basemapAttempt}
-          onBasemapFailed=${markFailed}
+        <${MapCanvas} choice=${choice} legend=${legend}
           start=${start} area=${currentArea} footprints=${footprints}
           stations=${stationMode || allStations ? stationView.data : undefined}
           stationColor=${stationMode ? station.color : null}
@@ -589,27 +577,6 @@ export default function MapScreen({ route, embedded = false }) {
           ${notes.length ? html`<div class="map-notes">${notes}</div>` : null}
           <${LayerButtons} set=${layers.set} chosen=${layer?.key ?? null} loading=${layers.loading} onChoose=${(key) =>
             setParams({ [LAYER_PARAM]: key })} />
-          <${Legend} view=${footprints} versions=${filters.versions ?? "current"} grid=${grid}
-            area=${Boolean(currentArea)} offline=${Boolean(settings?.offline)} basemaps=${basemaps}
-            basemap=${basemapShown} failed=${basemapFailed} team=${team}
-            layer=${layer?.title ?? null}
-            stations=${stationMode
-              ? {
-                  variable: station.color,
-                  shape: kindShape(station.kind),
-                  aggregated: Boolean(stationView.data?.aggregated),
-                }
-              : allStations && stationView.data
-                ? { variable: null, shape: "triangle", aggregated: Boolean(stationView.data.aggregated), all: true }
-                : null}
-            onBasemap=${(id) => {
-              setBasemapChosen(id);
-              setBasemapAttempt((n) => n + 1);
-              setBasemapFailed((ids) => ids.filter((other) => other !== id));
-              if (!team) return;
-              setBasemapUnsaved(false);
-              savePreferences({ basemap: preferenceOf(id) }).catch(() => setBasemapUnsaved(true));
-            }}>${sections}</${Legend}>
         </${MapCanvas}>
       </div>
       ${fanMode
@@ -741,7 +708,7 @@ function StaleChip({ answer }) {
 
 /**
  * "Kolor punktów": the variables of the chosen dataset, the one whose
- * coverage colours the points (SPEC 6.7; its first by default, D12).
+ * coverage colours the points (SPEC 6.7; its first by default).
  *
  * @param {{dataset: import("../types.js").StationDataset|null, color: string|null,
  *   onChoose: (key: string) => void}} props

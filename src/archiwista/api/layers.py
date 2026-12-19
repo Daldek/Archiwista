@@ -1,4 +1,4 @@
-"""Local layers over HTTP (plan v0.2, step 11; decision 7).
+"""Local layers over HTTP.
 
 - ``GET /local-layers?store&product&area_id&segment&group``: the
   ``LayerSet`` of a store's product, after the view refresh of the area's

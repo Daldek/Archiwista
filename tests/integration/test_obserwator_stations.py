@@ -1,4 +1,4 @@
-"""Stations of the Obserwator station catalogs in the local index (plan I4).
+"""Stations of the Obserwator station catalogs in the local index.
 
 Every test scans a copy of a fixture store of the producer's own builder
 (``obserwator.testing``) through the real adapter, offline. The index holds the

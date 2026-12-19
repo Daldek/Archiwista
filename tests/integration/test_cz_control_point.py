@@ -1,4 +1,4 @@
-"""Outlines and previews where the data is on the ground (decision 4, criterion 2).
+"""Outlines and previews where the data is on the ground (SPEC 13 v0.2).
 
 A raster in EPSG:5514 whose top-left corner is trigonometric point 3722
 (``POINT_3722``, ČÚZK) goes through a real scan into the index. The vertex of
@@ -6,9 +6,9 @@ its outline that ``/map/footprints`` serves lies within 2 m of the point's
 ETRS89 coordinates measured by GNSS, never computed by the transformation
 under test. The WGS84 bounding box of 0.1.0 misses that corner by about
 200 m. A GeoPackage point at 3722 comes back from a render process's
-``features`` (step 5b) within the same 2 m, and so does a bright mark at 3722
+``features`` within the same 2 m, and so does a bright mark at 3722
 on the z = 19 map tiles of a GeoTIFF and of an SM5 JPEG sheet placed by its
-world file, through its local COG (steps 5a1 and 5a2).
+world file, through its local COG.
 """
 
 import hashlib

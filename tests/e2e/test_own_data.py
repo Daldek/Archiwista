@@ -1,4 +1,4 @@
-"""Projects' own data and snapshots in Chromium on a real server (plan v0.2, step 15).
+"""Projects' own data and snapshots in Chromium on a real server.
 
 One generated store is served for the module, offline; its project
 ``projekt-01`` gets a data folder with a GeoPackage of two layers, a
@@ -41,7 +41,7 @@ PROJECT = "projekt-01"
 OTHER_PROJECT = "projekt-02"
 FAMILIES = ("gpkg_layers", "shp_full", "tif_2180", "geojson_wgs84", "gpkg_5514_control")
 WAIT_S = 60.0
-# Directory for the screenshots of a step's report; none are taken when unset.
+# Directory for the screenshots; none are taken when unset.
 SHOTS = os.environ.get("ARCHIWISTA_SCREENSHOTS")
 BLOB = re.compile(r"^blob:")
 API = """async ([method, path, body]) => {
@@ -167,7 +167,7 @@ def query_of(page: Page) -> dict[str, str]:
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot of the page for the step's report (if asked for)."""
+    """Keep a screenshot of the page (if asked for)."""
     if SHOTS is None:
         return
     Path(SHOTS).mkdir(parents=True, exist_ok=True)
@@ -214,7 +214,7 @@ def test_project_own_data_on_map_and_card(own_server: OwnServer, tab: Tab) -> No
     page.keyboard.press("Escape")
     expect(card).to_be_hidden()
     group.get_by_role("link", name="Pokaż na mapie").click()
-    legend = page.locator(".own-legend")
+    legend = page.locator("nogat-map-legend > section[data-part='own']")
     expect(legend).to_contain_text(f"Zasięgi plików: {len(own_server.folder.files)}")
     assert query_of(page)["project"] == PROJECT
     wait_for(
@@ -472,7 +472,9 @@ def test_no_csp_violations_own_data(own_server: OwnServer, tab: Tab) -> None:
     page.locator("dialog.own-plan").get_by_role("button", name="Anuluj").click()
     expect(card).to_be_visible()
     card.locator(".own-actions").get_by_role("link", name="Pokaż na mapie").click()
-    expect(page.locator(".own-legend")).to_contain_text("Zasięgi plików")
+    expect(page.locator("nogat-map-legend > section[data-part='own']")).to_contain_text(
+        "Zasięgi plików"
+    )
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(card_address(own_server, tif.path))
     expect(page.get_by_role("dialog", name=tif.path)).to_be_visible()

@@ -1,4 +1,4 @@
-"""The project card's jobs, exports and activity, in Chromium (A-ADR-049, P5, P6).
+"""The project card's jobs, exports and activity, in Chromium (A-ADR-049).
 
 A generated Kartograf store served offline with its projects
 (``tests/fixtures/make_store.py``), and the stand-in producer's store

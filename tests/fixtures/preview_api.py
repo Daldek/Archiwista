@@ -1,7 +1,7 @@
 """The API with a render pool and a job supervisor over a generated store.
 
 ``preview_api`` writes the store of ``make_store`` (with the file families
-of plan v0.2), scans it fully into a fresh index and serves the application
+of v0.2), scans it fully into a fresh index and serves the application
 with real render processes (``RenderPool``, the renderers of
 ``archiwista.previews.renderers``) and a ``JobSupervisor`` with the real
 worker, so ``POST …/preview`` builds local COGs. ``serve_previews`` serves
@@ -188,10 +188,9 @@ def serve_previews(
         app = create_app(
             port=PORT,
             settings=settings,
-            index_path=paths.index_file,
+            paths=paths,
             state=state,
             registry=registry,
-            areas_dir=paths.areas_dir,
             jobs=jobs,
             previews=pool,
         )

@@ -20,6 +20,7 @@ from archiwista.app import create_app
 from archiwista.auth import LOCAL_OWNER, LOCAL_ROLES, Principal
 from archiwista.auth.authorize import principal_for
 from archiwista.config import (
+    AppPaths,
     AppSettings,
     BasemapConfig,
     ConfigStore,
@@ -129,10 +130,9 @@ def api(tmp_path: Path) -> Iterator[Api]:
     app = create_app(
         port=PORT,
         settings=settings,
-        index_path=index_path,
+        paths=AppPaths(config_file=config.path, data_dir=tmp_path / "data"),
         state=StateStore(tmp_path / "data" / "state.sqlite"),
         registry=NoSources(),
-        areas_dir=tmp_path / "data" / "areas",
         sessions=SessionStore(clock=clock),
         web_dir=web_dir,
     )
@@ -616,15 +616,6 @@ def test_security_body_over_limit_refused_before_reading(api: Api) -> None:
         assert_problem(response, 400, "validation_error", "request_too_large")
 
 
-def test_security_docs_files_need_no_session(api: Api) -> None:
-    """/api/docs serves its files to a tab; the OpenAPI document needs the session."""
-    page = api.client.get("/api/docs")
-    document = api.client.get("/api/v1/openapi.json")
-
-    assert page.status_code == 200
-    assert_problem(document, 401, "unauthorized", "session_required")
-
-
 def test_security_client_without_origin_passes_with_session_and_csrf(
     api: Api,
 ) -> None:
@@ -717,7 +708,7 @@ def test_security_navigation_from_another_site_never_reads_the_api(
     data = api.client.get(
         "/api/v1/session", headers={**navigation, **cookies(session_id, csrf)}
     )
-    docs = api.client.get("/api/docs", headers=navigation)
+    docs = api.client.get("/api/v1/docs/", headers=navigation)
 
     assert_problem(data, 403, "forbidden", "csrf_rejected")
     assert_problem(docs, 403, "forbidden", "csrf_rejected")
@@ -930,7 +921,7 @@ OWN_WMS = BasemapConfig(
     url="https://WMS.Gmina.example:443/wms?LAYERS=Orto",
     attribution="© Gmina",
 )
-OSM_COPY = "https://kafle.firma.local:8443/osm/{z}/{x}/{y}.png"
+OSM_COPY = "https://kafle.example.org:8443/osm/{z}/{x}/{y}.png"
 
 
 @pytest.mark.parametrize(
@@ -942,11 +933,11 @@ OSM_COPY = "https://kafle.firma.local:8443/osm/{z}/{x}/{y}.png"
                 basemaps=("openfreemap", "gugik-osm"),
                 basemap_mirrors={"gugik-osm": OSM_COPY},
             ),
-            [OPENFREEMAP, "https://kafle.firma.local:8443"],
+            [OPENFREEMAP, "https://kafle.example.org:8443"],
         ),
         (
             AppSettings(basemap_mirrors={"gugik-osm": OSM_COPY}),
-            [OPENFREEMAP, "https://kafle.firma.local:8443", GEOPORTAL],
+            [OPENFREEMAP, "https://kafle.example.org:8443", GEOPORTAL],
         ),
         (
             AppSettings(basemaps=("gugik-ortho",), basemap_extra=(OWN_WMS,)),
@@ -993,7 +984,7 @@ def test_security_csp_follows_settings_changes(api: Api) -> None:
 
 # Team mode -----------------------------------------------------------------
 
-TEAM_ORIGIN = "https://archiwista.firma.local"
+TEAM_ORIGIN = "https://archiwista.example.org"
 # Named only: the transport rules do not open them (serve_main does).
 TEAM_TLS = {
     "tls_cert": "/etc/archiwista/tls/fullchain.pem",
@@ -1022,23 +1013,23 @@ def request_scope(
 @pytest.mark.parametrize(
     ("peer", "forwarded", "client"),
     [
-        ("10.0.0.5", ("6.6.6.6",), "10.0.0.5"),
-        ("10.0.0.2", (), "10.0.0.2"),
-        ("10.0.0.2", ("10.0.0.5",), "10.0.0.5"),
-        ("10.0.0.2", ("6.6.6.6, 10.0.0.5",), "10.0.0.5"),
-        ("10.0.0.2", ("6.6.6.6", "10.0.0.5"), "10.0.0.5"),
-        ("10.0.0.2", ("10.0.0.5, 192.168.7.3",), "10.0.0.5"),
-        ("10.0.0.2", ("192.168.7.3",), "192.168.7.3"),
-        ("10.0.0.2", ("unknown",), "10.0.0.2"),
-        ("::ffff:10.0.0.2", ("10.0.0.5",), "10.0.0.5"),
-        ("fd00::7", ("10.0.0.5",), "fd00::7"),
+        ("192.0.2.5", ("6.6.6.6",), "192.0.2.5"),
+        ("192.0.2.2", (), "192.0.2.2"),
+        ("192.0.2.2", ("192.0.2.5",), "192.0.2.5"),
+        ("192.0.2.2", ("6.6.6.6, 192.0.2.5",), "192.0.2.5"),
+        ("192.0.2.2", ("6.6.6.6", "192.0.2.5"), "192.0.2.5"),
+        ("192.0.2.2", ("192.0.2.5, 198.51.100.3",), "192.0.2.5"),
+        ("192.0.2.2", ("198.51.100.3",), "198.51.100.3"),
+        ("192.0.2.2", ("unknown",), "192.0.2.2"),
+        ("::ffff:192.0.2.2", ("192.0.2.5",), "192.0.2.5"),
+        ("2001:db8::7", ("192.0.2.5",), "2001:db8::7"),
     ],
 )
 def test_security_client_address_follows_only_trusted_proxies(
     peer: str, forwarded: tuple[str, ...], client: str
 ) -> None:
     """The client is the right-most forwarded address that is no trusted proxy."""
-    transport = team_transport(trusted_proxies=["10.0.0.2", "192.168.7.0/24"])
+    transport = team_transport(trusted_proxies=["192.0.2.2", "198.51.100.0/24"])
     headers = tuple(("x-forwarded-for", value) for value in forwarded)
 
     assert client_address(request_scope(peer, headers=headers), transport) == client
@@ -1054,11 +1045,11 @@ def test_security_client_address_of_local_mode_is_the_peer() -> None:
 @pytest.mark.parametrize(
     ("peer", "scheme", "proto", "reason"),
     [
-        ("10.0.0.2", "http", "https", None),
-        ("10.0.0.2", "http", "http", "tls_required"),
-        ("10.0.0.2", "http", None, "tls_required"),
-        ("10.0.0.5", "http", "https", "tls_required"),
-        ("10.0.0.5", "https", None, None),
+        ("192.0.2.2", "http", "https", None),
+        ("192.0.2.2", "http", "http", "tls_required"),
+        ("192.0.2.2", "http", None, "tls_required"),
+        ("192.0.2.5", "http", "https", "tls_required"),
+        ("192.0.2.5", "https", None, None),
     ],
 )
 def test_security_forwarded_https_believed_only_from_a_trusted_peer(
@@ -1068,7 +1059,7 @@ def test_security_forwarded_https_believed_only_from_a_trusted_peer(
     transport = team_transport(
         tls_cert="/etc/tls/cert.pem",
         tls_key="/etc/tls/key.pem",
-        trusted_proxies=["10.0.0.2"],
+        trusted_proxies=["192.0.2.2"],
     )
     headers = () if proto is None else (("x-forwarded-proto", proto),)
 
@@ -1082,12 +1073,12 @@ def test_security_forwarded_https_believed_only_from_a_trusted_peer(
 @pytest.mark.parametrize(
     ("peer", "values", "named"),
     [
-        ("10.0.0.2", ("Kasia",), "kasia"),
-        ("10.0.0.2", ("  marek.nowak ",), "marek.nowak"),
-        ("10.0.0.2", (), None),
-        ("10.0.0.2", ("  ",), None),
-        ("10.0.0.2", ("kasia", "marek"), None),
-        ("10.0.0.5", ("kasia",), None),
+        ("192.0.2.2", ("Kasia",), "kasia"),
+        ("192.0.2.2", ("  marek.nowak ",), "marek.nowak"),
+        ("192.0.2.2", (), None),
+        ("192.0.2.2", ("  ",), None),
+        ("192.0.2.2", ("kasia", "marek"), None),
+        ("192.0.2.5", ("kasia",), None),
     ],
 )
 def test_security_only_a_trusted_proxy_names_the_person(
@@ -1095,7 +1086,7 @@ def test_security_only_a_trusted_proxy_names_the_person(
 ) -> None:
     """One value of the header from a trusted peer, trimmed and lower-cased."""
     transport = team_transport(
-        trusted_proxies=["10.0.0.2"], proxy_user_header="X-Remote-User"
+        trusted_proxies=["192.0.2.2"], proxy_user_header="X-Remote-User"
     )
     headers = tuple(("x-remote-user", value) for value in values)
 
@@ -1112,12 +1103,12 @@ def test_security_proxy_header_is_logged_once_an_hour_per_address(
     ignored = ProxyHeaderLog(state, clock=clock)
 
     # Act
-    ignored.ignored("10.0.0.9")
+    ignored.ignored("192.0.2.9")
     clock.now = START + PROXY_HEADER_LOG_INTERVAL - timedelta(seconds=1)
-    ignored.ignored("10.0.0.9")
-    ignored.ignored("10.0.0.8")
+    ignored.ignored("192.0.2.9")
+    ignored.ignored("192.0.2.8")
     clock.now = START + PROXY_HEADER_LOG_INTERVAL
-    ignored.ignored("10.0.0.9")
+    ignored.ignored("192.0.2.9")
 
     # Assert
     assert [
@@ -1125,24 +1116,24 @@ def test_security_proxy_header_is_logged_once_an_hour_per_address(
         for entry in log_entries(state)
     ] == [
         ("session.proxy_header_ignored", "-", address, "denied", address)
-        for address in ("10.0.0.9", "10.0.0.8", "10.0.0.9")
+        for address in ("192.0.2.9", "192.0.2.8", "192.0.2.9")
     ]
 
 
 def test_security_team_host_and_origin_compare_with_the_origin() -> None:
     """Host is the origin's host, with :443 or without; Origin must be the origin."""
     transport = team_transport()
-    other_port = team_transport(origin="https://archiwista.firma.local:8443")
+    other_port = team_transport(origin="https://archiwista.example.org:8443")
 
     def refused(origin: str) -> bool:
         headers = Headers({"origin": origin, "sec-fetch-site": "same-origin"})
         return origin_rejection("POST", "/", headers, transport.origin) is not None
 
-    assert transport.hosts == {"archiwista.firma.local", "archiwista.firma.local:443"}
-    assert other_port.hosts == {"archiwista.firma.local:8443"}
+    assert transport.hosts == {"archiwista.example.org", "archiwista.example.org:443"}
+    assert other_port.hosts == {"archiwista.example.org:8443"}
     assert not refused(TEAM_ORIGIN)
-    assert refused("http://archiwista.firma.local")
-    assert refused("https://archiwista.firma.local:8443")
+    assert refused("http://archiwista.example.org")
+    assert refused("https://archiwista.example.org:8443")
     assert refused(f"http://127.0.0.1:{PORT}")
     assert refused("null")
 
@@ -1161,13 +1152,12 @@ def team_guide_client(tmp_path: Path) -> Iterator[TestClient]:
     app = create_app(
         port=8443,
         settings=SettingsService(ConfigStore(paths.config_file), NoSources()),
-        index_path=paths.index_file,
+        paths=paths,
         state=StateStore(paths.state_file),
         registry=NoSources(),
-        areas_dir=paths.areas_dir,
         web_dir=web_dir,
     )
-    with team_client(app, peer="10.0.0.5") as client:
+    with team_client(app, peer="192.0.2.5") as client:
         yield client
 
 

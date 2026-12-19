@@ -1,4 +1,4 @@
-"""The producers' commands over HTTP (plan of 2026-10-25, A1; SPEC 9.2; ADR-034).
+"""The producers' commands over HTTP (SPEC 9.2; ADR-034).
 
 ``GET /commands`` lists the commands of the producers' catalogs, ``POST
 /commands/parse`` reads a pasted command line into a call, ``POST

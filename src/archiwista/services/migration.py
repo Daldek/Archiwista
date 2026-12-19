@@ -6,8 +6,8 @@ administrator (``project.write``) moves a project written by Archiwista
 0.5.0 or older from ``obszary/``, ``eksport/``, ``dane/``, ``.wersje/`` and
 ``migawka.json`` to ``areas/``, ``exports/``, ``data/``, ``.versions/`` and
 ``snapshot.json``, with the manifest's ``area.path``, its calls' area options
-and the marker ``layout: "en"`` (``archiwista.projects.migration``; Nogat plan
-``2026-12-02-english-identifiers`` E7 to E11, E15). It is refused, with
+and the marker ``layout: "en"`` (``archiwista.projects.migration``;
+A-ADR-062). It is refused, with
 nothing changed, while the project file cannot be read, a job of the project
 waits or runs (a ``snapshot`` or an ``own_scan`` of its data folder too), a
 snapshot is being made in its data folder (``.incoming/`` holds entries), or,

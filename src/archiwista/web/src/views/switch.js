@@ -1,6 +1,6 @@
 /**
- * The switch of the centre „Mapa / Wachlarz / Katalog” (docs/SPEC.md 6.1;
- * plan v0.2 step 13a) and the state the map and the catalog share.
+ * The switch of the centre „Mapa / Wachlarz / Katalog” (docs/SPEC.md 6.1)
+ * and the state the map and the catalog share.
  *
  * The map view shows the map or the Wachlarz of the area's layers
  * (`mode=fan`); „Katalog” is the catalog view itself (`view=catalog`), its

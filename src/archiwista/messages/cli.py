@@ -90,6 +90,18 @@ MESSAGES = {
         "show only errors on stderr (error level)",
         "pokaż na stderr tylko błędy (poziom error)",
     ),
+    "lang_help": Text(
+        (
+            "language of the text for a person: pl (Polish) or en (English); beats"
+            " lang of nogat.toml, Polish without either; --json output and the error"
+            " document stay English"
+        ),
+        (
+            "język tekstu dla człowieka: pl (polski) lub en (angielski); wygrywa z lang"
+            " z pliku nogat.toml, bez obu polski; wynik --json i dokument błędu"
+            " zostają angielskie"
+        ),
+    ),
     "log_options_exclusive": Text(
         "the --verbose and --quiet options are mutually exclusive",
         "opcje --verbose i --quiet wykluczają się",
@@ -352,6 +364,37 @@ MESSAGES = {
         (
             "Odtworzono bazę stanu: konta {users}, hasła {passwords}, grupy"
             " {groups}, projekty {projects}, wpisy dziennika {actions}."
+        ),
+    ),
+    "state_backup_help": Text(
+        (
+            "Writes a copy of the state database file at once, as the server does"
+            " every day (SQLite, checked, mode 0600): before an upgrade, for"
+            " instance."
+        ),
+        (
+            "Zapisuje od razu kopię pliku bazy stanu, jak serwer co dzień (SQLite,"
+            " sprawdzona, tryb 0600): na przykład przed aktualizacją."
+        ),
+    ),
+    "state_backup_output_help": Text(
+        (
+            "the copy's file (default: state-YYYY-MM-DD.sqlite of today in the"
+            " folder of the copies, <data_dir>/backup/archiwista)"
+        ),
+        (
+            "plik kopii (domyślnie dzisiejszy state-RRRR-MM-DD.sqlite w folderze"
+            " kopii, <data_dir>/backup/archiwista)"
+        ),
+    ),
+    "state_backup_written": Text(
+        (
+            "Copy of the state database saved: {path} (mode 0600). It holds the"
+            " password hashes: keep it secret."
+        ),
+        (
+            "Zapisano kopię bazy stanu: {path} (tryb 0600). Zawiera skróty haseł:"
+            " trzymaj ją w tajemnicy."
         ),
     ),
     "state_unreadable": Text(

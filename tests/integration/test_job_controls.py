@@ -1,4 +1,4 @@
-"""Job controls: cancel, retry and the log (plan of 2026-10-25, A6; ADR-038).
+"""Job controls: cancel, retry and the log (ADR-038).
 
 ``POST /jobs/{job}/cancel``, ``POST /jobs/{job}/retry``, ``GET
 /jobs/{job}/log`` and ``archiwista jobs list|show|cancel|retry|log`` over a

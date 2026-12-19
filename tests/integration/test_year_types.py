@@ -1,6 +1,6 @@
 """The year type each person remembers for hydro and meteo data (P15, SPEC 6.7).
 
-Plan I8.2 and v0.4 T11: ``PUT /preferences`` keeps the two types among the
+``PUT /preferences`` keeps the two types among the
 session's own preferences; the station routes and ``archiwista stations``
 (as the local owner) number the years by the type the person remembers for
 the data's family when ``year_type`` is absent, a list of both families by

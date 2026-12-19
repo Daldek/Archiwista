@@ -6,7 +6,7 @@ import { coverage, day, span, plural } from "./labels.js";
 import { bounds } from "./geo.js";
 import { yearPreview, ownState } from "./data.js";
 
-// Basemap: OpenFreeMap "positron" turned monochrome (user decision: grey OSM
+// Basemap: OpenFreeMap "positron" turned monochrome (grey OSM
 // basemap, no API key); fallback: OSM raster tiles in greyscale.
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const FALLBACK_STYLE = {

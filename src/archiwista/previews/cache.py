@@ -1,7 +1,7 @@
-"""Preview cache: objects by content with LRU accounting (plan v0.2, decision 3).
+"""Preview cache: objects by content with LRU accounting (SPEC 5.7).
 
-``<data_dir>/previews/`` (``AppPaths.previews_dir``, mode ``0700``, never on a
-share or in a store) keeps what render processes make, by content::
+``<cache_dir>/archiwista/previews/`` (``AppPaths.previews_dir``, mode ``0700``,
+never on a share or in a store) keeps what render processes make, by content::
 
     objects/<key[:2]>/<key>/<renderer>-r<version>/    one object (CacheKey):
         info.json, cog.tif, source.gpkg, thumb-<style>-<size>[-<frame>].png,
@@ -83,7 +83,7 @@ OBJECTS_DIR = "objects"
 INCOMING_DIR = ".incoming"
 # Files of an object besides its local COG (``COG_NAME``), the consistent
 # copy of an own-data SQLite file in state (b) or (c) (``SOURCE_GPKG_NAME``,
-# decision 8), thumbnails and tiles (``thumbnail_name``, ``tile_name``): the
+# SPEC 4.7.1), thumbnails and tiles (``thumbnail_name``, ``tile_name``): the
 # probe.
 INFO_NAME = "info.json"
 # A hit writes its object's use at most this often per process.
@@ -312,7 +312,7 @@ def composite_key(
     The ``sha256`` of ``"composite:"`` followed by the operation, the sorted
     contents, the frame or tile, the style and the size (empty without one),
     joined by line feeds. No field holds a line feed and every content is a
-    content key, so the text names one set of fields only (decision 3).
+    content key, so the text names one set of fields only.
 
     Parameters
     ----------
@@ -351,7 +351,7 @@ def path_key(store: str, path: str, size_bytes: int, modified_ns: int) -> str:
 
     ``sha256("path:" + store + ":" + path + ":" + size + ":" + mtime)``:
     store versions never change, so the key is right, only not shared with
-    copies of the same bytes (decision 3, A-ADR-008 errata 3).
+    copies of the same bytes (A-ADR-008 errata 3).
 
     Parameters
     ----------
@@ -444,7 +444,7 @@ def tile_name(style: str, z: int, x: int, y: int, params: str | None = None) -> 
 
 
 class PreviewCache:
-    """The preview cache of one data directory, shared by its processes.
+    """The preview cache of one installation, shared by its processes.
 
     One SQLite connection per instance, used by one thread at a time; the
     instance may be shared by threads.

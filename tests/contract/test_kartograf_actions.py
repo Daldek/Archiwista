@@ -1,10 +1,10 @@
-"""Kartograf's commands through the adapter's action capability (plan 2026-10-25, A1).
+"""Kartograf's commands through the adapter's action capability.
 
 The catalog, the reading of a line, the check of a call and the line of a call
 run against the installed Kartograf, as every test does, under the canary of
 the producers' default roots (``tests/conftest.py``). Kartograf's
 ``kartograf-commands/1`` gives the commands and their example lines. The
-availability at the source (A2) is Kartograf's ``check_availability`` with
+availability at the source is Kartograf's ``check_availability`` with
 Archiwista's own metadata cache; its network part is stood in for, its
 refusals before the network are Kartograf's own. A call given an area of
 Archiwista (``AreaCommandAdapter``, A-ADR-049 erratum 5) is checked by

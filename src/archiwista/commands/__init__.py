@@ -1,4 +1,4 @@
-"""Commands of ``archiwista`` added per function (plan v0.2, contract "CLI").
+"""Commands of ``archiwista`` added per function.
 
 Each module here (``previews``, and from later steps ``owndata``,
 ``compare``, ``layers``, ``producer_commands``, ``availability``, ``jobs``,

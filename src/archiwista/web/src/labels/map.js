@@ -23,7 +23,7 @@ export const map = {
     failed: "Mapa nie działa w tej przeglądarce: {message}",
     basemap_failed:
       "Podkład nie odpowiada — sprawdź połączenie " +
-      "albo wybierz inny podkład w legendzie mapy.",
+      "albo wybierz inny podkład przyciskiem „Podkład mapy”.",
     preview_failed: "Część kafli podglądu się nie wczytała — przesuń albo przybliż mapę, aby spróbować ponownie.",
   },
   draw: {
@@ -180,15 +180,19 @@ export const map = {
     unsupported: "Producent nie ma siatki godeł.",
     off: "Wyłącz siatkę",
   },
+  /** The legend (map/legend.js): the kit's card „Legenda” and the subheadings of its parts. */
   legend: {
     title: "Legenda",
-    show: "Pokaż legendę",
-    hide: "Zwiń legendę",
-    footprints: "Obrysy plików w magazynie (wersje: {versions})",
+    parts: {
+      files: "Pliki w magazynie",
+      stations: "Stacje",
+      area: "Obszar",
+      sheets: "Siatka godeł",
+    },
+    footprints: "Obrysy plików (wersje: {versions})",
     layer_outlines: "Obrysy plików warstwy {title} w obszarze",
     cells: "Siatka zagęszczenia: liczba obrysów w komórce (ponad 5000 obrysów w widoku)",
-    area: "Obszar",
-    sheets: "Siatka godeł {system} · {scale}",
+    sheets: "{system} · {scale}",
     basemap_unsaved: "Nie udało się zapamiętać wyboru podkładu.",
     offline: "Tryb offline: bez podkładu i bez zapytań poza Archiwistę.",
   },

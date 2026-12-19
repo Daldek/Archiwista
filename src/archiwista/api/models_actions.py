@@ -1,4 +1,4 @@
-"""Models of the producers' commands run as jobs (plan of 2026-10-25, A4, A5; SPEC 9.2).
+"""Models of the producers' commands run as jobs (SPEC 9.2).
 
 ``JobRequest`` is the body of ``POST /jobs`` and of ``archiwista jobs start``:
 the kind of the job, the producer, the configured store, the calls of commands

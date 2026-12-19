@@ -1,4 +1,4 @@
-"""``archiwista availability``: what the source has for an area (plan 2026-10-25, A3).
+"""``archiwista availability``: what the source has for an area.
 
 ``availability show OBSZAR --product PRODUKT [--producer ID]`` prints the last
 report of an area and a product from the index (``GET /availability``)

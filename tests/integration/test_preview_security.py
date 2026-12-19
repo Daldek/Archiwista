@@ -1,14 +1,14 @@
-"""Previews never read data in the server and never change the store (steps 6, 9).
+"""Previews never read data in the server and never change the store.
 
-Plan v0.2, decision 3: every data file is opened by a render process (the
-sandbox of step 1) or a build process of the ``preview`` job; the server
+Every data file is opened by a render process (the
+sandbox) or a build process of the ``preview`` job; the server
 only resolves paths inside their root and answers from the preview cache.
 The tests serve a generated store with real render processes and the real
 job worker (``tests.fixtures.preview_api``) and use one version of every
 file family: its description, thumbnail, central map tile, features and
 members, and the build of an ASC sheet with its tile. A project's data
 folder (``tests.fixtures.own_data_api``) joins them with every own-data
-family and GeoPackages in the three states of decision 8; two projects
+family and GeoPackages in the three states of an edit; two projects
 holding the same damaged bytes share its failure, never a path.
 """
 
@@ -73,7 +73,7 @@ READERS = (
     (zipfile, "ZipFile"),
 )
 
-# The data folder of step 9: GeoPackages in the states of decision 8 and what
+# The data folder: GeoPackages in the three states of an edit and what
 # they leave beside them; a basin each makes most of them contents of their own.
 BASIN = shapely.box(566_200, 241_200, 566_300, 241_300)
 COMPANIONS = (
@@ -84,7 +84,7 @@ COMPANIONS = (
 )
 # A writer of a rollback-mode GeoPackage commits a change, then dies inside its
 # next transaction: a cache of one page spills changed pages into the file and
-# the journal keeps the old ones (a hot journal, state (c) of decision 8).
+# the journal keeps the old ones (a hot journal, state (c)).
 CRASHING_WRITER = """
 import os, sqlite3, sys
 db = sqlite3.connect(sys.argv[1], isolation_level=None)
@@ -174,8 +174,7 @@ def _listing(root: Path) -> dict[str, tuple[int | None, int | None, int]]:
     """Return every entry below ``root``: its size, modification time and mode.
 
     Of a ``-shm`` only the name and mode count: it is the shared memory of
-    the editor holding its database open, and SQLite's readers write into it
-    (decision 8).
+    the editor holding its database open, and SQLite's readers write into it.
     """
     found: dict[str, tuple[int | None, int | None, int]] = {}
     for directory, names, files in os.walk(root):
@@ -193,7 +192,7 @@ def _listing(root: Path) -> dict[str, tuple[int | None, int | None, int]]:
 
 @contextmanager
 def _geopackages_in_three_states(folder: Path) -> Iterator[None]:
-    """Write copies of ``kanalizacja.gpkg`` in the states of decision 8.
+    """Write copies of ``kanalizacja.gpkg`` in the three states of an edit.
 
     (a) ``zamkniety.gpkg``: a WAL database its editor closed, no ``-wal``;
     (b) ``w_edycji.gpkg``: open in an editor with committed frames in
@@ -288,7 +287,7 @@ def test_a_render_reads_no_file_swapped_for_a_link_after_its_check(
     """A source's file replaced by a link after the resolver's check is not read.
 
     The render process opens the file by its path; it checks the path again
-    first (review of v0.4, D2), so the probe is ``missing_file`` and never
+    first (review of v0.4), so the probe is ``missing_file`` and never
     describes the file the link leads to.
     """
     # Arrange
@@ -313,7 +312,7 @@ def test_store_and_own_folder_unchanged_after_previews(tmp_path: Path) -> None:
     """Names, sizes, times and modes in the store and a data folder stay.
 
     The writable store and the data folder of its project, with every
-    own-data family and GeoPackages in the three states of decision 8 (one of
+    own-data family and GeoPackages in the three states of an edit (one of
     them open in an editor), are listed before and after every preview of
     both, the builds of an ASC sheet and of the consistent copies of the
     GeoPackages under edit included: no ``.aux.xml``, ``-wal`` or ``-shm`` is

@@ -1,4 +1,4 @@
-"""Renderer of ZIP archives: their members listed, never unpacked (plan v0.2).
+"""Renderer of ZIP archives: their members listed, never unpacked.
 
 An archive that holds exactly one file, a raster GDAL reads (an XYZ grid
 of GUGiK's NMT, an ASC, a GeoTIFF), is previewed as that raster: GDAL
@@ -8,7 +8,7 @@ CRS of the index for a grid without one. Any other archive has no
 thumbnail and no map tiles (``archive_members_only``); its preview is the
 list of its members with their sizes and formats. ``zipfile`` is never
 used: it reads the whole central directory into memory first, whatever it
-declares. Instead (SPEC 10.1, decision 5):
+declares. Instead (SPEC 10.1):
 
 1. the end of central directory record is found in the file's last 64 KiB,
    with its ZIP64 record when it has one; more than ``MAX_ENTRIES`` entries
@@ -40,7 +40,7 @@ from archiwista.previews.types import (
     RasterFile,
 )
 
-# Limits of decision 5: past them the archive is not listed at all.
+# Limits of the listing: past them the archive is not listed at all.
 MAX_ENTRIES = 100_000
 MAX_DIRECTORY_BYTES = 64 * 1024**2
 # Members listed at most; the rest only counted (``total``).

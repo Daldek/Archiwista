@@ -1,4 +1,4 @@
-"""Snapshots of own-data files (plan v0.2, step 8; decision 9).
+"""Snapshots of own-data files.
 
 Every test snapshots real folders written by GDAL (``tests.fixtures.own_data``),
 scanned into a fresh index with the real reader process: in this process

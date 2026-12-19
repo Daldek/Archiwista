@@ -2,13 +2,13 @@
  * JSDoc types of the API's answers and parameters (no code: there is no
  * type checker without a build step, docs/DEVELOPMENT_STANDARDS.md 4.3).
  *
- * The models of steps 8 and 9a follow the OpenAPI document
+ * The models follow the OpenAPI document
  * (`/api/v1/openapi.json`, one Pydantic model each in archiwista/api), the
- * jobs (9b) and areas (9c) their route contracts. Timestamps and dates are
+ * jobs and areas their route contracts. Timestamps and dates are
  * ISO 8601 strings; `format.js` turns them into `RRRR.MM.DD` for people.
  */
 
-// Session (step 8) -----------------------------------------------------------
+// Session --------------------------------------------------------------------
 
 /**
  * The current session.
@@ -883,7 +883,7 @@
  * @property {Sheet[]} items
  */
 
-// Stations (plan I8) ---------------------------------------------------------
+// Stations -------------------------------------------------------------------
 
 /**
  * @typedef {"hydrological"|"calendar"} YearType
@@ -2188,7 +2188,7 @@
  * @property {string} [segment]
  */
 
-// Previews (v0.2, step 6) ----------------------------------------------------
+// Previews -------------------------------------------------------------------
 
 /**
  * @typedef {"raster"|"image"|"vector"|"points"|"archive"|"document"|"auxiliary"|"unknown"}
@@ -2364,7 +2364,7 @@
  * @property {boolean} simplified - Some geometry lost vertices.
  */
 
-// Local layers (v0.2, step 11) -----------------------------------------------
+// Local layers ---------------------------------------------------------------
 
 /**
  * Parameters of `GET /local-layers`.
@@ -2456,7 +2456,7 @@
  * @property {StaleStore[]} stale_stores
  */
 
-// Comparison (v0.2, step 10) -------------------------------------------------
+// Comparison -----------------------------------------------------------------
 
 /**
  * One compared object (`Comparison.a`, `Comparison.b`).
@@ -2520,7 +2520,7 @@
  * @property {Array<{name: string, type_a: string, type_b: string}>} fields_changed
  */
 
-// Own data and snapshots (v0.2, step 9) --------------------------------------
+// Own data and snapshots -----------------------------------------------------
 
 /**
  * Parameters of `GET /projects/{project}/files`.
@@ -2587,7 +2587,7 @@
  */
 
 /**
- * Content identity (decision 8): how it was computed and its SHA-256.
+ * Content identity: how it was computed and its SHA-256.
  *
  * @typedef {object} Content
  * @property {"bytes"|"fileset"|"sqlite"} method

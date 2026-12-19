@@ -75,6 +75,10 @@ const ICONS = {
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
   users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0m0-16.9a4 4 0 0 1 0 7.8M22 20a7 7 0 0 0-4-6.3",
   message: "M4 5h16v11h-9l-5 4v-4H4V5Z",
+  // „Motyw” of the top bar: the system's theme, the light one, the dark one.
+  contrast: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-3a6 6 0 0 0 0-12v12Z",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-14v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
 };
 
 /**
@@ -89,14 +93,10 @@ export function Icon({ name, size = 16, stroke = 1.8, className }) {
     aria-hidden="true" focusable="false"><path d=${ICONS[name]} /></svg>`;
 }
 
-/** The Archiwista mark: stacked layers. */
+/** Archiwista's mark of Nogat's identity (nogat/marks/, DEV-15.3), 24 px; the name follows it. */
 export function Logo() {
-  return html`<span class="brand-mark" aria-hidden="true">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
-      stroke-linejoin="round" focusable="false">
-      <path d="M4 15.5 12 20l8-4.5M4 11.5 12 16l8-4.5M12 3l8 4.5-8 4.5-8-4.5L12 3Z" />
-    </svg>
-  </span>`;
+  return html`<img class="brand-mark" src="/static/nogat/marks/archiwista.svg" width="24" height="24"
+    alt="" />`;
 }
 
 /**

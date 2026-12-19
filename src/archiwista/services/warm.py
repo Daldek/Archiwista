@@ -1,4 +1,4 @@
-"""The warm-up of previews for every interface (plan of 2026-10-25, A9; ADR-041).
+"""The warm-up of previews for every interface (ADR-041).
 
 ``start`` takes a request to prepare the first look at current versions
 ahead (``POST /previews/warm``, ``archiwista preview-warm``) and refuses

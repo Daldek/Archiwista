@@ -732,8 +732,7 @@ class IndexQueries:
 
         The rectangle of the producer's footprint in ``native_crs`` (e.g. a
         JPEG sheet's from its header, ``location.source`` ``header``): the
-        georeference of a file that carries none itself (plan v0.2,
-        decision 5).
+        georeference of a file that carries none itself.
         """
         with self._read() as connection:
             stores = _stores(connection)
@@ -964,7 +963,7 @@ class IndexQueries:
     ) -> tuple[ProductVersion, ...]:
         """Return the present versions of a store's product, for its layers.
 
-        What the local layers group (plan v0.2, decision 7). With ``bbox``
+        What the local layers group. With ``bbox``
         only the versions whose footprint's box meets it, each with its WGS84
         outline and native rectangle; without it every present version of
         the product, without outlines. Ordered by version path.
@@ -2225,7 +2224,7 @@ class IndexQueries:
         One result per country: each country of the product's current
         footprints in the area, and each of ``countries`` (the area's) in
         which the store holds the product. The share is measured in the
-        country's planar CRS (decision 5); a country without one gives
+        country's planar CRS; a country without one gives
         ``no_planar_crs``.
 
         Parameters
@@ -2304,7 +2303,7 @@ class IndexQueries:
             )
         return LocalCoverageReport(store=store, product=product, results=tuple(results))
 
-    # Own data of projects (decision 8).
+    # Own data of projects (SPEC 4.7.1).
 
     def own_folder(
         self, project: str, *, visible: ProjectVisibility
@@ -3916,7 +3915,7 @@ def _own_in_area(wgs84: str | None, area: AreaFilter) -> bool:
     return bool(region.intersects(outline) and not region.touches(outline))
 
 
-# Own data of projects (decision 8).
+# Own data of projects (SPEC 4.7.1).
 
 _OWN_FOLDER_COLUMNS = (
     "o.id, pr.key AS project, o.path, o.source, o.state, o.reason, o.scanned_at,"

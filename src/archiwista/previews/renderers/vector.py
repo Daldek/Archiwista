@@ -1,8 +1,8 @@
-"""Renderer of vector files: layers, thumbnails, tiles, features (plan v0.2, step 5b).
+"""Renderer of vector files: layers, thumbnails, tiles, features.
 
 GeoPackage, Shapefile, GeoJSON, FlatGeobuf and native MapInfo tables open
-only through the format table (``archiwista.formats.vector_source``,
-decision 3): a GeoPackage as ``GPKG:`` once its SQLite header is checked,
+only through the format table (``archiwista.formats.vector_source``): a
+GeoPackage as ``GPKG:`` once its SQLite header is checked,
 GeoJSON as ``GeoJSON:``, the others once their signature is checked; a set
 of files with a member that is a symbolic link is refused. pyogrio reads:
 
@@ -14,14 +14,14 @@ of files with a member that is a symbolic link is refused. pyogrio reads:
   ``transform_unavailable``: no such layer's CRS has a pinned operation to
   WGS84. Either leaves a thumbnail in the file's CRS. A layer named after
   its file (a Shapefile, a MapInfo table, GeoJSON or FlatGeobuf without a
-  name of its own) has no name: a probe never names a file (decision 3).
+  name of its own) has no name: a probe never names a file.
 - ``thumbnail`` and ``tile``: at most ``DRAWN_FEATURES_MAX`` features of each
   of the ``DRAWN_LAYERS`` largest line and polygon layers (point layers
   only in a file without those), or of the chosen ``layer``, simplified to
   half a pixel and drawn (``archiwista.previews.rasterize``) in the file's
   CRS, in a frame or on a map tile (EPSG:3857), moved there by the pinned
   operation (``archiwista.previews.tiles.transformer``).
-- ``features``: the features of one layer in a WGS84 view (decision 4). The
+- ``features``: the features of one layer in a WGS84 view. The
   view's densified rectangle moves into the layer's CRS by the pinned
   operation; at most ``limit + 1`` features are read (more: ``truncated``),
   their geometries simplified to half a pixel of the request's zoom in the
@@ -33,7 +33,7 @@ of files with a member that is a symbolic link is refused. pyogrio reads:
 
 A GeoPackage of a store opens immutable (``IMMUTABLE=YES``, SPEC 4.6 pkt 4).
 A working one (``PreviewSource.mutable``) follows the three states of
-decision 8 through ``consistent_sqlite_read``: in state (a) it is read in
+SPEC 4.7.1 through ``consistent_sqlite_read``: in state (a) it is read in
 place, immutable, and must not change meanwhile; in states (b) and (c) only
 a consistent copy is read: the ``source.gpkg`` the ``preview`` job keeps in
 the preview cache (``PreviewProbe.needs_copy``), else a copy made for the
@@ -91,11 +91,11 @@ MAX_LAYERS = 1000
 # Rows of attributes of each layer in its probe.
 SAMPLE_ROWS = 20
 # Largest line and polygon layers drawn on a thumbnail or a tile, and
-# features read of each (decision 5).
+# features read of each.
 DRAWN_LAYERS = 3
 DRAWN_FEATURES_MAX = 50_000
 # Features of one ``features`` answer at most, and their vertices together
-# (decision 4: more is "Przybliż albo otwórz w QGIS").
+# (more is "Przybliż albo otwórz w QGIS").
 FEATURES_LIMIT_MAX = 5000
 FEATURES_MAX_VERTICES = 500_000
 # Characters of a text attribute kept; a longer one ends with an ellipsis.
@@ -103,7 +103,7 @@ TEXT_MAX_CHARS = 500
 # Decimal places of WGS84 coordinates in ``features`` (about 1 cm).
 COORDINATE_DIGITS = 7
 # Positions along each edge of a view, a frame or a tile before it moves to
-# another CRS: its edges are curves there (decision 4).
+# another CRS: its edges are curves there.
 EDGE_POSITIONS = 64
 
 _IMMUTABLE: Mapping[str, str] = {"IMMUTABLE": "YES"}
@@ -127,7 +127,7 @@ class _Opened:
     """A vector file as OGR opens it: its name with the driver, open options.
 
     ``copied``: read from a consistent copy of a working SQLite file in
-    state (b) or (c) (decision 8).
+    state (b) or (c).
     """
 
     name: str

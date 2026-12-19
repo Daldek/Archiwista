@@ -9,7 +9,7 @@ from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS = ROOT / "schemas" / "nogat"
-NAMES = ("result-1", "error-1", "commands-1")
+NAMES = ("result-1", "error-1", "command-list-1", "commands-1", "server-1")
 
 
 def load(name: str) -> dict[str, Any]:

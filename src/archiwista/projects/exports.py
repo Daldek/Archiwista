@@ -270,7 +270,7 @@ def list_exports(
     """Return a project's exports by name: directories with a README.
 
     Under both names of the export folder, ``exports/`` and ``eksport/``
-    (A-ADR-062, E9), listed together; an export present under both is
+    (A-ADR-062), listed together; an export present under both is
     listed once, the one under the project's names (``archiwista doctor``
     and ``project-migrate --check`` name the other).
 
@@ -621,7 +621,7 @@ def _exports_dir(directory: Path, layout: Layout) -> Path:
 
 
 def _export_folders(directory: Path, layout: Layout) -> tuple[Path, ...]:
-    """Return the project's export folders that exist, its own name first (E9).
+    """Return the project's export folders that exist, its own name first (A-ADR-062).
 
     Raises
     ------

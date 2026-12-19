@@ -1,4 +1,4 @@
-"""The availability at the source for every interface (plan of 2026-10-25, A2, A3).
+"""The availability at the source for every interface (ADR-035).
 
 ``check`` answers a request for what the source has for an area and a
 product: the report the index keeps for them while it is younger than

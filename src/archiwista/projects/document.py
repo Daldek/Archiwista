@@ -4,7 +4,7 @@ A project of Archiwista (A-ADR-049) is a directory holding
 ``archiwista-project.json`` (``PROJECT_FILE``): UTF-8 JSON of the schema
 ``archiwista-project/1``, written only by Archiwista on a person's command
 (``archiwista.projects.files``), an open format that is read without
-Archiwista. ``parse_document`` reads its JSON object as decisions 1 and 2
+Archiwista. ``parse_document`` reads its JSON object as A-ADR-049 decisions 1 and 2
 rule it: a member it does not know is ignored (and kept by a writer),
 ``archiwista-project/<n>`` with ``n`` above 1 is a project in a newer format
 (``unsupported_project_schema``), and anything else outside a rule is an
@@ -677,7 +677,7 @@ def _area(value: object) -> AreaRef | None:
 
 
 def _layout(root: Mapping[str, object]) -> Layout:
-    """Return the member ``layout``: ``"en"``, or ``pl`` without it (E15)."""
+    """Return the member ``layout``: ``"en"``, or ``pl`` without it (A-ADR-062)."""
     if LAYOUT_MEMBER not in root:
         return "pl"
     if root[LAYOUT_MEMBER] != LAYOUT_EN:

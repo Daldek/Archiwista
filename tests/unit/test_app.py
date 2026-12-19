@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from archiwista.app import PREVIEW_TAGLINE, WEB_DIR, create_app
-from archiwista.config import ConfigStore, SettingsService
+from archiwista.config import AppPaths, ConfigStore, SettingsService
 from archiwista.index.schema import initialize
 from archiwista.state import StateStore
 from tests.fixtures.local_server import NoSources
@@ -68,10 +68,9 @@ def serve(tmp_path: Path) -> Iterator[Serve]:
             settings=SettingsService(
                 ConfigStore(tmp_path / "config.toml"), NoSources()
             ),
-            index_path=tmp_path / "index.sqlite",
+            paths=AppPaths(config_file=tmp_path / "config.toml", data_dir=tmp_path),
             state=StateStore(tmp_path / "state.sqlite"),
             registry=NoSources(),
-            areas_dir=tmp_path / "areas",
             gui=gui,
         )
         started = TestClient(app, base_url=BASE_URL)

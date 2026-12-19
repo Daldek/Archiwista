@@ -1,6 +1,6 @@
 """The default store and project directory from ``nogat.toml`` (ADR-066).
 
-Nogat DEV-18.7 (the plan ``2026-12-12-one-place-for-paths``, questions 1 and 2):
+Nogat DEV-18.7:
 without ``[[stores]]`` in ``config.toml``, Archiwista takes one default store,
 ``nogat``, from the producers' default roots as Kartograf and Obserwator
 resolve them through ``nogat.toml``, and its project directory from

@@ -3,7 +3,7 @@
 Each session comes from a one-time token minted by the identity under test
 (``current_principal`` then acts as it), so the routes see owners, listed
 people, other people, administrators and their agents exactly as the
-server would. The own-data matrix (plan v0.2, step 9) serves a generated
+server would. The own-data matrix serves a generated
 store whose project has a data folder, with render processes and the real
 job worker (``tests.fixtures.own_data_api``).
 """
@@ -72,7 +72,7 @@ CHANGES = [route for route in ADMIN_ROUTES if route[0] != "GET"] + [
 ]
 
 # The own-data matrix: the project ``projekt-01`` of a generated store, its
-# data folder, its snapshots and the jobs holding its data (plan v0.2, step 9).
+# data folder, its snapshots and the jobs holding its data.
 GPKG = "kanalizacja.gpkg"
 TIF = "nmt.tif"
 STRIP = "pas.tif"
@@ -327,7 +327,7 @@ def test_changes_need_csrf_token(
 ) -> None:
     """Every change of accounts, groups or access needs the session's CSRF token.
 
-    The refusal is audited (D7) and changes nothing else.
+    The refusal is audited and changes nothing else.
     """
     # Arrange
     caller = api.session(principal(api.state, "admin"))

@@ -1,4 +1,4 @@
-"""„Zadania”: everyone's jobs in Chromium and Firefox (plan v0.4 T9, A12 of plan A).
+"""„Zadania”: everyone's jobs in Chromium and Firefox.
 
 The stand-in producer (``tests/fixtures/action_source``) serves the store
 ``pomiary``; the server's workers run as ``ACTION_WORKER``, and while the store
@@ -14,7 +14,7 @@ its last line once the job ended. „Ponów” of a job only an administrator re
 (a store's scan, outlines and link check, the scan of every project's data
 folder) is disabled for Igor with its reason. With
 ``ARCHIWISTA_SCREENSHOTS=<directory>`` the queue is kept as ``08-zadania.png``
-(``docs/reports/v0.4-screenshots/``).
+(``docs/screenshots/v0.4/``).
 """
 
 import json
@@ -265,7 +265,7 @@ def write_log(paths: AppPaths, job: str, name: str) -> str:
 
 
 def shot(page: Page, name: str) -> None:
-    """Keep a screenshot for the report when ``ARCHIWISTA_SCREENSHOTS`` is set."""
+    """Keep a screenshot when ``ARCHIWISTA_SCREENSHOTS`` is set."""
     directory = os.environ.get(SCREENSHOTS)
     if directory:
         Path(directory).mkdir(parents=True, exist_ok=True)

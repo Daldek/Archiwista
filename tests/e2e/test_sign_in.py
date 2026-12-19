@@ -1,6 +1,6 @@
 """Signing in to a team server and the account menu, in Chromium and Firefox.
 
-Plan v0.4, step T5. A real ``archiwista serve`` in team mode over TLS (a test
+A real ``archiwista serve`` in team mode over TLS (a test
 certificate authority): the sign-in page with one message for every refused
 account, the wait after five failures counted down, a temporary password
 changed before the shell opens, a session ended elsewhere leading back to the
@@ -8,7 +8,7 @@ sign-in, the company's sign-in through a trusted reverse proxy, and the
 account menu: the person, an agent's address, „Sesje”, a password change
 ending the other browsers' sessions, „Wyloguj”. With
 ``ARCHIWISTA_SCREENSHOTS=<directory>`` Chromium keeps screenshots there
-(``docs/reports/v0.4-screenshots/``).
+(``docs/screenshots/v0.4/``).
 """
 
 import re

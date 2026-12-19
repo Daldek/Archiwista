@@ -202,7 +202,7 @@ def test_admin_cli_taken_id_is_a_conflict(
     assert printed["exit_code"] == 4
 
 
-# Read commands over a scanned store (step 12).
+# Read commands over a scanned store.
 
 
 @pytest.fixture(scope="module")
@@ -557,7 +557,7 @@ def test_compare_cli_equals_http(
     assert f"A: {polish['a']['title']} ({a})" in text
 
 
-# Previews (plan v0.2, step 6).
+# Previews.
 
 
 @pytest.fixture(scope="module")
@@ -676,7 +676,7 @@ def test_preview_output_writes_png(
     assert previews.pool.stats().rendered == rendered
 
 
-# Own data of projects (plan v0.2, step 9).
+# Own data of projects.
 
 
 def _own(
@@ -807,7 +807,7 @@ def test_own_data_cli_equals_http(
     assert unknown[0]["code"] == "not_found"
 
 
-# Layers (plan v0.2, step 11).
+# Layers.
 
 
 @pytest.fixture(scope="module")

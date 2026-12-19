@@ -1,4 +1,4 @@
-"""Legends of the preview styles (plan v0.2, step 5a3; ``PreviewInfo.legend``).
+"""Legends of the preview styles (``PreviewInfo.legend``).
 
 ``legend(probe, style)`` describes what the colours of a preview mean,
 from the file's probe alone (``info.json``), so the server builds it

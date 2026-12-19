@@ -1,4 +1,4 @@
-"""The datasets with station series and the type of a meteo station (plan I8.1).
+"""The datasets with station series and the type of a meteo station.
 
 ``GET /stations/datasets`` names the datasets of the series slots of a scanned
 copy of ``complete`` and ``complete_pl_cz`` (``obserwator.testing``): the

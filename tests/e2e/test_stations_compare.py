@@ -1,4 +1,4 @@
-"""The comparison of stations (plan I8.6, ADR-045 decision 13).
+"""The comparison of stations (ADR-045 decision 13).
 
 ``views/station-compare.js`` draws ``GET /stations/compare``: a panel per
 station, stacked one above another, each a chart of Nogat's kit (A-ADR-060)

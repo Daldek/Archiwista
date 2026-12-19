@@ -155,8 +155,8 @@ class SourceState:
 class DefaultRoot:
     """The directory a producer uses for a store when a call names none.
 
-    Archiwista names the store in every call it makes (Decision 1 of the plan of
-    2026-10-25), so a call never falls back on this directory; when it exists with
+    Archiwista names the store in every call it makes, so a call never falls
+    back on this directory; when it exists with
     its marker, it is a directory of the default store the settings take from
     ``nogat.toml`` (A-ADR-066), and ``archiwista doctor`` shows it.
 
@@ -658,7 +658,7 @@ class CommandInfo:
     store : bool
         The command works on a store, so every call names the store root;
         Archiwista takes it from the configured store, never from a request
-        (Decision 1 of the plan of 2026-10-25).
+        (ADR-034, decision 2).
     examples : tuple[str, ...]
         Complete command lines of the producer, as ``parse`` reads them.
     """

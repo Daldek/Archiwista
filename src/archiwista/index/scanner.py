@@ -1,4 +1,4 @@
-"""Scan a producer's store into the local index (decision 3 of the v0.1 plan).
+"""Scan a producer's store into the local index.
 
 A scan lists the store's segments (``SegmentedAdapter.segments``) and reads
 them with ``SourceAdapter.iter_entries`` in a bounded thread pool, one
@@ -543,7 +543,7 @@ def outline_footprints(
     whose native outline is a rectangle gets that rectangle with its edges
     densified and moved by the producer's pinned operation
     (``outline_wgs84``; one ``transform`` call per CRS) as its WGS84
-    outline (decision 4 of the v0.2 plan). The producer's own WGS84 outline
+    outline. The producer's own WGS84 outline
     stays when it is not a box, or when it lies within the polygon: then it
     is the tighter one (a PL-1992 sheet is a longitude/latitude rectangle
     whose native outline is its envelope). A producer without coordinate

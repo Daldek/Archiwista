@@ -1,4 +1,4 @@
-"""Models of the producers' commands (plan of 2026-10-25, A1; SPEC 9.2; ADR-034).
+"""Models of the producers' commands (SPEC 9.2; ADR-034).
 
 ``CommandList`` answers ``GET /commands`` and ``archiwista commands list``: the
 commands of the producers' catalogs with their options, the summary and the

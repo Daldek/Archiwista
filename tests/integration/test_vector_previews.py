@@ -1,4 +1,4 @@
-"""Vector previews in real render processes (plan v0.2, step 5b; decision 8).
+"""Vector previews in real render processes.
 
 A GeoPackage an editor has open (state (b)) is read only from a consistent
 copy. Once the ``preview`` build kept that copy as ``source.gpkg`` in the

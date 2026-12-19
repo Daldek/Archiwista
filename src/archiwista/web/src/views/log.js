@@ -1,5 +1,5 @@
 /**
- * „Dziennik” (docs/SPEC.md 6.5 s and 10.2; plan v0.4 T8, A-ADR-047;
+ * „Dziennik” (docs/SPEC.md 6.5 s and 10.2; A-ADR-047;
  * administrators): the action log, newest entry first, 50 entries a page.
  *
  * The filters „Kto” (an account id, committed by Enter or on leaving the

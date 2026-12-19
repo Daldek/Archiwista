@@ -1,4 +1,4 @@
-"""The action log for administrators: pages and exports (A-ADR-047, plan v0.4 T8).
+"""The action log for administrators: pages and exports (A-ADR-047).
 
 ``read`` returns a page of the log, newest entry first, with the number of
 entries its filters select; ``export`` streams every entry they select as

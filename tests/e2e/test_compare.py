@@ -1,4 +1,4 @@
-"""The comparison in Chromium on a real server (plan v0.2, step 14).
+"""The comparison in Chromium on a real server.
 
 One generated store is served for the module, online with base maps from a
 local tile server on another origin: a copy of OpenFreeMap's entry of Nogat's
@@ -9,8 +9,10 @@ CSV of the rows shown, whose last two columns carry the lines of the
 providers' terms (Nogat DEV-20.5) that the dialog of the view's one strip
 under the maps lists; both versions' tiles on two maps at one position — the
 curtain (moved with a mouse, a finger and the arrows), the fade (a slider)
-and two maps side by side — over the base map chosen on the map. Two year
-layers of an area compare the same way, with their summaries side by side.
+and two maps side by side — over the base map chosen on the map. The stage
+has the map's corners over both maps: one „Podkład mapy”, whose choice draws
+both maps and is kept as the map's, and one legend. Two year layers of an
+area compare the same way, with their summaries side by side.
 """
 
 import csv
@@ -32,7 +34,15 @@ from archiwista.config import AppSettings, BasemapConfig, ConfigStore, StoreConf
 from archiwista.file_names import name_slug
 from archiwista.security import CSRF_HEADER
 from archiwista.sources.registry import load_registry
-from tests.fixtures.basemap_pages import credit, radio
+from tests.fixtures.basemap_pages import (
+    CREDITS,
+    OPENFREEMAP,
+    basemap_button,
+    choose,
+    credit,
+    radio,
+    remembered,
+)
 from tests.fixtures.browser import Served, Tab, session_headers
 from tests.fixtures.local_server import local_paths, serving
 from tests.fixtures.make_store import NMT, StoreManifest, make_store
@@ -867,7 +877,10 @@ def test_no_csp_violations_compare(compare_store: CompareStore, tab: Tab) -> Non
         assert {
             ",".join(f"{float(v):g}" for v in value.split(",")) for value in rescale
         } == {common}
-    expect(page.locator(".cmp-legend")).to_contain_text("Wspólna skala barw A i B")
+    legend = page.locator(".cmp-stage > .maplibregl-ctrl-bottom-left nogat-map-legend")
+    expect(legend.locator("> section[data-part='preview-ab']")).to_contain_text(
+        "Wspólna skala barw A i B"
+    )
     modes = page.get_by_role("group", name="Porównanie na mapie")
     for mode in ("Przenikanie", "Obok siebie", "Kurtyna"):
         modes.get_by_role("button", name=mode).click()
@@ -912,7 +925,7 @@ def test_compare_draws_the_chosen_base_map_on_both_maps(
     page = open_session(tab, served)
     _, versions = version_pair(page, compare_store.store)
     page.goto(address(served, view="map"))
-    radio(page, OWN).check()
+    choose(page, OWN)
     expect(credit(page)).to_have_text(OWN_CREDIT)
     tab.settle()
     asked = len(tiles.requests)
@@ -938,4 +951,43 @@ def test_compare_draws_the_chosen_base_map_on_both_maps(
     assert min(framed) >= 2
     assert TILEJSON_PATH not in since
     assert not any(path.endswith(".pbf") for path in since)
+    tab.assert_clean()
+
+
+def test_compare_stage_has_one_basemap_button_and_one_legend(
+    compare_store: CompareStore, tab: Tab
+) -> None:
+    """The map's corners on the stage: one button, one legend; both maps follow.
+
+    A choice in the stage's dialog draws the base map under both maps, each
+    map's credit naming it, and is kept as the map view's is: the map then
+    opens on it. B's badge leaves the top-right corner to the button.
+    """
+    served = compare_store.served
+    page = open_session(tab, served)
+    _, versions = version_pair(page, compare_store.store)
+    page.goto(compare_address(served, versions))
+    stage = page.locator(".cmp-stage")
+    for side in ("a", "b"):
+        expect(credit(page.locator(f".cmp-pane.{side}"))).to_have_text(
+            CREDITS[OPENFREEMAP]
+        )
+    expect(basemap_button(stage)).to_have_count(1)
+    expect(stage.locator("nogat-map-legend")).to_have_count(1)
+    legend = stage.locator("> .maplibregl-ctrl-bottom-left > div > nogat-map-legend")
+    expect(legend.locator("> section[data-part]").first).to_be_visible()
+    button = basemap_button(stage).bounding_box()
+    badge = stage.locator(".cmp-badge.b").bounding_box()
+
+    choose(page, OWN)
+    for side in ("a", "b"):
+        expect(credit(page.locator(f".cmp-pane.{side}"))).to_have_text(OWN_CREDIT)
+    tab.settle()
+    page.goto(address(served, view="map"))
+    expect(radio(page, OWN)).to_be_checked()
+    expect(credit(page)).to_have_text(OWN_CREDIT)
+
+    assert remembered(page) == "kafle-testowe"
+    assert button is not None and badge is not None
+    assert badge["x"] + badge["width"] <= button["x"]
     tab.assert_clean()

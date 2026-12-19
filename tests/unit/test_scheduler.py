@@ -1,4 +1,4 @@
-"""When the scheduler scans a store, and how (plan step 6b, SPEC 4.4)."""
+"""When the scheduler scans a store, and how (SPEC 4.4)."""
 
 import json
 import sqlite3

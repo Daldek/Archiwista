@@ -1,4 +1,4 @@
-"""Scan of the projects' data folders (plan v0.2, step 7b; decision 8).
+"""Scan of the projects' data folders.
 
 Every test scans real folders written by GDAL (``tests.fixtures.own_data``)
 with the real reader process and Kartograf's pinned operations, into a
@@ -173,7 +173,7 @@ def _no_reads() -> OwnReader:
 def _snapshot(
     folder: Path, path: str, created_at: datetime, layout: Layout = "pl"
 ) -> SnapshotFixture:
-    """Snapshot a working file with its content identity (decision 8).
+    """Snapshot a working file with its content identity.
 
     Under the names of ``layout``, the project's (``write_snapshot_fixture``).
     """

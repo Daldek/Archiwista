@@ -34,10 +34,10 @@ from tests.fixtures.api_session import assert_problem, running_api
 from tests.fixtures.local_server import NoSources, local_paths
 from tests.fixtures.team_server import team_client
 
-ORIGIN = "https://archiwista.firma.local"
-PLAIN = "http://archiwista.firma.local"
-PROXY = "10.0.0.2"
-PERSON = "10.0.0.5"
+ORIGIN = "https://archiwista.example.org"
+PLAIN = "http://archiwista.example.org"
+PROXY = "192.0.2.2"
+PERSON = "192.0.2.5"
 # Named only: the transport rules do not open them (serve_main does).
 TLS = {
     "tls_cert": "/etc/archiwista/tls/fullchain.pem",
@@ -60,10 +60,9 @@ def team_app(tmp_path: Path, **team: object) -> Iterator[tuple[FastAPI, AppPaths
         create_app(
             port=8443,
             settings=SettingsService(ConfigStore(paths.config_file), NoSources()),
-            index_path=paths.index_file,
+            paths=paths,
             state=state,
             registry=NoSources(),
-            areas_dir=paths.areas_dir,
         ),
         paths,
     )
@@ -149,7 +148,7 @@ def test_team_transport_every_answer_carries_hsts(tmp_path: Path) -> None:
         "https://evil.example",
         "https://127.0.0.1:8443",
         "https://localhost:8443",
-        "https://archiwista.firma.local:8443",
+        "https://archiwista.example.org:8443",
     ],
 )
 def test_team_transport_host_other_than_the_origin_is_refused(
@@ -164,21 +163,6 @@ def test_team_transport_host_other_than_the_origin_is_refused(
 
     assert_problem(response, 403, "forbidden", "invalid_host")
     assert ORIGIN in response.json()["detail"]
-
-
-def test_team_transport_serves_no_api_docs(tmp_path: Path) -> None:
-    """Swagger UI is a feature of local mode; the OpenAPI document needs a session."""
-    with (
-        team_app(tmp_path, **TLS) as (app, _),
-        team_client(app, peer=PERSON) as client,
-    ):
-        docs = client.get("/api/docs")
-        files = client.get("/api/docs/swagger-ui.css")
-        document = client.get("/api/v1/openapi.json")
-
-    assert docs.status_code == 404
-    assert files.status_code == 404
-    assert_problem(document, 401, "unauthorized", "session_required")
 
 
 def test_team_transport_session_cookie_is_host_prefixed_and_secure(
@@ -225,10 +209,9 @@ def test_team_transport_session_cookie_is_host_prefixed_and_secure(
 def test_team_transport_local_mode_is_unchanged_and_without_hsts(
     tmp_path: Path,
 ) -> None:
-    """Local mode keeps its Host rule, cookie name and docs, and sends no HSTS."""
+    """Local mode keeps its Host rule and cookie name, and sends no HSTS."""
     with running_api(local_paths(tmp_path)) as api:
         page = api.client.get("/")
-        docs = api.client.get("/api/docs")
         exchanged = api.client.post(
             "/api/v1/session",
             json={
@@ -239,7 +222,7 @@ def test_team_transport_local_mode_is_unchanged_and_without_hsts(
         )
         api.client.cookies.clear()
 
-    assert page.status_code == 200 and docs.status_code == 200
+    assert page.status_code == 200
     assert "strict-transport-security" not in page.headers
     cookie = exchanged.headers["set-cookie"]
     assert cookie.startswith(f"{SESSION_COOKIE}=")

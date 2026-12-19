@@ -12,28 +12,28 @@ job's ``log_dir`` (``archiwista.logs.log_to_server``, A-ADR-057). Kinds:
 - ``footprints``: unit outlines with the network (``footprint(entry,
   network=True)``) for versions still without an outline, and the
   boundaries of the units whose files wait for them (A-ADR-064), with the
-  producer's local memory of unit extents (decision 4);
+  producer's local memory of unit extents;
 - ``link_check``: ``confirm_link`` of a slot's standard path (KA-5); a link
   that does not hold the version its sidecar names is a ``link_mismatch``
   problem until a later check confirms it;
 - ``preview``: local previews of files, each built in a render process of
-  its own (``archiwista.previews.build.run_preview``, plan v0.2 decision 3);
+  its own (``archiwista.previews.build.run_preview``, SPEC 5.7);
 - ``own_scan``: the data folders of every project, or of one
-  (``archiwista.owndata.scan.scan_own_data``, plan v0.2 decision 8);
+  (``archiwista.owndata.scan.scan_own_data``, SPEC 4.7.1);
 - ``snapshot``: a snapshot of an own-data file in its folder's ``.versions/``
   (``.wersje/`` in a project in 0.5.0's names)
-  (``archiwista.owndata.snapshots.make_snapshot``, plan v0.2 decision 9),
+  (``archiwista.owndata.snapshots.make_snapshot``, SPEC 4.7.1),
   then recorded in the index;
 - ``availability``: what the source has for an area and a product (the
-  producer's ``ActionAdapter.availability``, plan of 2026-10-25 A2), kept in
+  producer's ``ActionAdapter.availability``, ADR-035), kept in
   the index as the area's last report;
 - ``check``: what a run of each of a job's calls of a producer's commands
-  would do in the store (the producer's ``ActionAdapter.check``, A4; all the
+  would do in the store (the producer's ``ActionAdapter.check``, ADR-036; all the
   lines of a report's row in one job, ADR-044), the plan of each call kept in
   the index with the job; a job some of whose calls or positions could not be
   checked ends ``partial``;
 - ``download``: a run of each of a job's calls in the store (the producer's
-  ``ActionAdapter.run``, A5), of the plans a ``check`` job kept when one is
+  ``ActionAdapter.run``, ADR-037), of the plans a ``check`` job kept when one is
   named, narrowed to the positions the job claimed (``ActionAdapter.narrow``,
   ADR-047); the slots of the files it reports are read again into the index
   when it ends, those of the units it named also when it is interrupted;
@@ -513,15 +513,15 @@ def run_link_check(spec: JobSpec, emit: Emitter) -> JsonObject:
 
 
 def run_own_scan(spec: JobSpec, emit: Emitter) -> JsonObject:
-    """Scan the data folders of every project, or of ``project`` (decision 8).
+    """Scan the data folders of every project, or of ``project`` (SPEC 4.7.1).
 
     A run of every project also forgets the folders of projects no longer
     indexed. Outlines take the pinned operations of the first producer that
     has them; without one only files in WGS84 get an outline.
     """
     project = spec.params.get("project")
-    # The reader process reads no settings: only its work directory, below
-    # the data directory (the index's).
+    # The reader process reads no settings: only its work directory, in the
+    # local state (the index's).
     paths = spec.app_paths
     registry = load_registry(cache_dir=spec.cache_dir)
     with (
@@ -558,7 +558,7 @@ def run_own_scan(spec: JobSpec, emit: Emitter) -> JsonObject:
 
 
 def run_snapshot(spec: JobSpec, emit: Emitter) -> JsonObject:
-    """Make a snapshot of an own-data file (``make_snapshot``, decision 9).
+    """Make a snapshot of an own-data file (``make_snapshot``, SPEC 4.7.1).
 
     The project's data folder is checked before the file is looked up, so a
     folder breaking the rules is ``snapshot_blocked`` also for a file the
@@ -571,8 +571,8 @@ def run_snapshot(spec: JobSpec, emit: Emitter) -> JsonObject:
     started = time.perf_counter()
     key = str(spec.params["project"])
     file_id = str(spec.params["file_id"])
-    # The reader process reads no settings: only its work directory, below
-    # the data directory (the index's), like the snapshot's local copy.
+    # The reader process reads no settings: only its work directory, in the
+    # local state (the index's), like the snapshot's local copy.
     paths = spec.app_paths
     with IndexQueries(spec.index_path) as queries:
         known = queries.projects(visible=ALL_PROJECTS)

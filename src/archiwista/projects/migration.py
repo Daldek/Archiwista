@@ -5,8 +5,8 @@ A project written by Archiwista 0.5.0 or older keeps its area files in
 and the snapshots of its own data in ``.wersje/`` with ``migawka.json``.
 0.5.1 reads both names and writes a project in its own ones
 (``archiwista.project_layout``); only ``archiwista project-migrate`` (``POST
-/projects/{project}/migration``) moves a project to the English names (Nogat
-plan ``2026-12-02-english-identifiers`` E7 to E11, E15).
+/projects/{project}/migration``) moves a project to the English names
+(A-ADR-062).
 
 ``plan_migration`` reads a project and says, for each folder of the two
 names (a ``MigrationPair``), whether the migration renames it (``rename``:
@@ -236,7 +236,7 @@ class MigrationPlan:
 
 @dataclass(frozen=True, slots=True)
 class LayoutReport:
-    """A project's layout as ``archiwista doctor`` names it (E8).
+    """A project's layout as ``archiwista doctor`` names it (A-ADR-062).
 
     Attributes
     ----------
@@ -317,7 +317,7 @@ def plan_migration(
 
 
 def layout_report(plan: MigrationPlan) -> LayoutReport:
-    """Return a project's layout as its marker and its folders show it (E8, E9).
+    """Return a project's layout as its marker and its folders show it (A-ADR-062).
 
     A folder or a document under the names that are not the marker's makes
     the project ``mixed``: the old names in a project marked ``en``, the

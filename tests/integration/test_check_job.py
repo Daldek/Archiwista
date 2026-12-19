@@ -1,4 +1,4 @@
-"""The check job: the producer's plans of runs in a store (plan 2026-10-25, A4).
+"""The check job: the producer's plans of runs in a store.
 
 The stand-in producer (``tests/fixtures/actions.py``) plans a fetch of a
 station's files into the store it is given: one current, one newer, one

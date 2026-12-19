@@ -2,8 +2,8 @@
 
 Third-party files list their SHA-256 in ``vendor.json``; the copy of Nogat's GUI
 kit in ``web/nogat/`` is checked against the kit's own ``nogat-kit.json``, and the
-marks and the social preview image beside it against ``nogat.json`` (Nogat
-DEV-15.6, DEV-15.18, A-ADR-054).
+design tokens, the marks and the social preview image beside it against
+``nogat.json`` (Nogat DEV-15.3, DEV-15.6, DEV-15.18, A-ADR-054, A-ADR-068).
 """
 
 import hashlib
@@ -19,10 +19,7 @@ import archiwista
 PACKAGE_DIR = Path(archiwista.__file__).resolve().parent
 MANIFEST_NAME = "vendor.json"
 # Vendored directory -> Archiwista's own files in it (exempt from the manifest).
-VENDORED_DIRS = {
-    PACKAGE_DIR / "web" / "vendor": frozenset({MANIFEST_NAME}),
-    PACKAGE_DIR / "api" / "swagger": frozenset({MANIFEST_NAME, "archiwista-docs.js"}),
-}
+VENDORED_DIRS = {PACKAGE_DIR / "web" / "vendor": frozenset({MANIFEST_NAME})}
 KIT_DIR = PACKAGE_DIR / "web" / "nogat"
 KIT_MANIFEST = "nogat-kit.json"
 KIT_RECORD = "nogat.json"
@@ -71,7 +68,7 @@ def vendor_problems(root: Path, own_files: frozenset[str]) -> list[str]:
 @pytest.mark.parametrize(
     ("root", "own_files"),
     list(VENDORED_DIRS.items()),
-    ids=["web-vendor", "api-swagger"],
+    ids=["web-vendor"],
 )
 def test_vendor_manifest_files_match_recorded_sha256(
     root: Path, own_files: frozenset[str]
@@ -87,18 +84,18 @@ def test_vendor_manifest_files_match_recorded_sha256(
 def test_vendor_manifest_flipped_byte_reported(tmp_path: Path) -> None:
     """One changed byte of a vendored file is reported as changed."""
     # Arrange
-    root = tmp_path / "swagger"
-    shutil.copytree(PACKAGE_DIR / "api" / "swagger", root)
-    license_file = root / "LICENSE"
+    root = tmp_path / "vendor"
+    shutil.copytree(PACKAGE_DIR / "web" / "vendor", root)
+    license_file = root / "htm" / "LICENSE"
     data = bytearray(license_file.read_bytes())
     data[0] ^= 0x01
     license_file.write_bytes(bytes(data))
 
     # Act
-    problems = vendor_problems(root, VENDORED_DIRS[PACKAGE_DIR / "api" / "swagger"])
+    problems = vendor_problems(root, VENDORED_DIRS[PACKAGE_DIR / "web" / "vendor"])
 
     # Assert
-    assert problems == ["changed: LICENSE"]
+    assert problems == ["changed: htm/LICENSE"]
 
 
 def test_vendor_manifest_unlisted_file_reported(tmp_path: Path) -> None:
@@ -118,8 +115,9 @@ def test_vendor_manifest_unlisted_file_reported(tmp_path: Path) -> None:
 def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
     """Every kit file is byte for byte Nogat's; beside them only the recorded copies.
 
-    ``nogat.json`` records the marks and the social preview image ``og-image.png``
-    (DEV-15.18) with their SHA-256, the image with the Nogat commit it came from.
+    ``nogat.json`` records the design tokens ``tokens.css`` (DEV-15.3), the marks and
+    the social preview image ``og-image.png`` (DEV-15.18) with their SHA-256, the
+    tokens and the image with the Nogat commit each came from.
     """
     # Arrange
     manifest = json.loads((KIT_DIR / KIT_MANIFEST).read_text("utf-8"))
@@ -148,11 +146,18 @@ def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
     assert record["kit"]["version"] == manifest["version"]
     kit_sha256 = hashlib.sha256((KIT_DIR / KIT_MANIFEST).read_bytes()).hexdigest()
     assert record["kit"]["sha256"] == kit_sha256
-    assert {name for name in record["files"] if "/" not in name} == {"og-image.png"}
+    assert {name for name in record["files"] if "/" not in name} == {
+        "og-image.png",
+        "tokens.css",
+    }
     image = record["files"]["og-image.png"]
     assert image["from"] == "design/social/archiwista/og-image.png"
     assert re.fullmatch(r"[0-9a-f]{40}", image["commit"])
-    marks = {name: entry["from"] for name, entry in record["files"].items()}
-    del marks["og-image.png"]
+    tokens = record["files"]["tokens.css"]
+    assert tokens["from"] == "design/tokens.css"
+    assert re.fullmatch(r"[0-9a-f]{40}", tokens["commit"])
+    marks = {
+        name: entry["from"] for name, entry in record["files"].items() if "/" in name
+    }
     assert marks == {name: f"design/{name}" for name in marks}
     assert all(re.fullmatch(r"marks/[a-z]+\.svg", name) for name in marks)

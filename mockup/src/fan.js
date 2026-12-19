@@ -34,7 +34,7 @@ function PlateSvg({ fx, f, area, combo, product, texture, kind, idx, result }) {
       preserveAspectRatio="none" opacity=${opacity} ...${extra} />`;
   const box = `0 0 ${f.w} ${f.h}`;
   if (kind === "ground") {
-    // monochrome base like the map (user decision: grey basemap)
+    // monochrome base like the map (grey basemap)
     return html`<svg viewBox=${box}>
       <defs><filter id="gray"><feColorMatrix type="saturate" values="0" /></filter></defs>
       ${img(fx.area.previews.orto, 0.9, { filter: "url(#gray)" })}

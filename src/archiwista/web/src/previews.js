@@ -1,7 +1,7 @@
 /**
- * Previews of objects (docs/SPEC.md 5.7; plan v0.2, step 12a): what a file
- * shows, why something is missing and how to fix it — in the file card now,
- * for own files and snapshots later (step 15).
+ * Previews of objects (docs/SPEC.md 5.7): what a file
+ * shows, why something is missing and how to fix it — in the file card and
+ * in the card of an own file or snapshot.
  *
  * Images of the API need the session's CSRF header, which an `<img src>`
  * cannot send: `usePreviewImage` fetches them (`getImage`) and shows a
@@ -10,8 +10,8 @@
  * the thumbnail in the chosen style with its legend, the reason of what is
  * missing with its fix, whether the file reaches the map, and the build of
  * its local preview (`POST …/preview`): a file within the auto-build limits
- * is built at its first view, a larger one waits for „Zbuduj podgląd”
- * (decision 6), and the `preview` job's progress comes through `useJob`.
+ * is built at its first view, a larger one waits for „Zbuduj podgląd”,
+ * and the `preview` job's progress comes through `useJob`.
  * Vectors list their layers with a sample of attributes, point clouds their
  * header and classes, archives their members. The pane gets its object as a
  * `PreviewSource` (load and build functions), so a version, an own file and
@@ -227,7 +227,7 @@ export function styleName(style) {
 
 /**
  * Start and follow the build of an object's local preview: by itself once
- * per object and page for a file within the auto-build limits (decision 6),
+ * per object and page for a file within the auto-build limits,
  * on demand (`force`) for a larger one or after a failed build. Shared by
  * `PreviewPane` and the comparison's sides (views/compare.js).
  *

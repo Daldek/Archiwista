@@ -1,4 +1,4 @@
-"""Coverage of the Obserwator series of stations in the local index (plan I5).
+"""Coverage of the Obserwator series of stations in the local index.
 
 Every test scans a copy of a fixture store of the producer's own builder
 (``obserwator.testing``) through the real adapter, offline. The index holds the

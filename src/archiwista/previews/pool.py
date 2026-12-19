@@ -1,4 +1,4 @@
-"""Render pool: long-lived render processes behind one bounded queue (decision 3).
+"""Render pool: long-lived render processes behind one bounded queue.
 
 ``RenderPool`` runs the operations of ``archiwista.previews.worker.OPERATIONS``
 (``probe`` 20 s, ``thumbnail`` 30 s, ``tile`` 15 s, ``features`` 15 s,

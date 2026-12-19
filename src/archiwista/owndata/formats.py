@@ -1,4 +1,4 @@
-"""Which own-data files form one set and which are SQLite databases (decision 8).
+"""Which own-data files form one set and which are SQLite databases.
 
 A Shapefile and a native MapInfo table are a set of files sharing the name
 stem: the main file (``.shp``, ``.tab``) and its members next to it, found by

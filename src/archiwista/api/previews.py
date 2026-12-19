@@ -1,4 +1,4 @@
-"""Previews of store versions over HTTP (plan v0.2, step 6; SPEC 9.2, 5.7).
+"""Previews of store versions over HTTP (SPEC 9.2, 5.7).
 
 Under ``/stores/{store}/versions/{version}``:
 
@@ -77,7 +77,7 @@ job_router = APIRouter(tags=["previews"])
 
 PNG = "image/png"
 GEOJSON = "application/geo+json"
-# A version's content never changes, and everyone sees the store (decision 3).
+# A version's content never changes, and everyone sees the store.
 VERSION_CACHE_CONTROL = "private, max-age=86400, immutable"
 # Status of an answer nobody receives: the client went away first.
 CLIENT_GONE = 499
@@ -93,7 +93,7 @@ def preview_service(request: Request) -> PreviewService:
 
     Own data and snapshots are resolved for whoever sees their project
     (``Authorizer.visible_projects``), from a data folder that may be read
-    now (the server's data directory: ``app_paths``).
+    now (the server's directories: ``app_paths``).
 
     Raises
     ------

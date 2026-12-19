@@ -1,6 +1,6 @@
 /**
  * Projects' own data on the map, and the pieces its views share (docs/SPEC.md
- * 4.7.1; plan v0.2 step 15).
+ * 4.7.1).
  *
  * The map in a project's context (`project=<key>` of the address) shows the
  * layer „Dane własne”: the extents of the project's own files (`outline` of
@@ -26,6 +26,7 @@ import { Link, useRoute } from "../router.js";
 import { html, Icon, loadStylesheet, ProblemView, Spinner, Tech, useMemo } from "../ui.js";
 import { Badge } from "../views/cards.js";
 import { geometryBounds, unionBounds } from "./geo.js";
+import { LegendPart, SwatchRow } from "./legend.js";
 
 await loadStylesheet(new URL("../views/own.css", import.meta.url));
 
@@ -288,9 +289,8 @@ export function useOwnLayer(project, dataKey) {
 }
 
 /**
- * The layer „Dane własne” in the map legend: the project, how many files
- * have an extent on the map, what it cannot show, „Pokaż wszystkie” and the
- * project's view.
+ * The layer „Dane własne”, a part of the map legend: the project and its view, how many files
+ * have an extent on the map, what it cannot show and „Pokaż wszystkie”.
  *
  * @param {{own: ReturnType<typeof useOwnLayer>, onFrame: (bbox: number[]) => void}} props
  */
@@ -299,27 +299,27 @@ export function OwnLegend({ own, onFrame }) {
   let body = null;
   if (own.error && !own.folder) body = html`<${ProblemView} problem=${own.error.problem} compact />`;
   else if (!own.folder) body = html`<${Spinner} label=${L.map.loading} />`;
-  else if (own.folder.scanned_at === null) body = html`<p class="legend-note">${L.map.not_scanned}</p>`;
-  return html`<section class="legend-section own-legend" aria-label=${L.map.title}>
-    <div class="legend-section-head">
-      <b>${L.map.title}</b>
+  else if (own.folder.scanned_at === null) body = html`<p class="nogat-legend-note">${L.map.not_scanned}</p>`;
+  return html`<${LegendPart} id="own" class="legend-section" label=${L.map.title}>
+    <div class="legend-part-line">
+      <span class="legend-sub">${title}</span>
       <${Link} class="btn ghost sm" view="projects" params=${{ project: own.project }} title=${L.map.open_project_title}>
         <${Icon} name="folder" size=${13} />${L.map.open_project}
       </${Link}>
     </div>
-    <span class="legend-sub">${title}</span>
     ${body}
     ${own.folder && own.folder.scanned_at !== null
-      ? html`<div class="legend-row"><span class="sw sw-own" aria-hidden="true"></span>
-          <span>${own.items.length ? t(L.map.files, { count: int(own.items.length) }) : L.map.located_none}</span></div>
-          ${own.unlocated ? html`<p class="legend-note">${t(L.map.unlocated, { count: int(own.unlocated) })}</p>` : null}
-          ${own.more ? html`<p class="legend-note warn">${t(L.map.more, { count: int(own.items.length) })}</p>` : null}
+      ? html`<ul><${SwatchRow} kind="own">${own.items.length
+            ? t(L.map.files, { count: int(own.items.length) })
+            : L.map.located_none}</${SwatchRow}></ul>
+          ${own.unlocated ? html`<p class="nogat-legend-note">${t(L.map.unlocated, { count: int(own.unlocated) })}</p>` : null}
+          ${own.more ? html`<p class="nogat-legend-note legend-warn">${t(L.map.more, { count: int(own.items.length) })}</p>` : null}
           ${own.extent
             ? html`<button type="button" class="btn sm own-frame" title=${L.map.frame_title} onClick=${() => onFrame(own.extent)}>
                 <${Icon} name="search" size=${13} />${L.map.frame}</button>`
             : null}`
       : null}
-  </section>`;
+  </${LegendPart}>`;
 }
 
 function partition(text) {

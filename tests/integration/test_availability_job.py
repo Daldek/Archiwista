@@ -1,4 +1,4 @@
-"""The availability job and the stored report (plan 2026-10-25, A2).
+"""The availability job and the stored report.
 
 The stand-in producer (``tests/fixtures/availability.py``) records the options
 its ``check_availability`` receives and reports two variants of 2023 and one

@@ -8,9 +8,10 @@ its policy and made no request outside the server; ``Tab.settle`` waits for
 the page's requests to end before a test navigates away from it, and
 ``Tab.most_in_flight`` is the most of them in flight at once.
 ``FIREFOX_KNOWN_CRASH`` is the Firefox of ``engine_tab`` for a test that
-Firefox 159 with Playwright 1.65.2 crashes in (Nogat C3).
+Firefox 159 with Playwright 1.65.2 may crash in: a non-strict expected
+failure, since whether it crashes depends on how the test names elements.
 
-For frame rates (plan v0.2, decision 1) ``gpu_browser`` gives a Chromium
+For frame rates ``gpu_browser`` gives a Chromium
 drawing WebGL on the GPU when it can: Chrome of a graphical session over CDP
 (``ARCHIWISTA_BROWSER_CDP``), else Playwright's Chromium with the GPU flags;
 ``webgl_renderer`` names what draws, ``require_hardware_gl`` skips a
@@ -52,7 +53,7 @@ EXPECT_TIMEOUT_MS = 30_000
 CDP_VARIABLE = "ARCHIWISTA_BROWSER_CDP"
 REQUIRE_GPU_VARIABLE = "ARCHIWISTA_REQUIRE_GPU"
 # nouveau is on Chromium's GPU blocklist; ANGLE on EGL takes Mesa's driver of
-# the card instead of SwiftShader (plan v0.2, decision 1, way a).
+# the card instead of SwiftShader.
 GPU_ARGS = ("--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl")
 # WebGL drawn by the processor: frame rates say nothing of a computer's GPU.
 SOFTWARE_GL = ("SwiftShader", "llvmpipe", "softpipe")
@@ -60,14 +61,19 @@ SOFTWARE_GL = ("SwiftShader", "llvmpipe", "softpipe")
 # `ariaLabelledByElements`; its Firefox 159 (firefox-1572) crashes the page's content
 # process when an element named so in Playwright's own world is named again in the
 # page's world (`evaluate_all` or `all_inner_texts` under a `get_by_role(name=...)`).
-# The engine of `engine_tab` for a test that does so (Nogat C3).
+# Whether it crashes depends on how a test names elements: the legend test of the
+# stations' map reads its legend through `nogat-map-legend` by CSS since 528e5dd and
+# no longer crashes, the chart's hollow-dot test still does. The mark is therefore not
+# strict: a crash (a Playwright `Error`) is an expected failure, any other exception
+# still fails, a run without the crash is an XPASS. Other Playwright versions: no mark.
+# The engine of `engine_tab` for a test that does so.
 FIREFOX_KNOWN_CRASH = pytest.param(
     "firefox",
     marks=pytest.mark.xfail(
         version("playwright") == "1.65.2",
-        reason="Firefox 159 / Playwright 1.65.2 content-process crash, Nogat C3",
+        reason="Firefox 159 / Playwright 1.65.2 content-process crash",
         raises=Error,
-        strict=True,
+        strict=False,
     ),
 )
 _RENDERER = """
@@ -243,12 +249,12 @@ def session_headers(page: Page) -> dict[str, str]:
 
 
 def gpu_browser(playwright: Playwright) -> Browser:
-    """Return a Chromium drawing WebGL on the GPU if it can (decision 1).
+    """Return a Chromium drawing WebGL on the GPU if it can.
 
     ``ARCHIWISTA_BROWSER_CDP`` (``http://127.0.0.1:<port>``) names a Chrome
-    started with ``--remote-debugging-port`` in a graphical session (way b);
+    started with ``--remote-debugging-port`` in a graphical session;
     closing the returned browser only disconnects from it. Otherwise
-    Playwright's Chromium starts with ``GPU_ARGS`` (way a: an account in
+    Playwright's Chromium starts with ``GPU_ARGS`` (for an account in
     group ``render``); without access to the GPU it draws in software, which
     ``webgl_renderer`` shows.
     """

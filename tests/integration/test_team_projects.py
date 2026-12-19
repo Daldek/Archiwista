@@ -1,4 +1,4 @@
-"""Projects of every person in team mode (plan v0.4 T7, ADR-039 erratum 3).
+"""Projects of every person in team mode (ADR-039 erratum 3).
 
 A person creates a project where none is and owns it; a directory that was a
 project already (an access entry) is changed only by whoever may change

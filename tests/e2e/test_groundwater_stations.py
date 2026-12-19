@@ -50,6 +50,8 @@ SOURCES = {
     "cz.chmu.groundwater_stations": "wykaz obiektów ČHMÚ, wody podziemne",
 }
 WEEKS = ("tydzień", "tygodnie", "tygodni")
+# Obserwator's groundwater brown, `--map-groundwater` of the light theme, as computed.
+GROUNDWATER_BROWN = "rgb(160, 97, 42)"
 # The station rows of the list: code, type line, the shape of its symbol, location.
 ROWS = """
 () => [...document.querySelectorAll(".cat-rows [role=row][data-index]")]
@@ -112,7 +114,11 @@ def test_catalog_lists_the_bore_and_the_spring_with_their_type_and_diamond(
     expect(grid(page)).to_have_attribute("aria-busy", "false")
     expect(grid(page).locator(".st-name")).to_have_count(len(items))
     rows = page.evaluate(ROWS)
-    fill = grid(page).locator(".c-st .station-symbol path").first.get_attribute("fill")
+    fill = (
+        grid(page)
+        .locator(".c-st .station-symbol path")
+        .first.evaluate("(path) => getComputedStyle(path).fill")
+    )
 
     # Assert
     assert sorted(item["code"] for item in items) == sorted([BORE, SPRING])
@@ -120,7 +126,7 @@ def test_catalog_lists_the_bore_and_the_spring_with_their_type_and_diamond(
         "bore" if item["code"] == BORE else "spring" for item in items
     ]
     assert rows == wanted
-    assert fill == "#a0612a"
+    assert fill == GROUNDWATER_BROWN
     expect(page.get_by_role("group", name="Typ stacji")).to_have_count(0)
     engine_tab.assert_clean()
 
@@ -166,7 +172,7 @@ def test_map_draws_the_bore_as_a_diamond_named_in_its_tooltip(
     query = f"/map/stations?bbox={WORLD}&kind=groundwater&dataset={DAILY}"
     (bore,) = [item for item in api(page, query)["items"] if item["code"] == BORE]
     centre = f"{bore['lon']},{bore['lat']}"
-    legend = page.get_by_role("region", name="Legenda")
+    legend = page.locator("nogat-map-legend > section[data-part='stations']")
     tooltip = page.locator(".map-tooltip")
 
     # Act
@@ -175,8 +181,10 @@ def test_map_draws_the_bore_as_a_diamond_named_in_its_tooltip(
     )
     expect(page.locator(".map-count")).to_have_text("1 stacja w widoku")
     hover_until(page, screen_point(page, bore["lon"], bore["lat"]), tooltip)
-    rows = [text.strip() for text in legend.locator(".legend-row").all_inner_texts()]
-    shapes = legend.locator(".legend-row .station-symbol").evaluate_all(
+    rows = [
+        text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()
+    ]
+    shapes = legend.locator(".nogat-legend-row .station-symbol").evaluate_all(
         "(symbols) => symbols.map((symbol) => symbol.dataset.shape)"
     )
 

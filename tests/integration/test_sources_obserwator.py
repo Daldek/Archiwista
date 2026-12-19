@@ -1,4 +1,4 @@
-"""The Obserwator source beside Kartograf, and its roots in the settings (plan I2).
+"""The Obserwator source beside Kartograf, and its roots in the settings.
 
 ``GET /sources`` lists it with its versions, schemas and default raw and data
 roots when the extra ``archiwista[obserwator]`` is installed. Without the

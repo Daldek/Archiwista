@@ -1,4 +1,4 @@
-"""Own data of projects over HTTP: two projects' data folders served (step 9).
+"""Own data of projects over HTTP: two projects' data folders served.
 
 ``own_data_api`` generates a store with ``make_store`` (its project
 ``projekt-01`` pins versions of it), writes the data folder of that project

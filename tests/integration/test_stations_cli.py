@@ -1,4 +1,4 @@
-"""``archiwista stations`` next to the station routes (plan I6, AGENT_API).
+"""``archiwista stations`` next to the station routes (AGENT_API).
 
 ``stations list`` and ``stations show`` with ``--json`` print exactly what
 ``GET /stations`` and ``GET /stations/{code}`` answer over the same index (a

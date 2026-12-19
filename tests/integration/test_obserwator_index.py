@@ -1,4 +1,4 @@
-"""Archives, series and catalogs of an Obserwator store in the local index (plan I3).
+"""Archives, series and catalogs of an Obserwator store in the local index.
 
 Every test scans a fixture store of the producer's own builder
 (``obserwator.testing``) through the real adapter, offline, and asks the index

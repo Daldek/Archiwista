@@ -1,10 +1,10 @@
-"""Contract of the preview libraries in the sandbox (plan v0.2, step 1).
+"""Contract of the preview libraries in the sandbox.
 
-What steps 4-8 stand on, checked before they are built: a tile warped by
+What the previews stand on, checked before they are built: a tile warped by
 ``rasterio.warp.reproject`` with Kartograf's pinned operation lands within
 2 m of the control point 3722, while ``WarpedVRT`` (and rio-tiler) ignore a
 forced operation; a LAZ file is read from a later chunk without the earlier
-ones; the three states of a SQLite file read as decision 8 says; and in a
+ones; the three states of a SQLite file read as the own-data reader needs; and in a
 sandboxed process GDAL opens no file but the one named, with no side file
 written. Every library call runs in ``tests/fixtures/preview_probes.py``
 started by ``run_untrusted``; a control without one sandbox variable shows
@@ -124,7 +124,7 @@ def _files(directory: Path) -> dict[str, tuple[int, int]]:
     }
 
 
-# GDAL opening (decision 3) -------------------------------------------------
+# GDAL opening ----------------------------------------------------------------
 
 
 def test_vrt_refused_after_warpedvrt_in_same_process(tmp_path: Path) -> None:
@@ -311,7 +311,7 @@ def test_gpkg_path_with_colon_opened_quoted(tmp_path: Path) -> None:
     assert answer["unquoted"]["layer"] == "library"
 
 
-# Warp with the pinned operation (decision 4) ---------------------------------
+# Warp with the pinned operation ----------------------------------------------
 
 
 @pytest.fixture(scope="module")
@@ -449,7 +449,7 @@ def test_laz_seek_reads_later_chunk_without_earlier_ones(tmp_path: Path) -> None
     assert answer["start_of_broken"]["layer"] == "library"
 
 
-# SQLite states (decision 8) ---------------------------------------------------
+# SQLite states ---------------------------------------------------------------
 
 
 def _wal_geopackage(directory: Path) -> Path:
@@ -613,7 +613,7 @@ def test_sqlite_virtual_and_shadow_tables_known_from_master(tmp_path: Path) -> N
     """Virtual tables and their shadows from ``sqlite_master`` = ``table_list``.
 
     ``PRAGMA table_list`` (SQLite 3.37) is the reference; the index allows
-    SQLite 3.35, so decision 8 classifies from ``sqlite_master``: ``CREATE
+    SQLite 3.35, so the reader classifies from ``sqlite_master``: ``CREATE
     VIRTUAL TABLE`` and the module's shadow suffixes.
     """
     # Arrange
@@ -644,7 +644,7 @@ def test_sqlite_virtual_and_shadow_tables_known_from_master(tmp_path: Path) -> N
 
 
 def _classify(master: list[tuple[str, str]]) -> dict[str, str]:
-    """Kind of each table by decision 8: ``virtual``, ``shadow`` or ``table``."""
+    """Kind of each table: ``virtual``, ``shadow`` or ``table``."""
     modules = {
         name: found[1].lower()
         for name, sql in master

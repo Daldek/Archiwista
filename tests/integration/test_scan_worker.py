@@ -1,4 +1,4 @@
-"""The index answers queries while a worker process scans (plan step 6b)."""
+"""The index answers queries while a worker process scans."""
 
 import time
 from collections.abc import Iterator

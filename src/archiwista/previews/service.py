@@ -1,4 +1,4 @@
-"""Previews of objects for the API and the command line (plan v0.2, step 6).
+"""Previews of objects for the API and the command line (SPEC 5.7).
 
 ``PreviewService`` answers the preview routes and ``archiwista preview`` for
 an object named by its ``ref`` (``archiwista.refs``), always in this order:
@@ -328,7 +328,7 @@ class PreviewService:
         """Return the features of a map view as GeoJSON in WGS84 (``…/features``).
 
         At most ``limit`` features simplified to ``zoom``, with
-        ``number_matched``, ``truncated`` and ``simplified`` (decision 4).
+        ``number_matched``, ``truncated`` and ``simplified``.
 
         Raises
         ------
@@ -705,8 +705,8 @@ def object_url(ref: ObjectRef) -> str:
     """Return the address of an object's preview routes (without the route).
 
     A store version's are below ``/stores/{store}/versions/{path}``; an
-    own-data file's below its project by its ``file_id`` (one URL segment,
-    decision 10): ``/projects/{project}/files/{file_id}``, and a snapshot's
+    own-data file's below its project by its ``file_id`` (one URL segment):
+    ``/projects/{project}/files/{file_id}``, and a snapshot's
     below its file: ``…/snapshots/{label}``.
     """
     match ref:

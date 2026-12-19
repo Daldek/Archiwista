@@ -16,7 +16,7 @@ units failed; its summary names them), ``failed``, ``interrupted`` or
 (``JobError``: a registry ``code``, ``detail``, ``details`` with the
 ``reason``).
 
-Each kind has its rule (``JOB_RULES``; SPEC 5.6, plan v0.2 "Zadania"):
+Each kind has its rule (``JOB_RULES``; SPEC 5.6):
 whether it works on a configured store, needs the network (refused in
 offline mode, at most two network jobs run, of them at most
 ``network_jobs_per_person`` of one person: an agent counts as its account,
@@ -62,7 +62,7 @@ Routine scans, the scheduler's incremental scans that succeeded without
 changing anything, go after 48 hours with their events and logs (the newest
 of each store stays); ``prune`` runs at the start and from the scheduler.
 
-What a principal sees of the jobs follows their scope (plan v0.2 "Zadania"),
+What a principal sees of the jobs follows their scope,
 read from ``store`` and ``params``: a store or versions (``version:`` refs)
 everyone sees, and so a job of no project (the ``own_scan`` of every
 project); a job of projects only (``params.project``, ``file:`` and
@@ -1175,17 +1175,37 @@ class JobSupervisor:
         return len(events)
 
     def subscribe(
-        self, listener: JobListener, *, job_id: str | None = None
+        self,
+        listener: JobListener,
+        *,
+        job_id: str | None = None,
+        replay: bool = False,
     ) -> Callable[[], None]:
         """Call ``listener(event)`` for each new event of one job or of all.
+
+        Parameters
+        ----------
+        listener : JobListener
+            Called in the supervisor's thread that records the event.
+        job_id : str or None, optional
+            The job whose events the listener hears; ``None``: every job's.
+        replay : bool, default False
+            First hand ``listener`` the events ``job_id`` recorded so far.
+            Each event is published under the lock it is recorded in, so the
+            ones replayed and the new ones join: none is missed or told twice.
 
         Returns
         -------
         Callable[[], None]
             Ends the subscription.
         """
+        if replay and job_id is None:
+            raise ValueError("replay needs a job_id")
         entry = (job_id, listener)
         with self._lock:
+            if replay and job_id is not None:
+                for event in self.events(job_id):
+                    _tell(listener, event)
             self._listeners.append(entry)
 
         def unsubscribe() -> None:
@@ -2131,12 +2151,8 @@ class JobSupervisor:
 
     def _publish(self, event: JobEvent) -> None:
         for job_id, listener in tuple(self._listeners):
-            if job_id is not None and job_id != event.job_id:
-                continue
-            try:
-                listener(event)
-            except Exception:
-                logger.exception("Job listener %r failed", listener)
+            if job_id is None or job_id == event.job_id:
+                _tell(listener, event)
 
     def _settings_changed(self, previous: AppSettings, current: AppSettings) -> None:
         """Cancel the jobs of removed stores, follow the new stores and limits."""
@@ -2181,6 +2197,14 @@ class JobSupervisor:
             yield connection
         finally:
             connection.execute("COMMIT")
+
+
+def _tell(listener: JobListener, event: JobEvent) -> None:
+    """Hand a listener an event; its failure is logged, not raised."""
+    try:
+        listener(event)
+    except Exception:
+        logger.exception("Job listener %r failed", listener)
 
 
 def _job_kind(kind: str) -> JobKind:
@@ -2959,6 +2983,27 @@ def _set_active(job_id: str, *, active: bool) -> None:
             _ACTIVE_JOBS.add(job_id)
         else:
             _ACTIVE_JOBS.discard(job_id)
+
+
+def owner_locks(jobs_dir: Path) -> dict[Path, bool]:
+    """Return the owner locks of ``jobs_dir`` and whether a live process holds each.
+
+    Every supervising process locks ``owner-<pid>.lock`` while it runs; the
+    file of one that ended stays unlocked. A lock that cannot be opened
+    counts as held (``_owner_lock_held``). The local state's move refuses
+    while one is held and drops the others (``archiwista.local_state``).
+
+    Parameters
+    ----------
+    jobs_dir : Path
+        A jobs directory; a missing one has no locks.
+    """
+    found: dict[Path, bool] = {}
+    for path in sorted(jobs_dir.glob("owner-*.lock")):
+        pid = path.name.removeprefix("owner-").removesuffix(".lock")
+        if pid.isdigit():
+            found[path] = _owner_lock_held(jobs_dir, int(pid))
+    return found
 
 
 def _owner_lock_path(jobs_dir: Path, pid: int) -> Path:

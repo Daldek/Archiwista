@@ -1,4 +1,4 @@
-"""The chart of the station card, its tab "Wykres" (plan I8.5, ADR-045 decision 11).
+"""The chart of the station card, its tab "Wykres" (ADR-045 decision 11).
 
 The card draws ``GET /stations/{code}/series`` with Nogat's kit chart module
 (A-ADR-060) with ``max_points`` the plot's width. Its series are SVG paths named

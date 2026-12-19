@@ -1,6 +1,6 @@
 /**
- * Texts of the previews (previews.js; docs/SPEC.md 5.7, plan v0.2 decisions 3,
- * 5 and 6): what a file shows, why something is missing, its styles and
+ * Texts of the previews (previews.js; docs/SPEC.md 5.7): what a file shows,
+ * why something is missing, its styles and
  * legends, the build of its local preview and the details of vectors, point
  * clouds and archives. Kinds, states, styles and job words follow the
  * server's dictionary (archiwista/texts/previews.py).

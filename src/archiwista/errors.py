@@ -249,8 +249,8 @@ class SnapshotError(ArchiwistaError):
 class SnapshotBlockedError(SnapshotError):
     """A snapshot may not be made now (``conflict``, reason ``snapshot_blocked``).
 
-    ``reason`` is ``folder_invalid`` (the data folder breaks the rules of
-    plan v0.2 decision 8), ``read_only_folder``, ``insufficient_space`` or
+    ``reason`` is ``folder_invalid`` (the data folder breaks the folder rules
+    of SPEC 4.7.1), ``read_only_folder``, ``insufficient_space`` or
     ``file_missing``, also ``details["blocked_by"]``; the message says what
     to do.
     """
@@ -287,7 +287,7 @@ class SnapshotFailedError(SnapshotError):
 
 
 class InconsistentReadError(ArchiwistaError):
-    """An own-data file changed while it was read or copied (decision 8).
+    """An own-data file changed while it was read or copied.
 
     A SQLite file read in place differs before and after the read, or the
     copy of a file with its ``-wal`` did not hold in any attempt. A later
@@ -440,6 +440,20 @@ class StateError(ArchiwistaError):
 
     default_code = "store_unavailable"
     default_reason = "state_database"
+
+
+class LocalStateError(ArchiwistaError):
+    """The local state cannot be moved, or used where it lies (A-ADR-067).
+
+    ``conflict`` with the reason ``local_state_in_use`` (an Archiwista process
+    still uses the files to move); else ``io_error`` with ``no_space`` (too
+    little room where they are copied), ``sqlite_on_share`` (a folder lies on
+    an SMB mount where SQLite cannot write), ``move_failed`` (reading or
+    writing failed) or ``copy_check_failed`` (a copied database did not pass
+    ``PRAGMA quick_check``).
+    """
+
+    default_code = "io_error"
 
 
 class JobConflictError(ConflictError):
@@ -657,7 +671,7 @@ class PreviewTimeoutError(ArchiwistaError):
     """A render process ran past the time limit of its operation.
 
     ``422 calculation_error``, reason ``preview_timeout``. The process was
-    killed, and the same request fails at once for 10 minutes (decision 3).
+    killed, and the same request fails at once for 10 minutes.
     """
 
     default_code = "calculation_error"
@@ -714,7 +728,7 @@ class InvalidRefError(ArchiwistaError):
     """A reference to an object is not one (``400 validation_error``).
 
     References are ``version:<store>:<path>``, ``file:<project>:<path>`` and
-    ``snapshot:<project>:<label>:<path>`` (decision 10); the message quotes the
+    ``snapshot:<project>:<label>:<path>``; the message quotes the
     reference.
     """
 
@@ -725,7 +739,7 @@ class InvalidRefError(ArchiwistaError):
 class OwnFileChangedError(ArchiwistaError):
     """An own-data working file changed since its scan (``409 conflict``).
 
-    Its preview would show content the index does not know (decision 8):
+    Its preview would show content the index does not know:
     the sizes and times of its files differ from what the last ``own_scan``
     recorded, before or after a render. The message says to refresh the
     project's own data (``POST /projects/{project}/scan``).
@@ -740,7 +754,7 @@ class OwnFolderInvalidError(ConflictError):
 
     The folder leads out of its project's directory (a symbolic link put in
     its place), lies in a store or in Archiwista's data, or overlaps another
-    project's folder (plan v0.2 decision 8, ``check_own_folder``): none of
+    project's folder (SPEC 4.7.1, ``check_own_folder``): none of
     its files and snapshots is read, previewed or downloaded until it is
     fixed. The message names the folder and the rule.
     """
@@ -772,8 +786,8 @@ class PreviewParameterError(ArchiwistaError):
 class PreviewNotReadyError(ArchiwistaError):
     """A preview needs its build first (``409 conflict``).
 
-    The map tiles of a file whose local COG is not in the preview cache yet
-    (decision 6). The problem names a visible ``preview`` job building it
+    The map tiles of a file whose local COG is not in the preview cache yet.
+    The problem names a visible ``preview`` job building it
     (``details["job"]``), reports ``building`` without an ID for a hidden
     job, or says ``build_required`` when none does.
 

@@ -228,18 +228,18 @@ def test_installed_obserwator_within_supported_range() -> None:
     )
 
 
-def test_the_supported_range_starts_at_obserwator_3_9() -> None:
-    """Obserwator 3.8.x is outside the range: the adapter imports 3.9.0's attribution.
+def test_the_supported_range_starts_at_obserwator_3_11_1() -> None:
+    """Obserwator below 3.11.1 is outside the range, its 3.x above it inside.
 
-    `attribution`, `provider_origin` and `dataset_origins`, the lines of every provider
-    (A-ADR-055 erratum 6), are public since 3.9.0; the range starts at the release, its
-    development versions outside it (REL-5.6).
+    An Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one below
+    3.11.1 spends hours on FMI's refusals; the range starts at the release
+    ``pyproject.toml`` pins, ``v3.11.1``, its development versions outside it (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("3.8.2"), prereleases=True)
-    assert not supported.contains(Version("3.9.0.dev0"), prereleases=True)
-    assert supported.contains(Version("3.9.0"), prereleases=True)
+    assert not supported.contains(Version("3.11.0"), prereleases=True)
+    assert not supported.contains(Version("3.11.1.dev0"), prereleases=True)
+    assert supported.contains(Version("3.11.1"), prereleases=True)
     assert not supported.contains(Version("4.0.0"), prereleases=True)
 
 
@@ -542,7 +542,7 @@ def test_pig_pibs_logger_capture_and_hourly_series_are_its_operational_versions(
 ) -> None:
     """PIG-PIB's second source, its loggers' table, is read as any version.
 
-    Obserwator 3.5.0 (its ADR-041; Nogat plan 2026-11-30-pig-logger-table, A1)
+    Obserwator 3.5.0 (its ADR-041)
     keeps the night's capture of ``mwp_auto`` table 1 in the raw root and builds
     the hourly water temperature from it in the data root; the adapter names no
     dataset of its own (ECO-085), so both are versions of PIG-PIB in Poland with

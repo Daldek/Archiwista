@@ -1,6 +1,6 @@
-"""The default store root of Kartograf in ``GET /sources`` and the command line (M5).
+"""The default store root of Kartograf in ``GET /sources`` and the command line.
 
-The producer reports the directory it uses when a call names no store (D7); the
+The producer reports the directory it uses when a call names no store; the
 first-run wizard offers it and Archiwista never uses it. ``/health`` is polled and
 the producer sizes the directory while it reports it, so ``/health`` leaves it out.
 The source ``obserwator`` is listed beside Kartograf and, with the extra

@@ -1,4 +1,4 @@
-"""Stations in an area and the coverage filters of the index (plan I6, SPEC 6.7, 4.8.4).
+"""Stations in an area and the coverage filters of the index (SPEC 6.7, 4.8.4).
 
 The stations and their series are written the way a scan writes a provider's
 catalog and a dataset's series index (``IndexWriter.replace_stations``,

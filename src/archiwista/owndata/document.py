@@ -1,4 +1,4 @@
-"""The ``archiwista-snapshot/1`` document of a snapshot (plan v0.2, decision 9).
+"""The ``archiwista-snapshot/1`` document of a snapshot (SPEC 4.7.1).
 
 A snapshot of a working file is a directory
 ``<data folder>/.versions/<file path>/<label>/`` with the copy of the file
@@ -81,7 +81,7 @@ class SnapshotSource(_Part):
 
 
 class SnapshotContent(_Part):
-    """Content identity of the copy (decision 8); its first 8 characters label it."""
+    """Content identity of the copy; its first 8 characters label it."""
 
     method: ContentMethod
     sha256: str = Field(pattern=_SHA256)
@@ -141,7 +141,7 @@ class SnapshotExtent(_Part):
 class SnapshotDocument(_Part):
     """``snapshot.json``: the ``archiwista-snapshot/1`` document of a snapshot.
 
-    Field names follow the schema of decision 9; ``schema`` and ``copy`` are
+    Field names follow the document's schema; ``schema`` and ``copy`` are
     the aliases of ``format`` and ``copied`` (names Pydantic keeps for
     itself). Dump with ``by_alias=True``.
     """

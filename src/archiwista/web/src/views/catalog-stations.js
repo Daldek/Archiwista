@@ -1,6 +1,6 @@
 /**
  * The stations of a product of the station producer (`obserwator`) in the Catalog
- * (docs/SPEC.md 6.8, sketch 6.5 m; plan I8.2, ADR-045): `GET /stations` page
+ * (docs/SPEC.md 6.8, sketch 6.5 m; ADR-045): `GET /stations` page
  * by page (200 rows, the cursor) with the filters of the address, along
  * rivers unless the address asks for the order by name (`sort`).
  *
@@ -19,9 +19,9 @@
  * card (views/station.js, `station` of the address), on a group row folds
  * it; M and the row's button show a located station on the map. The row's
  * other button and P choose up to five stations, which „Porównaj” opens in
- * the comparison of stations (views/station-compare.js, plan I8.6).
+ * the comparison of stations (views/station-compare.js).
  *
- * „Oś czasu” (`layout=timeline`, plan I8.3) is the other layout of the same
+ * „Oś czasu” (`layout=timeline`) is the other layout of the same
  * toolbar and filters: `GET /stations/timeline` of one dataset (the
  * address's, else the product's first) in one cursor of the address's
  * location group, drawn as stations × years

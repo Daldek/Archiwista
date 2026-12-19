@@ -58,6 +58,10 @@ logger = logging.getLogger(__name__)
 
 APP_NAME = "archiwista"
 CONFIG_FILE_NAME = "config.toml"
+# The shared name of the Nogat tools' platform directories (Nogat DEV-18.2).
+NOGAT_NAME = "nogat"
+# The deployment's folder of backups in its data directory (Nogat DEV-18.7).
+BACKUP_DIR_NAME = "backup"
 DEFAULT_PORT = 8090
 DEFAULT_SCAN_THREADS = 8
 DEFAULT_SCAN_INTERVAL_LOCAL_MIN = 5
@@ -67,7 +71,7 @@ DEFAULT_FULL_SCAN_INTERVAL_H = 24
 DEFAULT_PREVIEW_CACHE_LIMIT_GB = 20
 SHARE_FILESYSTEMS = frozenset({"cifs", "smb3", "smbfs", "nfs", "nfs4"})
 MOUNTINFO_PATH = Path("/proc/self/mountinfo")
-# A project's data folder unless the settings name another (decision 8) is
+# A project's data folder unless the settings name another is
 # ``data/``, ``dane/`` in 0.5.0's names (``project_layout.default_data_dir``).
 # Network jobs one person runs at once, their agents' included (ADR-047).
 DEFAULT_NETWORK_JOBS_PER_PERSON = 2
@@ -156,35 +160,40 @@ class SourceRegistryView(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class AppPaths:
-    """Locate the configuration file and local application data.
+    """Locate the configuration file, the data, the local state and the caches.
 
-    The data directory holds the rebuildable index, job logs and areas, and
-    the state database, which cannot be rebuilt (A-ADR-029); the caches lie in
-    it too unless ``nogat.toml`` names a ``cache_dir`` (A-ADR-053), and the
-    server's logs unless a ``state_home`` is given (``AppPaths.default`` always
-    gives one).
+    The data directory holds what cannot be rebuilt: the state database
+    (A-ADR-029) and the areas' files. The local state (the index, the job
+    logs, the processes' scratch directories and the server's logs) lies in
+    ``state_home``, the caches in ``cache_home`` and the daily copies of the
+    state database in ``backup_home`` (A-ADR-067). A home left ``None`` keeps
+    its files in the data directory (the copies in ``<data_dir>/backup``), so
+    the paths a test builds never reach the user's directories;
+    ``AppPaths.default`` gives every home.
 
     Parameters
     ----------
     config_file : Path
         TOML settings file in the user configuration directory.
     data_dir : Path
-        Local user data directory holding the index, the state database,
-        jobs, and areas.
+        Archiwista's data folder: the state database and the areas.
     cache_home : Path or None, optional
-        Directory of the caches (``<cache_dir>/archiwista`` of ``nogat.toml``);
+        Directory of the caches (``<cache_dir>/archiwista``, Nogat DEV-18.2);
         ``None`` keeps them in ``data_dir``.
     state_home : Path or None, optional
-        Directory of the state kept between runs, the server's logs
-        (``<state_dir>/archiwista``, Nogat DEV-12.6); ``None`` keeps it in
-        ``data_dir``, so paths built for a test never reach the user's state
-        directory.
+        Directory of the local state (``<state_dir>/archiwista``, Nogat
+        DEV-12.6, DEV-18.7); ``None`` keeps it in ``data_dir``.
+    backup_home : Path or None, optional
+        Directory of the daily copies of the state database
+        (``<data_dir>/backup/archiwista`` of the deployment, Nogat DEV-18.7);
+        ``None`` keeps them in ``<data_dir>/backup``.
     """
 
     config_file: Path
     data_dir: Path
     cache_home: Path | None = None
     state_home: Path | None = None
+    backup_home: Path | None = None
 
     @classmethod
     def default(cls, shared: SharedSettings | None = None) -> Self:
@@ -194,44 +203,67 @@ class AppPaths:
         ----------
         shared : SharedSettings or None, optional
             ``nogat.toml`` as read; read now when omitted. Its ``data_dir`` puts
-            the data in ``<data_dir>/archiwista``, its ``cache_dir`` the caches
-            in ``<cache_dir>/archiwista`` and its ``state_dir`` the server's
-            logs in ``<state_dir>/archiwista/logs`` (A-ADR-053, A-ADR-057); a
+            the data in ``<data_dir>/archiwista`` and the copies of the state
+            in ``<data_dir>/backup/archiwista``, its ``cache_dir`` the caches
+            in ``<cache_dir>/archiwista`` and its ``state_dir`` the local
+            state in ``<state_dir>/archiwista`` (A-ADR-053, A-ADR-067); a
             file that cannot be used gives no value.
 
         Returns
         -------
         AppPaths
             The settings file in the user configuration directory of
-            ``archiwista``, the data directory, the directory of the caches and
-            that of the state, by default in the user state directory of
-            ``nogat`` (Nogat DEV-18.2).
+            ``archiwista``; the data directory, by default the user data
+            directory of ``archiwista``; the caches, the local state and the
+            copies of the state by default in the user cache, state and data
+            directories of ``nogat`` (Nogat DEV-18.2).
         """
         shared = SharedSettings.read() if shared is None else shared
         config_dir = platformdirs.user_config_path(APP_NAME, appauthor=False)
         data = shared.value("data_dir")
         cache = shared.value("cache_dir")
         state = shared.value("state_dir")
+        deployment = (
+            platformdirs.user_data_path(NOGAT_NAME)
+            if data is None
+            else Path(data.value)
+        )
         return cls(
             config_file=config_dir / CONFIG_FILE_NAME,
             data_dir=(
                 platformdirs.user_data_path(APP_NAME, appauthor=False)
                 if data is None
-                else Path(data.value) / APP_NAME
+                else deployment / APP_NAME
             ),
-            cache_home=None if cache is None else Path(cache.value) / APP_NAME,
+            cache_home=(
+                platformdirs.user_cache_path(NOGAT_NAME)
+                if cache is None
+                else Path(cache.value)
+            )
+            / APP_NAME,
             state_home=(
-                platformdirs.user_state_path("nogat")
+                platformdirs.user_state_path(NOGAT_NAME)
                 if state is None
                 else Path(state.value)
             )
             / APP_NAME,
+            backup_home=deployment / BACKUP_DIR_NAME / APP_NAME,
         )
+
+    @property
+    def local_state(self) -> Path:
+        """Directory of the local state: ``state_home``, else the data directory.
+
+        The index, the job logs, the processes' scratch directories and the
+        server's logs, all rebuildable or needed by no one after a while
+        (A-ADR-067).
+        """
+        return self.data_dir if self.state_home is None else self.state_home
 
     @property
     def index_file(self) -> Path:
         """Local SQLite index."""
-        return self.data_dir / "index.sqlite"
+        return self.local_state / "index.sqlite"
 
     @property
     def state_file(self) -> Path:
@@ -251,7 +283,7 @@ class AppPaths:
     @property
     def jobs_dir(self) -> Path:
         """Background job logs."""
-        return self.data_dir / "jobs"
+        return self.local_state / "jobs"
 
     @property
     def areas_dir(self) -> Path:
@@ -261,7 +293,7 @@ class AppPaths:
     @property
     def work_dir(self) -> Path:
         """Scratch directories of processes reading files, one per process."""
-        return self.data_dir / "work"
+        return self.local_state / "work"
 
     @property
     def previews_dir(self) -> Path:
@@ -270,24 +302,34 @@ class AppPaths:
 
     @property
     def logs_dir(self) -> Path:
-        """The server's logs (Nogat DEV-12.6): ``state_home``, else the data directory.
+        """The server's logs (Nogat DEV-12.6), in the local state.
 
         ``archiwista serve`` and its job and render processes write their
         ``nogat-log/1`` records there (``archiwista.logs``), one file per kind
         and UTC day; the server deletes each 14 days after its date.
         """
-        state = self.data_dir if self.state_home is None else self.state_home
-        return state / "logs"
+        return self.local_state / "logs"
+
+    @property
+    def backup_dir(self) -> Path:
+        """The daily copies of the state database (``archiwista.state.backup``).
+
+        ``backup_home``, else ``<data_dir>/backup``.
+        """
+        if self.backup_home is None:
+            return self.data_dir / BACKUP_DIR_NAME
+        return self.backup_home
 
     @property
     def own_dirs(self) -> tuple[Path, ...]:
         """Archiwista's own directories, which no project's data folder may overlap.
 
-        The data directory, the producers' caches and the preview cache: the
-        caches lie apart from the data when ``nogat.toml`` names a
-        ``cache_dir`` (``own_folder_conflict``).
+        The data directory, the local state, the producers' caches and the
+        preview cache, each once: the local state and the caches lie apart
+        from the data unless a test builds the paths (``own_folder_conflict``).
         """
-        return (self.data_dir, self.cache_dir, self.previews_dir)
+        found = (self.data_dir, self.local_state, self.cache_dir, self.previews_dir)
+        return tuple(dict.fromkeys(found))
 
 
 def is_absolute_path(path: str) -> bool:
@@ -1021,7 +1063,7 @@ def parse_schedule_entry(data: Mapping[str, object]) -> ScheduleEntry:
 
 
 class ScheduleAlert(BaseModel):
-    """The command a scheduled run that went wrong runs: ``[schedule_alert]`` (D7).
+    """The command a scheduled run that went wrong runs: ``[schedule_alert]``.
 
     Parameters
     ----------
@@ -1406,30 +1448,70 @@ def detect_store_kind(path: Path, *, mountinfo: Path = MOUNTINFO_PATH) -> StoreK
         return "share"
     if sys.platform == "win32":
         return "share" if _is_windows_network_drive(path) else "local"
-    fs_type = _filesystem_type(path, mountinfo)
-    return "share" if fs_type in SHARE_FILESYSTEMS else "local"
+    mount = mount_of(path, mountinfo=mountinfo)
+    if mount is not None and mount.filesystem in SHARE_FILESYSTEMS:
+        return "share"
+    return "local"
 
 
-def _filesystem_type(path: Path, mountinfo: Path) -> str | None:
-    """Return the file system type of the deepest mount containing ``path``."""
+@dataclass(frozen=True, slots=True)
+class Mount:
+    """A mount of the Linux mount table: its point, file system and options.
+
+    Parameters
+    ----------
+    point : Path
+        Where it is mounted.
+    filesystem : str
+        The type of its file system, e.g. ``ext4`` or ``cifs``.
+    options : frozenset of str
+        The mount's own options and those of its file system, e.g. ``posix``
+        of an SMB 3 mount with the POSIX extensions.
+    """
+
+    point: Path
+    filesystem: str
+    options: frozenset[str]
+
+
+def mount_of(path: Path, *, mountinfo: Path = MOUNTINFO_PATH) -> Mount | None:
+    """Return the mount that holds ``path``: the longest mount point above it.
+
+    Of two mounts on one point (autofs, then the share it mounts) the later
+    one, on top, holds the files.
+
+    Parameters
+    ----------
+    path : Path
+        Any path; it does not need to exist (its real path as far as it does).
+    mountinfo : Path, optional
+        Linux mount table (``/proc/self/mountinfo``), replaceable in tests.
+
+    Returns
+    -------
+    Mount or None
+        ``None`` when the table cannot be read or names no mount above it.
+    """
     try:
         lines = mountinfo.read_text(encoding="utf-8").splitlines()
     except OSError:
         return None
     target = Path(os.path.realpath(path))
-    best: tuple[int, str] | None = None
+    best: Mount | None = None
     for line in lines:
         fields, separator, rest = line.partition(" - ")
         parts = fields.split(" ")
-        if not separator or len(parts) < 5 or not rest:
+        described = rest.split(" ")
+        if not separator or len(parts) < 6 or not rest:
             continue
-        mount_point = Path(_unescape_mount(parts[4]))
-        if not target.is_relative_to(mount_point):
+        point = Path(_unescape_mount(parts[4]))
+        if not target.is_relative_to(point):
             continue
-        depth = len(mount_point.parts)
-        if best is None or depth >= best[0]:
-            best = (depth, rest.split(" ")[0])
-    return None if best is None else best[1]
+        if best is None or len(point.parts) >= len(best.point.parts):
+            own = parts[5].split(",")
+            system = described[2].split(",") if len(described) > 2 else []
+            best = Mount(point, described[0], frozenset(own + system))
+    return best
 
 
 def _unescape_mount(value: str) -> str:
@@ -1645,7 +1727,7 @@ def validate_settings(
 def check_own_data_dirs(
     settings: AppSettings, *, previous: AppSettings | None = None
 ) -> tuple[SettingsProblem, ...]:
-    """Check the data folders of ``own_data_dirs`` (decision 8).
+    """Check the data folders of ``own_data_dirs`` (SPEC 4.7.1).
 
     A new or changed folder must be an existing, readable directory. Every
     folder must lie outside the stores' producer directories and apart from
@@ -1705,7 +1787,7 @@ def own_folder_conflict(
     app_data: Iterable[Path],
     others: Iterable[Path],
 ) -> tuple[OwnFolderReason, Path] | None:
-    """Return why a data folder may not be used, or ``None`` (decision 8).
+    """Return why a data folder may not be used, or ``None``.
 
     Paths are compared after ``realpath`` (a folder that does not exist is
     resolved as far as it does), so a symbolic link does not hide a store.
@@ -1722,8 +1804,8 @@ def own_folder_conflict(
         them or lie inside one.
     app_data : Iterable[Path]
         Archiwista's own directories (``AppPaths.own_dirs``: the data
-        directory and the caches): the folder must neither contain one of
-        them nor lie in one.
+        directory, the local state and the caches): the folder must neither
+        contain one of them nor lie in one.
     others : Iterable[Path]
         Data folders of the other projects: the folder must neither contain
         one of them nor lie in one.

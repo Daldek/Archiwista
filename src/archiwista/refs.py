@@ -1,4 +1,4 @@
-"""References to the objects people preview and compare (plan v0.2, decision 10).
+"""References to the objects people preview and compare (SPEC 8.5).
 
 Every object that has a preview has a ``ref`` in the models of the API:
 
@@ -33,7 +33,7 @@ the project put in its place, a folder in a store) is
 (``PreviewUnavailableError``), another folder than the scan's
 ``OwnFileChangedError``; neither its files nor the preview cache answer
 then. An own-data working file (``file``) changes while people work: it is
-keyed by the content identity of its last scan (decision 8), so every use
+keyed by the content identity of its last scan, so every use
 also checks that its files are still as the scan stamped them
 (``stamp_holds``), else ``OwnFileChangedError`` (``409 own_file_changed``:
 refresh the project's own data), and its source is ``mutable`` with the
@@ -294,7 +294,7 @@ class ObjectResolver:
 
         As ``locate`` (``on_disk`` false) or ``resolve`` (``on_disk`` true) of
         the version's ``ref``, for many versions of one answer (the local
-        layers, plan v0.2 decision 7). Its ``native`` rectangle gives the
+        layers). Its ``native`` rectangle gives the
         georeference of a header outline, so it comes from a query of a view
         (``IndexQueries.product_versions`` with ``bbox``).
 
@@ -481,8 +481,8 @@ def job_resolver(spec: JobSpec) -> Callable[[str], PreviewSource]:
     The index is opened for each ref and closed again; the refs were checked
     against the principal who asked when the job was submitted, so the job
     resolves them as the owner of the installation, who sees every project.
-    A data folder is checked again when its file is resolved, against the
-    data directory of the job's index.
+    A data folder is checked again when its file is resolved, against
+    Archiwista's own directories as the job knows them (``JobSpec.app_paths``).
     """
     settings = spec.settings
     paths = spec.app_paths
@@ -555,7 +555,7 @@ def _snapshot_source(
     ``<folder>/.wersje/<file>/<label>/``; on the disk each must resolve
     inside that directory. The content key is the document's content
     identity, so a snapshot shares its previews with every file of the same
-    content (decision 3).
+    content.
 
     Raises
     ------

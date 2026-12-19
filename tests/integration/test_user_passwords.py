@@ -249,8 +249,8 @@ def test_the_last_administrator_who_can_sign_in_stays(
     """Disabling, demoting or removing the last one is 409 on both doors.
 
     An enabled administrator without a password used to count, so anna could
-    go and nobody could administer the team from the network (review of v0.4,
-    D9).
+    go and nobody could administer the team from the network (review of
+    v0.4).
     """
     # Arrange: a disabled administrator and one without a password do not count.
     admin = administrator(team)
@@ -285,7 +285,7 @@ def test_another_administrator_who_can_sign_in_lets_the_first_go(
             team.state, "ada", TYPED, temporary=False, actor=LOCAL_OWNER
         )
     else:
-        save_team(team.paths, trusted_proxies=["10.0.0.1"], proxy_user_header="X-User")
+        save_team(team.paths, trusted_proxies=["192.0.2.1"], proxy_user_header="X-User")
 
     # Act
     disabled = command(team, capsys, "users", "disable", ADMIN)

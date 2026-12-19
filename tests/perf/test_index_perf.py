@@ -10,7 +10,7 @@ explicit data directory (never in the repository or ``/tmp``)::
 
 The index is built next to the store (``<katalog-danych>/perf-index/``) by a
 plain sequential pass, so the writer's share of a scan is measured apart
-from reading the store; the scanner's own targets belong to step 6a.
+from reading the store; the scanner's own targets are ``test_scan_perf.py``'s.
 """
 
 import os

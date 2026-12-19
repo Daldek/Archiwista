@@ -1,4 +1,4 @@
-"""Render pool and its render processes (plan v0.2, step 4; decision 3).
+"""Render pool and its render processes.
 
 Real render processes under the sandbox (``tests.fixtures.render_worker``:
 the real worker with a test renderer doing what each file's JSON says) and
@@ -334,7 +334,7 @@ def test_failure_detail_has_no_paths(
     """A library's message reaches the pool with file names, never with paths.
 
     A source's paths are real (``PreviewSource``): a render process refuses a
-    file reached through a symbolic link (review of v0.4, D2), so the message
+    file reached through a symbolic link (review of v0.4), so the message
     names real paths of a project's data folder only.
     """
     # Arrange

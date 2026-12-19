@@ -16,10 +16,14 @@ in ``proxy_user_header`` (``api/session.py``), starts a session: an
 ``HttpOnly`` session cookie (``__Host-archiwista_session`` with ``Secure`` in
 team mode) and a separate secret, the session's CSRF token, which the client
 keeps (the interface in ``sessionStorage``, bound to the server's origin) and
-sends as ``X-Archiwista-CSRF`` with every ``/api`` request, reads included.
+sends as ``X-Archiwista-CSRF`` with every ``/api`` request, reads included,
+but the OpenAPI document, which the cookie alone reads (``cookie_read``).
 Browsers send cookies to every port of a host, so the cookie never acts
-alone. ``/api/*`` requires both, except the exchange itself, the sign-ins,
-the ways to sign in and the static files of ``/api/docs`` (local mode only).
+alone in a write. ``/api/*`` requires a session, except the exchange itself,
+the sign-ins, the ways to sign in, what the server serves and the files of
+the API page ``/api/v1/docs/`` with the former ``/api/docs`` (Nogat AGI-6.12),
+which hold no data and answer under a CSP naming no other origin
+(``DOCS_CSP``).
 Every request of a session signed in through the proxy must come from a
 trusted proxy naming the same person, and the proxy's header from any other
 peer is ignored and logged (``ProxyHeaderLog``). The session acts as a
@@ -68,7 +72,7 @@ from starlette.requests import HTTPConnection
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from archiwista.api import API_PREFIX, DOCS_PATH
+from archiwista.api import API_PREFIX, DOCS_PATH, FORMER_DOCS_PATH, OPENAPI_PATH
 from archiwista.api.errors import ApiError, DenialLog, problem_response
 from archiwista.auth import Principal, PrincipalKind
 from archiwista.auth.authorize import session_principal
@@ -95,6 +99,8 @@ CSRF_HEADER = "X-Archiwista-CSRF"
 SESSION_PATH = f"{API_PREFIX}/session"
 LOGIN_PATH = f"{SESSION_PATH}/login"
 METHODS_PATH = f"{SESSION_PATH}/methods"
+# What this server serves (``nogat-server/1``), read before a sign-in (AGI-6.7).
+SERVER_PATH = f"{API_PREFIX}/server"
 PASSWORD_PATH = f"{SESSION_PATH}/password"
 PROXY_PATH = f"{SESSION_PATH}/proxy"
 # The administrators' API, whose every answer is ``no-store`` (Nogat DEV-15.13).
@@ -110,6 +116,17 @@ PASSWORD_CHANGE_ROUTES = frozenset(
     }
 )
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# The API page's policy (Nogat AGI-6.12): its own origin only, not the map's
+# base maps of ``csp_header``.
+DOCS_CSP = "; ".join(
+    (
+        "default-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    )
+)
 # Each request of a session moves its end by the idle timeout: a day in local
 # mode, 8 hours in team mode, where a session also ends 7 days after its start
 # (ADR-046 decision 7, ASVS 7.3.1 and 7.3.2).
@@ -140,7 +157,7 @@ _LABEL_BYTES = 4
 _AGENT_GENERATION = "agent_session_generation"
 # ``POST /api/v1/areas`` reads its body itself, up to its own limit.
 _AREAS_PATH = f"{API_PREFIX}/areas"
-# The file downloads (plan v0.4 C11): a version's, an own file's or a snapshot's,
+# The file downloads (A-ADR-047 decision 5): a version's, an own file's or a snapshot's,
 # and a project export's ZIP (A-ADR-049 decision 13, erratum 1).
 _FILE_PATH = re.compile(
     rf"{API_PREFIX}/(?:stores/[^/]+/versions/.+/file"
@@ -1104,6 +1121,17 @@ def file_link(method: str, path: str, headers: Headers) -> bool:
     return site in ("same-origin", "none") and _FILE_PATH.fullmatch(path) is not None
 
 
+def cookie_read(method: str, path: str) -> bool:
+    """Return whether a request reads with the session cookie alone.
+
+    ``GET`` of the OpenAPI document: the API page (Nogat AGI-6.12) reads it
+    with its origin's cookies and no header of its own. It holds no data of a
+    person; ``origin_rejection`` still refuses a read from another site, and
+    every other request keeps the CSRF token.
+    """
+    return method in ("GET", "HEAD") and path == OPENAPI_PATH
+
+
 def body_limit(method: str, path: str) -> int | None:
     """Return how many bytes a request body may have before a route reads it.
 
@@ -1125,6 +1153,14 @@ def _is_api(path: str) -> bool:
     return path == "/api" or path.startswith("/api/")
 
 
+def _is_docs(path: str) -> bool:
+    """Return whether a path is of the API page, the former one's included."""
+    return any(
+        path == prefix or path.startswith(f"{prefix}/")
+        for prefix in (DOCS_PATH, FORMER_DOCS_PATH)
+    )
+
+
 def _is_unstored(path: str) -> bool:
     """Return whether no answer of a path may be kept: the session's, the admin's."""
     return any(
@@ -1136,16 +1172,14 @@ def _is_unstored(path: str) -> bool:
 def _is_public(method: str, path: str) -> bool:
     """Return whether a request needs no session.
 
-    The token exchange, the sign-ins, the ways to sign in and the files of
-    ``/api/docs``.
+    The token exchange, the sign-ins, the ways to sign in, what the server
+    serves and the API page's files and redirects (``_is_docs``).
     """
     if method == "POST" and path in (SESSION_PATH, LOGIN_PATH, PROXY_PATH):
         return True
-    if method in ("GET", "HEAD") and path == METHODS_PATH:
+    if method in ("GET", "HEAD") and path in (METHODS_PATH, SERVER_PATH):
         return True
-    return method in ("GET", "HEAD") and (
-        path == DOCS_PATH or path.startswith(f"{DOCS_PATH}/")
-    )
+    return method in ("GET", "HEAD") and _is_docs(path)
 
 
 def _size(limit: int) -> str:
@@ -1218,12 +1252,14 @@ class SecurityMiddleware:
     ``Sec-Fetch-Site`` (``403 forbidden``, reason ``csrf_rejected``); then for
     ``/api/*``, except the public requests (``POST /api/v1/session``, ``POST
     /api/v1/session/login``, ``POST /api/v1/session/proxy``, ``GET
-    /api/v1/session/methods`` and the files of ``/api/docs``), the session
+    /api/v1/session/methods``, ``GET /api/v1/server`` and the API page's
+    files and redirects under ``/api/v1/docs`` and ``/api/docs``), the session
     cookie (``401 unauthorized``, reason ``session_required``), for a session
     signed in through the proxy a trusted proxy naming the same person
     (``named_by_proxy``; otherwise the session ends, ``401 session_required``),
     the session's CSRF token in every request (``403 csrf_rejected``; a link to
-    a file download goes without it, ``file_link``), who the session acts as
+    a file download goes without it, ``file_link``, and so does a read of the
+    OpenAPI document, ``cookie_read``), who the session acts as
     now (``401 session_required`` once its account is disabled or removed, its
     sessions revoked, or its agent session revoked) and, for a session of a
     temporary password, the routes of ``PASSWORD_CHANGE_ROUTES`` only (``403
@@ -1235,8 +1271,9 @@ class SecurityMiddleware:
     address (``client_address``), the session and its principal (with that
     address) are left in ``request.state`` for ``require_session`` and
     ``current_principal``. Every response, including these problems, gets
-    the CSP of the current settings, ``Referrer-Policy: no-referrer`` and
-    ``X-Content-Type-Options: nosniff``, in team mode
+    the CSP of the current settings (the API page's paths ``DOCS_CSP``),
+    ``Referrer-Policy: no-referrer`` and ``X-Content-Type-Options: nosniff``,
+    in team mode
     ``Strict-Transport-Security``; ``/api/v1/session*`` and
     ``/api/v1/admin/*`` also ``Cache-Control: no-store`` (Nogat DEV-15.13).
     ``X-Forwarded-Host`` is never read.
@@ -1285,8 +1322,9 @@ class SecurityMiddleware:
             return
         path: str = scope["path"]
         method: str = scope["method"]
+        csp = DOCS_CSP if _is_docs(path) else csp_header(self._settings())
         security_headers = [
-            ("content-security-policy", csp_header(self._settings())),
+            ("content-security-policy", csp),
             ("referrer-policy", "no-referrer"),
             ("x-content-type-options", "nosniff"),
         ]
@@ -1375,7 +1413,11 @@ class SecurityMiddleware:
             ended = message("api.session_ended")
             return _Rejection("unauthorized", "session_required", ended, hint)
         reason = csrf_rejection(connection.headers, session)
-        if reason is not None and not file_link(method, path, connection.headers):
+        if (
+            reason is not None
+            and not file_link(method, path, connection.headers)
+            and not cookie_read(method, path)
+        ):
             return _Rejection("forbidden", "csrf_rejected", reason)
         principal = self._principals(session)
         if (

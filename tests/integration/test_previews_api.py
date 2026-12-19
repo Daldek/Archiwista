@@ -1,8 +1,8 @@
-"""Previews of store versions over HTTP (plan v0.2, step 6; decisions 3 and 13).
+"""Previews of store versions over HTTP.
 
 The application serves a generated store with real render processes and a
 job supervisor with the real worker (``tests.fixtures.preview_api``), so
-every answer comes from the renderers of step 5. The module's store is
+every answer comes from the production renderers. The module's store is
 shared by the tests that only read; a test that builds or disconnects the
 store has one of its own.
 """

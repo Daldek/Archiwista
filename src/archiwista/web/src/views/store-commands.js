@@ -1,5 +1,5 @@
 /**
- * „Polecenia producenta” of the Store view (plan 2026-11-05 A4; docs/SPEC.md
+ * „Polecenia producenta” of the Store view (docs/SPEC.md
  * 6.5 h, 12.2 KB-1): a form of the producer's commands that write the store,
  * read from its catalog (`GET /commands`, texts in the session's language),
  * for each producer of the store whose data no area chooses (no availability

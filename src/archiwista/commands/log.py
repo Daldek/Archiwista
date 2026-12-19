@@ -1,4 +1,4 @@
-"""``archiwista log``: the action log at the terminal (plan v0.4 T8, A-ADR-047).
+"""``archiwista log``: the action log at the terminal (A-ADR-047).
 
 ``log list`` prints a page of the log newest first, as ``GET /log`` answers it
 (``ActionPage`` with ``--json``); ``log export --format jsonl|csv`` writes

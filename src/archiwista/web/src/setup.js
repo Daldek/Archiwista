@@ -1,6 +1,6 @@
 /**
- * The first-run wizard, and later the settings it edits (docs/SPEC.md 5.5,
- * docs/plans/2026-10-18-plan-v0.1.md 10a, plan v0.2 step 12a): stores (Kartograf's store
+ * The first-run wizard, and later the settings it edits (docs/SPEC.md 5.5):
+ * stores (Kartograf's store
  * root, the directory with `kartograf-store.json`, and Obserwator's two roots, A-ADR-056:
  * its raw root, the directory with `obserwator-store.json` where its archives are
  * downloaded, and its data root, the directory with `obserwator-data.json` holding the
@@ -15,7 +15,7 @@
  * where each directory was found; they are not part of the draft, so a save leaves them
  * out of the body (the server keeps them) and a problem's index counts the body's own
  * entries. With the default store no first store is asked for. A new store's full scan is
- * started by the server's scheduler (step 6b) and its progress shows in the index banner.
+ * started by the server's scheduler and its progress shows in the index banner.
  * The step lives in the address
  * (`?view=setup&step=projects`, `&saved=1` after a save), so Back walks the
  * steps and a reload keeps them.

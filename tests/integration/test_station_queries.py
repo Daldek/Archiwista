@@ -1,4 +1,4 @@
-"""Station queries of the local index (plan I4, commit 2; plan I8.2, commit 2).
+"""Station queries of the local index.
 
 The stations are written the way a scan writes a provider's catalog
 (``IndexWriter.replace_stations``), from synthetic lists, so every rule is

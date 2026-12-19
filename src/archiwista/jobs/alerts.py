@@ -1,11 +1,11 @@
-"""The alert of a scheduled run that went wrong (A-ADR-065; Nogat plan D7).
+"""The alert of a scheduled run that went wrong (A-ADR-065).
 
 A run the scheduler started (a ``download`` of the actor ``scheduler`` whose
 ``params.schedule`` names its schedule entry) that ends ``failed``, or ends
 ``partial`` when the entry's run before it ended ``partial`` too, runs the
 command of ``[schedule_alert]`` with the run's summary as JSON on its standard
-input (``archiwista-schedule-alert/1``): on Magazyn a script that sends it to
-Telegram. A run a person started (``Uruchom teraz``, a retry) sends no alert,
+input (``archiwista-schedule-alert/1``): e.g. a script that sends it to a
+chat. A run a person started (``Uruchom teraz``, a retry) sends no alert,
 but it counts as the run before the next one. The command runs without a
 shell, in a thread of its own, for at most ``ALERT_TIMEOUT_S``; its outcome
 goes to the server's log, never back to the job.

@@ -8,7 +8,9 @@ models of those routes and every change lands in the action log
 and ends standard error with the ``archiwista-error/1`` document, the Polish
 text before it (ERR-4). ``state export`` and ``state import`` back up and
 restore the state database (``archiwista-state/1``, a secret written with
-mode ``0600``; into an empty database only).
+mode ``0600``; into an empty database only); ``state backup`` writes a copy
+of its file at once, as the server does every day (``state.backup``,
+A-ADR-067).
 """
 
 import argparse
@@ -17,7 +19,7 @@ import json
 import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import TextIO
 
@@ -46,6 +48,7 @@ from archiwista.errors import (
 )
 from archiwista.index import IndexQueries, IndexUnsupportedError
 from archiwista.messages import label, message, with_detail
+from archiwista.paths import private_directory
 from archiwista.services import access as access_service
 from archiwista.state import (
     ROLES,
@@ -55,6 +58,7 @@ from archiwista.state import (
     export_state,
     import_state,
 )
+from archiwista.state.backup import copy_name, write_copy
 
 ADMIN_COMMANDS = frozenset({"users", "groups", "share", "state"})
 
@@ -191,6 +195,13 @@ def add_admin_commands(commands: _Commands) -> None:
         type=Path,
         metavar=message("metavar.file"),
         help=message("cli.state_file_help"),
+    )
+    backup = _parser(state, "backup", message("cli.state_backup_help"), with_json=False)
+    backup.add_argument(
+        "--output",
+        type=Path,
+        metavar=message("metavar.file"),
+        help=message("cli.state_backup_output_help"),
     )
 
 
@@ -417,6 +428,8 @@ def _share(
 
 
 def _state(args: argparse.Namespace, paths: AppPaths, out: TextIO, err: TextIO) -> int:
+    if args.action == "backup":
+        return _backup(args, paths, err)
     store = StateStore(paths.state_file)
     if args.action == "export":
         text = dump_state(export_state(store))
@@ -450,6 +463,25 @@ def _state(args: argparse.Namespace, paths: AppPaths, out: TextIO, err: TextIO) 
         )
         + "\n"
     )
+    return 0
+
+
+def _backup(args: argparse.Namespace, paths: AppPaths, err: TextIO) -> int:
+    """Write a copy of the state database: today's of the server, or ``--output``."""
+    target: Path = args.output
+    if target is None:
+        target = paths.backup_dir / copy_name(date.today())
+        try:
+            private_directory(paths.backup_dir)
+        except OSError as error:
+            detail = error.strerror or str(error)
+            raise StateError(
+                message("state.copy_failed", path=target, detail=detail),
+                code="io_error",
+                reason="copy_failed",
+            ) from error
+    write_copy(paths.state_file, target)
+    err.write(message("cli.state_backup_written", path=target) + "\n")
     return 0
 
 
