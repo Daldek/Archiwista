@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archiwista"
-version = "0.9.0.dev0"
+version = "0.9.0"
 description = "Local web application for browsing the spatial-data stores that Kartograf writes: catalog, map, file previews, projects with snapshots. Web interface, HTTP API and CLI; never writes to a store."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Piotr de Bever", email = "git@debever.pl" }]
 dependencies = [
-    # Kartograf is pinned to the pending release's commit (0.12.0 used tag v0.12.0;
+    # Kartograf is pinned by tag: 0.9.0 pins v0.13.0 (0.8.0 to 0.8.3 pinned tag v0.12.0;
     # 0.7.0 and 0.7.1 pinned tag v0.11.0, 0.6.0 v0.10.1, 0.5.0 v0.10.0,
     # 0.4.1 to 0.4.4 v0.9.0): the store root `root`, the marker `kartograf-store.json`, the
     # default root (`store_root()`), `kartograf.testing` (ADR-054),
@@ -27,8 +27,8 @@ dependencies = [
     # memory of `file_footprint` (Kartograf ADR-065; A-ADR-064); 0.12.0 adds the group `sea`
     # and the state territories of five countries and changes nothing the adapter calls
     # (A-ADR-024 erratum 11). The versions the adapter reads are `SUPPORTED_VERSIONS` in
-    # `archiwista.adapter.kartograf` (REL-5.6), `>=0.12.0,<0.13`.
-    "kartograf @ git+https://github.com/Daldek/Kartograf@074840d78da4fbce118d9e4404be1b9050dd50dd",
+    # `archiwista.adapter.kartograf` (REL-5.6), `>=0.13.0,<0.14`, those of the tag pinned.
+    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.13.0",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.
@@ -60,10 +60,10 @@ dependencies = [
 [project.optional-dependencies]
 # The IMGW-PIB and ČHMÚ source (plan 2026-10-25, I1): archives, series and station
 # catalogs of an Obserwator store (the tool IMGWTools renamed, Nogat ECO-057).
-# Obserwator is pinned to the pending release commit below; it includes
-# the 3.10.1 fix for IMGW-PIB's hydro-back. Archiwista 0.8.0 to 0.8.3 pinned
-# tag v3.10.0 or v3.10.1 of Nogat's release set
-# v0.9.0 (candidate-24 held commit efda7db while that release was pending, REL-5.3);
+# Obserwator is pinned by tag: 0.9.0 pins v3.11.1 (3.10.1 fixes the requests to
+# IMGW-PIB's hydro-back, 3.11.1 stops asking FMI for the years of a station it does
+# not know). Archiwista 0.8.0 to 0.8.3 pinned tag v3.10.0 or v3.10.1 of Nogat's release
+# set v0.9.0 (candidate-24 held commit efda7db while that release was pending, REL-5.3);
 # 0.7.3 pinned tag v3.9.8, 0.7.2 v3.9.7, 0.7.1 v3.9.0, 0.7.0 v3.7.0,
 # 0.5.1 to 0.6.0 v3.5.1 and 0.5.0 v3.5.0. Obserwator keeps a store in two roots,
 # the raw root `store sync` downloads into and the data root of the series, catalogs
@@ -81,9 +81,11 @@ dependencies = [
 # adapter's actions, A-ADR-065), and 3.10.1 changes nothing the adapter calls. `[store]`
 # brings `pyarrow` for the
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
-# `archiwista.adapter.obserwator` (REL-5.6), `>=3.9.0,<4` (was `>=3.2.0,<4`: the adapter imports the attribution API of 3.9.0).
+# `archiwista.adapter.obserwator` (REL-5.6), `>=3.11.1,<4` (was `>=3.9.0,<4`, from the
+# attribution API of 3.9.0): an Obserwator below 3.10.1 fails against IMGW-PIB's
+# hydro-back and one below 3.11.1 spends hours on FMI's refusals.
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@fca440961a8b74733d2bb25d898a01fb9919041a",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.11.1",
 ]
 
 [dependency-groups]

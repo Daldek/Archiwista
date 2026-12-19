@@ -5,7 +5,7 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-19
 
 ### Added
 
@@ -54,6 +54,13 @@ command-line interface may change.
 
 ### Changed
 
+- **Kartograf is pinned by its tag `v0.13.0` and Obserwator by its tag `v3.11.1`** (were
+  commits of their pending releases, REL-5.3), and the ranges the adapters read
+  (`SUPPORTED_VERSIONS`, REL-5.6) start at those releases: Kartograf `>=0.13.0,<0.14` (was
+  `>=0.12.0,<0.13`) and Obserwator `>=3.11.1,<4` (was `>=3.9.0,<4`), because an Obserwator
+  below 3.10.1 fails against IMGW-PIB's hydro-back and one below 3.11.1 spends hours asking FMI
+  for the years of stations it does not know. `archiwista doctor` and `GET /sources` report an
+  older Kartograf or Obserwator as incompatible (`source_incompatible`).
 - The working documents (the progress note, the plans and the measurement and acceptance
   reports) are kept outside the repository and the documentation is neutral (Nogat ECO-116,
   DOC-1.9). The screenshots the guides show moved to `docs/screenshots/`. `schemas/nogat/`
