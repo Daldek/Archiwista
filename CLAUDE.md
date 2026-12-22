@@ -70,6 +70,9 @@ scripts/gate.sh                        # ruff format, ruff check, mypy, pytest +
 uv run pytest tests/unit -q           # a part of the tests (coverage is measured by the gate)
 uv run archiwista doctor               # checks the installation
 uv run archiwista serve                # the server (on a terminal prints a one-time address)
+# the interface snapshot (Nogat AGI-4.5) after changing the CLI, the API, the routes,
+# the error registry or the calls Archiwista stores:
+uv run scripts/generate_interface.py   # --check: fail when interface/ is stale
 ```
 
 Python 3.12 or newer. The default run and the gate leave out the markers `live` (real

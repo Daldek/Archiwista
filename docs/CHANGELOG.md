@@ -5,6 +5,12 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Added
+
+- The interface snapshot `interface/` (Nogat AGI-4.5): the command line `cli.json`, the API `openapi.json`, every route of the app of `archiwista serve` `routes.json`, the error codes `errors.json` and `calls.json`, the calls of Kartograf and Obserwator that Archiwista stores and makes (the producers' command lines its API shows as examples of a set's calls, an action and a schedule entry, Kartograf's availability report and Obserwator's `store sync` with the options Archiwista sets). `catalog.json`, `mcp.json`, `library.json` and `config.json` are absent, each with its reason in `interface/README.md`. `uv run scripts/generate_interface.py` writes it with Nogat's reference module `scripts/nogat_interface.py` (a copy), and `tests/contract/test_interface_snapshot.py` fails while it is stale.
+
 ## [0.9.0] - 2026-12-19
 
 ### Added
