@@ -9,6 +9,8 @@ import importlib.util
 from pathlib import Path
 from types import ModuleType
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -24,7 +26,11 @@ def _generator() -> ModuleType:
 
 
 def test_generate_interface_stale_finds_no_differing_file() -> None:
-    """Every file of ``interface/`` is the one the generator writes."""
+    """Every file of ``interface/`` is the one the generator writes.
+
+    The snapshot holds the calls of Obserwator, so it needs the extra ``obserwator``.
+    """
+    pytest.importorskip("obserwator")
     stale = _generator().stale(ROOT / "interface")
     assert stale == [], (
         f"interface/ is stale: {', '.join(stale)}; "
