@@ -28,7 +28,9 @@ dependencies = [
     # and the state territories of five countries and changes nothing the adapter calls
     # (A-ADR-024 erratum 11). The versions the adapter reads are `SUPPORTED_VERSIONS` in
     # `archiwista.adapter.kartograf` (REL-5.6), `>=0.13.0,<0.14`, those of the tag pinned.
-    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.13.0",
+    # While Kartograf's next release is pending: its commit in Nogat's release set
+    # candidate-27 (REL-5.3); the release pull request puts the tag back (REL-2.1).
+    "kartograf @ git+https://github.com/Daldek/Kartograf@abc38713f6ae78cfc4c783f1a7419357f86cee93",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.
@@ -84,8 +86,10 @@ dependencies = [
 # `archiwista.adapter.obserwator` (REL-5.6), `>=3.11.1,<4` (was `>=3.9.0,<4`, from the
 # attribution API of 3.9.0): an Obserwator below 3.10.1 fails against IMGW-PIB's
 # hydro-back and one below 3.11.1 spends hours on FMI's refusals.
+# While Obserwator's next release is pending: its commit in Nogat's release set
+# candidate-27 (REL-5.3); the release pull request puts the tag back (REL-2.1).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.11.1",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@bcdac70fa73ad7a7741ba46c1a51e518ce220b35",
 ]
 
 [dependency-groups]

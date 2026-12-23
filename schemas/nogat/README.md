@@ -48,6 +48,10 @@ each copy as current, behind or modified.
   `66964a5167ab8edd40f5bcae4462bf685bbe2e34456e8bead6722fe8cf0d32b7`).
   `tests/integration/test_serve.py`, `test_serve_team.py` and `test_jobs.py` validate the
   records the server and its workers write against this copy.
+- `scripts/nogat_interface.py` (Nogat `standards/reference/nogat_interface.py`, commit
+  `cbc2ece` of Nogat's stage-3 plan branch; SHA-256
+  `50920a499d5222287a52d93374ecdfe31eb56e7466320b01046c1890ac23121a`): the readers and the
+  writer of `interface/` (AGI-4.5) that `scripts/generate_interface.py` uses.
 
 Nogat's GUI kit and the marks of the GUIs are copied the same way into
 `src/archiwista/web/nogat/` (A-ADR-054).

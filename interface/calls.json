@@ -1,0 +1,38 @@
+{
+  "commands": [
+    {
+      "line": "kartograf elevation availability --product --country --geometry",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2 --resolution 1m --vertical-crs EVRF2007 --root /mnt/nas/kartograf",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --root ./data",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --year 2022 --all-campaigns --root /mnt/nas/kartograf",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-4 --resolution 1m --vertical-crs EVRF2007 --root /mnt/nas/kartograf",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf imagery download --product orto --country pl --geometry /home/kasia/.local/share/archiwista/areas/5f2b9c0e7d41a3b6.geojson --sheet-system 1992",
+      "producer": "kartograf"
+    },
+    {
+      "line": "obserwator store sync --datasets pl.imgw.hydro_daily --years 2025,2026",
+      "producer": "obserwator"
+    },
+    {
+      "line": "obserwator store sync --force --output-dir --plan --root",
+      "producer": "obserwator"
+    }
+  ],
+  "rest": [],
+  "schema": "archiwista-calls/1"
+}
