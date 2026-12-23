@@ -30,7 +30,7 @@ dependencies = [
     # `archiwista.adapter.kartograf` (REL-5.6), `>=0.13.0,<0.14`, those of the tag pinned.
     # While Kartograf's next release is pending: its commit in Nogat's release set
     # candidate-27 (REL-5.3); the release pull request puts the tag back (REL-2.1).
-    "kartograf @ git+https://github.com/Daldek/Kartograf@49dcd1314466d283d606824f661cc9b1e78a316f",
+    "kartograf @ git+https://github.com/Daldek/Kartograf@abc38713f6ae78cfc4c783f1a7419357f86cee93",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.
@@ -89,7 +89,7 @@ dependencies = [
 # While Obserwator's next release is pending: its commit in Nogat's release set
 # candidate-27 (REL-5.3); the release pull request puts the tag back (REL-2.1).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@1484315be1065dfd16174f8110070bc7fabfe90a",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@bcdac70fa73ad7a7741ba46c1a51e518ce220b35",
 ]
 
 [dependency-groups]
