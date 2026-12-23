@@ -798,7 +798,7 @@ cursor is safe in a URL).
   opens on in team mode: the id of one `basemap_entries` of `GET /settings`
   offers, `""` for none, `null` for the default; outside team mode the browser
   keeps the map's choice) and `path_aliases` (at most 20
-  `{"server": "/mnt/nas/", "personal": "Y:\\"}`, the server prefix absolute,
+  `{"server": "/srv/data/", "personal": "Y:\\"}`, the server prefix absolute,
   each at most 400 characters). `PUT` replaces them all (an omitted field
   takes its default) and answers them; a `basemap` that is no id of the
   settings' base maps (an allowed catalogue entry or an own base map, offline

@@ -18,7 +18,7 @@ from archiwista.project_layout import ENGLISH, POLISH, Layout
 from archiwista.projects.migration import FolderKind, PairAction
 from archiwista.services.migration import MigrationStatus, ProjectMigrationDone
 
-_PROJECT = "/mnt/nas/projekty/raba"
+_PROJECT = "/srv/data/projekty/raba"
 _EXAMPLE: dict[str, Any] = {
     "project": "raba",
     "status": "planned",

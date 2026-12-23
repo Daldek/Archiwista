@@ -435,7 +435,7 @@ _SSE_EXAMPLE = "".join(
                 "level": "warning",
                 "code": "project_dir_unreadable",
                 "message": message(
-                    "project.dir_unreadable", "en", path="/mnt/nas/projekty/archiwum"
+                    "project.dir_unreadable", "en", path="/srv/data/projekty/archiwum"
                 ),
             },
         ),

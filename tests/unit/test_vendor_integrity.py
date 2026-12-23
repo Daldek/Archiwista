@@ -23,6 +23,8 @@ VENDORED_DIRS = {PACKAGE_DIR / "web" / "vendor": frozenset({MANIFEST_NAME})}
 KIT_DIR = PACKAGE_DIR / "web" / "nogat"
 KIT_MANIFEST = "nogat-kit.json"
 KIT_RECORD = "nogat.json"
+# The kit's API page, which the API serves from its own folder (AGI-6.12).
+API_PAGE_DIR = PACKAGE_DIR / "api" / "nogat"
 
 
 def vendor_problems(root: Path, own_files: frozenset[str]) -> list[str]:
@@ -117,7 +119,8 @@ def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
 
     ``nogat.json`` records the design tokens ``tokens.css`` (DEV-15.3), the marks and
     the social preview image ``og-image.png`` (DEV-15.18) with their SHA-256, the
-    tokens and the image with the Nogat commit each came from.
+    tokens and the image with the Nogat commit each came from. The files of the kit's
+    API page lie in ``api/nogat/``.
     """
     # Arrange
     manifest = json.loads((KIT_DIR / KIT_MANIFEST).read_text("utf-8"))
@@ -127,8 +130,9 @@ def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
         for path in KIT_DIR.rglob("*")
         if path.is_file()
     }
+    api_page = {path.name for path in API_PAGE_DIR.iterdir()}
     expected = {
-        **manifest["files"],
+        **{n: sha256 for n, sha256 in manifest["files"].items() if n not in api_page},
         **{name: entry["sha256"] for name, entry in record["files"].items()},
     }
 
@@ -142,6 +146,10 @@ def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
 
     # Assert
     assert changed == []
+    assert {
+        name: hashlib.sha256((API_PAGE_DIR / name).read_bytes()).hexdigest()
+        for name in api_page
+    }.items() <= manifest["files"].items()
     assert present == {KIT_MANIFEST, KIT_RECORD, *expected}
     assert record["kit"]["version"] == manifest["version"]
     kit_sha256 = hashlib.sha256((KIT_DIR / KIT_MANIFEST).read_bytes()).hexdigest()

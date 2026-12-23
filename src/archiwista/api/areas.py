@@ -440,6 +440,9 @@ def _with_400(description: str, *statuses: int) -> dict[int | str, dict[str, Any
     return responses
 
 
+# The model's own definitions are the document's components (``Geometry`` of ``Area``).
+_AREA_INPUT = AreaInput.model_json_schema(ref_template="#/components/schemas/{model}")
+del _AREA_INPUT["$defs"]
 _REQUEST_BODY = {
     "required": True,
     "description": (
@@ -449,7 +452,7 @@ _REQUEST_BODY = {
         " `.prj`). At most 50 MB; an archive at most 200 MB unpacked."
     ),
     "content": {
-        _JSON: {"schema": AreaInput.model_json_schema()},
+        _JSON: {"schema": _AREA_INPUT},
         "application/octet-stream": {"schema": {"type": "string", "format": "binary"}},
     },
 }

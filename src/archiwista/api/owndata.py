@@ -486,7 +486,7 @@ _JOB_PROBLEMS: dict[int | str, dict[str, Any]] = {
                             message(
                                 "snapshot.blocked_read_only_folder",
                                 "en",
-                                path="/mnt/nas/raba/data/.versions",
+                                path="/srv/data/raba/data/.versions",
                             ),
                             reason="snapshot_blocked",
                             details={"blocked_by": "read_only_folder"},

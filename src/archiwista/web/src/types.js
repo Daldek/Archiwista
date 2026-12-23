@@ -1910,7 +1910,7 @@
  * A prefix on the server and the same place on the person's computer (v0.4).
  *
  * @typedef {object} PathAlias
- * @property {string} server - Absolute prefix on the server, e.g. `/mnt/nas/`.
+ * @property {string} server - Absolute prefix on the server, e.g. `/srv/data/`.
  * @property {string} personal - The same place on the person's computer, e.g. `Y:\`.
  */
 

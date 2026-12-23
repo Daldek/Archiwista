@@ -10,6 +10,17 @@ command-line interface may change.
 ### Added
 
 - The interface snapshot `interface/` (Nogat AGI-4.5): the command line `cli.json`, the API `openapi.json`, every route of the app of `archiwista serve` `routes.json`, the error codes `errors.json` and `calls.json`, the calls of Kartograf and Obserwator that Archiwista stores and makes (the producers' command lines its API shows as examples of a set's calls, an action and a schedule entry, Kartograf's availability report and Obserwator's `store sync` with the options Archiwista sets). `catalog.json`, `mcp.json`, `library.json` and `config.json` are absent, each with its reason in `interface/README.md`. `uv run scripts/generate_interface.py` writes it with Nogat's reference module `scripts/nogat_interface.py` (a copy), and `tests/contract/test_interface_snapshot.py` fails while it is stale.
+- `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
+
+### Changed
+
+- The examples of the API and of the stored commands name folders under `/srv/data` (Nogat DOC-1.9).
+- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the kit's manifest (kit 1.6.0) are those of standard 1.12 (Nogat `0d1305e`, DEV-15.6); `schemas/nogat/README.md` is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
+- The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
+
+### Fixed
+
+- The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
 
 ## [0.9.0] - 2026-12-19
 

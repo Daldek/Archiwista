@@ -119,7 +119,9 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
   API `/api/v1` (SPEC 9), the `archiwista` command and the source interface for
   plugins (entry-point group `archiwista.sources`, A-ADR-024; `archiwista.sources`
   `__all__`). Plugins and the layers above import that interface; the adapter imports
-  `kartograf.__all__` and never an internal module of a producer (A-ADR-014).
+  `kartograf.__all__` and never an internal module of a producer (A-ADR-014); tests, scripts
+  and the mockup's tools import public names only too, `<producer>.testing` among them
+  (Nogat AGI-7.1).
 - **Errors** (DEV §11): every error is an `ArchiwistaError` of `errors.py` with a code
   of the Nogat registry, a reason, details and a hint; the API, the CLI and the jobs
   describe it through `error_document.describe`. Producer exceptions are caught only in
@@ -191,7 +193,8 @@ its commands, A-ADR-050).
 - AGI-4.1, AGI-4.2: `--json` output and API responses are the routes' models, with no `schema`
   member and no result envelope; the error document alone is `archiwista-error/1`.
 - AGI-6.2, AGI-6.6: `/api/v1/openapi.json` is behind the session, has no `servers`, names an
-  operation by its route function and is tested route by route, not against OpenAPI 3.1.
+  operation by its route function and, with no catalog, is compared with none; the whole
+  document is validated against OpenAPI 3.1 (`tests/contract/test_openapi_contract.py`).
 - AGI-6.4, AGI-9.2: texts stored when they happen stay Polish (a store status's `detail`, a job
   notice's `message`, the texts in a job's `result` and `error.details`).
 - AGI-6.9: team mode listens on an address of the computer with TLS (A-ADR-046);
