@@ -1,0 +1,1239 @@
+{
+  "apps": [
+    {
+      "name": "app",
+      "routes": [
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "interface",
+          "path": "/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "redirect",
+          "path": "/api/docs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_feedback",
+          "path": "/api/v1/admin/feedback"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "delete_feedback",
+          "path": "/api/v1/admin/feedback/{feedback_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PATCH"
+          ],
+          "name": "update_feedback",
+          "path": "/api/v1/admin/feedback/{feedback_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "create_area",
+          "path": "/api/v1/areas"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_area",
+          "path": "/api/v1/areas/{area_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_availability",
+          "path": "/api/v1/availability"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "check_availability",
+          "path": "/api/v1/availability"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_commands",
+          "path": "/api/v1/commands"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "apply_command_area",
+          "path": "/api/v1/commands/area"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "format_command",
+          "path": "/api/v1/commands/format"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "parse_command",
+          "path": "/api/v1/commands/parse"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "validate_command",
+          "path": "/api/v1/commands/validate"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_comparison",
+          "path": "/api/v1/compare"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_directory",
+          "path": "/api/v1/directory"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "redirect",
+          "path": "/api/v1/docs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "kit_file",
+          "path": "/api/v1/docs/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "kit_file",
+          "path": "/api/v1/docs/nogat-api-docs.css"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "kit_file",
+          "path": "/api/v1/docs/nogat-api-docs.js"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "submit_feedback",
+          "path": "/api/v1/feedback"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_groups",
+          "path": "/api/v1/groups"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "add_group",
+          "path": "/api/v1/groups"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "remove_group",
+          "path": "/api/v1/groups/{group_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "set_group_members",
+          "path": "/api/v1/groups/{group_id}/members"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_health",
+          "path": "/api/v1/health"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_jobs",
+          "path": "/api/v1/jobs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_job",
+          "path": "/api/v1/jobs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_job",
+          "path": "/api/v1/jobs/{job}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "cancel_job",
+          "path": "/api/v1/jobs/{job}/cancel"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_job_events",
+          "path": "/api/v1/jobs/{job}/events"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_job_log",
+          "path": "/api/v1/jobs/{job}/log"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_job_plan",
+          "path": "/api/v1/jobs/{job}/plan"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "retry_job",
+          "path": "/api/v1/jobs/{job}/retry"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_local_coverage",
+          "path": "/api/v1/local-coverage"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_local_layers",
+          "path": "/api/v1/local-layers"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_layer_thumbnail",
+          "path": "/api/v1/local-layers/thumbnail.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_layer_tile",
+          "path": "/api/v1/local-layers/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_log",
+          "path": "/api/v1/log"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "export_log",
+          "path": "/api/v1/log/export"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_footprints",
+          "path": "/api/v1/map/footprints"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_sheets",
+          "path": "/api/v1/map/sheets"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_map_stations",
+          "path": "/api/v1/map/stations"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "openapi",
+          "path": "/api/v1/openapi.json"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_preferences",
+          "path": "/api/v1/preferences"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "put_preferences",
+          "path": "/api/v1/preferences"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "warm_previews",
+          "path": "/api/v1/previews/warm"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_products",
+          "path": "/api/v1/products"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_projects",
+          "path": "/api/v1/projects"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "create_project",
+          "path": "/api/v1/projects"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "delete_project",
+          "path": "/api/v1/projects/{project}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_project",
+          "path": "/api/v1/projects/{project}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PATCH"
+          ],
+          "name": "update_project",
+          "path": "/api/v1/projects/{project}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "project_access",
+          "path": "/api/v1/projects/{project}/access"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "share_project",
+          "path": "/api/v1/projects/{project}/access"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_project_activity",
+          "path": "/api/v1/projects/{project}/activity"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "set_project_area",
+          "path": "/api/v1/projects/{project}/area"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "put_data_dir",
+          "path": "/api/v1/projects/{project}/data-dir"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_project_exports",
+          "path": "/api/v1/projects/{project}/exports"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "export_project",
+          "path": "/api/v1/projects/{project}/exports"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_project_export_zip",
+          "path": "/api/v1/projects/{project}/exports/{name}/zip"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_own_files",
+          "path": "/api/v1/projects/{project}/files"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_file",
+          "path": "/api/v1/projects/{project}/files/{file_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_features",
+          "path": "/api/v1/projects/{project}/files/{file_id}/features"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "download_own_file",
+          "path": "/api/v1/projects/{project}/files/{file_id}/file"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "HEAD"
+          ],
+          "name": "download_own_file",
+          "path": "/api/v1/projects/{project}/files/{file_id}/file"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_file_layers",
+          "path": "/api/v1/projects/{project}/files/{file_id}/layers"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_members",
+          "path": "/api/v1/projects/{project}/files/{file_id}/members"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_preview",
+          "path": "/api/v1/projects/{project}/files/{file_id}/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "build_own_preview",
+          "path": "/api/v1/projects/{project}/files/{file_id}/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_thumbnail",
+          "path": "/api/v1/projects/{project}/files/{file_id}/preview.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_snapshot_plan",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshot-plan"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_file_snapshot",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_snapshot_features",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/features"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "download_snapshot_file",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/file"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "HEAD"
+          ],
+          "name": "download_snapshot_file",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/file"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_snapshot_members",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/members"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_snapshot_preview",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "build_snapshot_preview",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_snapshot_thumbnail",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/preview.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_snapshot_tile",
+          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_tile",
+          "path": "/api/v1/projects/{project}/files/{file_id}/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "add_project_group",
+          "path": "/api/v1/projects/{project}/groups"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "remove_project_group",
+          "path": "/api/v1/projects/{project}/groups/{group}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "remove_group_call",
+          "path": "/api/v1/projects/{project}/groups/{group}/calls/{call}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "close_project_group",
+          "path": "/api/v1/projects/{project}/groups/{group}/close"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "add_group_pins",
+          "path": "/api/v1/projects/{project}/groups/{group}/pins"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "reopen_project_group",
+          "path": "/api/v1/projects/{project}/groups/{group}/reopen"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "unpin_group_pins",
+          "path": "/api/v1/projects/{project}/groups/{group}/unpin"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_project_job",
+          "path": "/api/v1/projects/{project}/jobs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "migrate_project",
+          "path": "/api/v1/projects/{project}/migration"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_project_scan",
+          "path": "/api/v1/projects/{project}/scan"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "set_project_store",
+          "path": "/api/v1/projects/{project}/stores/{producer}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_request_files",
+          "path": "/api/v1/requests/{parent_request:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_schedule",
+          "path": "/api/v1/schedule"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "add_schedule_entry",
+          "path": "/api/v1/schedule"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "read_when",
+          "path": "/api/v1/schedule/when"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "delete_schedule_entry",
+          "path": "/api/v1/schedule/{entry}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_schedule_entry",
+          "path": "/api/v1/schedule/{entry}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "replace_schedule_entry",
+          "path": "/api/v1/schedule/{entry}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "check_schedule_entry",
+          "path": "/api/v1/schedule/{entry}/check"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "run_schedule_entry",
+          "path": "/api/v1/schedule/{entry}/run"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_server",
+          "path": "/api/v1/server"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "HEAD"
+          ],
+          "name": "get_server",
+          "path": "/api/v1/server"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "end_session",
+          "path": "/api/v1/session"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "read_session",
+          "path": "/api/v1/session"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "exchange_token",
+          "path": "/api/v1/session"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "sign_in",
+          "path": "/api/v1/session/login"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "session_methods",
+          "path": "/api/v1/session/methods"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "change_password",
+          "path": "/api/v1/session/password"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "proxy_sign_in",
+          "path": "/api/v1/session/proxy"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "issue_token",
+          "path": "/api/v1/session/tokens"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_sessions",
+          "path": "/api/v1/sessions"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "end_session_label",
+          "path": "/api/v1/sessions/{label}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_settings",
+          "path": "/api/v1/settings"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "put_settings",
+          "path": "/api/v1/settings"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_slots",
+          "path": "/api/v1/slots"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_sources",
+          "path": "/api/v1/sources"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_stations",
+          "path": "/api/v1/stations"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "compare_stations",
+          "path": "/api/v1/stations/compare"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_station_datasets",
+          "path": "/api/v1/stations/datasets"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_stations_timeline",
+          "path": "/api/v1/stations/timeline"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_station",
+          "path": "/api/v1/stations/{code}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_station_coverage",
+          "path": "/api/v1/stations/{code}/coverage"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_station_handoff",
+          "path": "/api/v1/stations/{code}/handoff"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_station_series",
+          "path": "/api/v1/stations/{code}/series"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_stores",
+          "path": "/api/v1/stores"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_store",
+          "path": "/api/v1/stores/{store}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_footprints",
+          "path": "/api/v1/stores/{store}/footprints"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_link_check",
+          "path": "/api/v1/stores/{store}/link-check"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_scan",
+          "path": "/api/v1/stores/{store}/scan"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_slot",
+          "path": "/api/v1/stores/{store}/slots/{slot:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_version",
+          "path": "/api/v1/stores/{store}/versions/{version:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_version_command",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/command"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_features",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/features"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "download_version_file",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/file"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "HEAD"
+          ],
+          "name": "download_version_file",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/file"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_members",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/members"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_preview",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "build_preview",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_thumbnail",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/preview.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_sidecar",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/sidecar"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_tile",
+          "path": "/api/v1/stores/{store}/versions/{version:path}/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_users",
+          "path": "/api/v1/users"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "add_user",
+          "path": "/api/v1/users"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "remove_user",
+          "path": "/api/v1/users/{user_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PATCH"
+          ],
+          "name": "update_user",
+          "path": "/api/v1/users/{user_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "set_temporary_password",
+          "path": "/api/v1/users/{user_id}/password"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "end_user_sessions",
+          "path": "/api/v1/users/{user_id}/sessions"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "guide",
+          "path": "/guide"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "uptime",
+          "path": "/health"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "old_guide",
+          "path": "/instrukcja"
+        },
+        {
+          "kind": "mount",
+          "name": "static",
+          "path": "/static"
+        }
+      ]
+    }
+  ],
+  "schema": "archiwista-routes/1"
+}

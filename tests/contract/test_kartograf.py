@@ -296,19 +296,19 @@ def test_installed_kartograf_within_supported_range() -> None:
     assert supported.contains(Version(kartograf.__version__), prereleases=True)
 
 
-def test_the_supported_range_is_kartograf_0_13() -> None:
-    """Kartograf 0.13.x is inside the range; 0.12.x and 0.13's dev versions are not.
+def test_the_supported_range_is_kartograf_0_14() -> None:
+    """Kartograf 0.14.x is inside the range; 0.13.x and 0.14's dev versions are not.
 
     Kartograf 0.10 has no ``UnitExtent`` and no footprint ``unit`` and ``outline``
-    (A-ADR-064); ``pyproject.toml`` pins the tag ``v0.13.0``, so the range starts
+    (A-ADR-064); ``pyproject.toml`` pins the tag ``v0.14.0``, so the range starts
     at the release (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("0.12.0"), prereleases=True)
-    assert not supported.contains(Version("0.13.0.dev0"), prereleases=True)
-    assert supported.contains(Version("0.13.0"), prereleases=True)
+    assert not supported.contains(Version("0.13.0"), prereleases=True)
     assert not supported.contains(Version("0.14.0.dev0"), prereleases=True)
+    assert supported.contains(Version("0.14.0"), prereleases=True)
+    assert not supported.contains(Version("0.15.0.dev0"), prereleases=True)
 
 
 def test_adapter_entries_match_iter_store(

@@ -1,0 +1,6736 @@
+{
+  "programs": [
+    {
+      "commands": [
+        {
+          "name": "archiwista",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "availability",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "availability check",
+          "options": [
+            {
+              "default": false,
+              "name": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--horizontal",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "kartograf",
+              "name": "--producer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--product",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--vertical-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "area_id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "availability show",
+          "options": [
+            {
+              "default": null,
+              "name": "--horizontal",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "kartograf",
+              "name": "--producer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--product",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--vertical-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "area_id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands area",
+          "options": [
+            {
+              "name": "--area-id",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": {},
+              "name": "--options",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "producer",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands format",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": {},
+              "name": "--options",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": {},
+              "name": "--run",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "producer",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands list",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--producer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands parse",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "line",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "producer",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "commands validate",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": {},
+              "name": "--options",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "producer",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "compare",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "a",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "b",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "doctor",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "entry",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "slot",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "store",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "file",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "file",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "files",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--q",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--state",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "groups",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "groups add",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": [],
+              "name": "--member",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "groups list",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "groups members",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "members",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "groups remove",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "jobs",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "jobs cancel",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "job",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "jobs list",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--project",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--state",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "jobs log",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "job",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "jobs plan",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "job",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "jobs retry",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "job",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "jobs show",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "job",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "jobs start",
+          "options": [
+            {
+              "default": null,
+              "name": "--call",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--pin",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--pin-add",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--pin-group",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--pin-open",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "kind",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "producer",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "layers",
+          "options": [
+            {
+              "default": null,
+              "name": "--area-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "campaign",
+                "year"
+              ],
+              "default": "year",
+              "name": "--group",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--product",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--segment",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 512,
+              "name": "--size",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "name": "--store",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--style",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--thumbnail",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "log",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "log export",
+          "options": [
+            {
+              "default": null,
+              "name": "--action",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--actor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "csv",
+                "jsonl"
+              ],
+              "default": "jsonl",
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "denied",
+                "failed",
+                "ok"
+              ],
+              "default": null,
+              "name": "--outcome",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--since",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--target",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--until",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "log list",
+          "options": [
+            {
+              "default": null,
+              "name": "--action",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--actor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "denied",
+                "failed",
+                "ok"
+              ],
+              "default": null,
+              "name": "--outcome",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--since",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--target",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--until",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "own-scan",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--project",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "preview",
+          "options": [
+            {
+              "default": false,
+              "name": "--build",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 512,
+              "name": "--size",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--style",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "ref",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "preview-warm",
+          "options": [
+            {
+              "default": null,
+              "name": "--area-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--project",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--segment",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "project",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-activity",
+          "options": [
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-area",
+          "options": [
+            {
+              "default": null,
+              "name": "--area-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--clear",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-check",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "groups",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-close",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "group",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-delete",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--yes",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-draft",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "group",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-edit",
+          "options": [
+            {
+              "default": null,
+              "name": "--description",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-export",
+          "options": [
+            {
+              "default": null,
+              "name": "--group",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--zip",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "name",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-exports",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-init",
+          "options": [
+            {
+              "default": null,
+              "name": "--area-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--description",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "directory",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-migrate",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-pin",
+          "options": [
+            {
+              "default": false,
+              "name": "--add",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "catalog",
+                "file",
+                "local_state"
+              ],
+              "default": null,
+              "name": "--from",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--open",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--query",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "group",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-reopen",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "group",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-repin",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "group",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-restore",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--plan",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "groups",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-store",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--store",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "producer",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-uncall",
+          "options": [
+            {
+              "name": "--call",
+              "required": true,
+              "type": "integer"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "group",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-unpin",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--pin",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "group",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "project-verify",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "groups",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "projects",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "reindex",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "schedule",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "schedule list",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "schedule reload",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "search",
+          "options": [
+            {
+              "default": null,
+              "name": "--area-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--country",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--location",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--product",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--project",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--segment",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--unit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--versions",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "q",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "serve",
+          "options": [
+            {
+              "default": "127.0.0.1",
+              "name": "--host",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-browser",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--port",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "share",
+          "options": [
+            {
+              "default": [],
+              "name": "--group",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--owner",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": [],
+              "name": "--user",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "group",
+                "private",
+                "public",
+                "users"
+              ],
+              "default": null,
+              "name": "--visibility",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "snapshot",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "",
+              "name": "--note",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--plan",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "file",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sources",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "state",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "state backup",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "state export",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "state import",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "file",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stations",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "stations compare",
+          "options": [
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--from",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--max-points",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--station",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--to",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variable",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stations datasets",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "stations handoff",
+          "options": [
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--from",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--to",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variable",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "code",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stations list",
+          "options": [
+            {
+              "default": null,
+              "name": "--active",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--area-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--boundary",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--coverage",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--location",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--meteo-kind",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--min-complete-years",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--q",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--river-code",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--river-scope",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sort",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variable",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stations series",
+          "options": [
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--from",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--max-points",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--to",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variable",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--version",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "code",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stations show",
+          "options": [
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "code",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "stations timeline",
+          "options": [
+            {
+              "default": null,
+              "name": "--active",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--area-id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--bbox-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--boundary",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--coverage",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--cursor",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--dataset",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--kind",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--limit",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--location",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--meteo-kind",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--min-complete-years",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--q",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--river-code",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--river-scope",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sort",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--store",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variable",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--year-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--years",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "token",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--port",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--revoke-all",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--user",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "users",
+          "options": [
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "users add",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "admin",
+                "store_writer"
+              ],
+              "default": [],
+              "name": "--role",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "users disable",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "users enable",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "users end-sessions",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "users list",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "users password",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--stdin",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--temporary",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "users remove",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "users roles",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "id",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "admin",
+                "store_writer"
+              ],
+              "default": null,
+              "name": "roles",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        },
+        {
+          "name": "version",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "store",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "version-command",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "store",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "archiwista"
+    }
+  ],
+  "schema": "archiwista-cli/1"
+}
