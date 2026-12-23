@@ -15,7 +15,7 @@ local network.
 Prerequisites: Linux, Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-git clone --branch v0.8.1 --depth 1 https://github.com/Daldek/Archiwista.git
+git clone --branch v0.9.0 --depth 1 https://github.com/Daldek/Archiwista.git
 cd Archiwista
 uv sync --locked --all-extras
 uv run archiwista doctor    # check the installation

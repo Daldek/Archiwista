@@ -171,7 +171,7 @@ one (its archive pins stay valid).
      `obserwator-data.json`, field „Katalog danych Obserwatora”) with the series, station
      catalogs and analyses Obserwator builds from them, which Archiwista only reads (see
      "Obserwator's raw root and data root" below). The Obserwator fields are offered while
-     the Obserwator source is installed (`pip install "archiwista[obserwator]"`) or the
+     the Obserwator source is installed (`uv sync --locked --all-extras`) or the
      store already has such a directory; a directory inside another store, or a root of
      the other kind, is refused. A store written by an earlier
      version of its producer has no marker: the wizard then shows the command to
@@ -1607,7 +1607,8 @@ stations (`--station MAGAZYN/DOSTAWCA/KOD`, repeated) in one dataset over one ra
 each station with the variable's label and full years and its chart as `stations
 series` writes it, or "brak danych" for a station without it;
 `--json` gives the points. Without Obserwator each refuses with the repair command
-`pip install "archiwista[obserwator]"`. The text of `stations list`, `timeline`,
+`pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"`,
+the tag of the running version. The text of `stations list`, `timeline`,
 `show`, `series`, `compare` and `datasets`, and of `archiwista search`, `version`,
 `compare`, `projects` and `project`, ends with „Źródła danych i warunki korzystania:”
 and the lines the terms of the data's providers require; `--json` gives them as `attribution` and

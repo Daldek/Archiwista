@@ -2238,14 +2238,17 @@ footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit
 REL-5.6 (releases 0.7.0 and 0.7.1 read `>=0.11.0,<0.12`, releases 0.5.0 to 0.6.0
 `>=0.10.0,<0.11`, releases 0.4.1 to 0.4.4
 `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`) — the public store reading KA-1..KA-6
-arrives in Kartograf 0.8.0; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) errata 1, 3, 7, 8, 9, 10, 11, 12 and 13), Obserwator is an extra:
+arrives in Kartograf 0.8.0; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) errata 1, 3, 7, 8, 9, 10, 11, 12 and 13), Obserwator is an extra
+(`<version>`: a release of Archiwista, which is not on PyPI, Nogat REL-5.1):
 
 ```bash
-pip install archiwista                # Kartograf; Obserwator source unavailable
-pip install "archiwista[obserwator]"  # Kartograf + Obserwator
+# Kartograf; Obserwator source unavailable
+pip install "archiwista @ git+https://github.com/Daldek/Archiwista@v<version>"
+# Kartograf + Obserwator
+pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"
 ```
 
-`pipx` and `uv tool` work the same way (`pipx install "archiwista[obserwator]"`).
+`pipx install` and `uv tool install` take the same requirement.
 Installing Obserwator into an existing installation requires no other change: its
 directories are then entered in a store's settings (`obserwator`, `obserwator_data`, 5.5),
 an entry saved earlier is read again at the next start, and the index is refreshed by an ordinary scan.
@@ -2276,7 +2279,7 @@ application failure:
   and "Karta stacji" (Station card), the "bez położenia" (without location) group of stations) and shows in "Ustawienia" (Settings)
   and "Magazyn" (Store) the state and how to fix it (6.2);
 - the API returns `503` with the code `source_unavailable` or `source_incompatible`
-  (message in the request's language, English by default, with a hint such as „pip install \"archiwista[obserwator]\"”), and `GET /sources`
+  (message in the request's language, English by default, with the install command of the extra at the running version's tag as its hint), and `GET /sources`
   reports the states (9.1);
 - the assistant does not offer the tools of this source (7.3);
 - a scan skips the source's catalog but does not remove its configuration
@@ -4254,14 +4257,15 @@ answer the same):
   "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#missing_dependency",
   "title": "Brak opcjonalnej zależności",
   "status": 503,
-  "detail": "Źródło danych obserwator jest niedostępne: pakiet producenta nie jest zainstalowany: brak pakietu obserwator. Naprawa: zainstaluj zgodną wersję: pip install \"archiwista[obserwator]\"",
+  "detail": "Źródło danych obserwator jest niedostępne: pakiet producenta nie jest zainstalowany: brak pakietu obserwator. Naprawa: zainstaluj zgodną wersję: pip install \"archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>\"",
   "instance": "/api/v1/stations",
   "code": "missing_dependency",
-  "hint": "zainstaluj zgodną wersję: pip install \"archiwista[obserwator]\"",
+  "hint": "zainstaluj zgodną wersję: pip install \"archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>\"",
   "details": {
     "reason": "source_unavailable",
     "source": {"id": "obserwator", "state": "not_installed", "package_version": null,
-               "supported_versions": ">=3.9.0,<4", "requirement": "archiwista[obserwator]"}
+               "supported_versions": ">=3.9.0,<4",
+               "requirement": "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"}
   }
 }
 ```

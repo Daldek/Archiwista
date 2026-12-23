@@ -197,7 +197,10 @@ _VERSION_EXAMPLE = {
     "tier": None,
     "publication": None,
 }
-_KARTOGRAF_FIX = message("fix.install", "en", requirement="kartograf<0.9,>=0.8.0")
+_KARTOGRAF_REQUIREMENT = (
+    "kartograf @ git+https://github.com/Daldek/Kartograf@v<version>"
+)
+_KARTOGRAF_FIX = message("fix.install", "en", requirement=_KARTOGRAF_REQUIREMENT)
 _STALE_STORE_EXAMPLE = {
     "store": _STORE,
     "status": "unavailable",
@@ -642,7 +645,7 @@ class ProblemDetails(BaseModel):
                             "state": "not_installed",
                             "package_version": None,
                             "supported_versions": None,
-                            "requirement": "kartograf<0.9,>=0.8.0",
+                            "requirement": _KARTOGRAF_REQUIREMENT,
                         },
                     },
                 },
@@ -1896,7 +1899,14 @@ class SourceInfo(BaseModel):
                 message("doctor.source_not_installed", "en", producer="obserwator"),
                 message("plugin.module_missing", "en", module="obserwator"),
             ),
-            "fix": message("fix.install", "en", requirement="archiwista[obserwator]"),
+            "fix": message(
+                "fix.install",
+                "en",
+                requirement=(
+                    "archiwista[obserwator] @ "
+                    "git+https://github.com/Daldek/Archiwista@v<version>"
+                ),
+            ),
         },
     )
 
