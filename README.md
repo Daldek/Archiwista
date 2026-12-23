@@ -37,8 +37,8 @@ uv run archiwista serve     # start: the GUI opens in your browser
 ## More
 
 - [User guide](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md)
-- [In-app guide](https://github.com/Daldek/Archiwista/blob/main/src/archiwista/web/guide/index.html) in Polish: „Instrukcja” in the
-  top bar, `/guide` of the running server
+- In-app guide in Polish: „Instrukcja” in the top bar, or `/guide` on the running
+  server before signing in
 - [Changelog](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)
 - [Licence](https://github.com/Daldek/Archiwista/blob/main/LICENSE)
 

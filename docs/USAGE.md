@@ -1,12 +1,6 @@
-# User guide: Archiwista 0.8.0
+# User guide: Archiwista 0.10.0
 
-Archiwista 0.8.0 (v0.3 "Actions", v0.4 "Team" and the projects, released together as 0.3.0,
-with Obserwator 3.1.0 since 0.3.3, Obserwator 3.2.0 since 0.4.0, Nogat's shared base maps
-and kit charts since 0.5.0, a project's English folder names since 0.5.1, Obserwator's
-`catchments/` and `profiles/` with the scan's warning `unknown_tree` since 0.6.0, the
-map opening on the whole extent of the data with unit files outlined by their units since
-0.7.0, and a download schedule and default store from `nogat.toml` since 0.8.0) shows a
-Kartograf store, and the files of an Obserwator
+Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
 Timeline and comparison; projects have a folder of own data and snapshots. It
 acts through the producer: it asks the source what it has for an area, plans and
@@ -45,13 +39,10 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. Archiwista 0.8.0 needs Kartograf 0.12
-(`>=0.12.0,<0.13`; 0.7.0 and 0.7.1 need Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with
-its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints
-(`UnitExtent`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and its commands, and, for the optional extra `obserwator`,
-Obserwator 3.9 or newer (`>=3.9.0,<4`; 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs
-Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.12.0` and `v3.10.0`, and
-`uv.lock` pins every package with its SHA-256 sum.
+downloads it; no other system package is needed. For the 0.10.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.14.0` (`>=0.14.0,<0.15`)
+and Obserwator `v3.12.0` (`>=3.12.0,<4`). Obserwator is included by the optional
+extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
 (version and schemas, for Kartograf `kartograf-meta/1` and `kartograf-store/1`) and their
@@ -608,8 +599,8 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
   LinkedIn, for example): the page's `og:url` and `og:image` name it ("Deploy" below;
   Nogat DEV-15.18, A-ADR-054 erratum 11); without it the card has no picture.
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
-  Polish at `/guide` in a new tab: thirteen slides with pictures of this
-  interface, from the window and its views to the data's sources and terms, a team
+  Polish at `/guide` in a new tab, with pictures of the interface. It covers the
+  views, the data's sources and terms, a team
   server and how to report a problem. It needs no session, so on a team server it
   can be read before signing in, it is one column on a phone and it prints one slide
   a page. Its old address `/instrukcja` leads there.
@@ -2145,7 +2136,7 @@ Release **0.3.3** (tag `v0.3.3`), with Nogat's release round of 2026-11-21: Obse
 | Document | Content |
 |---|---|
 | [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md) | changes by release |
-| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide of 0.8.0: the views, projects and own data, jobs and the download schedule, the action log, IMGW and ČHMÚ stations, the team server |
+| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide: the views, projects and own data, jobs and the download schedule, the action log, stations, the team server |
 | [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md) | the HTTP API and the CLI with `--json` for scripts and AI agents |
 | [PRD.md](https://github.com/Daldek/Archiwista/blob/main/docs/PRD.md) | product requirements: problem, users, requirements, success measures, open decisions |
 | [SCOPE.md](https://github.com/Daldek/Archiwista/blob/main/docs/SCOPE.md) | scope: the MVP, what is out of it, stages with gates, dependencies on the producers, risks |
