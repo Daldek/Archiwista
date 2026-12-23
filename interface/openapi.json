@@ -335,7 +335,7 @@
                     "unit": "N-34-130-D-d-2-4"
                   }
                 ],
-                "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2 --resolution 1m --vertical-crs EVRF2007 --root /mnt/nas/kartograf",
+                "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf",
                 "notices": [],
                 "ok": true,
                 "options": {
@@ -367,7 +367,7 @@
                     "unit": "N-34-130-D-d-4-1"
                   }
                 ],
-                "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-4 --resolution 1m --vertical-crs EVRF2007 --root /mnt/nas/kartograf",
+                "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-4 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf",
                 "notices": [],
                 "ok": true,
                 "options": {
@@ -393,7 +393,7 @@
             "ok": true,
             "positions": 5,
             "producer": "kartograf",
-            "root": "/mnt/nas/kartograf",
+            "root": "/srv/data/kartograf",
             "size_complete": false,
             "store": "zespol",
             "todo": 3
@@ -2731,7 +2731,7 @@
                 "unit": "N-34-130-D-d-2-4"
               }
             ],
-            "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2 --resolution 1m --vertical-crs EVRF2007 --root /mnt/nas/kartograf",
+            "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2 --resolution 1m --vertical-crs EVRF2007 --root /srv/data/kartograf",
             "notices": [],
             "ok": true,
             "options": {
@@ -3360,10 +3360,10 @@
               "name": "Raba"
             },
             "command": "imagery download",
-            "line": "kartograf imagery download --product orto --country pl --geometry /home/kasia/.local/share/archiwista/areas/5f2b9c0e7d41a3b6.geojson --sheet-system 1992",
+            "line": "kartograf imagery download --product orto --country pl --geometry /srv/data/archiwista/areas/5f2b9c0e7d41a3b6.geojson --sheet-system 1992",
             "options": {
               "country": "pl",
-              "geometry": "/home/kasia/.local/share/archiwista/areas/5f2b9c0e7d41a3b6.geojson",
+              "geometry": "/srv/data/archiwista/areas/5f2b9c0e7d41a3b6.geojson",
               "product": "orto",
               "sheet_system": "1992"
             },
@@ -4426,7 +4426,7 @@
             "aliases": [
               "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
             ],
-            "local": "/mnt/nas/kartograf/data/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/d/2/4/2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc",
+            "local": "/srv/data/kartograf/data/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/d/2/4/2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc",
             "personal": "Y:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
           }
         ],
@@ -4722,7 +4722,7 @@
         "description": "What `PUT /projects/{project}/data-dir` reads.",
         "examples": [
           {
-            "path": "/mnt/nas/raba/data"
+            "path": "/srv/data/raba/data"
           },
           {}
         ],
@@ -4806,8 +4806,8 @@
           {
             "exists": true,
             "marked": true,
-            "message": "Plugin kartograf: default store root /home/anna/.local/share/nogat/kartograf (under the data directory; a store with its marker)",
-            "path": "/home/anna/.local/share/nogat/kartograf",
+            "message": "Plugin kartograf: default store root /srv/nogat/kartograf (under the data directory; a store with its marker)",
+            "path": "/srv/nogat/kartograf",
             "source": "default"
           }
         ],
@@ -6480,7 +6480,7 @@
             "created_at": "2026-10-18T13:40:00Z",
             "error": {
               "code": "store_unavailable",
-              "detail": "Cannot read store /mnt/nas/kartograf/data",
+              "detail": "Cannot read store /srv/data/kartograf/data",
               "details": {
                 "reason": "store_unreadable"
               }
@@ -6646,14 +6646,14 @@
         "examples": [
           {
             "code": "store_unavailable",
-            "detail": "Cannot read store /mnt/nas/kartograf/data",
+            "detail": "Cannot read store /srv/data/kartograf/data",
             "details": {
               "reason": "store_unreadable"
             }
           },
           {
             "code": "conflict",
-            "detail": "No write permission in /mnt/nas/raba/data/.versions — the snapshot cannot be created there.",
+            "detail": "No write permission in /srv/data/raba/data/.versions — the snapshot cannot be created there.",
             "details": {
               "blocked_by": "read_only_folder",
               "reason": "snapshot_blocked"
@@ -6784,7 +6784,7 @@
                 "created_at": "2026-10-18T13:40:00Z",
                 "error": {
                   "code": "store_unavailable",
-                  "detail": "Cannot read store /mnt/nas/kartograf/data",
+                  "detail": "Cannot read store /srv/data/kartograf/data",
                   "details": {
                     "reason": "store_unreadable"
                   }
@@ -9317,7 +9317,7 @@
             "type": "string"
           },
           "server": {
-            "description": "Absolute path prefix on the server, e.g. `/mnt/nas/`.",
+            "description": "Absolute path prefix on the server, e.g. `/srv/data/`.",
             "maxLength": 400,
             "minLength": 1,
             "title": "Server",
@@ -9726,7 +9726,7 @@
             "path_aliases": [
               {
                 "personal": "Y:\\",
-                "server": "/mnt/nas/"
+                "server": "/srv/data/"
               }
             ],
             "year_types": {
@@ -10948,7 +10948,7 @@
               "aliases": [
                 "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
               ],
-              "local": "/mnt/nas/kartograf/data/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/d/2/4/2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc",
+              "local": "/srv/data/kartograf/data/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/d/2/4/2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc",
               "personal": "Y:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
             },
             "pins": 14,
@@ -11199,7 +11199,7 @@
               "aliases": [
                 "P:\\raba\\exports\\raba-2024"
               ],
-              "local": "/mnt/nas/projekty/raba/exports/raba-2024"
+              "local": "/srv/data/projekty/raba/exports/raba-2024"
             },
             "pins": 3,
             "skipped": {
@@ -11328,7 +11328,7 @@
                   "aliases": [
                     "P:\\raba\\exports\\raba-2024"
                   ],
-                  "local": "/mnt/nas/projekty/raba/exports/raba-2024"
+                  "local": "/srv/data/projekty/raba/exports/raba-2024"
                 },
                 "written_at": "2026-10-31T12:00:00Z",
                 "zip": true
@@ -11790,36 +11790,36 @@
         "examples": [
           {
             "conflicts": [],
-            "data_dir": "/mnt/nas/projekty/raba/dane",
+            "data_dir": "/srv/data/projekty/raba/dane",
             "data_dir_set": false,
             "folders": [
               {
                 "action": "rename",
                 "entries": 1,
                 "folder": "snapshots",
-                "new": "/mnt/nas/projekty/raba/dane/.versions",
-                "old": "/mnt/nas/projekty/raba/dane/.wersje"
+                "new": "/srv/data/projekty/raba/dane/.versions",
+                "old": "/srv/data/projekty/raba/dane/.wersje"
               },
               {
                 "action": "rename",
                 "entries": 1,
                 "folder": "data",
-                "new": "/mnt/nas/projekty/raba/data",
-                "old": "/mnt/nas/projekty/raba/dane"
+                "new": "/srv/data/projekty/raba/data",
+                "old": "/srv/data/projekty/raba/dane"
               },
               {
                 "action": "unchanged",
                 "entries": 0,
                 "folder": "exports",
-                "new": "/mnt/nas/projekty/raba/exports",
-                "old": "/mnt/nas/projekty/raba/eksport"
+                "new": "/srv/data/projekty/raba/exports",
+                "old": "/srv/data/projekty/raba/eksport"
               },
               {
                 "action": "rename",
                 "entries": 1,
                 "folder": "areas",
-                "new": "/mnt/nas/projekty/raba/areas",
-                "old": "/mnt/nas/projekty/raba/obszary"
+                "new": "/srv/data/projekty/raba/areas",
+                "old": "/srv/data/projekty/raba/obszary"
               }
             ],
             "layout": "pl",
@@ -11833,7 +11833,7 @@
             },
             "project": "raba",
             "snapshot_files": [
-              "/mnt/nas/projekty/raba/dane/.wersje/sieci/kanalizacja.gpkg/2026-11-02_3fa85f64/migawka.json"
+              "/srv/data/projekty/raba/dane/.wersje/sieci/kanalizacja.gpkg/2026-11-02_3fa85f64/migawka.json"
             ],
             "status": "planned"
           }
@@ -12102,7 +12102,7 @@
             "area_id": "5f2b9c0e7d41a3b6",
             "description": "Zlewnia Raby do Dobczyc",
             "name": "Raba",
-            "path": "/mnt/nas/projekty/raba"
+            "path": "/srv/data/projekty/raba"
           }
         ],
         "properties": {
@@ -13587,7 +13587,7 @@
             "preview_cache_limit_gb": 20,
             "preview_warm_after_scan": false,
             "project_dirs": [
-              "/mnt/nas/projekty"
+              "/srv/data/projekty"
             ],
             "scan_interval_local_min": 5,
             "scan_interval_share_min": 15,
@@ -13596,13 +13596,13 @@
             "stores": [
               {
                 "id": "zespol",
-                "kartograf": "/mnt/nas/kartograf/data",
+                "kartograf": "/srv/data/kartograf/data",
                 "kind": "share",
                 "name": "Zespół",
-                "obserwator": "/mnt/nas/obserwator-raw",
-                "obserwator_data": "/mnt/nas/obserwator",
+                "obserwator": "/srv/data/obserwator-raw",
+                "obserwator_data": "/srv/data/obserwator",
                 "path_aliases": {
-                  "/mnt/nas/": "Z:\\"
+                  "/srv/data/": "Z:\\"
                 }
               }
             ]
@@ -13981,7 +13981,7 @@
               "aliases": [
                 "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\N-34\\130\\D\\d\\2\\4\\N-34-130-D-d-2-4.asc"
               ],
-              "local": "/mnt/nas/kartograf/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
+              "local": "/srv/data/kartograf/data/nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
             },
             "problems": [],
             "product": "nmt",
@@ -14673,7 +14673,7 @@
             "copy_method": "sqlite_backup",
             "destination": {
               "aliases": [],
-              "local": "/mnt/nas/raba/data/.versions/sieci/kanalizacja.gpkg",
+              "local": "/srv/data/raba/data/.versions/sieci/kanalizacja.gpkg",
               "personal": "Y:\\raba\\data\\.versions\\sieci\\kanalizacja.gpkg"
             },
             "file": "sieci/kanalizacja.gpkg",
@@ -14910,8 +14910,8 @@
                 "default_root": {
                   "exists": true,
                   "marked": true,
-                  "message": "Plugin kartograf: default store root /home/anna/.local/share/nogat/kartograf (under the data directory; a store with its marker)",
-                  "path": "/home/anna/.local/share/nogat/kartograf",
+                  "message": "Plugin kartograf: default store root /srv/nogat/kartograf (under the data directory; a store with its marker)",
+                  "path": "/srv/nogat/kartograf",
                   "source": "default"
                 },
                 "message": "Wtyczka kartograf: wersja 0.13.0 (wspierane >=0.13.0,<0.14; schematy: kartograf-meta/1, kartograf-store/1)",
@@ -14954,8 +14954,8 @@
             "default_root": {
               "exists": true,
               "marked": true,
-              "message": "Plugin kartograf: default store root /home/anna/.local/share/nogat/kartograf (under the data directory; a store with its marker)",
-              "path": "/home/anna/.local/share/nogat/kartograf",
+              "message": "Plugin kartograf: default store root /srv/nogat/kartograf (under the data directory; a store with its marker)",
+              "path": "/srv/nogat/kartograf",
               "source": "default"
             },
             "message": "Wtyczka kartograf: wersja 0.13.0 (wspierane >=0.13.0,<0.14; schematy: kartograf-meta/1, kartograf-store/1)",
@@ -15098,7 +15098,7 @@
         "description": "A store answered from the index while it is unavailable.",
         "examples": [
           {
-            "detail": "Cannot read store /mnt/nas/kartograf/data",
+            "detail": "Cannot read store /srv/data/kartograf/data",
             "indexed_at": "2026-10-18T12:02:31Z",
             "status": "unavailable",
             "status_at": "2026-10-18T13:40:00Z",
@@ -15192,7 +15192,7 @@
                 "aliases": [
                   "Z:\\obserwator\\series\\versions\\imgw_hydro_daily\\2026-08-31_ab12cd34\\stations\\149190310.parquet"
                 ],
-                "local": "/mnt/nas/obserwator/series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/stations/149190310.parquet"
+                "local": "/srv/data/obserwator/series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/stations/149190310.parquet"
               }
             },
             "stale": false,
@@ -18297,13 +18297,13 @@
         "examples": [
           {
             "id": "zespol",
-            "kartograf": "/mnt/nas/kartograf/data",
+            "kartograf": "/srv/data/kartograf/data",
             "kind": "share",
             "name": "Zespół",
-            "obserwator": "/mnt/nas/obserwator-raw",
-            "obserwator_data": "/mnt/nas/obserwator",
+            "obserwator": "/srv/data/obserwator-raw",
+            "obserwator_data": "/srv/data/obserwator",
             "path_aliases": {
-              "/mnt/nas/": "Z:\\"
+              "/srv/data/": "Z:\\"
             }
           }
         ],
@@ -19806,7 +19806,7 @@
               "aliases": [
                 "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
               ],
-              "local": "/mnt/nas/kartograf/data/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/d/2/4/2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc",
+              "local": "/srv/data/kartograf/data/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/d/2/4/2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc",
               "personal": "Y:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
             },
             "product": "nmt",
@@ -20186,7 +20186,7 @@
         "examples": [
           {
             "command": "elevation download",
-            "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --year 2022 --all-campaigns --root /mnt/nas/kartograf",
+            "line": "kartograf elevation download --product nmt --sheet N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007 --year 2022 --all-campaigns --root /srv/data/kartograf",
             "options": {
               "all_campaigns": true,
               "product": "nmt",
@@ -20929,12 +20929,6 @@
           "content": {
             "application/json": {
               "schema": {
-                "$defs": {
-                  "Geometry": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  }
-                },
                 "additionalProperties": false,
                 "description": "An area drawn on the map, the map view or a sheet: GeoJSON in WGS84.\n\nA file (GeoJSON, GeoPackage, Shapefile in a ZIP archive) is sent as the\nraw body instead (see `POST /areas`).",
                 "examples": [
@@ -20972,7 +20966,7 @@
                 ],
                 "properties": {
                   "geometry": {
-                    "$ref": "#/$defs/Geometry",
+                    "$ref": "#/components/schemas/Geometry",
                     "description": "GeoJSON `Polygon` or `MultiPolygon` in WGS84 (longitude, latitude), at most 100 000 vertices."
                   },
                   "name": {
@@ -24158,7 +24152,7 @@
           "200": {
             "content": {
               "text/event-stream": {
-                "example": "id: 1\nevent: state\ndata: {\"state\":\"queued\"}\n\nid: 2\nevent: state\ndata: {\"state\":\"running\"}\n\nid: 3\nevent: progress\ndata: {\"current\":1,\"total\":15,\"segment\":\"nmt/pl_1992_1m_evrf2007\",\"entries\":5200}\n\nid: 4\nevent: notice\ndata: {\"level\":\"warning\",\"code\":\"project_dir_unreadable\",\"message\":\"No permission to read the project directory: /mnt/nas/projekty/archiwum\"}\n\nid: 18\nevent: state\ndata: {\"state\":\"succeeded\",\"result\":{\"entries\":80000}}\n\n",
+                "example": "id: 1\nevent: state\ndata: {\"state\":\"queued\"}\n\nid: 2\nevent: state\ndata: {\"state\":\"running\"}\n\nid: 3\nevent: progress\ndata: {\"current\":1,\"total\":15,\"segment\":\"nmt/pl_1992_1m_evrf2007\",\"entries\":5200}\n\nid: 4\nevent: notice\ndata: {\"level\":\"warning\",\"code\":\"project_dir_unreadable\",\"message\":\"No permission to read the project directory: /srv/data/projekty/archiwum\"}\n\nid: 18\nevent: state\ndata: {\"state\":\"succeeded\",\"result\":{\"entries\":80000}}\n\n",
                 "schema": {
                   "type": "string"
                 }
@@ -31882,7 +31876,7 @@
                   "snapshot_blocked": {
                     "value": {
                       "code": "conflict",
-                      "detail": "No write permission in /mnt/nas/raba/data/.versions — the snapshot cannot be created there.",
+                      "detail": "No write permission in /srv/data/raba/data/.versions — the snapshot cannot be created there.",
                       "details": {
                         "blocked_by": "read_only_folder",
                         "reason": "snapshot_blocked"

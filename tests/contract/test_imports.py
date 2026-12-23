@@ -1,4 +1,4 @@
-"""Producer libraries are imported only by their adapters, only via ``__all__``.
+"""Producer libraries are imported only by their adapters, only via public names.
 
 Upper layers know just ``archiwista.sources`` (A-ADR-014, A-ADR-019,
 A-ADR-024): a producer can change its internals without breaking them, and
@@ -7,6 +7,7 @@ the libraries of the render processes.
 """
 
 import ast
+import importlib
 import json
 import subprocess
 import sys
@@ -18,6 +19,7 @@ import pytest
 
 import archiwista
 
+ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DIR = Path(archiwista.__file__).parent
 ADAPTER_DIRS = {
     "kartograf": PACKAGE_DIR / "adapter" / "kartograf",
@@ -122,6 +124,30 @@ def test_obserwator_adapter_uses_only_public_api_and_never_pyarrow() -> None:
     for place, module, names in imports:
         assert module == "obserwator" and names, f"{place}: import {module}"
         assert set(names) <= public, f"{place}: {sorted(set(names) - public)}"
+
+
+@pytest.mark.parametrize("producer", sorted(ADAPTER_DIRS))
+def test_repository_imports_only_public_names_of_a_producer(producer: str) -> None:
+    """Tests, scripts and the mockup's tools too use no private module (AGI-7.1).
+
+    Public are the ``__all__`` of the producer's top level and of the one module it
+    names public, ``<producer>.testing``.
+    """
+    pytest.importorskip(producer)
+    public = {
+        name: set(importlib.import_module(name).__all__)
+        for name in (producer, f"{producer}.testing")
+    }
+    private = [
+        f"{path.relative_to(ROOT)}:{line} {module} {', '.join(names)}"
+        for folder in ("src", "tests", "scripts", "mockup")
+        for path in sorted((ROOT / folder).rglob("*.py"))
+        for line, module, names in _imports(path)
+        if module.partition(".")[0] == producer
+        and not (module in public and set(names) <= public[module])
+    ]
+
+    assert private == []
 
 
 def test_archiwista_starts_without_obserwator(tmp_path: Path) -> None:

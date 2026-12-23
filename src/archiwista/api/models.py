@@ -134,7 +134,7 @@ YEARS_PATTERN = r"^(\d{4}|\d{4}-\d{4}|\d{4}-|-\d{4})$"
 WGS84 = "EPSG:4326"
 
 _STORE = "zespol"
-_PROJECT_DIRS = "/mnt/nas/projekty"
+_PROJECT_DIRS = "/srv/data/projekty"
 _SEGMENT = "nmt/pl_1992_1m_evrf2007"
 _SLOT = f"{_SEGMENT}/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
 _VERSION = (
@@ -203,7 +203,7 @@ _STALE_STORE_EXAMPLE = {
     "status": "unavailable",
     "status_at": "2026-10-18T13:40:00Z",
     "indexed_at": "2026-10-18T12:02:31Z",
-    "detail": message("store.unreadable", "en", path="/mnt/nas/kartograf/data"),
+    "detail": message("store.unreadable", "en", path="/srv/data/kartograf/data"),
 }
 _JOB_EXAMPLE = {
     "id": "j-2026-10-18-0007",
@@ -217,7 +217,7 @@ _JOB_EXAMPLE = {
 }
 _JOB_FAILURE_EXAMPLE = {
     "code": "store_unavailable",
-    "detail": message("store.unreadable", "en", path="/mnt/nas/kartograf/data"),
+    "detail": message("store.unreadable", "en", path="/srv/data/kartograf/data"),
     "hint": None,
     "details": {"reason": "store_unreadable"},
 }
@@ -325,7 +325,7 @@ _SOURCE_EXAMPLE = {
     "fix": None,
 }
 _DEFAULT_ROOT_EXAMPLE = {
-    "path": "/home/anna/.local/share/nogat/kartograf",
+    "path": "/srv/nogat/kartograf",
     "source": "default",
     "name": None,
     "exists": True,
@@ -334,7 +334,7 @@ _DEFAULT_ROOT_EXAMPLE = {
         "doctor.default_root",
         "en",
         producer="kartograf",
-        path="/home/anna/.local/share/nogat/kartograf",
+        path="/srv/nogat/kartograf",
         origin=message("doctor.default_root_default", "en"),
         state=message("doctor.default_root_marked", "en"),
     ),
@@ -419,7 +419,7 @@ _SLOT_ITEM_EXAMPLE = {
 }
 _GROUPS_EXAMPLE = {"footprint": 412, "country": 3, "none": 27}
 _COPY_PATH_EXAMPLE = {
-    "local": f"/mnt/nas/kartograf/data/{_VERSION}",
+    "local": f"/srv/data/kartograf/data/{_VERSION}",
     "aliases": [
         "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130"
         "\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
@@ -529,11 +529,11 @@ _PIN_GROUP_EXAMPLE = {
 _STORE_SETTINGS_EXAMPLE = {
     "id": _STORE,
     "name": "Zespół",
-    "kartograf": "/mnt/nas/kartograf/data",
-    "obserwator": "/mnt/nas/obserwator-raw",
-    "obserwator_data": "/mnt/nas/obserwator",
+    "kartograf": "/srv/data/kartograf/data",
+    "obserwator": "/srv/data/obserwator-raw",
+    "obserwator_data": "/srv/data/obserwator",
     "kind": "share",
-    "path_aliases": {"/mnt/nas/": "Z:\\"},
+    "path_aliases": {"/srv/data/": "Z:\\"},
 }
 _DERIVED_DIRECTORY_EXAMPLE = {
     "path": "/srv/nogat/projects",
@@ -1401,7 +1401,7 @@ class SlotCard(IndexAnswer):
             "current": _VERSION,
             "full_sheet": _VERSION,
             "paths": {
-                "local": f"/mnt/nas/kartograf/data/{_SLOT}",
+                "local": f"/srv/data/kartograf/data/{_SLOT}",
                 "aliases": [
                     "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\N-34\\130\\D\\d"
                     "\\2\\4\\N-34-130-D-d-2-4.asc"
@@ -2074,7 +2074,7 @@ class JobFailure(BaseModel):
             "detail": message(
                 "snapshot.blocked_read_only_folder",
                 "en",
-                path=f"/mnt/nas/raba/{ENGLISH.data}/{ENGLISH.snapshots}",
+                path=f"/srv/data/raba/{ENGLISH.data}/{ENGLISH.snapshots}",
             ),
             "hint": None,
             "details": {"reason": "snapshot_blocked", "blocked_by": "read_only_folder"},
@@ -3969,7 +3969,7 @@ class PathAlias(BaseModel):
     server: str = Field(
         min_length=1,
         max_length=MAX_ALIAS_PREFIX_CHARS,
-        description="Absolute path prefix on the server, e.g. `/mnt/nas/`.",
+        description="Absolute path prefix on the server, e.g. `/srv/data/`.",
     )
     personal: str = Field(
         min_length=1,
@@ -4005,7 +4005,7 @@ class Preferences(BaseModel):
         {
             "year_types": {"hydro": "hydrological", "meteo": "hydrological"},
             "basemap": "openfreemap",
-            "path_aliases": [{"server": "/mnt/nas/", "personal": "Y:\\"}],
+            "path_aliases": [{"server": "/srv/data/", "personal": "Y:\\"}],
         },
         closed=True,
     )

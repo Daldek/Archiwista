@@ -49,7 +49,7 @@ _REQUEST_EXAMPLE: dict[str, Any] = {
     "store": "zespol",
     "calls": [_CALL_EXAMPLE, {"command": _COMMAND, "options": _NEXT_OPTIONS}],
 }
-_ROOT = "/mnt/nas/kartograf"
+_ROOT = "/srv/data/kartograf"
 _SEGMENT = "nmt/pl_1992_1m_evrf2007"
 _ENTRY_EXAMPLE: dict[str, Any] = {
     "path": f"{_SEGMENT}/N-34-130-D-d-2-2.asc",

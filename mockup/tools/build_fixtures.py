@@ -13,11 +13,9 @@ Outputs under ``mockup/data``:
 - ``availability/{nmt,nmpt,laz}.json``: ``check_availability(...).to_json()``,
   byte for byte what ``kartograf elevation availability --json`` prints;
 - ``derived/{nmt,nmpt,laz}.json``: per combination (report order) the fields
-  the Archiwista spec proposes for Kartograf - ``full_m2`` (land inside the
-  frames of full sheets: ``land_m2`` minus Kartograf's own ``missing`` pixels)
-  and the index record each sheet would be downloaded from (campaign, flight
-  date, full flag). Computed with the report's private steps on the same
-  cached index answer, so they match the report exactly;
+  of the report the mockup reads apart - ``full_m2`` (land inside the frames of
+  full sheets) and the index record each sheet would be downloaded from
+  (campaign, flight date, full flag);
 - ``derived/sheets.json``: the frame of every sheet code of the reports (and of
   ``availability/orto.json`` when present) in EPSG:4326 (map) and EPSG:2180
   (fan view), from ``SheetParser`` - 9-part LAZ tiles are the 2 x 2 x 2 x 2
@@ -35,11 +33,13 @@ from pathlib import Path
 import requests
 from pyproj import Transformer
 
-from kartograf import BBox, SheetParser, check_availability
-from kartograf.cache.defaults import open_cache
-from kartograf.download import availability as av
-from kartograf.notices import NoticeSink
-from kartograf.transport.http import SessionPerThread
+from kartograf import (
+    AvailabilityRecord,
+    AvailabilityReport,
+    BBox,
+    SheetParser,
+    check_availability,
+)
 
 AREA_NAME = "Kraków — śródmieście i okolice"
 AREA_BBOX = (561000.0, 239000.0, 573000.0, 249000.0)  # EPSG:2180
@@ -96,79 +96,61 @@ def sheet_rings(code: str) -> dict:
     }
 
 
-def _selected(rows: list[av._Entry]) -> av._Entry:
+def _selected(rows: list[AvailabilityRecord]) -> AvailabilityRecord:
     """The record a ``--year`` download takes for a sheet: the newest full
     record of the combination, else its newest record."""
-    full = [r for r in rows if r.full is True]
-    return max(full or rows, key=lambda r: (r.date, r.published or "", r.url))
+    full = [r for r in rows if r.full_sheet is True]
+    return max(
+        full or rows,
+        key=lambda r: (r.acquisition_date or "", r.published or "", r.url),
+    )
 
 
-def derived(product: str, report) -> dict:
+def derived(product: str, report: AvailabilityReport) -> dict:
     """``full_m2`` and the selected record per sheet of every combination."""
-    bbox = BBox(*AREA_BBOX, "EPSG:2180")
-    request = av._validated(product, "pl", None, bbox, None, None, None, None, None)
-    parts = av._parts(request, None, NoticeSink(None))
-    areas = parts.pl
-    assert areas is not None  # a PL bbox request always has a PL part
-    sessions = SessionPerThread(None)
-    with open_cache(True, force=False) as metadata:
-        envelope = av.area_envelope(areas)
-        answers = []
-        for service in av._services(product):
-            types = av._feature_types(service, sessions, metadata)
-            answers.append(
-                (service, av._index_entries(service, types, envelope, sessions, metadata))
-            )
-        mask = av._land_mask(envelope, sessions, metadata)
-    groups, _ = av._group(product, answers, areas)
-    _, land_px, measured = av._measure(areas, envelope, mask, groups, sheet_frame=False)
-    if len(groups) != len(report.combinations):
-        sys.exit(f"{product}: {len(groups)} groups vs {len(report.combinations)} combinations")
     out = []
-    for group, (missing, uncovered), comb in zip(
-        groups, measured, report.combinations, strict=True
-    ):
-        key = (group.year, av._HORIZONTAL[group.system], group.variant.source, group.vertical_crs)
-        if key != (comb.year, comb.horizontal, comb.source, comb.vertical_crs):
-            sys.exit(f"{product}: order mismatch {key} vs {comb}")
-        if (missing == 0) != comb.complete or float(uncovered) != comb.uncovered_m2:
-            sys.exit(f"{product}: measurement mismatch for {key}")
-        by_sheet: dict[str, list] = {}
-        for entry in group.entries:
-            by_sheet.setdefault(entry.sheet, []).append(entry)
-        records = {}
-        for sheet, rows in sorted(by_sheet.items()):
-            chosen = _selected(rows)
-            records[sheet] = {
+    for comb in report.combinations:
+        by_sheet: dict[str, list[AvailabilityRecord]] = {}
+        for record in comb.sheet_records:
+            by_sheet.setdefault(record.sheet, []).append(record)
+        records = {
+            sheet: {
                 "campaign": chosen.campaign,
-                "date": chosen.date,
-                "full": chosen.full is True,
-                "records": len(rows),
+                "date": chosen.acquisition_date,
+                "full": chosen.full_sheet is True,
             }
-        selected = sorted(
-            {records[s]["campaign"] for s in comb.sheets_full if records[s]["campaign"]}
-        )
+            for sheet, chosen in (
+                (sheet, _selected(rows)) for sheet, rows in sorted(by_sheet.items())
+            )
+        }
         out.append(
             {
                 "year": comb.year,
                 "horizontal": comb.horizontal,
                 "source": comb.source,
                 "vertical_crs": comb.vertical_crs,
-                "full_m2": float(land_px - missing),
-                "campaigns_selected": selected,
+                "full_m2": comb.full_m2,
+                "campaigns_selected": sorted(
+                    {
+                        records[s]["campaign"]
+                        for s in comb.sheets_full
+                        if s in records and records[s]["campaign"]
+                    }
+                ),
                 "sheet_records": records,
             }
         )
+    (area,) = report.areas  # a PL bbox request always has one part
     return {
         "schema": "archiwista-mockup-derived/1",
         "note": (
-            "Pola proponowane dla Kartografa (SPEC 12): full_m2 = land_m2 - piksele "
-            "ladu poza ramami pelnych arkuszy (pomiar _measure raportu); "
-            "sheet_records = rekord skorowidza, ktory pobierze --year (najnowszy pelny, "
-            "inaczej najnowszy); campaigns_selected = kampanie pelnych arkuszy."
+            "Pola raportu dostepnosci Kartografa: full_m2 = lad w ramach pelnych "
+            "arkuszy; sheet_records = rekord skorowidza, ktory pobierze --year "
+            "(najnowszy pelny, inaczej najnowszy; LAZ: kafle wybrane pokryciem); "
+            "campaigns_selected = kampanie pelnych arkuszy."
         ),
         "product": product,
-        "land_m2": float(land_px),
+        "land_m2": area.land_m2,
         "combinations": out,
     }
 

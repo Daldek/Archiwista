@@ -576,6 +576,7 @@ SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
 HANDOFF_CHECK = Draft202012Validator(
     json.loads((SCHEMAS / "nogat" / "handoff-1.schema.json").read_text("utf-8"))
 )
+# Hydrolog's payload, a copy of its ``src/hydrolog/schemas/`` at commit ``35054bf``.
 SERIES_CHECK = Draft202012Validator(
     json.loads(
         (SCHEMAS / "hydrolog" / "hydrolog-series-1.schema.json").read_text("utf-8")

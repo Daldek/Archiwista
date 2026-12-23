@@ -354,6 +354,9 @@ an adapter with a public API.
   `test_imports.py::test_archiwista_starts_without_obserwator`;
 - the Obserwator adapter imports only public names of `obserwator` and never
   `pyarrow` — `test_imports.py::test_obserwator_adapter_uses_only_public_api_and_never_pyarrow`;
+- tests, scripts and the mockup's tools import only the public names of a producer, those of
+  its top level and of `<producer>.testing` (Nogat AGI-7.1) —
+  `test_imports.py::test_repository_imports_only_public_names_of_a_producer`;
 - the server and its plugins start without loading a preview library (rio-tiler,
   laspy and their kin) — `test_imports.py::test_server_start_imports_no_preview_library`;
 - a producer without optional capabilities satisfies `SourceAdapter`
@@ -362,7 +365,9 @@ an adapter with a public API.
   `test_plugins.py`; the Kartograf API contract and the test store —
   `test_kartograf.py`, `test_store_fixture.py`;
 - `GET /api/v1/server` answers a document valid against the copy of Nogat's
-  `server-1.schema.json` — `test_server_document.py`.
+  `server-1.schema.json` — `test_server_document.py`;
+- the whole OpenAPI document is valid OpenAPI 3.1 and every reference in it resolves —
+  `test_openapi_contract.py`.
 
 **Rules adopted in the code (without a separate test):**
 
@@ -1577,7 +1582,7 @@ tokens, in both themes, and its WebP pictures; "Instrukcja" in the top bar opens
 Sans Regular from openmaptiles/fonts 2.0 (OFL-1.1; ranges U+0000–U+02FF,
 U+0400–U+04FF and U+2000–U+20FF). `vendor/vendor.json` lists every file
 with its SHA-256 sum, source and license; `tests/unit/test_vendor_integrity.py`
-rejects a file that is changed, missing or not listed. `nogat/` is Nogat's GUI kit 1.5.0 of the tag `std-1.9` (Nogat `99dbb61`; [A-ADR-054](decisions/0054-nogat-gui-kit.md)
+rejects a file that is changed, missing or not listed. `nogat/` is Nogat's GUI kit 1.6.0 (Nogat `0d1305e`; its API page lies in `api/nogat/`; [A-ADR-054](decisions/0054-nogat-gui-kit.md)
 errata 1 to 12, Nogat DEV-15.4 to DEV-15.7, DEV-15.13, DEV-15.15 to DEV-15.17, DEV-15.19, DEV-19.21, DEV-20.5, ECO-064, ECO-065, ECO-067, ECO-068, ECO-071, ECO-079 to ECO-083, ECO-087, ECO-089, ECO-092, ECO-099, ECO-103), copied whole, byte for byte
 and never edited: `nogat-app-menu.js` and `.css` (the element `<nogat-app-menu>`, the
 menu „Aplikacje”), `nogat-handoff.js` (the hand-off's labels, file name and text, the

@@ -13,7 +13,7 @@ public writers and no request leaving the process:
   to 10 October; Q every hour of 1 September and of 1 October only;
 * one answer of hydro-back captured at 03:00 UTC of 12 October
   (``pl.imgw.hydro_operational``, tier ``operational``, private) with the H of 10
-  and 11 October, spooled by ``obserwator.captures.write_spool`` into a state
+  and 11 October, spooled by ``obserwator.testing.write_spool`` into a state
   directory of the store's own and sealed by ``sync_store`` into the capture
   version of its day;
 * the hourly series ``SUBDAILY`` built by ``build_series``, one version per month
@@ -33,8 +33,7 @@ from pathlib import Path
 import pytest
 from obserwator import DownloadResult, archive_files, build_series, sync_store
 from obserwator import write_archive as write_obserwator_archive
-from obserwator.captures import write_spool
-from obserwator.providers.base import Answer
+from obserwator.testing import Answer, write_spool
 
 from tests.fixtures.obserwator_http import standin_source
 from tests.fixtures.obserwator_roots import data_root, raw_root

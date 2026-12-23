@@ -1,11 +1,11 @@
 {
-  "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6, DEV-15.18; A-ADR-054, A-ADR-068). The design tokens tokens.css, the marks and the social preview image og-image.png are listed here, each byte-identical to its source at the commit (its own 'commit' where it names one, the commit that last changed it; a comment in a copy would change its bytes); the kit's files (design/kit/: the app menu, the hand-off, the command form, the sources strip, the base maps and their catalogue, the map legend, the chart, the admin panel, the regulamin and the rest of kit 1.5.0) are copied byte for byte beside them with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
+  "description": "Copies of Nogat's visual identity and GUI kit (DEV-15.3, DEV-15.6, DEV-15.18; A-ADR-054, A-ADR-068). The design tokens tokens.css, the marks and the social preview image og-image.png are listed here, each byte-identical to its source at the commit (its own 'commit' where it names one, the commit that last changed it; a comment in a copy would change its bytes); the kit's files (design/kit/: the app menu, the hand-off, the command form, the sources strip, the base maps and their catalogue, the map legend, the chart, the admin panel, the regulamin and the rest of kit 1.6.0) are copied byte for byte beside them, the API page's three files into archiwista/api/nogat/, with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
   "source": "https://github.com/Daldek/Nogat",
-  "commit": "99dbb61a9cc0c48c321e961884aefe6cb327316c",
+  "commit": "0d1305e2bdc6c7493034a2367abadef1b60345c4",
   "kit": {
     "manifest": "nogat-kit.json",
-    "version": "1.5.0",
-    "sha256": "b358e4ef7cbb66242bf457b616a9daa13d7ddfc38ff50f93b8a98086b8bd4a52"
+    "version": "1.6.0",
+    "sha256": "12e1816dbe42cc6b7bd99340064a39a33c700a900b4145325be0068e4d7bbc67"
   },
   "files": {
     "og-image.png": {

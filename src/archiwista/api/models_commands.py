@@ -100,7 +100,7 @@ _CALL_EXAMPLE: dict[str, Any] = {
     "run": {"root": "./data"},
 }
 _AREA_ID = "5f2b9c0e7d41a3b6"
-_AREA_FILE = f"/home/kasia/.local/share/archiwista/areas/{_AREA_ID}.geojson"
+_AREA_FILE = f"/srv/data/archiwista/areas/{_AREA_ID}.geojson"
 _AREA_OPTIONS: dict[str, Any] = {
     "product": "orto",
     "sheet_system": "1992",
@@ -539,7 +539,7 @@ class VersionCommand(BaseModel):
                     "line": (
                         "kartograf elevation download --product nmt --sheet"
                         " N-34-130-D-d-2-4 --resolution 1m --vertical-crs EVRF2007"
-                        " --year 2022 --all-campaigns --root /mnt/nas/kartograf"
+                        " --year 2022 --all-campaigns --root /srv/data/kartograf"
                     ),
                 }
             ]

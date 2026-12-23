@@ -95,7 +95,7 @@ class DataDirRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
-            "examples": [{"path": f"/mnt/nas/raba/{ENGLISH.data}"}, {"path": None}]
+            "examples": [{"path": f"/srv/data/raba/{ENGLISH.data}"}, {"path": None}]
         },
     )
 
@@ -479,7 +479,7 @@ class SnapshotPlan(BaseModel):
                     "size_bytes": 192512,
                     "destination": {
                         "local": (
-                            f"/mnt/nas/raba/{ENGLISH.data}/{ENGLISH.snapshots}"
+                            f"/srv/data/raba/{ENGLISH.data}/{ENGLISH.snapshots}"
                             "/sieci/kanalizacja.gpkg"
                         ),
                         "aliases": [],
