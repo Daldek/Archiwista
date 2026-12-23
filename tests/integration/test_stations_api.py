@@ -26,7 +26,11 @@ from archiwista.api import models_stations
 from archiwista.auth import LOCAL_OWNER
 from archiwista.config import AppPaths, AppSettings, ConfigStore, StoreConfig
 from archiwista.index import AreaRecord, IndexWriter, initialize, scan_store
-from archiwista.sources.registry import PluginRegistry, load_registry
+from archiwista.sources.registry import (
+    PluginRegistry,
+    install_requirement,
+    load_registry,
+)
 from tests.fixtures.api_session import Caller, assert_problem, running_api
 from tests.fixtures.local_server import NoSources, local_paths
 from tests.fixtures.missing_package import hide_packages
@@ -521,14 +525,15 @@ def test_station_routes_answer_503_while_the_source_is_not_available(
         polish = owner.request("GET", "/stations", accept_language="pl")
 
     # Assert
+    requirement = install_requirement("obserwator")
     for response in answers:
         assert_problem(response, 503, "missing_dependency", "source_unavailable")
         source = response.json()["details"]["source"]
         assert (source["id"], source["state"]) == ("obserwator", "not_installed")
-        assert source["requirement"] == "archiwista[obserwator]"
-        assert 'pip install "archiwista[obserwator]"' in response.json()["hint"]
+        assert source["requirement"] == requirement
+        assert f'pip install "{requirement}"' in response.json()["hint"]
     assert polish.headers["content-language"] == "pl"
-    assert 'pip install "archiwista[obserwator]"' in polish.json()["detail"]
+    assert f'pip install "{requirement}"' in polish.json()["detail"]
 
 
 def test_openapi_documents_the_station_routes(served: Served) -> None:

@@ -142,7 +142,10 @@ def _errors() -> dict[str, Any]:
 
 
 def _example_lines(value: Any) -> Iterator[str]:
-    """Yield every producer command line among the examples of a document."""
+    """Yield every producer command line among the examples of a document.
+
+    A requirement (``kartograf @ git+…``) names a producer too and is no command.
+    """
     if isinstance(value, dict):
         for item in value.values():
             yield from _example_lines(item)
@@ -152,7 +155,7 @@ def _example_lines(value: Any) -> Iterator[str]:
     elif (
         isinstance(value, str)
         and value.split(" ", 1)[0] in PRODUCERS
-        and len(shlex.split(value)) > 1
+        and shlex.split(value)[1:2] not in ([], ["@"])
     ):
         yield value
 

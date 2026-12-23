@@ -19,7 +19,7 @@ import pytest
 
 from archiwista.auth import LOCAL_OWNER
 from archiwista.config import AppSettings, ConfigStore, StoreConfig
-from archiwista.sources.registry import load_registry
+from archiwista.sources.registry import install_requirement, load_registry
 from tests.fixtures.api_session import assert_problem, running_api
 from tests.fixtures.isolation import Canary
 from tests.fixtures.local_server import local_paths
@@ -104,7 +104,7 @@ def test_sources_obserwator_without_its_package_is_not_installed_and_kartograf_s
     )
     assert (
         isinstance(obserwator["fix"], str)
-        and 'pip install "archiwista[obserwator]"' in obserwator["fix"]
+        and f'pip install "{install_requirement("obserwator")}"' in obserwator["fix"]
     )
     assert (
         isinstance(obserwator["detail"], str) and "obserwator" in obserwator["detail"]

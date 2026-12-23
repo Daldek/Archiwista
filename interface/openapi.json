@@ -10223,18 +10223,18 @@
           },
           {
             "code": "missing_dependency",
-            "detail": "Data source kartograf is unavailable: producer package is not installed. Fix: install a compatible version: pip install \"kartograf<0.9,>=0.8.0\"",
+            "detail": "Data source kartograf is unavailable: producer package is not installed. Fix: install a compatible version: pip install \"kartograf @ git+https://github.com/Daldek/Kartograf@v<version>\"",
             "details": {
               "reason": "source_unavailable",
               "source": {
                 "id": "kartograf",
                 "package_version": null,
-                "requirement": "kartograf<0.9,>=0.8.0",
+                "requirement": "kartograf @ git+https://github.com/Daldek/Kartograf@v<version>",
                 "state": "not_installed",
                 "supported_versions": null
               }
             },
-            "hint": "install a compatible version: pip install \"kartograf<0.9,>=0.8.0\"",
+            "hint": "install a compatible version: pip install \"kartograf @ git+https://github.com/Daldek/Kartograf@v<version>\"",
             "instance": "/api/v1/stores",
             "status": 503,
             "title": "Missing optional dependency",
@@ -14806,7 +14806,7 @@
           },
           {
             "detail": "missing module obserwator",
-            "fix": "install a compatible version: pip install \"archiwista[obserwator]\"",
+            "fix": "install a compatible version: pip install \"archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>\"",
             "message": "Plugin obserwator: the producer package is not installed: missing module obserwator",
             "producer": "obserwator",
             "schemas": [],
