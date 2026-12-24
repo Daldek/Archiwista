@@ -10,16 +10,19 @@ run of the past.
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from archiwista.config import AppSettings, ScheduleEntry, StoreConfig
 from archiwista.errors import CommandRequestError, NotFoundError
+from archiwista.jobs import JobRecord
 from archiwista.jobs.downloads import (
     PlannedRun,
     RunPlanner,
     entry_store,
     schedule_order,
+    second_try_at,
 )
 
 DAY = datetime(2026, 12, 12, tzinfo=UTC)
@@ -320,3 +323,51 @@ def test_downloads_entry_store_refuses_a_missing_store() -> None:
         "reason": "store_without_producer",
         "option": "store",
     }
+
+
+def _failed(job_id: str, due: datetime, ended: datetime, **changes: Any) -> JobRecord:
+    fields: dict[str, Any] = {
+        "id": job_id,
+        "kind": "download",
+        "state": "failed",
+        "actor": "scheduler",
+        "actor_kind": "scheduler",
+        "session": None,
+        "store": "dane",
+        "params": {"schedule": {"id": "imgw", "due": due.isoformat()}},
+        "created_at": due,
+        "finished_at": ended,
+    }
+    return JobRecord(**{**fields, **changes})
+
+
+def test_downloads_second_try_comes_an_hour_after_the_failure_and_once() -> None:
+    """The run of the same elapse is made once more, never a third time."""
+    entry = _entry("imgw")
+    first = _failed("a", _at(0.5), _at(2))
+    yesterday = _failed("x", _at(0.5, day=-1), _at(2, day=-1))
+    second = _failed("b", _at(0.5), _at(3.5))
+
+    assert second_try_at(entry, first, yesterday) == _at(3)
+    assert second_try_at(entry, second, first) is None
+
+
+@pytest.mark.parametrize(
+    ("fields", "changes"),
+    [
+        # The next elapse comes within the hour.
+        ({"when": "*:0/30 UTC"}, {}),
+        ({"enabled": False}, {}),
+        ({}, {"state": "succeeded"}),
+        ({}, {"state": "partial"}),
+        ({}, {"state": "cancelled"}),
+        ({}, {"actor_kind": "local_owner"}),
+    ],
+)
+def test_downloads_no_second_try(
+    fields: dict[str, Any], changes: dict[str, Any]
+) -> None:
+    """A near elapse, a paused entry, a person's run and any other end have none."""
+    run = _failed("a", _at(0.5), _at(2), **changes)
+
+    assert second_try_at(_entry("imgw", **fields), run, None) is None

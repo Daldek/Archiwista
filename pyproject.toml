@@ -126,6 +126,8 @@ where = ["src"]
 include = ["archiwista*"]
 
 [tool.setuptools.package-data]
+# Nogat's field names (DEV-15.6) and the schemas of Archiwista's own documents.
+"archiwista" = ["vocabulary.json", "schemas/*.schema.json"]
 "archiwista.web" = ["**/*"]
 # The kit's API page of /api/v1/docs/ (Nogat AGI-6.12), byte for byte.
 "archiwista.api" = ["nogat/*"]

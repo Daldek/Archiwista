@@ -105,7 +105,10 @@ _Settings = Annotated[SettingsService, Depends(settings_service)]
 _Code = Annotated[
     str,
     Path(
-        description="Station code as its provider gives it (text).",
+        description=(
+            "Station code as its provider gives it (text), alone or after the"
+            " provider's id: `IMGW:149190310`."
+        ),
         examples=["149190310"],
     ),
 ]
@@ -813,6 +816,9 @@ def find_station(
     IndexQueryError
         The code means several stations (reason ``ambiguous_station``).
     """
+    named_provider, colon, own_code = code.partition(":")
+    if colon and provider in (None, named_provider):  # ``IMGW:149190310`` (DAT-2.1)
+        provider, code = named_provider, own_code
     page = queries.stations(
         StationQuery(store=store, provider=provider, code=code, limit=MAX_PAGE_LIMIT)
     )

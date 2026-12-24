@@ -208,6 +208,26 @@ def test_alerts_handle_sends_the_run_its_entry_and_the_run_before(
     assert document["host"]
 
 
+def test_alerts_handle_waits_for_the_second_try_of_a_failed_run(
+    tmp_path: Path,
+) -> None:
+    """The first failure is silent, the second of one elapse is sent (DAT-9.3)."""
+    # Arrange
+    first = _run("a", "failed")
+    jobs = _Jobs({"a": first, "b": _run("b", "failed")}, {"b": first})
+    alerts, kept = _alerts(tmp_path, jobs)
+
+    # Act
+    waits = alerts.handle("a")
+    sent = alerts.handle("b")
+
+    # Assert
+    assert waits is None
+    assert sent is not None and sent.status == 0
+    document = json.loads(kept.read_text(encoding="utf-8"))
+    assert (document["reason"], document["job"]["id"]) == ("failed", "b")
+
+
 def test_alerts_handle_sends_nothing_for_a_run_that_calls_for_none(
     tmp_path: Path,
 ) -> None:

@@ -249,7 +249,7 @@ export function CatalogStations(props) {
           dataset: params.dataset,
           meteo_kind: params.meteo_kind,
           year_type: params.year_type,
-          center: `${item.location.lon},${item.location.lat}`,
+          center: `${item.location.longitude},${item.location.latitude}`,
           zoom: STATION_ZOOM,
         })
     : null;
@@ -616,7 +616,7 @@ const STATION_ROWS = {
   Cells: StationCells,
   height: (item, narrow) =>
     item.group ? GROUP_ROW : PAD + LINE * (narrow ? lineCount(item) + 2 : Math.max(2, lineCount(item))),
-  key: (item) => (item.group ? `group:${item.group}` : `${item.store}/${item.provider}/${item.code}`),
+  key: (item) => (item.group ? `group:${item.group}` : `${item.store}/${item.provider}/${item.station_code}`),
   className: (item) => (item.group ? "st-group-row" : item.location.kind === "point" ? "" : "unlocated"),
   mappable: (item) => !item.group && item.location.kind === "point",
   pickable: (item) => !item.group,
@@ -661,7 +661,7 @@ function StationCells({ item, props }) {
         ${stationType(item)}${item.active === false ? ` · ${S.historical}` : ""}</span>
     </div>
     <div role="gridcell" class="cell c-code">
-      <span class="st-line mono ell">${item.code}</span>
+      <span class="st-line mono ell">${item.station_code}</span>
       <span class="st-line cell-sub">${providerName(item.provider)}${store}</span>
     </div>
     <div role="gridcell" class="cell c-river">

@@ -406,7 +406,7 @@ function stationHead(row, cardHref) {
     <${StationSymbol} shape=${stationShape(station)} state=${state} size=${12} />
     <a class="stl-name stl-open ell" href=${cardHref(station)} tabindex="-1"
       title=${t(TL.open_title, { name })}>${name}</a>${" "}
-    <span class="stl-code faint mono">${station.code}</span>${" "}
+    <span class="stl-code faint mono">${station.station_code}</span>${" "}
     ${variable}`;
 }
 
@@ -454,7 +454,7 @@ function yearHeaders(span, yearType) {
 function Tip({ row, col, span, yearType }) {
   const year = span.first + col - 1;
   const variable = row.variable;
-  const name = row.station.name ?? row.station.code;
+  const name = row.station.name ?? row.station.station_code;
   if (!variable) {
     const missing = t(TL.no_variable_title, { variable: row.missing ?? "" });
     return html`<b>${name}</b><div>${missing}</div>`;
@@ -496,7 +496,7 @@ function Tip({ row, col, span, yearType }) {
 function timelineRows(items, expanded, color) {
   const rows = [];
   items.forEach((station, position) => {
-    const id = `${station.store}/${station.provider}/${station.code}`;
+    const id = `${station.store}/${station.provider}/${station.station_code}`;
     const series = station.series[0] ?? null;
     const variables = series?.variables ?? [];
     const open = expanded.has(id) && variables.length > 0;
@@ -611,7 +611,7 @@ function unitForms(series) {
 /** A station for its row heading's title: name, type, river, code, provider, location. */
 function stationTitle(station) {
   const place = station.location.kind === "point" ? null : S.unlocated;
-  const code = `${station.code} · ${providerName(station.provider)}`;
+  const code = `${station.station_code} · ${providerName(station.provider)}`;
   return [station.name ?? S.unnamed, stationType(station), station.river, code, place]
     .filter(Boolean)
     .join(" · ");

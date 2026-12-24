@@ -9,6 +9,17 @@ command-line interface may change.
 
 ### Added
 
+- **A station has `station_code`, `longitude` and `latitude`** in the API and in `--json`, the names every
+  tool of the ecosystem uses. `code`, `lon` and `lat` stay beside them with the same values, marked
+  deprecated, until 0.15.0.
+- **A station can be named with its provider**: `--station IMGW:149190310` and
+  `/stations/IMGW:149190310`, where the code alone means stations of several providers.
+- **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.
+  The alert command runs when the second try fails too.
+- The JSON Schema of the project file, `src/archiwista/schemas/archiwista-project-1.schema.json`, is part of
+  the package. The format does not change.
+- The metadata of files written by the coming releases of Kartograf is read: the provider's lines as
+  `attribution` and `terms_notice`, the writer as `producer` and `producer_version`.
 - **A demo mode for anyone, without sign-in** ([A-ADR-073](decisions/0073-the-demo-mode.md)): with the table `[demo]` of
   `config.toml` (`enabled`, `project`, `set`) `archiwista serve` shows one closed set of one
   project, read only: „Mapa”, „Katalog”, „Zestaw” and the file card with its preview. There are
@@ -46,6 +57,8 @@ command-line interface may change.
 
 ### Changed
 
+- **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
+  spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
 - **Every command of `archiwista` is `<group> <command>` with each value after its flag**
   (Nogat AGI §3, [A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md)). The old forms work until 0.14.0: each does what the
   new one does and names it in a warning on standard error, and `--help` lists it. Change scripts

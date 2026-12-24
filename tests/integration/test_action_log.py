@@ -1044,10 +1044,10 @@ def pages(caller: Caller, query: str) -> list[dict[str, Any]]:
 
 
 def csv_rows(data: bytes) -> list[list[str]]:
-    """Return the rows of a CSV export: UTF-8 with a BOM, CRLF, a header first."""
+    """Return the rows of a CSV export: UTF-8 without a BOM, CRLF, a header first."""
     text = data.decode("utf-8")
-    assert text.startswith("\ufeff") and text.endswith("\r\n")
-    rows = list(csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline="")))
+    assert text.startswith("id,at,") and text.endswith("\r\n")
+    rows = list(csv.reader(io.StringIO(text, newline="")))
     assert rows[0] == list(FIELDS)
     return rows[1:]
 

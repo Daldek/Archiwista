@@ -238,8 +238,8 @@ function SeriesChart({ station, charts, chosen, params, names, actions }) {
     max_points: maxPoints,
   };
   const chart = useResource(
-    (signal) => (maxPoints > 0 ? getStationSeries(station.code, query, { signal }) : Promise.resolve(null)),
-    [station.store, station.provider, station.code, chosen.dataset, keys.join(","), from ?? "", to ?? "", yearType ?? "", maxPoints],
+    (signal) => (maxPoints > 0 ? getStationSeries(station.station_code, query, { signal }) : Promise.resolve(null)),
+    [station.store, station.provider, station.station_code, chosen.dataset, keys.join(","), from ?? "", to ?? "", yearType ?? "", maxPoints],
   );
   // The whole series as the API gave it without a range: the bound of a zoom out.
   const whole = useRef(null);
@@ -252,7 +252,7 @@ function SeriesChart({ station, charts, chosen, params, names, actions }) {
   const zoomed = Boolean(from || to);
   const chooseKeys = (next) => setParams({ chart_variable: next.join(","), from: null, to: null });
   const onPlot = (next) => setMeasured((now) => (samePlot(now, next) ? now : next));
-  const api = `/api/v1/stations/${encodeURIComponent(station.code)}/series?${seriesSearch(query)}`;
+  const api = `/api/v1/stations/${encodeURIComponent(station.station_code)}/series?${seriesSearch(query)}`;
   return html`<div class="sch">
     <div class="sch-tools">
       ${charts.length > 1
@@ -354,7 +354,7 @@ function HandoffPanel({ station, charts, chosen, variable, names, from, to }) {
   const act = async (way) => {
     setState({ ...HANDOFF_IDLE, busy: true });
     try {
-      const doc = await getStationHandoff(station.code, {
+      const doc = await getStationHandoff(station.station_code, {
         store: station.store,
         provider: station.provider,
         dataset: kind.chart.dataset,

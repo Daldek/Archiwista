@@ -470,7 +470,7 @@ def _station_line(item: StationItem | StationTimelineItem | ComparedStation) -> 
     groundwater = None if isinstance(item, ComparedStation) else item.groundwater_kind
     return message(
         "cli.station_line",
-        code=item.code,
+        code=item.station_code,
         name=_value(item.name),
         kind=_kind(item.kind, groundwater),
         provider=_provider(item.provider),
@@ -548,7 +548,7 @@ def _card_text(card: StationCard) -> str:
     lines: list[str] = [
         message(
             "cli.station_title",
-            code=item.code,
+            code=item.station_code,
             name=_value(item.name),
             provider=_provider(item.provider),
             store=item.store,
@@ -568,8 +568,8 @@ def _card_text(card: StationCard) -> str:
         lines.append(
             message(
                 "cli.station_located",
-                lon=_value(location.lon),
-                lat=_value(location.lat),
+                lon=_value(location.longitude),
+                lat=_value(location.latitude),
                 source=_value(location.source),
                 uncertainty=_value(location.uncertainty_m),
                 catalog=_value(item.catalog),
@@ -613,7 +613,7 @@ def _chart_text(chart: StationChart) -> str:
     lines: list[str] = [
         message(
             "cli.station_chart_title",
-            code=chart.code,
+            code=chart.station_code,
             dataset=chart.dataset,
             series=_value(chart.series),
             year_type=label("series.year_type", chart.year_type),

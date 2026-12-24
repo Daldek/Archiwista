@@ -5,10 +5,12 @@ A run the scheduler started (a ``download`` of the actor ``scheduler`` whose
 ``partial`` when the entry's run before it ended ``partial`` too, runs the
 command of ``[schedule_alert]`` with the run's summary as JSON on its standard
 input (``archiwista-schedule-alert/1``): e.g. a script that sends it to a
-chat. A run a person started (``Uruchom teraz``, a retry) sends no alert,
-but it counts as the run before the next one. The command runs without a
-shell, in a thread of its own, for at most ``ALERT_TIMEOUT_S``; its outcome
-goes to the server's log, never back to the job.
+chat. A failed run that will be tried once more (``downloads.second_try_at``)
+sends none: its second try reports. A run a person started (``Uruchom teraz``,
+a retry) sends no alert, but it counts as the run before the next one. The
+command runs without a shell, in a thread of its own, for at most
+``ALERT_TIMEOUT_S``; its outcome goes to the server's log, never back to the
+job.
 """
 
 import json
@@ -22,6 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from archiwista.config import ScheduleEntry, SettingsService
+from archiwista.jobs.downloads import second_try_at
 from archiwista.jobs.supervisor import JobEvent, JobRecord, JobSupervisor
 
 logger = logging.getLogger(__name__)
@@ -168,8 +171,8 @@ class ScheduleAlerts:
         Returns
         -------
         AlertOutcome or None
-            How the command ended; ``None`` when no alert was due or no
-            command is configured.
+            How the command ended; ``None`` when no alert was due, when the run
+            will be tried once more, or when no command is configured.
         """
         alert = self._settings.get().schedule_alert
         job = self._jobs.get(job_id)
@@ -187,6 +190,12 @@ class ScheduleAlerts:
             (item for item in self._settings.get().schedule if item.id == entry_id),
             None,
         )
+        if (
+            reason == "failed"
+            and entry is not None
+            and second_try_at(entry, job, previous) is not None
+        ):
+            return None
         document = alert_document(reason, self._summarize(job), entry, previous)
         outcome = run_alert(alert.argv(), document, timeout_s=self._timeout_s)
         log = logger.info if outcome.status == 0 else logger.warning

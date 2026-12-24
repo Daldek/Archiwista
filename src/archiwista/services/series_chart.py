@@ -622,7 +622,7 @@ def _chart_fields(
     return {
         "store": series.store,
         "provider": series.provider,
-        "code": series.code,
+        "station_code": series.code,
         "dataset": series.dataset,
         "kind": series.kind,
         "time_unit": series.time_unit,

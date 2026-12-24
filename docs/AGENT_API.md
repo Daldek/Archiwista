@@ -957,7 +957,10 @@ each variable's state and label when `dataset` is given, or a grid above `limit`
 `extent`, the box of every station counted (section 3, "The whole extent of a query"). A
 code that several stations share answers `400` with `details.reason`
 `ambiguous_station` and the stations in `details.stations`: ask again with `store`
-and `provider`. Without Obserwator every station route answers `503
+and `provider`, or with the provider before the code (`/stations/IMGW:149190310`,
+`--station IMGW:149190310`). A station has `station_code`, and its `location`
+`longitude` and `latitude`; `code`, `lon` and `lat` are the same values under the
+names of before 0.14, deprecated and gone in 0.15.0. Without Obserwator every station route answers `503
 missing_dependency` (`source_unavailable`) with the fix in `hint`. `GET
 /stations/datasets` names the datasets with station series (`archiwista stations
 datasets`): each one's key, the producer's name of its segment, provider, family
@@ -1693,7 +1696,9 @@ with the queue's rules (above); a run the supervisor or the producer refuses is
 kept as the entry's `refusal` until a run starts. A run that ends `failed`, or
 `partial` after a run of the same entry that ended `partial`, runs the command of
 `[schedule_alert]` with `archiwista-schedule-alert/1` on its standard input; a
-run a person started sends none.
+run a person started sends none. A run of the scheduler that ends `failed` is made
+once more an hour later, as a second job with the same `params.schedule.due`, unless
+the entry's next elapse comes sooner; only the second failure alerts then.
 
 - `archiwista schedule list` / `GET /schedule` (any session; served with the
   jobs): `items`, each entry with its fields and `line` (the command line of the
@@ -1781,7 +1786,7 @@ server restart. This is a sampled audit, not a count of all failed requests.
   `count`) and holds every entry older than that one, newest first, as an
   attachment named `archiwista_log_<UTC date>_<time>Z.<format>`
   (`archiwista_log_2026-11-21_143022Z.jsonl`): JSON Lines (`format=jsonl`, the default; `application/jsonl`, an
-  `ActionEntryModel` per line) or CSV (`format=csv`; UTF-8 with a BOM, CRLF, a
+  `ActionEntryModel` per line) or CSV (`format=csv`; UTF-8 without a byte-order mark, CRLF, a
   header of the field names, the objects as JSON text, null as an empty cell). A
   CSV cell that starts with `=`, `+`, `-`, `@`, a tab, CR or LF begins with `'`, so
   a spreadsheet shows it as text: drop that `'` to read the value. `archiwista log

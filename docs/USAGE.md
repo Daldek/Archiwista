@@ -1356,6 +1356,8 @@ above).
   entry it runs after), "błędny" (a run would be refused now; the reason and its fix stand
   under it) or "bez dalszych uruchomień" (no further runs). A run the scheduler could not
   start (offline mode, a store that is gone) is named under the state until a run starts.
+- A run of the schedule that failed is made once more an hour later, unless the entry's next
+  time comes sooner. The alert command runs after the second failure, not after the first.
 - The tab says when an alert command is configured (`[schedule_alert]`), and is read
   again as the queue is: every 2 seconds while a run waits or runs, else every 15 seconds.
 - **Changing the schedule is an administrator's** (the role `admin`, permission

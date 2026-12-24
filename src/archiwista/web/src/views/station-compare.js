@@ -155,7 +155,7 @@ function useLoneName(stations) {
   );
   const station = lone ? (card.data?.station ?? null) : null;
   if (!station || stationAddress(station) !== stations[0]) return new Map();
-  return new Map([[stations[0], station.name ?? station.code]]);
+  return new Map([[stations[0], station.name ?? station.station_code]]);
 }
 
 /** The stations of the address as chips with „×”, by name once it is known. */
@@ -200,8 +200,8 @@ function AddStation({ dataset, stations, onAdd }) {
                   setText("");
                   onAdd(stationAddress(item));
                 }}>
-                <b>${item.name ?? item.code}</b>
-                <span class="faint">${item.code} · ${providerName(item.provider)}${item.river ? ` · ${item.river}` : ""}</span>
+                <b>${item.name ?? item.station_code}</b>
+                <span class="faint">${item.station_code} · ${providerName(item.provider)}${item.river ? ` · ${item.river}` : ""}</span>
               </button>
             </li>`,
           )}
@@ -251,7 +251,7 @@ function Comparison({ params, stations, dataset, datasetName, variable, onRemove
   const extent = extentOf(data, whole.current?.key === key ? whole.current : null);
   const onPlot = (next) => setMeasured((now) => (samePlot(now, next) ? now : next));
   const api = `/api/v1/stations/compare?${searchOf(query)}`;
-  const names = new Map((data?.stations ?? []).map((item) => [stationAddress(item), item.name ?? item.code]));
+  const names = new Map((data?.stations ?? []).map((item) => [stationAddress(item), item.name ?? item.station_code]));
   return html`
     <${Chosen} stations=${stations} names=${names} onRemove=${onRemove} />
     ${data ? html`<${StaleNote} stores=${data.stale_stores} />` : null}
@@ -308,8 +308,8 @@ function Panels({ answer, datasetName, width, extent, range, loading, whole, onP
   return html`<figure class=${`scmp-figure${loading ? " busy" : ""}`}>
     <div class="scmp-panels">
       ${answer.stations.map((item, index) => {
-        const name = item.name ?? item.code;
-        const title = `${name} · ${item.code}`;
+        const name = item.name ?? item.station_code;
+        const title = `${name} · ${item.station_code}`;
         const missing = item.series === null ? C.no_series : C.no_variable;
         return html`<div class=${`scmp-panel${item.chart ? "" : " missing"}`} key=${stationAddress(item)}
           data-station=${stationAddress(item)}>
@@ -375,8 +375,8 @@ function Facts({ answer }) {
             const years = valued ? spanText(valued.from, valued.to, String) : "–";
             const longest = gap ? `${spanText(gap.from, gap.to, day)} (${count(gap.units, forms)})` : "–";
             return html`<tr key=${stationAddress(item)} data-station=${stationAddress(item)}>
-              <th scope="row"><span class="scmp-name">${item.name ?? item.code}</span>
-                <span class="faint mono"> ${item.code} · ${providerName(item.provider)}</span></th>
+              <th scope="row"><span class="scmp-name">${item.name ?? item.station_code}</span>
+                <span class="faint mono"> ${item.station_code} · ${providerName(item.provider)}</span></th>
               ${coverage
                 ? html`<td class="tabular" data-fact="years">${years}</td>
                     <td data-fact="label">${coverage.label}</td>
