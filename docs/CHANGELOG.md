@@ -61,8 +61,22 @@ command-line interface may change.
   | `--role admin store_writer`, `--member a b` | `--role admin,store_writer`, or the flag again |
 
   `--end` of `log list` and `log export` includes its moment. A shortened flag (`--proj`) and an
-  option of one value given twice are refused. `-h`, `-V`, `-v`, `-q`, `--json` and `--lang` stand
-  before or after the command, and `archiwista --version` prints the version.
+  option of one value given twice are refused, and every switch has its pair (`--zip`, `--no-zip`).
+  `-h`, `-V`, `-v`, `-q`, `--json` and `--lang` stand before or after the command, and
+  `archiwista --version` prints the version.
+- **An error of the command line names the option, not the parameter of the API**: `details` has the
+  shared `reason` (`missing_option`, `wrong_type`, `out_of_range`, `not_allowed` …), the `option` and
+  its `flag` (AGI-3.3) in place of `invalid_request` with a JSON Pointer, and the document names its
+  `command`. Reasons that change: `confirmation_required` of `project delete` is `missing_option`,
+  `backup_missing` of `state import` is `path_missing`, `invalid_log_level` is `not_allowed`, `usage`
+  of `layer list` is `missing_option`. The API's answers stay, but a style or a layer that a file
+  lacks has the reason `not_allowed`.
+- `--bbox` needs `--crs`, and `users remove` and `groups remove` need `--yes`. Until 0.14.0 a call
+  without them works as before (EPSG:4326) and warns.
+- `archiwista users password` asks only at a terminal; a script without `--stdin` is refused
+  (`missing_option`) where it waited.
+- `archiwista doctor` and `archiwista index build` take `--json`: the checks, and the finished scans as the
+  `JobList` of the API.
 - **`GET /api/v1/server` gives the API's base relative to the document**: `api` is
   `{"1": "../v1"}` (Nogat AGI-6.7), where `/api/v1` lost the prefix of a proxy or a mount.
   Resolve it against the address of the document; without a prefix it names the same address.

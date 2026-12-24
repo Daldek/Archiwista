@@ -159,7 +159,10 @@ def add_commands(commands: Commands) -> None:
         help=message("cli.preview_output_help"),
     )
     preview.add_argument(
-        "--build", action="store_true", help=message("cli.preview_build_help")
+        "--build",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.preview_build_help"),
     )
 
 

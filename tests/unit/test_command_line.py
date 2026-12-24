@@ -88,6 +88,9 @@ def _both_calls(name: str, form: OldForm) -> tuple[list[str], list[str]]:
     for flag in form.switches:
         old += [flag, "false"]
         new.append(f"--no-{flag[2:]}")
+    if "--yes" in form.implied:
+        new.append("--yes")
+        given.add("yes")
     for group in parser._mutually_exclusive_groups:
         if group.required and not given & {a.dest for a in group._group_actions}:
             action = group._group_actions[0]
@@ -120,6 +123,8 @@ def test_an_old_form_reads_as_the_current_one_and_says_so(
         assert f'"{before_flag}"' in told and f'"{now_flag}"' in told
     for flag in form.values:
         assert flag in told
+    if "--yes" in form.implied:
+        assert "--yes" in told
     assert all("(deprecated)" in line and REMOVED_IN in line for line in warnings)
 
 
@@ -145,6 +150,20 @@ def test_an_old_name_that_is_now_a_group_is_told_from_it(
     assert args["command"] == command
     assert {name: args[name] for name in values} == values
     assert warnings
+
+
+def test_every_switch_has_its_pair() -> None:
+    """What is on or off is ``--x`` and ``--no-x`` (AGI-3.11)."""
+    shared = {"--check", "--force", "--yes"}  # given or not (AGI-3.4)
+    alone = [
+        f"{name} {flag_of(action)}"
+        for name in commands()
+        for action in declared(name)._actions
+        if isinstance(action, argparse._StoreTrueAction)
+        and action not in declared(name).general
+    ]
+
+    assert [found for found in alone if found.split(" ")[-1] not in shared] == []
 
 
 def test_the_version_flag_with_a_value_is_the_old_option_alone_the_programs() -> None:
@@ -177,6 +196,19 @@ def test_a_value_may_begin_with_a_minus_and_a_digit() -> None:
     args, _ = read("slot", "find", "--years", "-2023", "--bbox", "-10,40,0,45")
 
     assert (args["years"], args["bbox"]) == ("-2023", "-10,40,0,45")
+
+
+def test_a_box_without_its_crs_is_in_degrees_for_a_time_and_says_so() -> None:
+    """``--bbox`` names its CRS; the call of an earlier release still works."""
+    box = ("slot", "find", "--bbox", "19,49,20,50")
+
+    left_out, warnings = read(*box)
+    named, silent = read(*box, "--crs", "EPSG:4326")
+
+    assert left_out == named
+    assert silent == []
+    (warning,) = warnings
+    assert "--crs EPSG:4326" in warning and REMOVED_IN in warning
 
 
 @pytest.mark.parametrize("where", ["before", "after"])
@@ -222,6 +254,10 @@ def test_the_general_flags_stand_before_and_after_the_command(where: str) -> Non
         ),
         (
             "project area --project raba",
+            {"reason": "missing_option", "one_of": ["--area-id", "--clear"]},
+        ),
+        (
+            "project area --project raba --no-clear",
             {"reason": "missing_option", "one_of": ["--area-id", "--clear"]},
         ),
         (

@@ -164,6 +164,18 @@ class CommandParser(argparse.ArgumentParser):
         )
         self.general = frozenset(general._group_actions)
 
+    @property
+    def flags(self) -> dict[str, str]:
+        """Return the flag of each option by its name, ``dest`` and query parameter."""
+        flags = {}
+        for action in self._actions:
+            if action not in self.general and action.option_strings:
+                flag = flag_of(action)
+                flags[action.dest] = flags[option_name(flag)] = flag
+        known = set(flags.values())
+        flags |= {name: flag for name, flag in _QUERY_FLAGS.items() if flag in known}
+        return flags
+
     def format_help(self) -> str:
         """Return the help: the sentence, the usage, the options, the examples."""
         formatter = self._get_formatter()
@@ -291,6 +303,10 @@ def _old_options(form: OldForm) -> list[tuple[str, str]]:
     named += [(f"{flag} false", f"--no-{flag[2:]}") for flag in form.switches]
     if form.values:
         named.append((message("command_line.bare_value"), ", ".join(form.values)))
+    named += [
+        (message("command_line.without", flag=flag), f"{flag} {text}".rstrip())
+        for flag, text in form.implied.items()
+    ]
     return named
 
 
@@ -359,11 +375,12 @@ class LineReader:
         text = self._find_command()
         if text is None and self.command is None:
             text = self.parser.format_help()
+        form = OLD_FORMS.get(self.command or "", OldForm())
         if text is None:
-            text = self._read_options(OLD_FORMS.get(self.command or "", OldForm()))
+            text = self._read_options(form)
         if text is not None:
             return text
-        self._check()
+        self._check(form)
         return self._namespace()
 
     # The command.
@@ -593,7 +610,7 @@ class LineReader:
 
     # The whole call.
 
-    def _check(self) -> None:
+    def _check(self, form: OldForm) -> None:
         """Refuse options that exclude each other and those the call lacks."""
         if self._given.get("verbose") and self._given.get("quiet"):
             raise self._exclusive(["--verbose", "--quiet"])
@@ -602,9 +619,18 @@ class LineReader:
             for action in self.parser._actions
             if action.required and action.dest not in self._given
         ]
+        if self._has("--bbox") and self._has("--crs") is False:
+            missing.append("--crs")  # a box names its CRS (AGI-3.14)
+        for flag in [flag for flag in missing if flag in form.implied]:
+            self._imply(flag, form.implied[flag])
+            missing.remove(flag)
         for group in self.parser._mutually_exclusive_groups:
             actions = group._group_actions
-            given = [flag_of(a) for a in actions if a.dest in self._given]
+            given = [
+                flag_of(a)
+                for a in actions
+                if self._given.get(a.dest, False) is not False
+            ]
             if len(given) > 1:
                 raise self._exclusive(given)
             if group.required and not given:
@@ -617,6 +643,23 @@ class LineReader:
         if missing:
             detail = message("command_line.missing_option", flags=", ".join(missing))
             raise self._refused("missing_option", detail, missing[0], missing=missing)
+
+    def _has(self, flag: str) -> bool | None:
+        """Return whether an option is given; ``None`` when the command lacks it."""
+        action = self.parser._option_string_actions.get(flag)
+        return None if action is None else action.dest in self._given
+
+    def _imply(self, flag: str, text: str) -> None:
+        """Take what a call without an option meant before the option was required."""
+        action = self.parser._option_string_actions[flag]
+        if action.nargs == 0:
+            self._switch(action, flag)
+        else:
+            self._store(action, flag, text)
+        new = f"{flag} {text}".rstrip()
+        self.warnings.append(
+            message("command_line.old_missing", new=new, version=REMOVED_IN)
+        )
 
     def _namespace(self) -> argparse.Namespace:
         command = cast(str, self.command)

@@ -377,8 +377,9 @@ def test_the_command_needs_yes_and_then_does_what_the_route_does(
         document = json.loads(refusal.err.strip().splitlines()[-1])
         assert document["code"] == "validation_error"
         assert document["details"] == {
-            "reason": "confirmation_required",
-            "option": "--yes",
+            "reason": "missing_option",
+            "option": "yes",
+            "flag": "--yes",
         }
         assert "--yes" in refusal.err.splitlines()[0]
         assert status == 0, printed.err

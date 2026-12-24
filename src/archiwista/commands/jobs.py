@@ -142,10 +142,16 @@ def add_commands(commands: Commands) -> None:
     )
     pin_mode = started.add_mutually_exclusive_group()
     pin_mode.add_argument(
-        "--pin-add", action="store_true", help=message("cli.jobs_pin_add_help")
+        "--pin-add",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.jobs_pin_add_help"),
     )
     pin_mode.add_argument(
-        "--pin-open", action="store_true", help=message("cli.jobs_pin_open_help")
+        "--pin-open",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.jobs_pin_open_help"),
     )
     listed = commands.add(
         "jobs list", "cli.jobs_list_help", "jobs list --state failed --limit 20"

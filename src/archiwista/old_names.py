@@ -33,6 +33,9 @@ class OldForm:
         The flags of lists that took several values after one flag, with spaces.
     switches : tuple of str
         The flags that took ``true`` or ``false``, now ``--x`` and ``--no-x``.
+    implied : Mapping of str to str
+        The flags a call may still leave out, each with the value it then had (empty
+        for a flag without one); ``--crs`` counts beside ``--bbox`` only.
     """
 
     name: str | None = None
@@ -40,6 +43,7 @@ class OldForm:
     options: Mapping[str, str] = field(default_factory=dict)
     spaced: tuple[str, ...] = ()
     switches: tuple[str, ...] = ()
+    implied: Mapping[str, str] = field(default_factory=dict)
 
 
 _PROJECT = ("--project",)
@@ -51,10 +55,13 @@ _JOB = ("--job",)
 _STATION = ("--station",)
 _RANGE = {"--from": "--start", "--to": "--end"}
 _TIME = {"--since": "--start", "--until": "--end"}
+_DEGREES = {"--crs": "EPSG:4326"}
 _STATIONS = OldForm(
     options={"--q": "--query", "--bbox-crs": "--crs"},
     switches=("--active", "--boundary"),
+    implied=_DEGREES,
 )
+_REMOVED = OldForm(values=_ID, implied={"--yes": ""})
 
 OLD_FORMS: Final[Mapping[str, OldForm]] = MappingProxyType(
     {
@@ -89,7 +96,10 @@ OLD_FORMS: Final[Mapping[str, OldForm]] = MappingProxyType(
         "project unpin": OldForm(name="project-unpin", values=_GROUP),
         "project verify": OldForm(name="project-verify", values=_GROUP),
         "slot find": OldForm(
-            name="search", values=("--query",), options={"--bbox-crs": "--crs"}
+            name="search",
+            values=("--query",),
+            options={"--bbox-crs": "--crs"},
+            implied=_DEGREES,
         ),
         "slot show": OldForm(name="entry", values=("--store", "--slot")),
         "layer list": OldForm(name="layers"),
@@ -124,14 +134,14 @@ OLD_FORMS: Final[Mapping[str, OldForm]] = MappingProxyType(
         "jobs log": OldForm(values=_JOB),
         "users add": OldForm(values=_ID, spaced=("--role",)),
         "users roles": OldForm(values=("--id", "--role")),
-        "users remove": OldForm(values=_ID),
+        "users remove": _REMOVED,
         "users password": OldForm(values=_ID),
         "users disable": OldForm(values=_ID),
         "users enable": OldForm(values=_ID),
         "users end-sessions": OldForm(values=_ID),
         "groups add": OldForm(values=_ID, spaced=("--member",)),
         "groups members": OldForm(values=("--id", "--member")),
-        "groups remove": OldForm(values=_ID),
+        "groups remove": _REMOVED,
         "state import": OldForm(values=("--input-file",)),
         "stations list": _STATIONS,
         "stations timeline": _STATIONS,

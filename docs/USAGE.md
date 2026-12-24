@@ -2135,6 +2135,9 @@ A call is `archiwista <group> <command>` with every value after the flag of its 
   versions and pins may hold a comma, so each has its own flag: `--group model --group rzeki`. An
   option of one value given twice is refused.
 - What is on or off is `--active` or `--no-active`.
+- A box names its reference system: `--bbox 19,49,20,50 --crs EPSG:4326`.
+- What removes a project, an account or a group needs `--yes`; nothing asks. `users password` asks for
+  the password at a terminal, and a script gives it on standard input with `--stdin`.
 
 The names of 0.12 still work until 0.14: `archiwista project-init KATALOG` does what `archiwista project
 init --project-dir KATALOG` does and names the new form in a warning on standard error, unless `--quiet`
@@ -2194,8 +2197,8 @@ Errors use the shared [Nogat error registry](https://github.com/Daldek/Nogat/blo
 
 | Code | Exit | Meaning and what to do |
 |---|---|---|
-| `validation_error` | 2 | invalid input: see `errors`; a wrong use of the command line is the same |
-| `not_found` | 3 | an unknown store, slot or project, or a project you may not see |
+| `validation_error` | 2 | invalid input: see `errors`, on the command line `details` with `reason`, `option` and `flag` |
+| `not_found` | 3 | an unknown store, slot or project, a project you may not see, or an input file that does not exist |
 | `conflict` | 4 | a job that writes this index already runs: follow it instead of retrying |
 | `missing_dependency` | 6 | a producer plugin is missing or has an unsupported version: run the command in `hint` |
 | `store_unavailable` | 8 | the store cannot be read (an unmounted share): connect it, then `archiwista index build`; or the producer refuses the directory (for Kartograf: no `kartograf-store.json`, `reason` `no_marker`): run the command in `hint` once |

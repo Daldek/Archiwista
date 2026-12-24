@@ -39,7 +39,7 @@ LAST_ADMIN_CHANGES = [
         {"disabled": True},
     ),
     (("users", "roles", "--id", ADMIN), "PATCH", f"/users/{ADMIN}", {"roles": []}),
-    (("users", "remove", "--id", ADMIN), "DELETE", f"/users/{ADMIN}", None),
+    (("users", "remove", "--id", ADMIN, "--yes"), "DELETE", f"/users/{ADMIN}", None),
 ]
 
 
@@ -202,6 +202,7 @@ def test_cli_refuses_a_password_the_policy_or_the_repetition_refuses(
         return next(answers)
 
     monkeypatch.setattr("getpass.getpass", type_unseen)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
     before = team.state.snapshot()
 
     # Act
@@ -223,6 +224,29 @@ def test_cli_refuses_a_password_the_policy_or_the_repetition_refuses(
     assert len(prompts) == (0 if len(typed) == 1 else 2)
     assert team.state.password_record(PERSON) is None
     assert team.state.snapshot() == before
+
+
+def test_a_password_without_a_terminal_needs_the_flag_that_reads_it(
+    team: Api,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A script is told of ``--stdin``, never asked (AGI-3.5)."""
+    # Arrange
+    monkeypatch.setattr("sys.stdin", io.StringIO(f"{TYPED}\n"))
+
+    # Act
+    status, out, err = command(team, capsys, "users", "password", "--id", PERSON)
+
+    # Assert
+    document = refusal(out, err, status)
+    assert document["code"] == "validation_error"
+    assert document["details"] == {
+        "reason": "missing_option",
+        "option": "stdin",
+        "flag": "--stdin",
+    }
+    assert team.state.password_record(PERSON) is None
 
 
 def test_unknown_account_is_refused_alike_at_the_terminal_and_over_http(

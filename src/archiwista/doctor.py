@@ -10,6 +10,7 @@ that stopped, a folder of copies that cannot be written, and a state folder
 with less room than its index.
 """
 
+import json
 import os
 import shutil
 import socket
@@ -18,7 +19,7 @@ import stat
 import sys
 from collections.abc import Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal, TextIO
@@ -970,6 +971,7 @@ def doctor_main(
     *,
     shared: SharedSettings | None = None,
     lang: Lang | None = None,
+    as_json: bool = False,
 ) -> int:
     """Print the diagnostics and return the process exit status.
 
@@ -983,7 +985,15 @@ def doctor_main(
         others passed, ``11`` (``failed``) when every check failed.
     """
     report = run_doctor(paths, registry, shared=shared, lang=lang)
-    out.write(format_report(report))
+    if as_json:
+        document = {
+            "checks": [asdict(check) for check in report.checks],
+            "errors": report.errors,
+            "warnings": report.warnings,
+        }
+        out.write(json.dumps(document, ensure_ascii=False) + "\n")
+    else:
+        out.write(format_report(report))
     if not report.errors:
         return OUTCOMES["ok"]
     everything_failed = report.errors == len(report.checks)

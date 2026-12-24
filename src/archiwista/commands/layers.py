@@ -29,9 +29,9 @@ from archiwista.commands.previews import LocalPreviews, local_previews
 from archiwista.config import AppPaths, AppSettings, SettingsValidationError
 from archiwista.default_store import load_settings
 from archiwista.error_document import (
+    Problem,
     describe,
     exception_problem,
-    fail,
     refuse,
     validation_problem,
 )
@@ -88,6 +88,7 @@ def add_commands(commands: Commands) -> None:
     )
     layers.add_argument(
         "--thumbnail",
+        dest="layer",
         metavar=message("metavar.key"),
         help=message("cli.layers_thumbnail_help"),
     )
@@ -139,13 +140,11 @@ def main(
         written, ``--thumbnail`` without ``--output``, unusable settings, index
         or preview cache) returns the exit code of its registry code.
     """
-    if (args.thumbnail is None) != (args.output is None):
-        return fail(
-            err,
-            "validation_error",
-            message("cli.layers_output_required"),
-            reason="usage",
-        )
+    if (args.layer is None) != (args.output is None):
+        missing = "output" if args.output is None else "layer"
+        details = {"reason": "missing_option", "option": missing}
+        text = message("cli.layers_output_required")
+        return refuse(Problem("validation_error", text, details=details), err)
     try:
         with language("en"):  # the error document that reports a refusal is English
             query = LayersQuery(
@@ -156,10 +155,10 @@ def main(
                 group=args.group,
             )
             image = None
-            if args.thumbnail is not None:
+            if args.layer is not None:
                 image = LayerThumbnailQuery(
                     **query.model_dump(),
-                    layer=args.thumbnail,
+                    layer=args.layer,
                     size=args.size,
                     style=args.style,
                 )

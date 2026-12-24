@@ -17,5 +17,7 @@
 3. `project`, `file`, `version` and `preview` were commands and are groups now. A word after them that names a command of the group is the new form; anything else is the value of the old one (`project raba` is `project show --project raba`).
 4. A list whose texts may hold a comma (the names of a project's sets, pins, versions, a producer's call) takes one text per flag and is never split.
 5. The parameters of the HTTP API keep their names (`q`, `bbox_crs`, `from`, `to`, `since`, `until`): an `app`'s command line has the shared names, its routes are not a catalog's. `query_flag` is the one place that names the difference.
+6. A refusal of a command names the option a person typed: `error_document.running` holds the command and
+   the flag of each parameter, so the models and services that the routes share keep their pointers.
 
 **Consequences:** A script written for 0.12 works with 0.13 and reads the new form in the warning; `--quiet` leaves the warning out. `--end` of `log list` and `log export` counts the moment itself, where `until` of the route leaves it out.

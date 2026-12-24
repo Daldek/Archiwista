@@ -73,7 +73,9 @@ services as the HTTP routes, as the owner of the local installation
 
 - standard output carries nothing but JSON of the route's response schema, the
   same as over HTTP, including the fields `stale` and `stale_stores`; its texts
-  are English, as over HTTP without `Accept-Language`;
+  are English, as over HTTP without `Accept-Language`. Two commands have no route:
+  `doctor --json` prints `checks` (`level`, `message`, `fix`), `errors` and `warnings`, and
+  `index build --json` the `JobList` of its scans;
 - an error prints nothing on standard output. The last line of standard error
   is the error document `archiwista-error/1` as compact JSON (section 7), and
   the exit status is the registry's exit code of its `code`: `2` invalid input
@@ -621,7 +623,7 @@ cursor is safe in a URL).
   invalid_project_file`, `unsupported_project_schema`), a lock another change
   holds (`409 project_locked`) and an entry that cannot be removed (`500
   io_error`). Without `--yes` the command removes nothing: `validation_error`,
-  reason `confirmation_required`, `details.option` `--yes` (nothing asks
+  reason `missing_option`, `details.option` `yes` (nothing asks
   interactively). Logged as `project.delete` (target the project's `id`, the member of its
   file, [A-ADR-071](decisions/0071-a-stable-id-of-a-project.md);
   `before` its access entry; `details`: `name`, `path`, `kept`, the entries
@@ -1392,15 +1394,24 @@ The command line gives the same information as the error document
 standard output), for example for `archiwista slot find --limit=201 --json`:
 
 ```json
-{"schema":"archiwista-error/1","code":"validation_error","title":"Invalid input","message":"Invalid request data: query.limit.","details":{"reason":"invalid_request","errors":[{"pointer":"/query/limit","type":"less_than_equal","message":"Input should be less than or equal to 200"}]},"exit_code":2}
+{"schema":"archiwista-error/1","code":"validation_error","title":"Invalid input","message":"Option --limit: Input should be less than or equal to 200","hint":"archiwista slot find --help describes the options.","details":{"reason":"out_of_range","option":"limit","flag":"--limit"},"exit_code":2,"command":"slot find"}
 ```
 
 `exit_code` is the registry's exit code of `code` (`null` for the codes that
 exist only in REST: `unauthorized`, `method_not_allowed`, `rate_limited`; the
 command then exits `1`); `message` and `hint` are English, as the document is
 machine output, and the line before it, for a person, says the same in the
-language of `--lang`, else of `lang` of `nogat.toml` (Polish by default); the schema's optional `command` is left
-out. The schema is `schemas/nogat/error-1.schema.json`.
+language of `--lang`, else of `lang` of `nogat.toml` (Polish by default); `command` is the
+command's full name (left out for a command of one word and for `jobs …`, a name the schema
+keeps for a tool's server). The schema is `schemas/nogat/error-1.schema.json`.
+
+An option that is missing or wrong is named in `details`: `option` (its name), `flag` (as
+typed) and `reason`, where the API gives `errors[]` with the pointer of the parameter:
+`unknown_command`, `unknown_option`, `missing_option`, `missing_value`, `repeated_option`,
+`exclusive_options`, `unexpected_argument`, `wrong_type`, `out_of_range` or `not_allowed`
+(with `value` and `allowed`). Several of them are listed in `details.errors`, the first one
+also in `details`. An input file that does not exist is `not_found`, reason `path_missing`
+(`state import`).
 
 Every command but `archiwista doctor` first moves what Archiwista 0.8 kept in its data folder
 (the index, the job logs, the scratch and the caches) to `<state_dir>/archiwista` and

@@ -164,7 +164,7 @@ def test_cli_refuses_a_log_level_variable_that_names_no_level(
     document = refusal(captured.out, captured.err, status)
     assert document["code"] == "validation_error"
     assert document["details"] == {
-        "reason": "invalid_log_level",
+        "reason": "not_allowed",
         "option": ENV_LOG_LEVEL,
         "value": "loud",
         "allowed": ["debug", "info", "warning", "error"],

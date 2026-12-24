@@ -142,7 +142,7 @@ def test_admin_cli_json_equals_http(
     pairs.append((cli("project", "share", "--project", "raba"), put.json()))
     pairs.append((cli("users", "list"), get("/users")))
     pairs.append((cli("groups", "list"), get("/groups")))
-    removed = cli("users", "remove", "--id", "anna.nowak")
+    removed = cli("users", "remove", "--id", "anna.nowak", "--yes")
     pairs.append((cli("users", "list"), get("/users")))
     pairs.append((cli("groups", "list"), get("/groups")))
 
@@ -486,7 +486,7 @@ def test_read_commands_text_for_people(
     assert page[0] == 0 and "Następna strona: --cursor " in page[1]
     document = refusal(refused[1], refused[2], refused[0])
     assert (document["code"], refused[0]) == ("validation_error", 2)
-    assert "query.limit" in refused[2]
+    assert "Opcja --limit" in refused[2]
 
 
 def test_token_is_one_time_and_expires(
@@ -1008,6 +1008,6 @@ def test_layers_cli_equals_http(
     assert missing["code"] == "not_found"
     assert (usage_error["code"], usage_error["details"]["reason"]) == (
         "validation_error",
-        "usage",
+        "missing_option",
     )
     assert not refused.exists()

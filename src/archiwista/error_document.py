@@ -12,7 +12,8 @@ process, in the language of its reader (``Problem.localized``) - the API in the
 ``Accept-Language`` of the request, English without one, the document in
 English and the line for a person on the command line in the person's language
 (``person_language``: ``lang`` of ``nogat.toml``, else Polish). Codes, reasons
-and keys are not texts.
+and keys are not texts. A refusal of a command names what the person typed: the
+command, and a parameter of a route as the option it came from (``running``).
 """
 
 import json
@@ -21,8 +22,8 @@ import sqlite3
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field
-from typing import Any, Final, Self, TextIO
+from dataclasses import dataclass, field, replace
+from typing import Any, Final, Self, TextIO, cast
 
 from archiwista._errors import BY_CODE
 from archiwista.errors import (
@@ -53,6 +54,26 @@ _COMMAND_NAME: Final = re.compile(
 REGISTRY_PAGE: Final = (
     "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md"
 )
+# The reasons of a refused option that every tool shares (AGI-3.3), by pydantic's type
+# of the error; another type is a value of the wrong form.
+_OPTION_REASONS: Final[Mapping[object, str]] = {
+    "missing": "missing_option",
+    "literal_error": "not_allowed",
+    "enum": "not_allowed",
+    **dict.fromkeys(
+        (
+            "greater_than",
+            "greater_than_equal",
+            "less_than",
+            "less_than_equal",
+            "string_too_long",
+            "string_too_short",
+            "too_long",
+            "too_short",
+        ),
+        "out_of_range",
+    ),
+}
 # The exit status of a code that has no exit code (the REST-only codes).
 FALLBACK_EXIT_STATUS: Final = 1
 
@@ -80,6 +101,37 @@ def person_language(lang: Lang) -> Iterator[None]:
         yield
     finally:
         _PERSON_LANGUAGE.reset(token)
+
+
+@dataclass(frozen=True, slots=True)
+class RunningCommand:
+    """The command whose refusals ``refuse`` writes.
+
+    Attributes
+    ----------
+    name : str
+        Its full name, ``jobs list``.
+    flags : Mapping[str, str]
+        The flag of each option by its name and by the parameter of the route it is.
+    """
+
+    name: str
+    flags: Mapping[str, str]
+
+
+_RUNNING: ContextVar[RunningCommand | None] = ContextVar(
+    "archiwista_running_command", default=None
+)
+
+
+@contextmanager
+def running(command: RunningCommand) -> Iterator[None]:
+    """Write every refusal inside the block as one of ``command``."""
+    token = _RUNNING.set(command)
+    try:
+        yield
+    finally:
+        _RUNNING.reset(token)
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,6 +351,7 @@ def describe(error: ArchiwistaError) -> Problem:
                 "message": error.message,
             },
         )
+        details.setdefault("reason", "not_allowed")
     return Problem(error.code, detail, hint, details, errors)
 
 
@@ -344,6 +397,64 @@ def error_document(
     return document
 
 
+def _by_options(problem: Problem, command: RunningCommand) -> Problem:
+    """Return a refusal with the options of ``command`` for a route's parameters.
+
+    An invalid value of the request (``errors``) becomes ``details`` with the shared
+    ``reason``, the ``option`` and its ``flag`` (AGI-3.3); several of them also stand in
+    ``details.errors``. An ``option`` the details name already gets its ``flag``.
+    """
+    details = dict(problem.details)
+    if not problem.errors:
+        flag = command.flags.get(str(details.get("option")))
+        if flag is not None:
+            details |= {"option": _option_of(flag), "flag": flag}
+        return replace(problem, details=details)
+    named = [_option_error(item, command, details) for item in problem.errors]
+    details |= {key: value for key, value in named[0].items() if key != "message"}
+    detail = cast(str, named[0]["message"])
+    if len(named) > 1:
+        details["errors"] = named
+        given = dict.fromkeys(str(item["flag"]) for item in named if "flag" in item)
+        if given:
+            detail = message("command_line.refused_options", flags=", ".join(given))
+    hint = message("command_line.help_hint", command=f"archiwista {command.name}")
+    return Problem(problem.code, detail, problem.hint or hint, details)
+
+
+def _option_error(
+    item: Mapping[str, object], command: RunningCommand, details: Mapping[str, Any]
+) -> dict[str, object]:
+    """Return one invalid value of a request as the option it came from."""
+    # ``/body/pin/project`` is ``--pin-project``, ``/body/calls/0/run`` is ``--call``.
+    parts = str(item["pointer"]).split("/")[2:]
+    names = ("_".join(parts[:count]) for count in range(len(parts), 0, -1))
+    flag = next((command.flags[name] for name in names if name in command.flags), None)
+    text = item["message"]
+    if flag is None:
+        return {"reason": details.get("reason"), "message": text}
+    reason = details.get("reason")
+    if reason not in _OPTION_REASONS.values():
+        reason = _OPTION_REASONS.get(item["type"], "wrong_type")
+    if reason == "missing_option":
+        shown = message("command_line.missing_option", flags=flag)
+    elif isinstance(text, Message):
+        shown = message("command_line.refused_value", flag=flag, detail=text)
+    else:  # the text of pydantic, English
+        shown = message("command_line.invalid_value", flag=flag, detail=text)
+    return {
+        "reason": reason,
+        "option": _option_of(flag),
+        "flag": flag,
+        "message": shown,
+    }
+
+
+def _option_of(flag: str) -> str:
+    """Return the name of an option as documents write it: ``version_id``."""
+    return flag.lstrip("-").replace("-", "_")
+
+
 def refuse(
     problem: Problem,
     err: TextIO,
@@ -365,15 +476,21 @@ def refuse(
     err : TextIO
         Standard error.
     command : str or None, optional
-        The command, for the document.
+        The command, for the document; the one of ``running`` without it.
     with_hint : bool, default False
-        Also write the ``hint`` for the person, after the ``detail``.
+        Also write the ``hint`` for the person, after the ``detail``; always for an
+        invalid value of an option.
 
     Returns
     -------
     int
         The registry's exit code; ``1`` for a REST-only code.
     """
+    call = _RUNNING.get()
+    if call is not None:
+        command = command or call.name
+        with_hint = with_hint or bool(problem.errors)
+        problem = _by_options(problem, call)
     err.write(f"{localize(problem.detail, _PERSON_LANGUAGE.get())}\n")
     if with_hint and problem.hint:
         err.write(f"{localize(problem.hint, _PERSON_LANGUAGE.get())}\n")
