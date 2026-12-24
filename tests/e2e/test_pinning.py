@@ -39,7 +39,7 @@ STORE = "zespol"
 PROJECT = "projekt-01"
 INDEX_TIMEOUT_S = 60.0
 # „Stan lokalny” names NMT files so (the product's name in the index).
-NMT_FILES = "Pliki „Digital Terrain Model 1 m (ASC grid)” w obszarze"
+NMT_FILES = "Pliki „Numeryczny model terenu” w obszarze"
 READ_TIMEOUT_MS = 30_000
 NO_PROJECT = (
     "Ta sesja nie może zmienić żadnego projektu: przypina właściciel projektu albo"

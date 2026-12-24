@@ -49,6 +49,7 @@ from archiwista.errors import (
     ProjectFileError,
     ProjectFileWriteError,
     ProjectLockedError,
+    ProjectsUnreadableError,
 )
 from archiwista.index.types import (
     ProjectAreaState,
@@ -56,11 +57,13 @@ from archiwista.index.types import (
     ProjectWrite,
 )
 from archiwista.index.writer import IndexWriter
+from archiwista.messages import message
 from archiwista.paths import resolve_indexed_path
 from archiwista.projects import (
     PROJECT_FILE,
     ProjectDocument,
     give_project_id,
+    invalid_file,
     parse_document,
     read_name,
     read_project_area,
@@ -255,6 +258,62 @@ def project_directories(
             if path not in outside:
                 found.add(path)
     return tuple(Path(path) for path in sorted(found))
+
+
+def read_every_project(
+    project_dirs: Sequence[Path], stores: Sequence[StoreConfig]
+) -> tuple[tuple[Path, ProjectDocument], ...]:
+    """Read every project file discovery finds now, or refuse to answer.
+
+    For an answer that must miss no project (A-ADR-072): unlike
+    ``scan_projects``, which lists an unreadable project with its problem and
+    keeps what it knew of a directory out of reach, one of either refuses the
+    whole answer. Nothing is written and the index is not read.
+
+    Returns
+    -------
+    tuple of (Path, ProjectDocument)
+        Each project directory with what its file holds, ordered by path.
+
+    Raises
+    ------
+    ProjectsUnreadableError
+        A project directory is missing or cannot be listed, or a project file
+        is invalid, of a newer format or a link out of its project directory:
+        every such place is named.
+    """
+    skipped = _store_directories(stores)
+    unreadable: list[str] = []
+    outside: set[str] = set()
+    found: set[str] = set()
+    for directory in project_dirs:
+        for path, _ in _discover(Path(directory), skipped, unreadable, outside):
+            found.add(path)
+    places: dict[str, str] = {
+        path: message("project.dir_out_of_reach") for path in unreadable
+    }
+    read: list[tuple[Path, ProjectDocument]] = []
+    for path in sorted(found):
+        try:
+            if path in outside:
+                raise invalid_file("", "path_outside_root")
+            read.append((Path(path), parse_document(read_project_json(Path(path)))))
+        except ProjectFileError as error:
+            places[path] = error.message
+    if places:
+        raise ProjectsUnreadableError(
+            message(
+                "project.not_all_readable",
+                places="; ".join(f"{path}: {why}" for path, why in places.items()),
+            ),
+            details={
+                "places": [
+                    {"path": path, "message": why} for path, why in places.items()
+                ]
+            },
+            hint=message("fix.projects_unreadable"),
+        )
+    return tuple(read)
 
 
 def _store_directories(stores: Sequence[StoreConfig]) -> set[str]:

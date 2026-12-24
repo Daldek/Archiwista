@@ -1015,6 +1015,10 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   (Archiwista never does). Members of a newer Archiwista's `/1` that this one does not
   know are kept; a file in a newer schema (`archiwista-project/2`) or an invalid one is
   shown with its problem and never written over.
+- **What is pinned** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista pinned-versions` lists every version
+  the projects pin, once, by store and dataset, for a copy of a store that keeps only the
+  current and the pinned versions. It reads the project files, writes nothing and refuses the
+  whole list when one project cannot be read.
 - **Discovery:** the project directories in effect (`<data_dir>/projects` of `nogat.toml`
   first, then those of the configuration; 5.5, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)) are searched
   for `archiwista-project.json` only (depth ≤ 4, skipping `.git`, store directories and

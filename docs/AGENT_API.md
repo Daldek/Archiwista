@@ -38,6 +38,7 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | card of one version | `archiwista version MAGAZYN WERSJA` | `GET /stores/{store}/versions/{version}` |
 | projects | `archiwista projects [--store MAGAZYN]` | `GET /projects` |
 | card of a project | `archiwista project PROJEKT` | `GET /projects/{project}` |
+| every data version the projects pin, once, by store and dataset, from the project files ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) | `archiwista pinned-versions` | — |
 | stations of the station catalogs (IMGW-PIB, ČHMÚ) with the coverage of each variable of their series, a page of them year by year (the Timeline), a station's card, a station's series as a chart, a comparison of 2 to 5 stations, and the datasets with station series (the Obserwator source) | `archiwista stations list [options]` (the parameters of `GET /stations` as options of the same names, a repeatable one repeated), `stations timeline --dataset … [options]` (the same options, `--dataset` required), `stations show KOD [--store …] [--provider …] [--dataset …] [--years …] [--year-type …]`, `stations series KOD --variable … [options]`, `stations compare --station MAGAZYN/DOSTAWCA/KOD --station … --dataset … --variable … [options]`, `stations datasets [--store …]` | `GET /stations`, `GET /stations/timeline`, `GET /stations/{code}`, `GET /stations/{code}/series`, `GET /stations/compare`, `GET /stations/datasets`; `GET /stations/{code}/coverage` and `GET /map/stations` over HTTP only |
 | a variable of a station's series as a hand-off to Hydrolog's statistics (`nogat-handoff/1` with `hydrolog-series/1`, [A-ADR-052](decisions/0052-station-series-to-hydrolog.md)): every day of a daily series, or the annual maxima of complete hydrological years | `archiwista stations handoff KOD --variable … [--dataset …] [--resolution annual] [--from …] [--to …]` (the document itself on standard output; save it as `archiwista_handoff_NAZWA.json`) | `GET /stations/{code}/handoff` |
 | a new project; its name and description, its area, the store of a producer's pins ([A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `archiwista project-init KATALOG [--name NAZWA] [--description TEKST] [--area-id OBSZAR]`, `project-edit PROJEKT [--name NAZWA] [--description TEKST]`, `project-area PROJEKT (--area-id OBSZAR \| --clear)`, `project-store PROJEKT PRODUCENT --store MAGAZYN` | `POST /projects`, `PATCH /projects/{project}`, `PUT /projects/{project}/area`, `PUT /projects/{project}/stores/{producer}` |
@@ -462,6 +463,13 @@ cursor is safe in a URL).
   the same routes, and a pin's `command` (`not_rebuildable` with
   `command_refusal`) tells beforehand which pins a check, a restore or a re-pin
   cannot reach (D5).
+- `archiwista pinned-versions --json` ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) prints `projects`, the count of the
+  projects read, and `items` (`store`, `root`, `producer`, `dataset`, `version`, the version's
+  directory relative to `root`, `file`, `sha256`, `size_bytes`, `projects` with `id`, `name` and
+  `path`) of every project, whoever sees it. `store` and `root` are `null` for a store that is
+  not configured, `dataset` for a version the index does not hold. A project that cannot be read
+  refuses the list: `data_error`, reason `projects_unreadable`, `details.places` (`path`,
+  `message`). Nothing is written.
 - `archiwista projects` / `GET /projects` and `archiwista project PROJEKT` /
   `GET /projects/{project}`: the projects visible to the actor; a hidden project
   answers like a missing one (`404`). A project is its directory, which holds
