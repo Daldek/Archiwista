@@ -16,7 +16,7 @@ from typing import Final, Literal
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from archiwista.api import API_PREFIX
+from archiwista.api.docs import SERVER_URL
 from archiwista.api.stations import STATION_PRODUCER
 from archiwista.shared_settings import TOOL
 from archiwista.sources.registry import APP_DISTRIBUTION, PluginRegistry
@@ -32,7 +32,9 @@ class ServerService(BaseModel):
     tool: str = Field(description="The tool, `archiwista`.")
     version: str = Field(description="Archiwista's version, as `/health` reports it.")
     api: dict[str, str] = Field(
-        description="Each served major of the API and its base, relative to the host."
+        description=(
+            "Each served major of the API and its base, relative to this document."
+        )
     )
     capabilities: list[str] = Field(
         description=(
@@ -66,7 +68,7 @@ class ServerDocument(BaseModel):
                         {
                             "tool": TOOL,
                             "version": "0.9.0",
-                            "api": {"1": API_PREFIX},
+                            "api": {"1": SERVER_URL},
                             "capabilities": [
                                 "stores",
                                 "map",
@@ -124,7 +126,7 @@ def get_server(request: Request) -> Response:
             ServerService(
                 tool=TOOL,
                 version=version(APP_DISTRIBUTION),
-                api={"1": API_PREFIX},
+                api={"1": SERVER_URL},
                 capabilities=capabilities(request),
                 gui=request.app.state.gui.get(TOOL) or "/",
             )

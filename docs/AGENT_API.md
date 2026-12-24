@@ -136,9 +136,9 @@ The server listens on `127.0.0.1` only (port `8090` by default, the setting
 
 Before a session, `GET /server` (also `HEAD`, from 0.9.0) tells a client what this
 server serves, as Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`):
-one service, `{"tool": "archiwista", "version": "0.9.0", "api": {"1": "/api/v1"},
+one service, `{"tool": "archiwista", "version": "0.9.0", "api": {"1": "../v1"},
 "capabilities": [...], "gui": "/"}`. `version` is the one of `GET /health`, `api` is
-relative to the server's address, `gui` is Archiwista's entry of `[nogat.gui]` of
+relative to the document's address, `gui` is Archiwista's entry of `[nogat.gui]` of
 `nogat.toml` (else `/`), and `capabilities` name only what this server serves:
 `stores`, `map`, `previews`, `projects`, `jobs`, `schedule`, `commands`, and
 `stations` while the Obserwator plugin is available. It names no provider and no

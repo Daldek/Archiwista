@@ -12688,7 +12688,7 @@
             "services": [
               {
                 "api": {
-                  "1": "/api/v1"
+                  "1": "../v1"
                 },
                 "capabilities": [
                   "stores",
@@ -12737,7 +12737,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Each served major of the API and its base, relative to the host.",
+            "description": "Each served major of the API and its base, relative to this document.",
             "title": "Api",
             "type": "object"
           },

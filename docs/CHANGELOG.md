@@ -38,6 +38,9 @@ command-line interface may change.
 
 ### Changed
 
+- **`GET /api/v1/server` gives the API's base relative to the document**: `api` is
+  `{"1": "../v1"}` (Nogat AGI-6.7), where `/api/v1` lost the prefix of a proxy or a mount.
+  Resolve it against the address of the document; without a prefix it names the same address.
 - **The state database `state.sqlite` has schema 2.** The first start or command brings it up to
   date and leaves the database as it was as `state-schema-1.sqlite` beside it (mode `0600`). An
   older Archiwista refuses schema 2; to go back, put that copy in place of `state.sqlite` with
