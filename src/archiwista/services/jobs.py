@@ -2,7 +2,7 @@
 
 ``cancel``, ``retry`` and ``log`` take a job the principal sees and refuse any
 other one as an unknown job (``404``, ``job.not_found``), for ``POST
-/jobs/{job}/cancel``, ``POST /jobs/{job}/retry``, ``GET /jobs/{job}/log`` and
+/jobs/{job_id}/cancel``, ``POST /jobs/{job_id}/retry``, ``GET /jobs/{job_id}/log`` and
 ``archiwista jobs cancel|retry|log`` alike (ADR-038):
 
 - ``cancel`` is for whoever started the job and for administrators

@@ -23,7 +23,6 @@ type Channel = Callable[..., Awaitable[Any]]
 NO_KEY = "no front key: a session signs a client in (A-ADR-046)"
 NO_LIMIT = "no request limit: every route but the sign-in needs a session"
 LEFT_OUT = {
-    "openapi": "the document's server is the root and its paths repeat /api/v1",
     "server_names_no_gui": "Archiwista serves its own page, which its entry names",
     "key_missing": NO_KEY,
     "key_wrong": NO_KEY,
@@ -68,6 +67,7 @@ def test_the_server_conforms_to_the_suite(tmp_path: Path) -> None:
 
     passed = {r.case for r in report.results if r.outcome == "passed"}
     assert passed == {
+        "openapi",
         "server_document",
         "page_routes",
         "unknown_path",

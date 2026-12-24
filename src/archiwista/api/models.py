@@ -2145,7 +2145,7 @@ class JobDetail(BaseModel):
     """A background job: what it does, who asked, how far it got, how it ended.
 
     Its events (progress, notices, changes of state) stream from
-    `GET /jobs/{job}/events`. A job only of projects the session does not
+    `GET /jobs/{job_id}/events`. A job only of projects the session does not
     see is listed `hidden` with its kind, store, who, state, times and
     progress counts, and answers `404` at its own address; a `preview` job
     lists only the refs (and failures) of visible projects, with whole counts.
@@ -2296,7 +2296,7 @@ class JobDetail(BaseModel):
             "True for a job only of projects the session does not see, as"
             " `GET /jobs` lists it (ADR-047): its `params` are empty, its"
             " `session`, `result` and `error` `null`, its `progress` has"
-            " `current` and `total` only; `GET /jobs/{job}`, its events and its"
+            " `current` and `total` only; `GET /jobs/{job_id}`, its events and its"
             " log answer `404`."
         ),
     )

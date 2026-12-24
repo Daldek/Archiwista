@@ -415,7 +415,7 @@ class DenialLog:
             The refusal, with its action and target.
         route : str
             The method and the route's path below ``/api/v1``, e.g. ``POST
-            /jobs/{job}/cancel``; a route of the page's own whole, e.g. ``GET
+            /jobs/{job_id}/cancel``; a route of the page's own whole, e.g. ``GET
             /api/admin/feedback``.
         path : str
             The request's path below ``/api/v1``: the target of a refusal

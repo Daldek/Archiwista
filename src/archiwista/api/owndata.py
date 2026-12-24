@@ -724,7 +724,7 @@ def start_project_scan(
     Otherwise a person (with their agents) has one such scan waiting or
     running (`429 rate_limited`, reason `scan_running`) and a project's
     folder is scanned at most once a minute (`scan_too_soon`), both with
-    `Retry-After`. Follow it with `GET /jobs/{job}/events`.
+    `Retry-After`. Follow it with `GET /jobs/{job_id}/events`.
     """
     job = start_own_scan(jobs, queries, project, principal=principal, visible=visible)
     return _accepted(job, response, jobs, visible)

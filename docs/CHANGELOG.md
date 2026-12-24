@@ -9,8 +9,6 @@ command-line interface may change.
 
 ### Added
 
-- The OpenAPI document names its server, an address relative to itself (`servers`, Nogat AGI-6.2),
-  so that a client reads the paths right behind a proxy's prefix too. No address changes.
 - The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
 - `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
 
@@ -21,6 +19,14 @@ command-line interface may change.
   `DELETE /api/admin/feedback/{id}`. The former ones under `/api/v1/` answer `404`, and the
   OpenAPI document no longer lists them. The page moves with them; a script that reads the
   reports, or a proxy that protects administrators' addresses, takes the new ones.
+- **The OpenAPI document `/api/v1/openapi.json` is written anew for generated clients** (Nogat
+  AGI-6.2, AGI-6.10); no address of the API changes. Its paths are relative to the API's base
+  (`/slots`, not `/api/v1/slots`), which `servers` names relative to the document (`../v1`), so
+  they hold behind a proxy's prefix too. The path parameter of a job is `job_id` (was `job`) in
+  every `/jobs/{job_id}…`. `security` says what the server asks: the session cookie and the
+  `X-Archiwista-CSRF` header together (they stood as two alternatives), and nothing (`[]`) for
+  the five operations open without a session. A client generated from the document is generated
+  again; one that writes `/api/v1/jobs/<id>` itself needs no change.
 - On a phone every view keeps its whole name in the navigation: an administrator's further
   views („Ustawienia”, „Konta”, „Grupy”, „Zgłoszenia”, „Dziennik”) open from „Więcej”.
 - „Ustawienia” is read-only from the start for a person without the role `admin`: the same

@@ -41,6 +41,29 @@ def _resolves(document: object, reference: str) -> bool:
     return root == "#"
 
 
+def test_openapi_document_names_the_security_the_server_checks() -> None:
+    """The cookie and the CSRF header together, nothing for the open operations."""
+    document = json.loads(DOCUMENT.read_text(encoding="utf-8"))
+    operations = {
+        f"{method.upper()} {path}": operation["security"]
+        for path, methods in document["paths"].items()
+        for method, operation in methods.items()
+    }
+
+    unsigned = {name for name, security in operations.items() if security == []}
+    signed = [operations[name] for name in operations.keys() - unsigned]
+
+    assert unsigned == {
+        "GET /server",
+        "GET /session/methods",
+        "POST /session",
+        "POST /session/login",
+        "POST /session/proxy",
+    }
+    assert signed
+    assert all(security == [{"session": [], "csrf": []}] for security in signed)
+
+
 def test_openapi_document_is_valid_openapi_3_1() -> None:
     """The whole document validates and no reference dangles."""
     document = json.loads(DOCUMENT.read_text(encoding="utf-8"))

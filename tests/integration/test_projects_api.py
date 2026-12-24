@@ -531,15 +531,15 @@ def test_openapi_documents_creating_and_changing_a_project(paths: AppPaths) -> N
 
     routes = document["paths"]
     operations = {
-        ("create_project", "201", "ProjectRequest"): routes["/api/v1/projects"]["post"],
-        ("update_project", "200", "ProjectChange"): routes[
-            "/api/v1/projects/{project}"
-        ]["patch"],
-        ("set_project_area", "200", "AreaChoice"): routes[
-            "/api/v1/projects/{project}/area"
-        ]["put"],
+        ("create_project", "201", "ProjectRequest"): routes["/projects"]["post"],
+        ("update_project", "200", "ProjectChange"): routes["/projects/{project}"][
+            "patch"
+        ],
+        ("set_project_area", "200", "AreaChoice"): routes["/projects/{project}/area"][
+            "put"
+        ],
         ("set_project_store", "200", "StoreChoice"): routes[
-            "/api/v1/projects/{project}/stores/{producer}"
+            "/projects/{project}/stores/{producer}"
         ]["put"],
     }
     schemas = document["components"]["schemas"]

@@ -1945,7 +1945,7 @@
 
 /**
  * A background job: `202` of POST …/scan, …/footprints, …/link-check, …/preview,
- * `/projects/{project}/scan` and …/snapshots, `GET /jobs/{job}` and the items of
+ * `/projects/{project}/scan` and …/snapshots, `GET /jobs/{job_id}` and the items of
  * `GET /jobs`.
  *
  * @typedef {object} JobDetail
@@ -2024,7 +2024,7 @@
  */
 
 /**
- * The end of a job's log (`GET /jobs/{job}/log`): its worker's standard error,
+ * The end of a job's log (`GET /jobs/{job_id}/log`): its worker's standard error,
  * in English.
  *
  * @typedef {object} JobLog
@@ -2059,7 +2059,7 @@
  */
 
 /**
- * Handlers of a job's event stream (`GET /jobs/{job}/events`, SSE).
+ * Handlers of a job's event stream (`GET /jobs/{job_id}/events`, SSE).
  *
  * @typedef {object} JobHandlers
  * @property {(data: {current: number, total: number}) => void} [onProgress] - A scan
@@ -2883,7 +2883,7 @@
  */
 
 /**
- * The plans a `check` job kept (`GET /jobs/{job}/plan`): their totals and the
+ * The plans a `check` job kept (`GET /jobs/{job_id}/plan`): their totals and the
  * plan of each call planned (a call whose check failed has none).
  *
  * @typedef {object} ActionPlanInfo
@@ -2962,7 +2962,7 @@
  * The newest run of an entry, the scheduler's or a person's („Uruchom teraz”).
  *
  * @typedef {object} ScheduleRun
- * @property {string} job - Job id (`GET /jobs/{job}`).
+ * @property {string} job - Job id (`GET /jobs/{job_id}`).
  * @property {JobDetail["state"]} state
  * @property {string} actor - Who started it: `local` or an account.
  * @property {JobDetail["actor_kind"]} actor_kind - `scheduler` for a scheduled run.

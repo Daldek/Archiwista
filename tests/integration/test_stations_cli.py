@@ -223,7 +223,7 @@ def test_stations_options_are_the_parameters_of_the_routes(doors: Doors) -> None
     document = doors.http("/openapi.json")
 
     def parameters(path: str) -> set[str]:
-        operation = document["paths"][f"/api/v1{path}"]["get"]
+        operation = document["paths"][path]["get"]
         return {item["name"] for item in operation["parameters"]}
 
     def options(name: str) -> dict[str, list[str]]:

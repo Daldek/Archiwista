@@ -559,14 +559,14 @@ def test_areas_openapi_documents_both_bodies(owner: Caller) -> None:
     document = owner.request("GET", "/openapi.json").json()
 
     # Assert
-    operation = document["paths"]["/api/v1/areas"]["post"]
+    operation = document["paths"]["/areas"]["post"]
     assert operation["operationId"] == "create_area"
     content = operation["requestBody"]["content"]
     assert content["application/json"]["schema"]["properties"]["geometry"]
     assert content["application/octet-stream"]["schema"]["format"] == "binary"
     assert {"201", "400", "500", "503"} <= set(operation["responses"])
-    get = document["paths"]["/api/v1/areas/{area_id}"]["get"]
-    coverage = document["paths"]["/api/v1/local-coverage"]["get"]
+    get = document["paths"]["/areas/{area_id}"]["get"]
+    coverage = document["paths"]["/local-coverage"]["get"]
     assert (get["operationId"], coverage["operationId"]) == (
         "get_area",
         "get_local_coverage",

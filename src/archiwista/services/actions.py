@@ -15,7 +15,7 @@ is none, A-ADR-035 erratum 2), the producer's own refusal of the options
 a refusal of one call names its place (``details.call``). Offline mode refuses
 a job that needs the network (``409``, ``offline_mode``), and nothing is
 recorded. The job keeps the options as the producer read them.
-``kept_plans`` returns the plans a ``check`` job kept (``GET /jobs/{job}/plan``,
+``kept_plans`` returns the plans a ``check`` job kept (``GET /jobs/{job_id}/plan``,
 ``archiwista jobs plan``). Nothing here uses the network: the producer's
 check and run happen in the job's worker.
 """

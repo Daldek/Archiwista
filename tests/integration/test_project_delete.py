@@ -401,6 +401,6 @@ def test_the_openapi_document_has_the_route(tmp_path: Path) -> None:
     with world(tmp_path) as made:
         document = made.api.session(LOCAL_OWNER).request("GET", "/openapi.json").json()
 
-    operation = document["paths"]["/api/v1/projects/{project}"]["delete"]
+    operation = document["paths"]["/projects/{project}"]["delete"]
     assert {"204", "403", "404", "409", "500"} <= set(operation["responses"])
     assert "content" not in operation["responses"]["204"]

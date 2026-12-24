@@ -9,7 +9,7 @@ the current versions the filters select (with ``--project`` also the
 project's own data), rendered at the lowest priority into the preview cache
 the server uses, without evicting previews used in the last week. It is a
 command of its own, not ``preview warm``: ``preview`` takes an object's ref.
-It prints the job as it ended (``GET /jobs/{job}``, ``JobDetail``) and exits
+It prints the job as it ended (``GET /jobs/{job_id}``, ``JobDetail``) and exits
 with its outcome: ``0`` succeeded, ``10`` partial (files that failed, or
 versions skipped when the cache had no more room), ``11`` failed, ``130``
 cancelled or interrupted (ERR §1). It calls ``archiwista.services.warm``
