@@ -209,7 +209,7 @@ export function PreviewReason({ reason, shown = false }) {
     <${Icon} name=${shown ? "info" : "alert"} />
     <div>
       <p class="pv-reason-message">${reason.message} <${Tech} value=${values}></${Tech}></p>
-      <p class="pv-reason-fix"><b>${L.reason.fix}</b> ${reason.fix}</p>
+      ${reason.fix ? html`<p class="pv-reason-fix"><b>${L.reason.fix}</b> ${reason.fix}</p>` : null}
     </div>
   </div>`;
 }

@@ -32,7 +32,8 @@ command-line interface may change.
   files and writes nothing; when one project cannot be read it lists none and names it
   (`data_error`, reason `projects_unreadable`).
 - An entry of the action log has `target_path`, the directory of the project its `target` names,
-  in the API, the export (the last column of the CSV file) and „Dziennik”.
+  in the API, the export (the last column of the CSV file) and „Dziennik”; the entries of a
+  deleted project keep the directory it was deleted from.
 - The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
 - `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
 
@@ -44,9 +45,12 @@ command-line interface may change.
 - Kartograf is pinned at `v0.14.1` and Obserwator at `v3.12.1` (they were `v0.14.0` and
   `v3.12.0`); the versions the adapters read stay `>=0.14.0,<0.15` and `>=3.12.0,<4`.
 - **The state database `state.sqlite` has schema 2.** The first start or command brings it up to
-  date and leaves the database as it was as `state-schema-1.sqlite` beside it (mode `0600`). An
-  older Archiwista refuses schema 2; to go back, put that copy in place of `state.sqlite` with
-  the server stopped.
+  date and leaves the database as it was as `state-schema-1.sqlite` beside it (mode `0600`; a
+  second upgrade after a way back keeps a second copy, named with its time). An older Archiwista
+  refuses schema 2; to go back, put that copy in place of `state.sqlite` with the server stopped,
+  and before people can reach the server look at the sharing of every project created, moved or
+  shared since the upgrade, which the copy does not know: with the default visibility `public` a
+  private one is open to every account. The steps are in [USAGE](USAGE.md), "The state database's schema 2".
 - The `target` of a new `project.*` entry of the action log is the project's `id`, no longer its
   directory; earlier entries stay as they were, and the filter `target` takes the directory too.
   A copy written with `archiwista state export` carries the projects' `id`s (`project_ids`); one

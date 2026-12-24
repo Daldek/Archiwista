@@ -1762,8 +1762,8 @@ server restart. This is a sampled audit, not a count of all failed requests.
 - **A page** (`ActionPage`, newest first): `items` (`ActionEntryModel`: `id`, `at`
   in UTC, `actor`, `actor_kind`, `session`, `client`, `action`, `target`,
   `outcome`, `before`, `after`, `details`, `target_path`, the directory of the project
-  whose `id` is the `target`, else `null`; the filter `target` takes that directory
-  too), `total` (the entries of all pages of
+  whose `id` is the `target` (of a deleted one where it was deleted), else `null`; the
+  filter `target` takes that directory too), `total` (the entries of all pages of
   the filters) and `next_cursor`, paged as in section 4 (`limit` 1–200, 50 by
   default). Reading is not logged.
 - **An export** is logged first (`log.export` with its `filters`, `format` and

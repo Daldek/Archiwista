@@ -51,7 +51,12 @@ from archiwista.index.geometry import (
     require_wgs84_bbox,
     widen_bounds,
 )
-from archiwista.index.schema import SCHEMA_VERSION, ThreadReaders, initialize
+from archiwista.index.schema import (
+    PROJECT_ACCESS_KEY,
+    SCHEMA_VERSION,
+    ThreadReaders,
+    initialize,
+)
 from archiwista.index.series import (
     DEFAULT_YEAR_TYPES,
     VALUED_STATES,
@@ -235,7 +240,8 @@ _PIN_STATE = (
 # Paths of one query of ``version_calls`` (SQLite's limit of variables is 32766).
 _VERSION_CALLS_BATCH = 500
 _PROJECT_SELECT = f"""
-SELECT pr.id, pr.key, pr.name, pr.path, pr.access_key, pr.directory,
+SELECT pr.id, pr.key, pr.name, pr.path, {PROJECT_ACCESS_KEY} AS access_key,
+    pr.access_key AS directory,
     pr.description, pr.state,
     pr.problem, pr.problem_detail, pr.created_at, pr.created_by, pr.area_path,
     pr.area_sha256, pr.area_id, pr.area_state, pr.scanned_at, pr.layout,
@@ -3714,10 +3720,10 @@ def _visible(visible: ProjectVisibility) -> tuple[str, tuple[object, ...]]:
         return "1", ()
     granted = json.dumps(sorted(visible.granted))
     if not visible.unlisted:
-        return f"pr.access_key IN ({_IDS})", (granted,)
+        return f"{PROJECT_ACCESS_KEY} IN ({_IDS})", (granted,)
     denied = json.dumps(sorted(visible.denied))
     return (
-        f"(pr.access_key IN ({_IDS}) OR pr.access_key NOT IN ({_IDS}))",
+        f"({PROJECT_ACCESS_KEY} IN ({_IDS}) OR {PROJECT_ACCESS_KEY} NOT IN ({_IDS}))",
         (granted, denied),
     )
 
@@ -3957,7 +3963,7 @@ def _own_folder_row(
     condition, params = _visible(visible)
     row: sqlite3.Row | None = connection.execute(
         f"SELECT {_OWN_FOLDER_COLUMNS} FROM own_folders o"
-        " JOIN projects pr ON pr.directory = o.project"
+        " JOIN projects pr ON pr.access_key = o.project"
         f" WHERE pr.key = ? AND {condition}",
         (project, *params),
     ).fetchone()

@@ -15,7 +15,8 @@ import sys
 from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from itertools import count
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,7 @@ from archiwista.projects import (
 )
 from archiwista.state import (
     STATE_SCHEMA_VERSION,
+    ActionQuery,
     StateStore,
     dump_state,
     export_state,
@@ -481,6 +483,140 @@ def test_an_older_state_database_put_back_learns_the_projects_again(
     access = state.project_access(_id(world.raba))
     assert access is not None
     assert (access.visibility, access.directory) == ("private", place)
+
+
+def test_an_older_archiwista_finds_its_access_entries_in_the_index(
+    world: World, tmp_path: Path
+) -> None:
+    """It reads ``access_key`` alone; the row it writes takes no ``id`` of before."""
+    # Arrange
+    world.scan()
+    place = access_key(world.raba)
+    with closing(sqlite3.connect(world.index)) as connection:
+        read = connection.execute("SELECT access_key FROM projects").fetchall()
+
+    # Act: gone back to it, with the project file and the state database of before
+    shutil.copy2(world.raba / ID_COPY_NAME, world.raba / PROJECT_FILE)
+    status = (world.raba / PROJECT_FILE).stat()
+    with closing(sqlite3.connect(world.index)) as connection, connection:
+        connection.execute(
+            "UPDATE projects SET access_key = ?, file_mtime_ns = ?, file_size = ?,"
+            " scanned_at = '2027-01-08T10:00:00+00:00'",
+            (place, status.st_mtime_ns, status.st_size),
+        )
+    older = tmp_path / "older.sqlite"
+    _numbered_1(older, place)
+    world.state = StateStore(older)
+    upgraded = world.listed()
+    learn_projects(world.state, [(upgraded[place][0], place)])
+    world.scan()
+
+    # Assert
+    assert read == [(place,)]
+    assert upgraded == {place: (place, "raba")}
+    assert world.listed() == {place: (_id(world.raba), "raba")}
+    access = world.state.project_access(_id(world.raba))
+    assert access is not None and access.visibility == "private"
+    assert world.seen(JAN) == set()
+
+
+def test_a_second_upgrade_keeps_the_state_database_of_its_own_time(
+    tmp_path: Path,
+) -> None:
+    """What the older Archiwista changed since the way back is in a further copy."""
+    # Arrange
+    path = tmp_path / "state.sqlite"
+    _numbered_1(path, "/projekty/raba")
+    StateStore(path)
+    first = migration_copy(path, 1)
+    kept = first.read_bytes()
+
+    # Act: a way back, a change made there, the upgrade
+    shutil.copyfile(first, path)
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("UPDATE project_acl SET visibility = 'public'")
+    StateStore(path)
+
+    # Assert
+    assert first.read_bytes() == kept
+    (second,) = tmp_path.glob("state-schema-1-*.sqlite")
+    with closing(sqlite3.connect(second)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (1,)
+        found = connection.execute("SELECT visibility FROM project_acl").fetchall()
+    assert found == [("public",)]
+    if sys.platform != "win32":
+        assert second.stat().st_mode & 0o777 == 0o600
+
+
+def test_a_migration_that_fails_again_makes_no_further_copy(tmp_path: Path) -> None:
+    """A server restarted in a loop does not fill the disk."""
+    path = tmp_path / "state.sqlite"
+    _numbered_1(path, "/projekty/raba")
+
+    def broken(_: sqlite3.Connection) -> None:
+        raise RuntimeError("no")
+
+    for _ in range(2):
+        with pytest.raises(RuntimeError):
+            initialize_state(path, migrations=(*MIGRATIONS[:1], broken))
+
+    assert sorted(item.name for item in tmp_path.glob("*state-schema-*")) == [
+        "state-schema-1.sqlite"
+    ]
+
+
+def test_the_log_of_a_deleted_project_keeps_its_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The next project there takes the place alone: no entry, access or history."""
+    # Arrange: a second passes between two changes
+    seconds = count()
+    monkeypatch.setattr(
+        "archiwista.state.store._now",
+        lambda: (CREATED + timedelta(seconds=next(seconds))).isoformat(),
+    )
+    state = StateStore(tmp_path / "state.sqlite")
+    state.add_user("ola", name="ola", actor=LOCAL_OWNER)
+    first, second = (f"3f2504e0-4f89-41d3-9a0c-0305e82c330{n}" for n in (1, 2))
+    place = "/projekty/raba"
+
+    def act(project_id: str, *, read_only: bool = False) -> None:
+        if not read_only:
+            state.adopt_project(project_id, place)
+        state.set_project_access(
+            project_id, owner="ola", visibility="private", actor=LOCAL_OWNER
+        )
+        state.record(OLA, "project.pin", project_id)
+
+    act(first)
+    state.remove_project(
+        first, actor=OLA, details={"name": "raba", "path": place, "kept": []}
+    )
+    deleted = state.actions(ActionQuery(target=place)).entries
+
+    # Act: a project whose file cannot be written, then one with an ``id``
+    bare = state.project_access(place), state.project_activity(place, "raba").entries
+    act(place, read_only=True)
+    read_only = state.project_activity(place, "raba").entries
+    act(second)
+
+    # Assert
+    actions = ["project.delete", "project.pin", "project.access"]
+    assert [entry.action for entry in deleted] == actions
+    assert {(entry.target, entry.target_path) for entry in deleted} == {(first, place)}
+    assert bare == (None, ())
+    assert [(entry.action, entry.target) for entry in read_only] == [
+        ("project.pin", place),
+        ("project.access", place),
+    ]
+    everything = state.actions(ActionQuery(target=place)).entries
+    assert {entry.target for entry in everything} == {first, place, second}
+    assert {entry.target_path for entry in everything if entry.target != place} == {
+        place
+    }
+    assert first not in {
+        entry.target for entry in state.project_activity(second, "raba").entries
+    }
 
 
 def test_the_state_export_carries_the_ids(world: World, tmp_path: Path) -> None:

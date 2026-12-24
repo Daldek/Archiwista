@@ -9,7 +9,8 @@ one taking ``PRAGMA user_version`` a step further, all pending ones in one
 transaction, and never by a rebuild; a database written by a newer
 Archiwista is refused rather than changed. Before a migration changes a
 database that holds data, the file as it was is copied beside it
-(``migration_copy``), once: an older Archiwista opens that copy.
+(``migration_copy``): an older Archiwista opens that copy. A person who went back
+to one and upgrades again has a second copy, named with its time.
 
 Tables (version 1): ``users`` (with ``sessions_revoked_at``, the time before
 which the account's sessions end), ``groups``, ``memberships``, ``roles``,
@@ -41,9 +42,11 @@ release (Nogat REL-1.4, ECO-072), this schema was numbered 5
 so it is read as version 1 and renumbered when it is opened.
 """
 
+import filecmp
 import os
 import sqlite3
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -301,13 +304,14 @@ def migration_copy(path: Path, version: int) -> Path:
 
 
 def _keep_copy(path: Path, copy: Path) -> None:
-    """Copy the database into ``copy`` (mode ``0600``); one there already stays.
+    """Copy the database into ``copy`` (mode ``0600``).
 
-    Called while the migration holds the write lock, so the copy is what every
-    other process sees: the database before the migration.
+    A copy there already stays; one of another state (the older Archiwista
+    worked on since) gets the UTC time after its name, one of the same state
+    (a migration that failed) is not made again. Called while the migration
+    holds the write lock, so the copy is what every other process sees: the
+    database before the migration.
     """
-    if copy.exists():
-        return
     partial = copy.with_name(f".{copy.name}.partial")
     partial.unlink(missing_ok=True)
     os.close(os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
@@ -321,6 +325,12 @@ def _keep_copy(path: Path, copy: Path) -> None:
             target.close()
     finally:
         source.close()
+    known = copy.parent.glob(f"{copy.stem}*{copy.suffix}")
+    if any(filecmp.cmp(partial, other, shallow=False) for other in known):
+        partial.unlink()
+        return
+    if copy.exists():
+        copy = copy.with_stem(f"{copy.stem}-{datetime.now(UTC):%Y%m%dT%H%M%SZ}")
     os.replace(partial, copy)
 
 
