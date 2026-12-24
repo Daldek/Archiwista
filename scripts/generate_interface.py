@@ -120,7 +120,7 @@ def _cli(reference: ModuleType) -> dict[str, Any]:
     """Read the tree of ``archiwista``, the old names of AGI-3.20 marked in it."""
     from archiwista.cli import build_parser
     from archiwista.command_line import choices
-    from archiwista.old_names import OLD_COMMANDS, OLD_FORMS
+    from archiwista.old_names import OLD_COMMANDS, OLD_FORMS, REMOVED_IN
 
     program = build_parser()
     for name, form in OLD_FORMS.items():
@@ -139,6 +139,7 @@ def _cli(reference: ModuleType) -> dict[str, Any]:
         "archiwista",
         argparse_programs={"archiwista": program},
         old_commands={"archiwista": OLD_COMMANDS},
+        removed_in=REMOVED_IN,
     )
     return snapshot
 

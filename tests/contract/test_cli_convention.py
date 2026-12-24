@@ -32,6 +32,7 @@ def _reference() -> ModuleType:
 
 
 CLI: Any = _reference()
+# test_project_migration.py holds that ``project migrate --check`` writes nothing.
 _NO_ENVELOPE = "--json is the model of the route (the AGI-4.1 deviation in CLAUDE.md)"
 PROGRAM = CLI.Program(
     tool="archiwista",
@@ -40,7 +41,13 @@ PROGRAM = CLI.Program(
     single=("--limit", "5"),
     missing_file=("state", "import", "--input-file", "none.json"),
     settings=False,  # an app keeps no settings of a tool (DEV-18.6)
-    waits={"json": _NO_ENVELOPE, "old_names": _NO_ENVELOPE},
+    waits={
+        "json": _NO_ENVELOPE,
+        "plan": _NO_ENVELOPE,
+        "old_names": _NO_ENVELOPE,
+        "box": "slot find and stations list read --bbox as EPSG:4326, with a warning, "
+        "until 0.14.0",
+    },
 )
 
 

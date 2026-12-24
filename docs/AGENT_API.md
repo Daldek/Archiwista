@@ -97,8 +97,9 @@ services as the HTTP routes, as the owner of the local installation
   goes to standard output. `--lang` changes neither `--json` output nor the error
   document, both English. Every command takes `--verbose` (debug) or `--quiet`
   (errors only),
-  before or after its name, and without them the variable `ARCHIWISTA_LOG_LEVEL`
-  (`debug`, `info`, `warning`, `error`) sets the level; the default is `warning`.
+  before or after its name, and without them the variable `ARCHIWISTA_LOG_LEVEL`,
+  then `NOGAT_LOG_LEVEL`, then `log_level` of `nogat.toml` (`debug`, `info`, `warning`,
+  `error`) sets the level; the default is `warning`.
   `archiwista serve` follows that level until it serves; then its standard error
   gets only the lifecycle records of its logs and its errors reduced to their type
   (`nogat-log/1`, USAGE "Deploy", **Logs**), and its one-time address goes to standard output only

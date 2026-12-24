@@ -12,8 +12,9 @@ menu „Aplikacje” (``gui``, A-ADR-054): every command but ``archiwista
 doctor``, which reports it, refuses a file that cannot be used, and first
 moves an index, job logs and caches that still lie in the data folder to the
 local state and the caches (``archiwista.local_state.move``, A-ADR-067). The
-level of the log (``--verbose``, ``--quiet``, ``ARCHIWISTA_LOG_LEVEL``) is that
-of the command's own log on standard error; ``archiwista serve`` follows it
+level of the log (``--verbose``, ``--quiet``, ``ARCHIWISTA_LOG_LEVEL``,
+``NOGAT_LOG_LEVEL``, ``log_level`` of ``nogat.toml``) is that of the command's own
+log on standard error; ``archiwista serve`` follows it
 until it serves, then keeps the server's logs
 (``archiwista.logs.server_logging``).
 """
@@ -66,8 +67,6 @@ from archiwista.error_document import (
 from archiwista.errors import LocalStateError
 from archiwista.jobs.reindex import reindex_main
 from archiwista.logs import (
-    ENV_LOG_LEVEL,
-    LOG_LEVELS,
     InvalidLogLevelError,
     configure_logging,
     resolve_log_level,
@@ -76,7 +75,7 @@ from archiwista.messages import Lang, Message, language, message
 from archiwista.reader import READ_COMMANDS, add_read_commands, read_main
 from archiwista.security import LOOPBACK_HOST
 from archiwista.server import open_in_browser, serve_main, token_main
-from archiwista.shared_settings import CONFIG_ENV, SharedSettings
+from archiwista.shared_settings import CONFIG_ENV, LOG_LEVELS, SharedSettings
 from archiwista.sources.registry import PluginRegistry, load_registry
 
 # Modules of commands per function: one line each.
@@ -256,7 +255,7 @@ def _run(
 ) -> int:
     """Run the parsed command and return its exit status."""
     try:
-        level = resolve_log_level(verbose=args.verbose, quiet=args.quiet)
+        level = resolve_log_level(verbose=args.verbose, quiet=args.quiet, shared=shared)
     except InvalidLogLevelError as error:
         return refuse(_invalid_log_level(error), sys.stderr)
     configure_logging(level)
@@ -279,16 +278,16 @@ def _run(
 
 
 def _invalid_log_level(error: InvalidLogLevelError) -> Problem:
-    """Return the refusal of an ``ARCHIWISTA_LOG_LEVEL`` that names no level."""
+    """Return the refusal of a variable of the log level that names no level."""
     text = message(
         "cli.log_level_invalid",
-        variable=ENV_LOG_LEVEL,
+        variable=error.variable,
         value=error.value,
         allowed=", ".join(LOG_LEVELS),
     )
     details = {
         "reason": "not_allowed",
-        "option": ENV_LOG_LEVEL,
+        "option": error.variable,
         "value": error.value,
         "allowed": list(LOG_LEVELS),
     }
