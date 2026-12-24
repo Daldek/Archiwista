@@ -624,8 +624,9 @@ A cache rebuilt from the producers' files ([A-ADR-002](DECISIONS.md#adr-002-sour
   publication history of an IMGW slot: not a version and not a count), `footprints`
   (R*Tree of WGS84 rectangles, only versions with a footprint), `search` (FTS5, one row per
   slot, `unicode61 remove_diacritics 2`), `issues` (origin `scan`
-  or `check`), `projects` (one per directory, with `access_key`, the file's `id` or else the directory,
-  `directory`, the directory after `realpath`, the file's name,
+  or `check`), `projects` (one per directory, with `access_key`, the directory after `realpath`,
+  `stable_id`, the file's `id`, with `stable_id_at`, the `scanned_at` it was read at (`PROJECT_ACCESS_KEY`
+  is the `id`, or the directory without one; an older Archiwista reads `access_key` alone), the file's name,
   description, `state` and `problem`, its area, its stamp and `layout`, the names of its
   folders, read again once when an earlier index left it `NULL`; the key is kept while
   the directory holds the file, and when the project of the same `id` is found elsewhere), `project_stores` (each producer's root as the file
@@ -694,7 +695,8 @@ A separate file in the data directory, apart from the index in the state folder
   number of the same schema before the renumbering, is read as version 1 (`schema_version`,
   also by `read_users`) and brought up to date when it is opened. Before a migration of a
   database that holds data, `initialize` copies it, under the write lock, to
-  `state-schema-<n>.sqlite` beside it (`migration_copy`, `0600`; a copy there stays).
+  `state-schema-<n>.sqlite` beside it (`migration_copy`, `0600`; a copy there stays, and one of
+  another state gets the UTC time in its name).
   `initialize` runs the missing migrations in a single transaction and checks foreign
   keys; a database from a newer Archiwista (higher `user_version`) raises `StateError`,
   with no changes to the file. WAL, `synchronous = FULL`.
@@ -917,7 +919,7 @@ scanned, and the segment is only a label for it.
    then learns the `id` and its directory (`learn_projects`, `StateStore.adopt_project`), and
    last the index row names the project by it; so the access entry applies at every moment
    ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). `serve` runs `learn_projects` at its start too, for a state database put back from a
-   copy. A project whose file cannot be written keeps its directory as `access_key` and is
+   copy. A project whose file cannot be written keeps its directory as its key and is
    read on every pass.
 
 **Full daily scan.** An incremental scan trusts known version directories, so
@@ -1459,7 +1461,7 @@ the CLI: `tests/integration/test_team_permissions.py`).
   ([ADR-047](decisions/0047-team-shared-work.md) decision 3); a `preview` job shows only
   `refs` and `failed[]` of visible projects (counters in full).
 - **Project key** is the `id` of the project file ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)), the same
-  in `project_acl` of the state database and in the `projects.access_key` column of the index,
+  in `project_acl` of the state database and in the `projects.stable_id` column of the index,
   so neither rebuilding the index nor moving the directory changes access. While the file
   has none, the key is the directory after `realpath` (`access_key`), which symbolic links to
   the project directory share. `StateStore` takes the directory of a known project for its

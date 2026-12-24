@@ -762,7 +762,7 @@ def delete_project(
         project.access_key,
         actor=actor,
         keep_access=copied,
-        details={"name": project.name, "path": project.path, "kept": list(kept)},
+        details={"name": project.name, "path": project.directory, "kept": list(kept)},
     )
     return kept
 

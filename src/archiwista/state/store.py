@@ -142,8 +142,17 @@ _ACTION_COLUMNS = (
     "id, at, actor, actor_kind, session, client, action, target, outcome,"
     " before, after, details"
 )
-# Where the project an entry is about lies, when the entry names it by its ``id``.
-_ACTION_PLACE = "(SELECT directory FROM project_ids WHERE id = target) AS target_path"
+# Where a project known by its ``id`` lies, or lay when it was deleted: then its
+# directory is free for another project and the entry of the deletion names it.
+_PROJECT_PLACE = (
+    "coalesce(i.directory, (SELECT json_extract(d.details, '$.path')"
+    " FROM action_log d WHERE d.target = i.id AND d.action = 'project.delete'"
+    " ORDER BY d.at DESC LIMIT 1))"
+)
+# That place, when an entry names the project by its ``id``.
+_ACTION_PLACE = (
+    f"(SELECT {_PROJECT_PLACE} FROM project_ids i WHERE i.id = target) AS target_path"
+)
 _GROUP_SELECT = """
 SELECT g.id, g.name, g.created_at, g.updated_at,
     (SELECT json_group_array(user_id) FROM
@@ -453,8 +462,8 @@ class ActionEntry:
         What else the action tells, e.g. ``{"temporary": true}``.
     target_path : str or None
         The directory of the project ``target`` names by its stable ``id``
-        (A-ADR-071), where it was last loaded from; ``None`` for any other
-        target and in a backup.
+        (A-ADR-071), where it was last loaded from or deleted; ``None`` for
+        any other target and in a backup.
     """
 
     id: int
@@ -1319,7 +1328,8 @@ class StateStore:
         The entry (``project_acl``) goes with its listed people and groups,
         in the transaction that writes ``project.delete`` with ``before`` the
         entry (``None`` for a project that kept none) and ``details``. The
-        project's earlier entries of the log stay.
+        project's earlier entries of the log stay, and ``details["path"]`` is
+        the place they show from now on: its directory names it no more.
 
         Parameters
         ----------
@@ -1328,7 +1338,8 @@ class StateStore:
         actor : Principal
             Who deleted it.
         details : Mapping[str, object]
-            What the entry says of it: its name, path and what stayed.
+            What the entry says of it: its name, ``path`` (its directory,
+            ``access_key``) and what stayed.
         keep_access : bool, optional
             Keep the access entry: another directory holds a copy of the
             project with the same ``id``.
@@ -2098,8 +2109,8 @@ def _action_filter(query: ActionQuery) -> tuple[str, tuple[object, ...]]:
     if query.target is not None:
         # A project's directory names its entries by its ``id`` too.
         conditions.append(
-            "(target = ? OR target ="
-            " (SELECT i.id FROM project_ids i WHERE i.directory = ?))"
+            "(target = ? OR target IN"
+            f" (SELECT i.id FROM project_ids i WHERE {_PROJECT_PLACE} = ?))"
         )
         params.extend((query.target, query.target))
     if query.action is not None:

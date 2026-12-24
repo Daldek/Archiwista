@@ -4153,7 +4153,7 @@ class ActionEntryModel(BaseModel):
     target_path: str | None = Field(
         description=(
             "The directory of the project `target` names by its `id`, where it was"
-            " last loaded from; null for any other target."
+            " last loaded from or deleted; null for any other target."
         )
     )
 

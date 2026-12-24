@@ -1896,9 +1896,21 @@ a copy back in place of `state.sqlite` while the server is stopped.
 **The state database's schema 2.** The first command or start of this Archiwista that opens the
 state database gives it schema 2, in which sharing goes by a project's `id`; the database as it
 was stays beside it as `state-schema-1.sqlite` (mode `0600`, as secret as the database). An older
-Archiwista refuses a database of schema 2: to go back, stop the server and put that copy in
-place of `state.sqlite`; what was shared or logged since then is lost. Returning to this
-Archiwista brings the copy up to date again, and the projects find their sharing by their `id`.
+Archiwista refuses a database of schema 2. To go back to one:
+
+1. Stop the server.
+2. Remove `state.sqlite` with its `-wal` and `-shm` files, and copy `state-schema-1.sqlite` in its
+   place (of several such copies the one of the last upgrade: a further one has its UTC time in
+   its name, as `state-schema-1-20270108T101500Z.sqlite`). The index stays.
+3. Install the older version and, before people can reach the server, look at the sharing of each
+   project created, moved, renamed or shared since the upgrade (`archiwista share <project>`). The
+   older version knows a project by its directory and the copy knows nothing of that time: a
+   project it has no entry for follows `default_project_visibility`, so with `public` a private
+   one is open to every account until you share it again.
+
+What was shared or logged since the upgrade is lost. Returning to this Archiwista brings the copy
+up to date again, and at the next start of the server or the next scan the projects find their
+sharing by their `id`; until then `archiwista share` does not show it.
 
 ## Demo mode
 

@@ -649,8 +649,9 @@ page, browser, diagnostics, read flag and the sending account; 6.5, 9.2). This s
 be rebuilt from disk, so rebuilding the index
 does not touch it, the schema changes through migrations (not by rebuilding; schema
 version 2, the `id`s of the projects; a database numbered 5 before Nogat REL-1.4 is version
-1). Before a migration the file is copied beside it, once, as `state-schema-<n>.sqlite`
-(`0600`), which an older Archiwista opens. `archiwista serve` copies the whole file every day ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): at its start
+1). Before a migration the file is copied beside it as `state-schema-<n>.sqlite` (`0600`; a
+further copy, of another state, with its UTC time), which an older Archiwista opens.
+`archiwista serve` copies the whole file every day ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): at its start
 when the newest copy is more than 24 hours old, and at 04:30 local time, with SQLite's online
 backup into `<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite` (mode `0600`, checked with
 `PRAGMA quick_check`), deleting its own copies older than 30 days; `archiwista state backup

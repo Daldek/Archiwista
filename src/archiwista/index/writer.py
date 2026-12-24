@@ -36,7 +36,7 @@ from typing import Self
 from archiwista.auth import access_key
 from archiwista.config import OwnFolderReason, OwnFolderSource
 from archiwista.index.geometry import display_outline, is_box, polygon_bounds
-from archiwista.index.schema import connect, initialize
+from archiwista.index.schema import PROJECT_ACCESS_KEY, connect, initialize
 from archiwista.index.series import SeriesYear, series_years
 from archiwista.index.types import (
     MAX_OWN_FILE_STATES,
@@ -277,7 +277,7 @@ _PROJECT_KEY_FALLBACK = "projekt"
 _PROJECT_COLUMNS = (
     "access_key, name, description, state, problem, problem_detail, created_at,"
     " created_by, area_path, area_sha256, area_id, area_state, file_mtime_ns,"
-    " file_size, scanned_at, layout, directory"
+    " file_size, scanned_at, layout, stable_id, stable_id_at"
 )
 _PROJECT_PLACEHOLDERS = ", ".join("?" for _ in _PROJECT_COLUMNS.split(","))
 _UPSERT_OWN_FILE = """
@@ -1565,8 +1565,8 @@ class IndexWriter:
         store, or whose area file was not used (not read, missing, changed,
         invalid), has no stamp (``None``): it is read again on every pass
         until it matches; so has one read before the index kept a project's
-        layout (A-ADR-062), read again once, and one whose file has no
-        ``id`` yet (A-ADR-071).
+        layout (A-ADR-062), read again once, one whose file has no ``id`` yet
+        and one an Archiwista without ``id``s wrote last (A-ADR-071).
         """
         return {
             str(path): None if again else ProjectStamp(int(mtime_ns), int(size))
@@ -1575,7 +1575,7 @@ class IndexWriter:
                 " pr.state = 'ok' AND (EXISTS (SELECT 1 FROM project_stores ps"
                 " WHERE ps.project_id = pr.id AND ps.store_id IS NULL)"
                 " OR (pr.area_path IS NOT NULL AND pr.area_state IS NOT 'ok')"
-                " OR pr.layout IS NULL OR pr.access_key = pr.directory)"
+                " OR pr.layout IS NULL OR pr.stable_id_at IS NOT pr.scanned_at)"
                 " FROM projects pr"
             ).fetchall()
         }
@@ -1585,7 +1585,8 @@ class IndexWriter:
         return tuple(
             (str(path), str(key), str(directory))
             for path, key, directory in self._connection.execute(
-                "SELECT path, access_key, directory FROM projects ORDER BY path"
+                f"SELECT pr.path, {PROJECT_ACCESS_KEY}, pr.access_key"
+                " FROM projects pr ORDER BY pr.path"
             ).fetchall()
         )
 
@@ -1615,11 +1616,12 @@ class IndexWriter:
             recorded with it, so the state database's access entry applies.
         """
         document = project.document
-        directory = access_key(project.path)
         area = None if document is None else document.area
         detail = project.problem_detail
+        stable_id = None if document is None else document.id
+        now = _now()
         values = (
-            directory if document is None or document.id is None else document.id,
+            access_key(project.path),
             project.name,
             "" if document is None else document.description,
             project.state,
@@ -1633,9 +1635,10 @@ class IndexWriter:
             project.area_state,
             project.stamp.mtime_ns,
             project.stamp.size,
-            _now(),
+            now,
             "pl" if document is None else document.layout,
-            directory,
+            stable_id,
+            None if stable_id is None else now,
         )
         stores = {
             producer: None if store is None else self._find_store_id(store)
@@ -1702,7 +1705,7 @@ class IndexWriter:
         """
         with self._transaction() as connection:
             row = connection.execute(
-                "SELECT directory FROM projects WHERE key = ?", (key,)
+                "SELECT access_key FROM projects WHERE key = ?", (key,)
             ).fetchone()
             if row is None:
                 return False

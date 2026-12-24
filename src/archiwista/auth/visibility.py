@@ -6,7 +6,7 @@ by an index identifier, so an index rebuild keeps it and so does a move of the
 directory. A project whose file has no ``id`` (a folder that is read only) is
 keyed by its directory after ``realpath`` (``access_key``), which every path
 that reaches it through symbolic links shares (A-ADR-029). The index
-records the same key for each project it discovers (``projects.access_key``), which
+gives the same key for each project it discovers (``ProjectRef.access_key``), which
 lets its queries filter projects and pins with one ``ProjectVisibility``.
 ``WritableProjects`` answers, by the same key, whether the principal may
 change a project (``project.write``), so a listing can say it per project.
