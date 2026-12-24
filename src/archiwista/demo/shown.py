@@ -174,7 +174,7 @@ SHOWN: Final[Mapping[str, ShownRoute]] = {
             " maxzoom minzoom points ref size_bytes state styles thumbnail_url"
             " tiles_url",
             legend=_LEGEND,
-            reason=_fields("code fix message"),
+            reason=_fields("code message"),  # ``fix`` names a button of the full page
         )
     ),
     f"{API_PREFIX}{_VERSION_PATH}/preview.png": ShownRoute(query=_query("style size")),

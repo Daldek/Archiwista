@@ -454,6 +454,17 @@ def test_shown_part_empties_what_is_not_listed() -> None:
     }
 
 
+def test_a_missing_preview_gives_no_advice_a_visitor_cannot_follow() -> None:
+    """``fix`` names the buttons and settings of the full application."""
+    route = SHOWN["/api/v1/stores/{store}/versions/{version:path}/preview"]
+    assert route.fields is not None
+    reason = {"code": "too_large", "message": "Za duży.", "fix": "Użyj „Zbuduj”."}
+
+    shown = shown_part({"reason": reason}, route.fields)
+
+    assert shown == {"reason": {**reason, "fix": None}}
+
+
 def test_the_layers_of_the_area_read_no_store(files: DemoFiles) -> None:
     """The map's layers come from the demo's index: no rescan and no write."""
     with demo_client(files) as client:
