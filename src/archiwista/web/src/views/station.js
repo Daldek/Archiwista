@@ -63,6 +63,7 @@ import {
   useId,
   useRef,
 } from "../ui.js";
+import { heightName } from "../variant.js";
 import { CopyAction, loadCardStyles, pathToCopy, ServerPath, StaleNote, storeName } from "./cards.js";
 import { CHART_PARAMS, chosenChart, StationChartTab } from "./station-chart.js";
 import { useYearType, YEAR_TYPES } from "./year-type.js";
@@ -438,6 +439,10 @@ function Metadata({ station }) {
   const M = L.meta;
   const number = (value, text) =>
     value === null ? null : t(text, { value: DECIMAL.format(value) });
+  const height = (value, system) =>
+    value === null || !system
+      ? number(value, M.metres)
+      : t(M.metres_in, { value: DECIMAL.format(value), system: heightName(system) });
   const mono = (value) => (value ? html`<span class="mono">${value}</span>` : null);
   const state = station.active === null ? null : station.active ? L.active : L.historical;
   const catalog = station.catalog
@@ -452,9 +457,9 @@ function Metadata({ station }) {
     [M.hydrographic_code, mono(station.hydrographic_code)],
     [M.river_order, station.river_order === null ? null : int(station.river_order)],
     [M.established, station.established_year === null ? null : String(station.established_year)],
-    [M.gauge_zero, number(station.gauge_zero_m, M.metres)],
+    [M.gauge_zero, height(station.gauge_zero_m, station.gauge_zero_vertical_crs)],
     [M.river_km, number(station.river_km, M.kilometres)],
-    [M.elevation, number(station.elevation_m, M.metres)],
+    [M.elevation, height(station.elevation_m, station.vertical_crs)],
     [M.state, state],
     [M.catalog, catalog],
   ];

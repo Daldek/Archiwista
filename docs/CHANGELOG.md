@@ -16,6 +16,8 @@ command-line interface may change.
   `/stations/IMGW:149190310`, where the code alone means stations of several providers.
 - **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.
   The alert command runs when the second try fails too.
+- **A gauge's zero and a station's elevation name their height system** where the catalog gives it:
+  `gauge_zero_vertical_crs` and `vertical_crs` in the API, and beside the height on the station card.
 - The JSON Schema of the project file, `src/archiwista/schemas/archiwista-project-1.schema.json`, is part of
   the package. The format does not change.
 - The metadata of files written by the coming releases of Kartograf is read: the provider's lines as
@@ -57,6 +59,10 @@ command-line interface may change.
 
 ### Changed
 
+- **The first scan of each store after the update reads all its files again**, once
+  ([A-ADR-076](decisions/0076-a-renamed-key-and-one-reading-again.md)): the index takes the ids of the providers
+  and the height systems of the stations. The same happens when Obserwator renames a dataset's key
+  (`xx.cmems.latest` to `eu.cmems.latest`). Links, projects and schedules with the old key keep working.
 - **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
   spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
 - **Every command of `archiwista` is `<group> <command>` with each value after its flag**

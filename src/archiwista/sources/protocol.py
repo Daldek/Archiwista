@@ -212,6 +212,21 @@ class SeriesIndexAdapter(Protocol):
 
 
 @runtime_checkable
+class DatasetKeyAdapter(Protocol):
+    """Optional capability: the producer renames keys of its datasets.
+
+    A segment of the index is a dataset's key; a file keeps the key it was written
+    under for good, so the index is read again when a key is renamed.
+    """
+
+    producer: str
+
+    def current_key(self, key: str) -> str:
+        """Return the key a dataset has now; ``key`` itself when not renamed."""
+        ...
+
+
+@runtime_checkable
 class SeriesValuesAdapter(Protocol):
     """Optional capability: the values of a station's series (SPEC 6.7; IMGW-10).
 

@@ -14,7 +14,8 @@ constraint that older code never reads) keeps the number: an index of version
 ``initialize`` (``_ADDITIONS``, A-ADR-059; a table whose constraint widens is
 rebuilt with its rows), and keeps everything it holds.
 
-Tables (version 1): ``stores``, ``segments``, ``slots`` (with ``slot_key``,
+Tables (version 1): ``stores`` with ``producer_readings`` (with which reading
+each producer's files were last read whole), ``segments``, ``slots`` (with ``slot_key``,
 the producer's own name of a slot), ``versions`` (with ``provider``, the
 organisation that publishes the data, ``content_sha256``, the producer's
 canonical content, the ``tier`` and ``publication`` its sidecar records, and
@@ -91,6 +92,15 @@ CREATE TABLE stores (
     detail TEXT,
     indexed_at TEXT
 );
+
+-- With which reading of its files a producer's whole store was read last
+-- (``scanner.READING``): an older one is read again whole.
+CREATE TABLE producer_readings (
+    store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+    producer TEXT NOT NULL,
+    reading INTEGER NOT NULL,
+    PRIMARY KEY (store_id, producer)
+) WITHOUT ROWID;
 
 CREATE TABLE segments (
     id INTEGER PRIMARY KEY,
@@ -492,6 +502,10 @@ CREATE TABLE stations (
     -- A groundwater object's kind (``bore``, ``spring``; Obserwator ADR-032),
     -- an addition within version 1 (``_ADDITIONS``).
     groundwater_kind TEXT,
+    -- The systems of ``gauge_zero_m`` and ``elevation_m`` (Nogat DAT-5.2),
+    -- additions within version 1.
+    gauge_zero_vertical_crs TEXT,
+    vertical_crs TEXT,
     UNIQUE (store_id, provider, code)
 );
 CREATE INDEX stations_code ON stations (code);
@@ -744,7 +758,8 @@ class _Addition(NamedTuple):
 # footprints a unit's boundary may outline with the map's simplified outlines
 # (A-ADR-064): a footprint taken from a file's header or its unit's envelope
 # before them is asked again once, so a file of one unit gets its unit's
-# boundary; and a project's stable id (A-ADR-071).
+# boundary; a project's stable id (A-ADR-071); and the systems of a station's
+# heights with the reading each producer's store was last read with (A-ADR-076).
 _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("versions", "tier TEXT"),
     _Addition("versions", "publication TEXT"),
@@ -764,6 +779,9 @@ _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("version_shapes", "display TEXT"),
     _Addition("projects", "stable_id TEXT"),
     _Addition("projects", "stable_id_at TEXT"),
+    _Addition("stations", "gauge_zero_vertical_crs TEXT"),
+    _Addition("stations", "vertical_crs TEXT"),
+    _Addition("producer_readings"),
 )
 # The key of a project's access entry in the state database (``projects pr``).
 PROJECT_ACCESS_KEY = "iif(pr.stable_id_at = pr.scanned_at, pr.stable_id, pr.access_key)"

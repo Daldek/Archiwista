@@ -960,7 +960,9 @@ code that several stations share answers `400` with `details.reason`
 and `provider`, or with the provider before the code (`/stations/IMGW:149190310`,
 `--station IMGW:149190310`). A station has `station_code`, and its `location`
 `longitude` and `latitude`; `code`, `lon` and `lat` are the same values under the
-names of before 0.14, deprecated and gone in 0.15.0. Without Obserwator every station route answers `503
+names of before 0.14, deprecated and gone in 0.15.0. `gauge_zero_vertical_crs` and
+`vertical_crs` are the systems of `gauge_zero_m` and `elevation_m` (`EPSG:9651`), `null`
+where the catalog names none. Without Obserwator every station route answers `503
 missing_dependency` (`source_unavailable`) with the fix in `hint`. `GET
 /stations/datasets` names the datasets with station series (`archiwista stations
 datasets`): each one's key, the producer's name of its segment, provider, family

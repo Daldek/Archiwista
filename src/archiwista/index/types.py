@@ -1128,6 +1128,8 @@ class StationRow:
     gauge_zero_m: float | None
     river_km: float | None
     elevation_m: float | None
+    gauge_zero_vertical_crs: str | None
+    vertical_crs: str | None
     catalog: str | None
     catalog_version: str | None
     catalog_attribution: str | None

@@ -609,7 +609,9 @@ A cache rebuilt from the producers' files ([A-ADR-002](DECISIONS.md#adr-002-sour
   `versions.outline_pending` and `version_shapes.display`. An addition may carry `then`,
   statements run once right after it on the rows of an index written before it; that of
   `outline_pending` marks every footprint of source `header` or `unit` as pending, so the
-  next full scan asks for the boundary of each such file's unit.
+  next full scan asks for the boundary of each such file's unit. Those of 0.14.0
+  ([A-ADR-076](decisions/0076-a-renamed-key-and-one-reading-again.md)): `stations.gauge_zero_vertical_crs`, `stations.vertical_crs` and the table
+  `producer_readings`; a store without a record there is read whole by its next scan.
   `IndexUnsupportedError` is raised when SQLite is older than `MIN_SQLITE_VERSION`
   (3.35.0) or lacks FTS5, R*Tree or JSON functions.
 - **Tables:** `index_info` (creation date, previous version, agent

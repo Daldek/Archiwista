@@ -2924,11 +2924,12 @@ MESSAGES = {
     "station_facts": Text(
         (
             "Kind {kind}; river {river} ({river_code}); active: {active}; since"
-            " {established}; gauge zero {gauge_zero} m; river km {river_km}."
+            " {established}; gauge zero {gauge_zero} m{system}; river km {river_km}."
         ),
         (
             "Rodzaj {kind}; rzeka {river} ({river_code}); czynna: {active}; od"
-            " {established}; zero wodowskazu {gauge_zero} m; km rzeki {river_km}."
+            " {established}; zero wodowskazu {gauge_zero} m{system}; km rzeki"
+            " {river_km}."
         ),
     ),
     "station_located": Text(

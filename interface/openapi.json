@@ -14803,6 +14803,7 @@
               "code": "149190310",
               "established_year": 1951,
               "gauge_zero_m": 296.47,
+              "gauge_zero_vertical_crs": "EPSG:9650",
               "hydrographic_code": "2138",
               "kind": "hydro",
               "location": {
@@ -15965,6 +15966,7 @@
             "code": "149190310",
             "established_year": 1951,
             "gauge_zero_m": 296.47,
+            "gauge_zero_vertical_crs": "EPSG:9650",
             "hydrographic_code": "2138",
             "kind": "hydro",
             "location": {
@@ -16118,6 +16120,18 @@
             "description": "Gauge zero elevation, metres.",
             "title": "Gauge Zero M"
           },
+          "gauge_zero_vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of `gauge_zero_m`: `EPSG:9651`, or the provider's name of one without a key; `null` when the catalog does not name it.",
+            "title": "Gauge Zero Vertical Crs"
+          },
           "groundwater_kind": {
             "anyOf": [
               {
@@ -16237,6 +16251,18 @@
             "description": "Store id.",
             "title": "Store",
             "type": "string"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of `elevation_m`, as `gauge_zero_vertical_crs`.",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -16253,8 +16279,10 @@
           "active",
           "established_year",
           "gauge_zero_m",
+          "gauge_zero_vertical_crs",
           "river_km",
           "elevation_m",
+          "vertical_crs",
           "catalog",
           "catalog_version",
           "location",
@@ -16294,6 +16322,7 @@
                 "code": "149190310",
                 "established_year": 1951,
                 "gauge_zero_m": 296.47,
+                "gauge_zero_vertical_crs": "EPSG:9650",
                 "hydrographic_code": "2138",
                 "kind": "hydro",
                 "location": {
