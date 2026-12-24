@@ -117,28 +117,11 @@ def _app(directory: Path) -> Any:
 
 
 def _cli(reference: ModuleType) -> dict[str, Any]:
-    """Read the tree of ``archiwista``, the old names of AGI-3.20 marked in it."""
+    """Read the tree of ``archiwista``."""
     from archiwista.cli import build_parser
-    from archiwista.command_line import choices
-    from archiwista.old_names import OLD_COMMANDS, OLD_FORMS
 
-    program = build_parser()
-    for name, form in OLD_FORMS.items():
-        parser: argparse.ArgumentParser = program
-        for word in name.split(" "):
-            parser = choices(parser)[word]
-        for old, new in form.options.items():
-            if old in parser._option_string_actions:
-                continue  # ``--version`` is also the program's
-            boolean = parser._option_string_actions[new].nargs == 0
-            action: Any = parser.add_argument(
-                old, action="store_true" if boolean else "store", help=argparse.SUPPRESS
-            )
-            action.old_names = {old: new}
     snapshot: dict[str, Any] = reference.read_cli(
-        "archiwista",
-        argparse_programs={"archiwista": program},
-        old_commands={"archiwista": OLD_COMMANDS},
+        "archiwista", argparse_programs={"archiwista": build_parser()}
     )
     return snapshot
 

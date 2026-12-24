@@ -99,11 +99,11 @@ export function isMapProduct(product) {
 /**
  * The station card's value of the address for a station (`STATION_PARAM`).
  *
- * @param {{store: string, provider: string, code: string}} station
+ * @param {{store: string, provider: string, station_code: string}} station
  * @returns {string} `<store>/<provider>/<code>`.
  */
 export function stationAddress(station) {
-  return `${station.store}/${station.provider}/${station.code}`;
+  return `${station.store}/${station.provider}/${station.station_code}`;
 }
 
 /** The view comparing stations (views/station-compare.js) and its stations' parameter. */
@@ -429,7 +429,7 @@ export function stationFeatures(items, variable) {
       type: "Feature",
       id: i,
       properties: { i, icon: `${stationShape(item)}-${stationState(item, variable)}`, label: pointLabel(item) },
-      geometry: { type: "Point", coordinates: [item.lon, item.lat] },
+      geometry: { type: "Point", coordinates: [item.longitude, item.latitude] },
     })),
   };
 }
@@ -540,15 +540,15 @@ export function StationTip({ tip }) {
     return html`<b>${t(L.stations.cell, { count: count(item.count, L.units.stations) })}</b>
       <div class="muted">${L.stations.cell_zoom}</div>`;
   }
-  return html`<b>${item.name ?? item.code}</b>
+  return html`<b>${item.name ?? item.station_code}</b>
     <div>${[stationType(item), item.river].filter(Boolean).join(" · ")}</div>
     ${item.on_boundary ? html`<div class="station-tip-boundary">${L.stations.on_boundary}</div>` : null}
-    <div class="faint mono">${item.code} · ${providerName(item.provider)}</div>
+    <div class="faint mono">${item.station_code} · ${providerName(item.provider)}</div>
     <div class="muted">${L.stations.open}</div>`;
 }
 
 function pointLabel(item) {
-  const name = item.name ?? item.code;
+  const name = item.name ?? item.station_code;
   return item.kind === "hydro" && item.river ? `${name}\n${item.river}` : name;
 }
 

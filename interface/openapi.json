@@ -4004,7 +4004,9 @@
             "location": {
               "kind": "point",
               "lat": 49.7963,
+              "latitude": 49.7963,
               "lon": 19.9247,
+              "longitude": 19.9247,
               "on_boundary": false,
               "source": "pl.imgw.hydro_now",
               "uncertainty_m": 150.0
@@ -4015,6 +4017,7 @@
             "series": "2026-08-31",
             "series_version": "series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/series.json",
             "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
+            "station_code": "149190310",
             "store": "zespol",
             "years": {
               "from": 1951,
@@ -4047,7 +4050,9 @@
             "description": "The variable's points, gaps and markers in the range."
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -4175,6 +4180,11 @@
             "description": "SHA-256 of the station's series file.",
             "title": "Sha256"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
@@ -4193,9 +4203,9 @@
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "river",
@@ -4209,7 +4219,8 @@
           "license",
           "attribution",
           "coverage",
-          "chart"
+          "chart",
+          "code"
         ],
         "title": "ComparedStation",
         "type": "object"
@@ -14797,7 +14808,9 @@
               "location": {
                 "kind": "point",
                 "lat": 49.7963,
+                "latitude": 49.7963,
                 "lon": 19.9247,
+                "longitude": 19.9247,
                 "on_boundary": false,
                 "source": "pl.imgw.hydro_now",
                 "uncertainty_m": 150.0
@@ -14861,6 +14874,7 @@
                   }
                 }
               ],
+              "station_code": "149190310",
               "store": "zespol"
             },
             "terms_notice": [
@@ -14953,6 +14967,7 @@
             "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
             "stale": false,
             "stale_stores": [],
+            "station_code": "149190310",
             "store": "zespol",
             "terms_notice": [
               "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
@@ -15013,6 +15028,7 @@
             "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
             "stale": false,
             "stale_stores": [],
+            "station_code": "152160140",
             "store": "zespol",
             "terms_notice": [
               "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
@@ -15066,7 +15082,9 @@
             "type": "array"
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -15183,6 +15201,11 @@
             "title": "Stale Stores",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
@@ -15233,9 +15256,9 @@
         "required": [
           "stale",
           "stale_stores",
+          "station_code",
           "store",
           "provider",
-          "code",
           "dataset",
           "kind",
           "time_unit",
@@ -15253,7 +15276,8 @@
           "variables",
           "license",
           "attribution",
-          "terms_notice"
+          "terms_notice",
+          "code"
         ],
         "title": "StationChart",
         "type": "object"
@@ -15394,7 +15418,9 @@
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -15405,6 +15431,7 @@
                 "series": "2026-08-31",
                 "series_version": "series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/series.json",
                 "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
+                "station_code": "149190310",
                 "store": "zespol",
                 "years": {
                   "from": 1951,
@@ -15421,7 +15448,9 @@
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -15432,6 +15461,7 @@
                 "series": "2026-08-31",
                 "series_version": "series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/series.json",
                 "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
+                "station_code": "149200090",
                 "store": "zespol",
                 "years": {
                   "from": 1951,
@@ -15940,7 +15970,9 @@
             "location": {
               "kind": "point",
               "lat": 49.7963,
+              "latitude": 49.7963,
               "lon": 19.9247,
+              "longitude": 19.9247,
               "on_boundary": false,
               "source": "pl.imgw.hydro_now",
               "uncertainty_m": 150.0
@@ -16004,6 +16036,7 @@
                 }
               }
             ],
+            "station_code": "149190310",
             "store": "zespol"
           }
         ],
@@ -16044,7 +16077,9 @@
             "title": "Catalog Version"
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -16193,6 +16228,11 @@
             "title": "Series",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
@@ -16200,9 +16240,9 @@
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "meteo_kind",
@@ -16218,7 +16258,8 @@
           "catalog",
           "catalog_version",
           "location",
-          "series"
+          "series",
+          "code"
         ],
         "title": "StationItem",
         "type": "object"
@@ -16258,7 +16299,9 @@
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -16322,6 +16365,7 @@
                     }
                   }
                 ],
+                "station_code": "149190310",
                 "store": "zespol"
               }
             ],
@@ -16423,7 +16467,9 @@
           {
             "kind": "point",
             "lat": 49.7963,
+            "latitude": 49.7963,
             "lon": 19.9247,
+            "longitude": 19.9247,
             "on_boundary": false,
             "source": "pl.imgw.hydro_now",
             "uncertainty_m": 150.0
@@ -16448,8 +16494,22 @@
                 "type": "null"
               }
             ],
-            "description": "Latitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `latitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lat"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees north, WGS84.",
+            "title": "Latitude"
           },
           "lon": {
             "anyOf": [
@@ -16460,8 +16520,22 @@
                 "type": "null"
               }
             ],
-            "description": "Longitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `longitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lon"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees east, WGS84.",
+            "title": "Longitude"
           },
           "on_boundary": {
             "description": "Closer to the area's boundary than its uncertainty (SPEC 6.7); `false` without an area.",
@@ -16507,12 +16581,14 @@
         },
         "required": [
           "kind",
-          "lon",
-          "lat",
+          "longitude",
+          "latitude",
           "reason",
           "source",
           "uncertainty_m",
-          "on_boundary"
+          "on_boundary",
+          "lon",
+          "lat"
         ],
         "title": "StationLocationItem",
         "type": "object"
@@ -16550,11 +16626,14 @@
                 },
                 "kind": "hydro",
                 "lat": 49.7963,
+                "latitude": 49.7963,
                 "lon": 19.9247,
+                "longitude": 19.9247,
                 "name": "STROZA",
                 "on_boundary": false,
                 "provider": "IMGW",
                 "river": "Raba",
+                "station_code": "149190310",
                 "store": "zespol",
                 "uncertainty_m": 150.0
               }
@@ -16672,17 +16751,23 @@
             },
             "kind": "hydro",
             "lat": 49.7963,
+            "latitude": 49.7963,
             "lon": 19.9247,
+            "longitude": 19.9247,
             "name": "STROZA",
             "on_boundary": false,
             "provider": "IMGW",
             "river": "Raba",
+            "station_code": "149190310",
             "store": "zespol",
             "uncertainty_m": 150.0
           }
         ],
         "properties": {
           "code": {
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -16718,13 +16803,27 @@
             "title": "Kind"
           },
           "lat": {
-            "description": "Latitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `latitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lat",
             "type": "number"
           },
+          "latitude": {
+            "description": "Degrees north, WGS84.",
+            "title": "Latitude",
+            "type": "number"
+          },
           "lon": {
-            "description": "Longitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `longitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lon",
+            "type": "number"
+          },
+          "longitude": {
+            "description": "Degrees east, WGS84.",
+            "title": "Longitude",
             "type": "number"
           },
           "meteo_kind": {
@@ -16769,6 +16868,11 @@
             ],
             "title": "River"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "title": "Store",
             "type": "string"
@@ -16787,19 +16891,22 @@
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "meteo_kind",
           "groundwater_kind",
           "river",
-          "lon",
-          "lat",
+          "longitude",
+          "latitude",
           "uncertainty_m",
           "on_boundary",
-          "coverage"
+          "coverage",
+          "code",
+          "lon",
+          "lat"
         ],
         "title": "StationPoint",
         "type": "object"
@@ -17061,6 +17168,7 @@
             ],
             "stale": false,
             "stale_stores": [],
+            "station_code": "149190310",
             "store": "zespol",
             "terms_notice": [
               "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
@@ -17077,6 +17185,9 @@
             "type": "array"
           },
           "code": {
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -17115,6 +17226,11 @@
             "title": "Stale Stores",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "title": "Store",
             "type": "string"
@@ -17131,13 +17247,14 @@
         "required": [
           "stale",
           "stale_stores",
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "series",
           "attribution",
-          "terms_notice"
+          "terms_notice",
+          "code"
         ],
         "title": "StationTimeline",
         "type": "object"
@@ -17153,7 +17270,9 @@
             "location": {
               "kind": "point",
               "lat": 49.7963,
+              "latitude": 49.7963,
               "lon": 19.9247,
+              "longitude": 19.9247,
               "on_boundary": false,
               "source": "pl.imgw.hydro_now",
               "uncertainty_m": 150.0
@@ -17212,6 +17331,7 @@
                 }
               }
             ],
+            "station_code": "149190310",
             "store": "zespol"
           }
         ],
@@ -17228,7 +17348,9 @@
             "title": "Active"
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -17318,6 +17440,11 @@
             "title": "Series",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
@@ -17325,9 +17452,9 @@
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "meteo_kind",
@@ -17336,7 +17463,8 @@
           "hydrographic_code",
           "active",
           "location",
-          "series"
+          "series",
+          "code"
         ],
         "title": "StationTimelineItem",
         "type": "object"
@@ -17364,7 +17492,9 @@
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -17423,6 +17553,7 @@
                     }
                   }
                 ],
+                "station_code": "149190310",
                 "store": "zespol"
               }
             ],
@@ -24931,7 +25062,7 @@
               "application/jsonl": {},
               "text/csv": {}
             },
-            "description": "Every entry the filters select, newest first, as an attachment (`archiwista_log_<UTC date>_<time>Z.jsonl` or `.csv`, Nogat DEV-19.21): JSON Lines, or CSV in UTF-8 with a BOM, a header of the field names and CRLF, a cell that starts with `=`, `+`, `-`, `@`, a tab, CR or LF prefixed with `'`."
+            "description": "Every entry the filters select, newest first, as an attachment (`archiwista_log_<UTC date>_<time>Z.jsonl` or `.csv`, Nogat DEV-19.21): JSON Lines, or CSV in UTF-8 without a byte-order mark, a header of the field names and CRLF, a cell that starts with `=`, `+`, `-`, `@`, a tab, CR or LF prefixed with `'`."
           },
           "400": {
             "content": {
@@ -38347,12 +38478,12 @@
         "operationId": "get_station",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],
@@ -38596,12 +38727,12 @@
         "operationId": "get_station_coverage",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],
@@ -38864,12 +38995,12 @@
         "operationId": "get_station_handoff",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],
@@ -39163,12 +39294,12 @@
         "operationId": "get_station_series",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],

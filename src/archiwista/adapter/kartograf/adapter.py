@@ -72,7 +72,7 @@ from archiwista.sources import (
     SourceStatus,
 )
 from archiwista.sources.markers import STORE_MARKERS
-from archiwista.values import as_date, as_datetime, as_mapping, as_text
+from archiwista.values import as_date, as_datetime, as_lines, as_mapping, as_text
 
 _MARKER = STORE_MARKERS[PRODUCER]
 
@@ -836,7 +836,11 @@ def _entry_meta(
         sha256=sidecar.sha256,
         size_bytes=sidecar.size_bytes,
         license=as_text(licence.get("id")),
-        attribution=as_text(licence.get("attribution")),
+        attribution=as_lines(
+            licence.get("attribution"),
+            sidecar.raw.get("attribution"),
+            sidecar.raw.get("terms_notice"),
+        ),
         source_files=_source_files(extra.get("source_files")),
         raw_sidecar=sidecar.raw,
         country=sidecar.country or (info.country if info else None),
@@ -852,11 +856,11 @@ def _entry_meta(
         resolution=sidecar.resolution,
         nodata=sidecar.nodata,
         provider=as_text(sidecar.provider),
-        # A sidecar names the Kartograf version that wrote it and, before the
-        # data-output convention (DEV-19.16), no ``producer``: only Kartograf
-        # writes ``kartograf-meta/1``, so the writer is its package.
-        written_by=PACKAGE if sidecar.kartograf_version else None,
-        producer_version=as_text(sidecar.kartograf_version),
+        # ``producer_version``, before the data-output convention (DEV-19.16)
+        # ``kartograf_version`` without a ``producer``: only Kartograf writes
+        # ``kartograf-meta/1``, so the writer is its package.
+        written_by=PACKAGE if sidecar.producer_version else None,
+        producer_version=as_text(sidecar.producer_version),
     )
 
 

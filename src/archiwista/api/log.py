@@ -33,9 +33,9 @@ _EXPORT_ANSWERS: dict[int | str, dict[str, Any]] = {
         "description": (
             "Every entry the filters select, newest first, as an attachment"
             " (`archiwista_log_<UTC date>_<time>Z.jsonl` or `.csv`, Nogat DEV-19.21):"
-            " JSON Lines, or CSV in"
-            " UTF-8 with a BOM, a header of the field names and CRLF, a cell that"
-            " starts with `=`, `+`, `-`, `@`, a tab, CR or LF prefixed with `'`."
+            " JSON Lines, or CSV in UTF-8 without a byte-order mark, a header of the"
+            " field names and CRLF, a cell that starts with `=`, `+`, `-`, `@`, a tab,"
+            " CR or LF prefixed with `'`."
         ),
         "content": {"application/jsonl": {}, "text/csv": {}},
     },

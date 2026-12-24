@@ -11,8 +11,8 @@ entries older than that entry, so it never lists itself.
 
 An entry is exported as ``entry_document`` gives it, which is also the
 model of ``GET /log`` (``ActionEntryModel``): one line of compact JSON per
-entry, or a CSV row (RFC 4180: comma, CRLF; UTF-8 with a BOM, which
-spreadsheets need) under a header of the field names, with the objects
+entry, or a CSV row (RFC 4180: comma, CRLF; UTF-8 without a
+byte-order mark) under a header of the field names, with the objects
 ``before``, ``after`` and ``details`` as JSON text and an absent value empty.
 A CSV cell starting with ``=``, ``+``, ``-``, ``@``, a tab, a carriage return
 or a line feed gets a leading ``'``, so a spreadsheet shows it as text and
@@ -59,7 +59,6 @@ _MEDIA_TYPES: dict[ExportFormat, str] = {
 }
 # What a spreadsheet may take for the start of a formula.
 _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r", "\n")
-_BOM = "\ufeff"
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,7 +99,7 @@ class LogExport:
         """Yield the export's text, ``EXPORT_BATCH`` entries at a time."""
         query = self.query
         if self.format == "csv":
-            yield _BOM + _csv_rows([FIELDS])
+            yield _csv_rows([FIELDS])
         while True:
             page = self.state.actions(query)
             documents = [entry_document(entry) for entry in page.entries]

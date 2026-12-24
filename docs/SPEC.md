@@ -514,7 +514,7 @@ for projects, from the project file that Archiwista itself writes (4.7):
 | Version sidecar | `<segment>/versions/<hierarchy>/<label>_<sha8>/<file>.meta.json` | immutable (ADR-036) | once, when the version directory is first seen |
 | Version data file | next to the version sidecar | immutable | during indexing only `stat` (size); content only on demand (preview, verification) |
 | Sidecar of the standard path and `full_sheet/` | `<segment>/<hierarchy>/<file>.meta.json`, `<segment>/full_sheet/…` | mutable (link repointed to a newer version) | on change of size or modification time; the link target only from `extra.link_target` |
-| Project file | `<project directory>/archiwista-project.json` (`archiwista-project/1`, [A-ADR-049](decisions/0049-projects-in-archiwista.md)) | mutable, written only by Archiwista under its lock `.archiwista-project.lock` | on change of modification time or size, by Archiwista's own reader; the producers' manifests `kartograf-project.json` and `imgw-project.json` are not read |
+| Project file | `<project directory>/archiwista-project.json` (`archiwista-project/1`, [A-ADR-049](decisions/0049-projects-in-archiwista.md)) | mutable, written only by Archiwista under its lock `.archiwista-project.lock` | on change of modification time or size, by Archiwista's own reader; its JSON Schema is `src/archiwista/schemas/archiwista-project-1.schema.json`; the producers' manifests `kartograf-project.json` and `imgw-project.json` are not read |
 | Update plan | a `kartograf-plan/1` file saved with `--plan` | one-off | on demand (import of a plan from the CLI) |
 | Obserwator raw root marker | `<raw root>/obserwator-store.json` (`schema`, `tool`, `created_at`, `producer_version`, `created_by`) | changes only with the contract version | at every scan: recognition of the raw root and of the `obserwator-store/1` version (IMGW-13) |
 | Obserwator data root marker | `<data root>/obserwator-data.json` (`obserwator-data/1`, the same fields) | changes only with the contract version | at every scan: recognition of the data root (Obserwator's ADR-017, [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)); a root of the other kind is refused with the reason `wrong_root` |
@@ -4327,6 +4327,7 @@ numbers)
     {
       "store": "zespol",
       "provider": "IMGW",
+      "station_code": "149190310",
       "code": "149190310",
       "name": "STRÓŻA",
       "kind": "hydro",
@@ -4341,7 +4342,8 @@ numbers)
       "elevation_m": null,
       "catalog": "2026-10-17",
       "catalog_version": "stations/versions/imgw_stations/2026-10-17_5c1d9a20/stations.geojson",
-      "location": {"kind": "point", "lon": 19.9247, "lat": 49.7963, "reason": null,
+      "location": {"kind": "point", "longitude": 19.9247, "latitude": 49.7963,
+                   "lon": 19.9247, "lat": 49.7963, "reason": null,
                    "source": "pl.imgw.hydro_now", "uncertainty_m": 150.0, "on_boundary": false},
       "series": [
         {
@@ -4449,6 +4451,7 @@ station; one of its variables and three of its 75 years shown)
     {
       "store": "zespol",
       "provider": "IMGW",
+      "station_code": "149190310",
       "code": "149190310",
       "name": "STRÓŻA",
       "kind": "hydro",
@@ -4456,7 +4459,8 @@ station; one of its variables and three of its 75 years shown)
       "river": "Raba",
       "hydrographic_code": "2138",
       "active": true,
-      "location": {"kind": "point", "lon": 19.9247, "lat": 49.7963, "reason": null,
+      "location": {"kind": "point", "longitude": 19.9247, "latitude": 49.7963,
+                   "lon": 19.9247, "lat": 49.7963, "reason": null,
                    "source": "pl.imgw.hydro_now", "uncertainty_m": 150.0, "on_boundary": false},
       "series": [
         {
@@ -4504,6 +4508,7 @@ station; one of its variables and three of its 75 years shown)
 {
   "store": "zespol",
   "provider": "IMGW",
+  "station_code": "149190310",
   "code": "149190310",
   "dataset": "pl.imgw.hydro_daily",
   "kind": "hydro",
@@ -4560,9 +4565,11 @@ illustrative values)
   "interval": 14,
   "stations": [
     {
-      "store": "zespol", "provider": "IMGW", "code": "149190310", "name": "STROZA",
+      "store": "zespol", "provider": "IMGW", "station_code": "149190310",
+      "code": "149190310", "name": "STROZA",
       "kind": "hydro", "river": "Raba", "hydrographic_code": "2138",
-      "location": {"kind": "point", "lon": 19.9247, "lat": 49.7963, "reason": null,
+      "location": {"kind": "point", "longitude": 19.9247, "latitude": 49.7963,
+                   "lon": 19.9247, "lat": 49.7963, "reason": null,
                    "source": "pl.imgw.hydro_now", "uncertainty_m": 150.0, "on_boundary": false},
       "years": {"from": 1951, "to": 2025},
       "series": "2026-08-31",
@@ -4576,9 +4583,11 @@ illustrative values)
                 "gaps": [{"from": "1981-06-02", "to": "1982-12-31", "units": 578}], "markers": []}
     },
     {
-      "store": "zespol", "provider": "IMGW", "code": "149200090", "name": "PROSZOWKI",
+      "store": "zespol", "provider": "IMGW", "station_code": "149200090",
+      "code": "149200090", "name": "PROSZOWKI",
       "kind": "hydro", "river": "Szreniawa", "hydrographic_code": "2136",
-      "location": {"kind": "point", "lon": 20.29, "lat": 50.19, "reason": null,
+      "location": {"kind": "point", "longitude": 20.29, "latitude": 50.19,
+                   "lon": 20.29, "lat": 50.19, "reason": null,
                    "source": "pl.imgw.hydro_now", "uncertainty_m": 150.0, "on_boundary": false},
       "years": null, "series": null, "series_version": null, "file": null, "sha256": null,
       "license": null, "attribution": null, "coverage": null, "chart": null

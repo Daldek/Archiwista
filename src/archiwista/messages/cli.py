@@ -2665,8 +2665,8 @@ MESSAGES = {
         ),
     ),
     "stations_code_help": Text(
-        "station code as its provider gives it",
-        "kod stacji, jak podaje go dostawca",
+        "station code as its provider gives it, alone or as PROVIDER:CODE",
+        "kod stacji, jak podaje go dostawca, sam lub jako DOSTAWCA:KOD",
     ),
     "stations_store_help": Text(
         "store identifier",

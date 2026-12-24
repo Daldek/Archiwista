@@ -191,6 +191,8 @@ def test_a_station_card_labels_each_series_with_its_file_licence_and_formula(
     )
     assert card["location"] == {
         "kind": "point",
+        "longitude": 20.1,
+        "latitude": 49.7,
         "lon": 20.1,
         "lat": 49.7,
         "reason": None,

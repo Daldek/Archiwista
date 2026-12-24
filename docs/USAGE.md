@@ -1356,6 +1356,8 @@ above).
   entry it runs after), "błędny" (a run would be refused now; the reason and its fix stand
   under it) or "bez dalszych uruchomień" (no further runs). A run the scheduler could not
   start (offline mode, a store that is gone) is named under the state until a run starts.
+- A run of the schedule that failed is made once more an hour later, unless the entry's next
+  time comes sooner. The alert command runs after the second failure, not after the first.
 - The tab says when an alert command is configured (`[schedule_alert]`), and is read
   again as the queue is: every 2 seconds while a run waits or runs, else every 15 seconds.
 - **Changing the schedule is an administrator's** (the role `admin`, permission
@@ -2138,10 +2140,6 @@ A call is `archiwista <group> <command>` with every value after the flag of its 
 - A box names its reference system: `--bbox 19,49,20,50 --crs EPSG:4326`.
 - What removes a project, an account or a group needs `--yes`; nothing asks. `users password` asks for
   the password at a terminal, and a script gives it on standard input with `--stdin`.
-
-The names of 0.12 still work until 0.14: `archiwista project-init KATALOG` does what `archiwista project
-init --project-dir KATALOG` does and names the new form in a warning on standard error, unless `--quiet`
-is given. `--help` lists the old names of each command, `interface/cli.json` marks them.
 
 `archiwista commands list` lists the commands of the producers, Kartograf and Obserwator, that Archiwista runs
 and schedules, not its own: those are in `archiwista --help` and `interface/cli.json`.

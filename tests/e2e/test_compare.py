@@ -690,7 +690,7 @@ def test_csv_export_matches_table(
         download.save_as(saved)
         data = saved.read_bytes()
         assert data.startswith(b"\xef\xbb\xbf") and data.endswith(b"\r\n")
-        return list(csv.reader(io.StringIO(data.decode("utf-8-sig"), newline="")))
+        return list(csv.reader(io.StringIO(data.decode("utf-8"), newline="")))
 
     page.goto(compare_address(served, versions))
     expect(page.locator(".cmp-table")).to_be_visible()
@@ -788,9 +788,7 @@ def test_csv_export_neutralizes_every_cell(
         panel(page).get_by_role("button", name="Eksportuj CSV").click()
     saved = tmp_path / "comparison.csv"
     started.value.save_as(saved)
-    data = list(
-        csv.reader(io.StringIO(saved.read_bytes().decode("utf-8-sig"), newline=""))
-    )
+    data = list(csv.reader(io.StringIO(saved.read_bytes().decode("utf-8"), newline="")))
     assert data[0][3:5] == [f"A: {attack}", "B: +SUM(1,2)"]
     assert [line[:6] for line in data[-2:]] == [
         ["'=1+2", "'+SUM(1,2)", f"'{attack}", "'@SUM(1,2)", "'\t=1+2", "tak"],
@@ -836,7 +834,7 @@ def test_compare_save_csv_joins_the_lines_beyond_the_last_row_into_it(
     saved = tmp_path / "comparison.csv"
     started.value.save_as(saved)
     header, *rows = csv.reader(
-        io.StringIO(saved.read_bytes().decode("utf-8-sig"), newline="")
+        io.StringIO(saved.read_bytes().decode("utf-8"), newline="")
     )
 
     # Assert

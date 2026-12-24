@@ -232,7 +232,7 @@ function Heading({ station, params, annual = false }) {
       <${StationSymbol} shape=${stationShape(station)} state="shape" size=${14} />
       <span>${capitalized(stationType(station))}</span>
       ${river ? html` · <span>${river}</span>` : null}
-      ${" · "}<span class="mono">${station.code}</span>
+      ${" · "}<span class="mono">${station.station_code}</span>
     </p>
     <div class="chip-row">
       <span class="chip static">${providerName(station.provider)}</span>
@@ -280,8 +280,8 @@ function Location({ station }) {
       ${link}
     </div>`;
   }
-  const lat = DEGREES.format(location.lat);
-  const lon = DEGREES.format(location.lon);
+  const lat = DEGREES.format(location.latitude);
+  const lon = DEGREES.format(location.longitude);
   const parts = [t(L.location.point, { lat, lon })];
   if (location.source) {
     const source = C.stations.source[location.source] ?? location.source;
@@ -307,7 +307,7 @@ function Location({ station }) {
  */
 function stationPage(station) {
   if (station.provider !== "IMGW" || station.kind !== "hydro") return null;
-  return `https://hydro.imgw.pl/#/station/hydro/${encodeURIComponent(station.code)}`;
+  return `https://hydro.imgw.pl/#/station/hydro/${encodeURIComponent(station.station_code)}`;
 }
 
 /** „Pokaż na mapie” (with a position) and „Kopiuj ścieżkę pliku” (with a series file). */
@@ -324,7 +324,7 @@ function Actions({ card, params }) {
       dataset: params.dataset,
       color: params.color,
       year_type: params.year_type,
-      center: `${station.location.lon},${station.location.lat}`,
+      center: `${station.location.longitude},${station.location.latitude}`,
       zoom: STATION_ZOOM,
     });
   return html`<div class="sc-actions" role="group" aria-label=${L.actions.label}>
@@ -445,7 +445,7 @@ function Metadata({ station }) {
         ${day(station.catalog)}</${Tech}>`
     : null;
   const rows = [
-    [M.code, mono(station.code)],
+    [M.code, mono(station.station_code)],
     [M.provider, providerName(station.provider)],
     [M.type, stationType(station)],
     [M.river, station.river],
@@ -553,7 +553,7 @@ function Technical({ card, params }) {
   const { station } = card;
   const query = new URLSearchParams({ store: station.store, provider: station.provider });
   if (params.year_type) query.set("year_type", params.year_type);
-  const address = `/api/v1/stations/${encodeURIComponent(station.code)}?${query}`;
+  const address = `/api/v1/stations/${encodeURIComponent(station.station_code)}?${query}`;
   const text = JSON.stringify(card, null, 2);
   return html`<div class="fc-block">
     <h4 class="section-title">${L.tech.api}</h4>

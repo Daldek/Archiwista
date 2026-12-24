@@ -988,14 +988,14 @@
  * @typedef {object} StationPoint
  * @property {string} store
  * @property {string} provider - `IMGW` or `CHMU`.
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {StationKind|null} kind
  * @property {string|null} meteo_kind - `synoptic`, `climate` or `precipitation`.
  * @property {GroundwaterKind|null} groundwater_kind - Of a groundwater station.
  * @property {string|null} river
- * @property {number} lon - WGS84.
- * @property {number} lat
+ * @property {number} longitude - WGS84.
+ * @property {number} latitude
  * @property {number|null} uncertainty_m - Uncertainty of the position, m.
  * @property {boolean} on_boundary - On the area's boundary (with `area_id`).
  * @property {Object<string, PointCoverage>} coverage - With `dataset`: each variable
@@ -1099,8 +1099,8 @@
  *
  * @typedef {object} StationLocation
  * @property {"point"|"none"} kind
- * @property {number|null} lon - WGS84.
- * @property {number|null} lat
+ * @property {number|null} longitude - WGS84.
+ * @property {number|null} latitude
  * @property {string|null} reason - Without a position: `none`, `zero`,
  *   `outside_country`.
  * @property {string|null} source - Source of the position in the catalog: the key
@@ -1116,7 +1116,7 @@
  * @typedef {object} StationItem
  * @property {string} store
  * @property {string} provider - `IMGW` or `CHMU`; a code is its provider's.
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {StationKind|null} kind
  * @property {string|null} meteo_kind
@@ -1269,7 +1269,7 @@
  * @property {StaleStore[]} stale_stores
  * @property {string} store
  * @property {string} provider
- * @property {string} code
+ * @property {string} station_code
  * @property {string} dataset
  * @property {string} time_unit - `day` or `month`; `half_year` of an annual chart.
  * @property {string} year_type - `hydrological` or `calendar`: of the labels whose
@@ -1313,7 +1313,7 @@
  * @typedef {object} ComparedStation
  * @property {string} store
  * @property {string} provider
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {string|null} kind
  * @property {string|null} river
@@ -1444,7 +1444,7 @@
  * @typedef {object} StationTimelineItem
  * @property {string} store
  * @property {string} provider
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {StationKind|null} kind
  * @property {string|null} meteo_kind

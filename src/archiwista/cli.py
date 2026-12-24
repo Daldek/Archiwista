@@ -144,8 +144,6 @@ def main(
             args = line.read(argv)
         except LineError as error:
             refused = error.problem
-        if not line.quiet:
-            sys.stderr.writelines(f"{warning}\n" for warning in line.warnings)
         if refused is not None:
             return refuse(refused, sys.stderr, command=line.command, with_hint=True)
     if isinstance(args, str):

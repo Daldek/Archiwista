@@ -18,6 +18,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    computed_field,
     field_validator,
     model_validator,
     with_config,
@@ -154,6 +155,8 @@ _SERIES_EXAMPLE = {
 }
 _LOCATION_EXAMPLE = {
     "kind": "point",
+    "longitude": 19.9247,
+    "latitude": 49.7963,
     "lon": 19.9247,
     "lat": 49.7963,
     "reason": None,
@@ -164,6 +167,7 @@ _LOCATION_EXAMPLE = {
 _STATION_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
+    "station_code": "149190310",
     "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
@@ -225,6 +229,7 @@ _TIMELINE_SERIES_EXAMPLE = {
 _TIMELINE_ITEM_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
+    "station_code": "149190310",
     "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
@@ -239,12 +244,15 @@ _TIMELINE_ITEM_EXAMPLE = {
 _POINT_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
+    "station_code": "149190310",
     "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
     "meteo_kind": None,
     "groundwater_kind": None,
     "river": "Raba",
+    "longitude": 19.9247,
+    "latitude": 49.7963,
     "lon": 19.9247,
     "lat": 49.7963,
     "uncertainty_m": 150.0,
@@ -330,6 +338,7 @@ _CHART_CHOICE_EXAMPLE = {
 _COMPARED_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
+    "station_code": "149190310",
     "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
@@ -1175,6 +1184,21 @@ class StationSeriesItem(BaseModel):
         )
 
 
+class _Coded(BaseModel):
+    """What names a station by its code, beside ``provider`` (DAT-2.1)."""
+
+    station_code: str = Field(description="Station code, as its provider writes it.")
+
+    @computed_field(  # type: ignore[prop-decorator]
+        json_schema_extra={"deprecated": True},
+        description="The old name of `station_code`, until 0.15.0.",
+    )
+    @property
+    def code(self) -> str:
+        """The code under its old name."""
+        return self.station_code
+
+
 class StationLocationItem(BaseModel):
     """Where a station is (P13, A-ADR-022): a point, or nowhere with the reason."""
 
@@ -1182,6 +1206,8 @@ class StationLocationItem(BaseModel):
         _LOCATION_EXAMPLE,
         {
             "kind": "none",
+            "longitude": None,
+            "latitude": None,
             "lon": None,
             "lat": None,
             "reason": "zero",
@@ -1192,8 +1218,8 @@ class StationLocationItem(BaseModel):
     )
 
     kind: StationLocation = Field(description="`point`, or `none` without a position.")
-    lon: float | None = Field(description="Longitude, WGS84.")
-    lat: float | None = Field(description="Latitude, WGS84.")
+    longitude: float | None = Field(description="Degrees east, WGS84.")
+    latitude: float | None = Field(description="Degrees north, WGS84.")
     reason: str | None = Field(
         description=(
             "Why there is no position: `none` (no source has one), `zero` (the"
@@ -1211,14 +1237,32 @@ class StationLocationItem(BaseModel):
         )
     )
 
+    @computed_field(  # type: ignore[prop-decorator]
+        json_schema_extra={"deprecated": True},
+        description="The old name of `longitude`, until 0.15.0.",
+    )
+    @property
+    def lon(self) -> float | None:
+        """The longitude under its old name."""
+        return self.longitude
+
+    @computed_field(  # type: ignore[prop-decorator]
+        json_schema_extra={"deprecated": True},
+        description="The old name of `latitude`, until 0.15.0.",
+    )
+    @property
+    def lat(self) -> float | None:
+        """The latitude under its old name."""
+        return self.latitude
+
     @classmethod
     def of(cls, row: StationRow) -> Self:
         """Return the model of a station's location."""
-        lon, lat = row.point or (None, None)
+        longitude, latitude = row.point or (None, None)
         return cls(
             kind=row.location,
-            lon=lon,
-            lat=lat,
+            longitude=longitude,
+            latitude=latitude,
             reason=row.location_reason,
             source=row.location_source,
             uncertainty_m=row.location_uncertainty_m,
@@ -1226,7 +1270,7 @@ class StationLocationItem(BaseModel):
         )
 
 
-class StationItem(BaseModel):
+class StationItem(_Coded):
     """A station of its provider's current catalog, with its series' coverage."""
 
     model_config = _examples(_STATION_EXAMPLE)
@@ -1236,7 +1280,6 @@ class StationItem(BaseModel):
         description="Provider id in Obserwator's registry (`IMGW`, `SMHI`, …);"
         " a code is its provider's."
     )
-    code: str = Field(description="Station code, as text.")
     name: str | None
     kind: str | None = Field(description="`hydro`, `meteo` or `groundwater`.")
     meteo_kind: str | None = Field(
@@ -1271,7 +1314,7 @@ class StationItem(BaseModel):
         return cls(
             store=row.store,
             provider=row.provider,
-            code=row.code,
+            station_code=row.code,
             name=row.name,
             kind=row.kind,
             meteo_kind=row.meteo_kind,
@@ -1555,13 +1598,14 @@ class TimelineSeries(BaseModel):
         )
 
 
-class StationTimeline(IndexAnswer):
+class StationTimeline(_Coded, IndexAnswer):
     """The coverage of a station's variables by year (SPEC 6.7, the Timeline)."""
 
     model_config = _examples(
         {
             "store": "zespol",
             "provider": "IMGW",
+            "station_code": "149190310",
             "code": "149190310",
             "name": "STROZA",
             "series": [_TIMELINE_SERIES_EXAMPLE],
@@ -1572,7 +1616,6 @@ class StationTimeline(IndexAnswer):
 
     store: str
     provider: str
-    code: str
     name: str | None
     series: list[TimelineSeries]
     attribution: AttributionLines
@@ -1590,7 +1633,7 @@ class StationTimeline(IndexAnswer):
         return cls(
             store=row.store,
             provider=row.provider,
-            code=row.code,
+            station_code=row.code,
             name=row.name,
             series=[TimelineSeries.of(found, variables) for found in series],
             **attribution.of(
@@ -1600,7 +1643,7 @@ class StationTimeline(IndexAnswer):
         )
 
 
-class StationTimelineItem(BaseModel):
+class StationTimelineItem(_Coded):
     """A station of a Timeline page: who and where it is, its series by year."""
 
     model_config = _examples(_TIMELINE_ITEM_EXAMPLE)
@@ -1610,7 +1653,6 @@ class StationTimelineItem(BaseModel):
         description="Provider id in Obserwator's registry (`IMGW`, `SMHI`, …);"
         " a code is its provider's."
     )
-    code: str = Field(description="Station code, as text.")
     name: str | None
     kind: str | None = Field(description="`hydro`, `meteo` or `groundwater`.")
     meteo_kind: str | None = Field(
@@ -1641,7 +1683,7 @@ class StationTimelineItem(BaseModel):
         return cls(
             store=row.store,
             provider=row.provider,
-            code=row.code,
+            station_code=row.code,
             name=row.name,
             kind=row.kind,
             meteo_kind=row.meteo_kind,
@@ -1709,14 +1751,13 @@ class PointCoverage(BaseModel):
     label: str
 
 
-class StationPoint(BaseModel):
+class StationPoint(_Coded):
     """A located station drawn on the map."""
 
     model_config = _examples(_POINT_EXAMPLE)
 
     store: str
     provider: str
-    code: str
     name: str | None
     kind: str | None
     meteo_kind: str | None
@@ -1724,8 +1765,8 @@ class StationPoint(BaseModel):
         description="Of a groundwater object: `bore` or `spring`."
     )
     river: str | None
-    lon: float = Field(description="Longitude, WGS84.")
-    lat: float = Field(description="Latitude, WGS84.")
+    longitude: float = Field(description="Degrees east, WGS84.")
+    latitude: float = Field(description="Degrees north, WGS84.")
     uncertainty_m: float | None = Field(description="Uncertainty of the position, m.")
     on_boundary: bool = Field(description="On the area's boundary (with `area_id`).")
     coverage: dict[str, PointCoverage] = Field(
@@ -1735,21 +1776,39 @@ class StationPoint(BaseModel):
         )
     )
 
+    @computed_field(  # type: ignore[prop-decorator]
+        json_schema_extra={"deprecated": True},
+        description="The old name of `longitude`, until 0.15.0.",
+    )
+    @property
+    def lon(self) -> float:
+        """The longitude under its old name."""
+        return self.longitude
+
+    @computed_field(  # type: ignore[prop-decorator]
+        json_schema_extra={"deprecated": True},
+        description="The old name of `latitude`, until 0.15.0.",
+    )
+    @property
+    def lat(self) -> float:
+        """The latitude under its old name."""
+        return self.latitude
+
     @classmethod
     def of(cls, row: StationRow, series: Iterable[StationCoverage]) -> Self:
         """Return the point of a located station."""
-        lon, lat = row.point or (0.0, 0.0)
+        longitude, latitude = row.point or (0.0, 0.0)
         return cls(
             store=row.store,
             provider=row.provider,
-            code=row.code,
+            station_code=row.code,
             name=row.name,
             kind=row.kind,
             meteo_kind=row.meteo_kind,
             groundwater_kind=row.groundwater_kind,
             river=row.river,
-            lon=lon,
-            lat=lat,
+            longitude=longitude,
+            latitude=latitude,
             uncertainty_m=row.location_uncertainty_m,
             on_boundary=row.on_boundary,
             coverage={
@@ -2105,13 +2164,14 @@ class ChartVariable(BaseModel):
     )
 
 
-class StationChart(IndexAnswer):
+class StationChart(_Coded, IndexAnswer):
     """A station's series as a chart, for display only (SPEC 6.7, 9.2)."""
 
     model_config = _examples(
         {
             "store": "zespol",
             "provider": "IMGW",
+            "station_code": "149190310",
             "code": "149190310",
             "dataset": "pl.imgw.hydro_daily",
             "kind": "hydro",
@@ -2135,6 +2195,7 @@ class StationChart(IndexAnswer):
         {
             "store": "zespol",
             "provider": "IMGW",
+            "station_code": "152160140",
             "code": "152160140",
             "dataset": "pl.imgw.hydro_semiannual",
             "kind": "hydro",
@@ -2169,7 +2230,6 @@ class StationChart(IndexAnswer):
 
     store: str = Field(description="Store id.")
     provider: str
-    code: str = Field(description="Station code, as text.")
     dataset: str = Field(description="Dataset key of the series.")
     kind: str | None = Field(description="Its family: `hydro`, `meteo`, `groundwater`.")
     time_unit: TimeUnit = Field(
@@ -2223,7 +2283,7 @@ class StationChart(IndexAnswer):
     terms_notice: TermsNotice
 
 
-class ComparedStation(BaseModel):
+class ComparedStation(_Coded):
     """A station of a comparison: who and where it is, its series and the variable.
 
     ``coverage`` gives the variable's label and facts in R as the station's
@@ -2236,7 +2296,6 @@ class ComparedStation(BaseModel):
 
     store: str = Field(description="Store id.")
     provider: str
-    code: str = Field(description="Station code, as text.")
     name: str | None
     kind: str | None = Field(description="`hydro`, `meteo` or `groundwater`.")
     river: str | None
@@ -2281,7 +2340,7 @@ class ComparedStation(BaseModel):
         return cls(
             store=row.store,
             provider=row.provider,
-            code=row.code,
+            station_code=row.code,
             name=row.name,
             kind=row.kind,
             river=row.river,
@@ -2321,6 +2380,7 @@ class StationComparison(IndexAnswer):
                 _COMPARED_EXAMPLE,
                 {
                     **_COMPARED_EXAMPLE,
+                    "station_code": "149200090",
                     "code": "149200090",
                     "name": "PROSZOWKI",
                     "coverage": None,
