@@ -1,8 +1,7 @@
 """The map's base maps: Nogat's shared catalogue and a deployment's own (A-ADR-061).
 
-Nogat's kit lists the base maps every GUI with a map shares in its catalogue
-``nogat-basemaps.json``, copied byte for byte into ``web/nogat/`` (DEV-15.6,
-DEV-15.15), in its order: ``openfreemap`` (OpenFreeMap's TileJSON drawn in the
+The catalogue ``nogat-basemaps.json`` of ``web/nogat/`` (A-ADR-069) lists the
+base maps in its order: ``openfreemap`` (OpenFreeMap's TileJSON drawn in the
 kit's grey style, the default), ``gugik-osm`` and ``gugik-ortho`` (GUGiK's
 OpenStreetMap base map and orthophoto, in Poland's box, never the default).
 The settings (``config.AppSettings``) allow some of them (``basemaps``), serve
@@ -27,7 +26,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 CATALOGUE_FILE = (
     Path(__file__).resolve().parent / "web" / "nogat" / "nogat-basemaps.json"
 )
-"""The kit's catalogue of base maps (Nogat kit 1.5.0), package data."""
+"""The catalogue of base maps, package data."""
 # The switcher's value of „bez podkładu”: never the id of a base map.
 NO_BASEMAP = "none"
 WMS_BOX = "{bbox-epsg-3857}"

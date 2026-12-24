@@ -2903,7 +2903,7 @@
  */
 
 /**
- * A report of „Zgłoś uwagę” (`POST /feedback`): Hydrograf's limits.
+ * A report of „Zgłoś uwagę” (`POST /api/feedback`): Hydrograf's limits.
  *
  * @typedef {object} FeedbackRequest
  * @property {string} message - 1 to 5,000 characters; blank is refused.

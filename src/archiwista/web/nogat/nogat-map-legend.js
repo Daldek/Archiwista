@@ -13,7 +13,7 @@
 // GUI's `storage-key`, without it nowhere. `maplibreLegendControl(legend)` puts it in a MapLibre
 // GL JS map's bottom-left corner and keeps it within the map's height.
 // No shadow DOM: the page's stylesheet nogat-map-legend.css styles it with the tokens.
-// Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// Archiwista's own code (A-ADR-069): change it here.
 
 /** The legend's own words, in Polish; another language replaces them. */
 export const LEGEND_TEXTS = {

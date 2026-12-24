@@ -102,6 +102,8 @@ dev = [
     "openapi-spec-validator>=0.7,<1",
     # A test certificate authority for team mode over TLS (tests/fixtures/team_server.py).
     "trustme>=1.2,<2",
+    # The conformance suite of a server (Nogat AGI-6.13).
+    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git",
 ]
 
 [project.scripts]

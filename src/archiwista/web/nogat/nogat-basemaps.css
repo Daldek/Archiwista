@@ -5,8 +5,8 @@
  * MapLibre's and Leaflet's, at the strip's 12 px in the muted text colour, folded behind „i” at
  * the first drag up to 860 px; the grey of a raster entry on Leaflet; and the colours of the
  * kit's grey style in both themes, which nogat-basemaps.js reads. Tokens of design/tokens.css
- * with fallbacks, so a GUI that has not adopted the tokens yet shows it too. Copy byte for byte
- * (DEV-15.6).
+ * with fallbacks, so a GUI that has not adopted the tokens yet shows it too. Archiwista's
+ * own code (A-ADR-069).
  */
 
 /* The grey style: greys a shade off the background, so the data keep the strong colours

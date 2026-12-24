@@ -18,7 +18,7 @@
 // `fillSources(container, {attribution, termsNotice, terms})` writes the same full
 // content into a welcome window of the GUI's own.
 // No shadow DOM: the page's stylesheet nogat-sources.css styles it with the tokens.
-// Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// Archiwista's own code (A-ADR-069): change it here.
 
 /** The lines of DEV §20 the element recognises, byte for byte; `<name>` stands for a value. */
 export const LINES = {

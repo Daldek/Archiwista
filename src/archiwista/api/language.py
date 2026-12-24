@@ -6,7 +6,7 @@
 and without the header. Everything a route makes in that time renders its
 texts in it (a route that is a plain function runs in a thread that copies
 the context), so the texts of response models follow the request without
-any route naming a language. A JSON answer under ``/api/v1``, and an event
+any route naming a language. A JSON answer under ``/api``, and an event
 stream, says which language it is in with ``Content-Language`` and that it
 depends on the request with ``Vary: Accept-Language``; images, the OpenAPI
 document (English always) and the interface's files hold no text in the
@@ -18,7 +18,7 @@ this middleware (the answer to an unexpected failure).
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from archiwista.api import API_PREFIX, OPENAPI_PATH
+from archiwista.api import OPENAPI_PATH, PAGE_PREFIX
 from archiwista.error_document import language_of
 from archiwista.messages import language
 
@@ -47,7 +47,7 @@ class LanguageMiddleware:
             return
         lang = language_of(Headers(scope=scope).get("accept-language"))
         path = str(scope["path"])
-        api = path.startswith(f"{API_PREFIX}/") and path != OPENAPI_PATH
+        api = path.startswith(f"{PAGE_PREFIX}/") and path != OPENAPI_PATH
 
         async def send_in_language(message: Message) -> None:
             if api and message["type"] == "http.response.start":

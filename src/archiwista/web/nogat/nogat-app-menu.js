@@ -8,7 +8,7 @@
 // list with the link „Regulamin”, opened in a new tab so the GUI's own tab and its
 // session stay.
 // No shadow DOM: the page's stylesheet nogat-app-menu.css styles it with the tokens.
-// Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// Archiwista's own code (A-ADR-069): change it here.
 
 /** What each GUI is, in Polish (DEV-15.2). */
 export const GUIS = {

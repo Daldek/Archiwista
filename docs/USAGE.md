@@ -1879,17 +1879,16 @@ address and the browser's `User-Agent`. They stay until an administrator deletes
 them.
 
 **Reading them.** An administrator (in local mode the owner) opens "Zgłoszenia" at
-the bottom of the navigation, Nogat's kit view of the reports (the same in every GUI
-of the ecosystem, Nogat DEV-15.13): the reports newest first, 50 a page ("Poprzednia
+the bottom of the navigation: the reports newest first, 50 a page ("Poprzednia
 strona", "Następna strona"), with "Nieprzeczytane: N z M", "Tylko nieprzeczytane"
 and "nowe" at each unread one. Each report shows its number, time and text, and its
 context folded under "Kontekst": the account, the contact, the page, the browser and
 the attached diagnostics. "Oznacz jako przeczytane" and "Oznacz jako nieprzeczytane"
-change it, and "Usuń" deletes it after the question "Usunąć zgłoszenie #N?". Scripts
-use `GET /api/v1/admin/feedback?limit=50&offset=0` (`{items, total, unread_count}`,
-each report `{id, created_at, message, context, is_read}`), `PATCH
-/api/v1/admin/feedback/{id}` (`{"is_read": true}`, answering the report) and `DELETE
-/api/v1/admin/feedback/{id}` (answering `{"status": "deleted"}`); without a server,
+change it, and "Usuń" deletes it after the question "Usunąć zgłoszenie #N?". The page's
+own routes, outside `/api/v1` and its OpenAPI document, are
+`GET /api/admin/feedback?limit=50&offset=0` (`{items, total, unread_count}`, each report `{id, created_at, message, context, is_read}`), `PATCH
+/api/admin/feedback/{id}` (`{"is_read": true}`, answering the report) and `DELETE
+/api/admin/feedback/{id}` (answering `{"status": "deleted"}`); without a server,
 `sqlite3 <data-dir>/state.sqlite "SELECT id, created_at, user_id, message FROM
 feedback ORDER BY id DESC"` lists them.
 
@@ -2029,7 +2028,7 @@ is open (in team mode: signed in), else it shows the server's refusal („serwer
 | Rebuild the index | `archiwista reindex [--store STORE]` (a full scan in the foreground) | `POST /stores/{store}/scan` (a background job) |
 | One-time session address, for example for an agent | `archiwista token [--json \| --revoke-all]` | `POST /session/tokens` |
 | Accounts, groups, project sharing, state backup | `archiwista users`, `groups`, `share`, `state export`, `state import` and `state backup [--output FILE]` (a copy of the state database at once, as the server's daily one) | `/users`, `/groups`, `/projects/{project}/access`; the backup: none |
-| Feedback ("Zgłoś uwagę" in the top bar): send a report; administrators read, mark and delete them in the view "Zgłoszenia" (or with `sqlite3 state.sqlite "SELECT id, created_at, user_id, message FROM feedback ORDER BY id DESC"`) | none | `POST /feedback`, `GET /admin/feedback`, `PATCH`/`DELETE /admin/feedback/{id}` |
+| Feedback ("Zgłoś uwagę" in the top bar): send a report; administrators read, mark and delete them in the view "Zgłoszenia" (or with `sqlite3 state.sqlite "SELECT id, created_at, user_id, message FROM feedback ORDER BY id DESC"`) | none | the page's own routes: `POST /api/feedback`, `GET /api/admin/feedback`, `PATCH`/`DELETE /api/admin/feedback/{id}` |
 
 The read commands work without a running server: they use the local index and the services that the HTTP routes use. Building a preview, preparing previews ahead, scanning own data, making a snapshot and checking the availability at the source run as jobs in worker processes, in the foreground in the CLI and in the background in the server. The log goes to standard error, never to standard output; `--verbose` (debug) or `--quiet` (errors only), before or after the command name, sets its level, and without them the variable `ARCHIWISTA_LOG_LEVEL` (`debug`, `info`, `warning`, `error`; default `warning`) does. `archiwista serve` follows that level until it serves; then it keeps its own logs (above), whatever the level.
 

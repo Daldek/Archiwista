@@ -72,7 +72,13 @@ from starlette.requests import HTTPConnection
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from archiwista.api import API_PREFIX, DOCS_PATH, FORMER_DOCS_PATH, OPENAPI_PATH
+from archiwista.api import (
+    API_PREFIX,
+    DOCS_PATH,
+    FORMER_DOCS_PATH,
+    OPENAPI_PATH,
+    PAGE_PREFIX,
+)
 from archiwista.api.errors import ApiError, DenialLog, problem_response
 from archiwista.auth import Principal, PrincipalKind
 from archiwista.auth.authorize import session_principal
@@ -103,8 +109,8 @@ METHODS_PATH = f"{SESSION_PATH}/methods"
 SERVER_PATH = f"{API_PREFIX}/server"
 PASSWORD_PATH = f"{SESSION_PATH}/password"
 PROXY_PATH = f"{SESSION_PATH}/proxy"
-# The administrators' API, whose every answer is ``no-store`` (Nogat DEV-15.13).
-ADMIN_PATH = f"{API_PREFIX}/admin"
+# The administrators' routes of the page, whose every answer is ``no-store``.
+ADMIN_PATH = f"{PAGE_PREFIX}/admin"
 # What a session signed in with a temporary password may do until it changes
 # it: read itself, change the password, sign out (ASVS 6.4.1).
 PASSWORD_CHANGE_ROUTES = frozenset(
@@ -1275,7 +1281,7 @@ class SecurityMiddleware:
     ``Referrer-Policy: no-referrer`` and ``X-Content-Type-Options: nosniff``,
     in team mode
     ``Strict-Transport-Security``; ``/api/v1/session*`` and
-    ``/api/v1/admin/*`` also ``Cache-Control: no-store`` (Nogat DEV-15.13).
+    ``/api/admin/*`` also ``Cache-Control: no-store``.
     ``X-Forwarded-Host`` is never read.
 
     Parameters

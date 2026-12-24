@@ -10,7 +10,7 @@ administrators read them newest first (``read``), mark each one read or
 unread (``mark``) and delete it (``delete``): ``feedback.manage``, which
 anyone else is refused with ``403 permission_denied`` (logged as every
 refusal). Nothing else is logged: a report changes nothing anyone may do.
-``POST /feedback`` and ``/admin/feedback`` call these.
+``POST /api/feedback`` and ``/api/admin/feedback`` call these.
 """
 
 from collections.abc import Mapping
