@@ -105,6 +105,9 @@ command-line interface may change.
 
 ### Fixed
 
+- `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
+  server as a credential (`LoadCredential=`, a file below `$CREDENTIALS_DIRECTORY`); any other
+  key readable by other accounts is still a warning.
 - The settings refuse a directory of a store that lies in a store of Koga (`koga-store.json`) or
   holds one, as with the stores of Kartograf and Obserwator (Nogat DEV-19.12).
 - The account menu and „Aplikacje” open over a file card, a phone's bottom sheet and the plan

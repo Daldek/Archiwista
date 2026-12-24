@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from archiwista.config import AppSettings, ConfigStore, TeamSettings
+from archiwista.doctor import _tls_checks
 from tests.fixtures.isolation import Canary
 from tests.fixtures.team_server import team_tls
 
@@ -139,6 +140,27 @@ def test_doctor_cli_reports_team_mode(tmp_path: Path) -> None:
     assert (
         "[OK] Tryb zespołu: administratorzy, którzy mogą się zalogować: anna" in lines
     )
+
+
+def test_doctor_accepts_the_mode_of_a_key_from_systemds_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A key below ``$CREDENTIALS_DIRECTORY``, itself or by a link, may be 0440."""
+    tls = team_tls(tmp_path / "credentials")
+    tls.key.chmod(0o440)
+    link = tmp_path / "server.key"
+    link.symlink_to(tls.key)
+
+    def levels(key: Path) -> list[str]:
+        return [check.level for check in _tls_checks(tls.cert, key)]
+
+    monkeypatch.delenv("CREDENTIALS_DIRECTORY", raising=False)
+    assert levels(tls.key) == levels(link) == ["ok", "warning"]
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tls.key.parent))
+    assert levels(tls.key) == levels(link) == ["ok"]
+    # Another directory's credentials say nothing of this key
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path / "other"))
+    assert levels(tls.key) == ["ok", "warning"]
 
 
 def test_doctor_cli_reports_team_mode_without_tls_as_an_error(tmp_path: Path) -> None:
