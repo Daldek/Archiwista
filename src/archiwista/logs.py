@@ -3,7 +3,8 @@
 The package creates loggers with ``logging.getLogger(__name__)`` and never
 configures a handler; the command line does, here, once per run. The level is
 ``debug`` for ``--verbose``, ``error`` for ``--quiet``, else the value of
-``ARCHIWISTA_LOG_LEVEL``, else ``warning`` (DEV-12.2). Logs and progress go to
+``ARCHIWISTA_LOG_LEVEL``, of ``NOGAT_LOG_LEVEL`` or of ``log_level`` in
+``nogat.toml``, else ``warning`` (DEV-12.2, AGI-3.18). Logs and progress go to
 standard error, never to standard output (AGI-3.2), and never hold a secret or
 a credential-bearing address (DEV-12.3).
 
@@ -27,42 +28,42 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
-from types import MappingProxyType
 from typing import Final, TextIO
 
 from archiwista.nogat_logging import ServerLog
-from archiwista.shared_settings import TOOL
+from archiwista.shared_settings import LOG_LEVELS, TOOL, SharedSettings
 
 ENV_LOG_LEVEL: Final = "ARCHIWISTA_LOG_LEVEL"
-LOG_LEVELS: Final[Mapping[str, int]] = MappingProxyType(
-    {
-        "debug": logging.DEBUG,
-        "info": logging.INFO,
-        "warning": logging.WARNING,
-        "error": logging.ERROR,
-    }
-)
+SHARED_LOG_LEVEL: Final = "NOGAT_LOG_LEVEL"
+"""The variable of every tool, read after Archiwista's own (Nogat AGI-3.18)."""
 DEFAULT_LOG_LEVEL: Final = "warning"
 _LOGGER_NAME: Final = "archiwista"
 _FORMAT: Final = "%(levelname)s %(name)s: %(message)s"
 
 
 class InvalidLogLevelError(ValueError):
-    """``ARCHIWISTA_LOG_LEVEL`` names no level.
+    """``ARCHIWISTA_LOG_LEVEL`` or ``NOGAT_LOG_LEVEL`` names no level.
 
     Attributes
     ----------
+    variable : str
+        The variable.
     value : str
-        What the variable holds.
+        What it holds.
     """
 
-    def __init__(self, value: str) -> None:
-        super().__init__(value)
+    def __init__(self, variable: str, value: str) -> None:
+        super().__init__(variable, value)
+        self.variable = variable
         self.value = value
 
 
 def resolve_log_level(
-    *, verbose: bool, quiet: bool, environ: Mapping[str, str] | None = None
+    *,
+    verbose: bool,
+    quiet: bool,
+    shared: SharedSettings,
+    environ: Mapping[str, str] | None = None,
 ) -> str:
     """Return the name of the log level a command runs with.
 
@@ -70,15 +71,18 @@ def resolve_log_level(
     ----------
     verbose, quiet : bool
         ``--verbose`` and ``--quiet``; the command line refuses both at once.
+    shared : SharedSettings
+        ``nogat.toml``, for its ``log_level``.
     environ : Mapping[str, str] or None, optional
-        The environment for ``ARCHIWISTA_LOG_LEVEL``; the process's own when
-        omitted.
+        The environment for ``ARCHIWISTA_LOG_LEVEL`` and ``NOGAT_LOG_LEVEL``; the
+        process's own when omitted.
 
     Returns
     -------
     str
         A key of ``LOG_LEVELS``: ``debug`` for ``--verbose``, ``error`` for
-        ``--quiet``, else the variable (any case), else ``warning``.
+        ``--quiet``, else the first variable that is set (any case), else
+        ``log_level`` of ``nogat.toml``, else ``warning``.
 
     Raises
     ------
@@ -89,13 +93,22 @@ def resolve_log_level(
         return "debug"
     if quiet:
         return "error"
-    value = (os.environ if environ is None else environ).get(ENV_LOG_LEVEL, "")
-    name = value.strip().lower()
-    if not name:
-        return DEFAULT_LOG_LEVEL
-    if name not in LOG_LEVELS:
-        raise InvalidLogLevelError(value)
-    return name
+    env = os.environ if environ is None else environ
+    return _given_log_level(shared, env) or DEFAULT_LOG_LEVEL
+
+
+def _given_log_level(shared: SharedSettings, env: Mapping[str, str]) -> str | None:
+    """Return the level a variable or ``nogat.toml`` gives, ``None`` without one."""
+    for variable in (ENV_LOG_LEVEL, SHARED_LOG_LEVEL):
+        value = env.get(variable, "")
+        name = value.strip().lower()
+        if not name:
+            continue
+        if name not in LOG_LEVELS:
+            raise InvalidLogLevelError(variable, value)
+        return name
+    given = shared.value("log_level")
+    return None if given is None else given.value
 
 
 def process_log_level(default: str, environ: Mapping[str, str] | None = None) -> int:
@@ -104,15 +117,18 @@ def process_log_level(default: str, environ: Mapping[str, str] | None = None) ->
     Parameters
     ----------
     default : str
-        A key of ``LOG_LEVELS``, used when the variable is unset or invalid
-        (the command that started the process already refused an invalid one).
+        A key of ``LOG_LEVELS``, used when neither a variable nor ``nogat.toml``
+        gives a level, or a variable is invalid (the command that started the
+        process already refused it).
     environ : Mapping[str, str] or None, optional
         The environment; the process's own when omitted.
     """
     env = os.environ if environ is None else environ
-    return LOG_LEVELS.get(
-        env.get(ENV_LOG_LEVEL, "").strip().lower(), LOG_LEVELS[default]
-    )
+    try:
+        name = _given_log_level(SharedSettings.read(env), env)
+    except InvalidLogLevelError:
+        name = None
+    return LOG_LEVELS[name or default]
 
 
 def configure_logging(level: str, stream: TextIO | None = None) -> None:

@@ -39,6 +39,9 @@ command-line interface may change.
 
 ### Changed
 
+- **`NOGAT_LOG_LEVEL` and `log_level` of `nogat.toml` set the level of a command's log**, after
+  `--verbose` and `--quiet` and `ARCHIWISTA_LOG_LEVEL`; a value that names no level is refused
+  (Nogat AGI-3.18). `interface/cli.json` names the release that removes each old name.
 - **Every command of `archiwista` is `<group> <command>` with each value after its flag**
   (Nogat AGI §3, [A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md)). The old forms work until 0.14.0: each does what the
   new one does and names it in a warning on standard error, and `--help` lists it. Change scripts
