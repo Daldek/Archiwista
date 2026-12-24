@@ -235,7 +235,8 @@ _PIN_STATE = (
 # Paths of one query of ``version_calls`` (SQLite's limit of variables is 32766).
 _VERSION_CALLS_BATCH = 500
 _PROJECT_SELECT = f"""
-SELECT pr.id, pr.key, pr.name, pr.path, pr.access_key, pr.description, pr.state,
+SELECT pr.id, pr.key, pr.name, pr.path, pr.access_key, pr.directory,
+    pr.description, pr.state,
     pr.problem, pr.problem_detail, pr.created_at, pr.created_by, pr.area_path,
     pr.area_sha256, pr.area_id, pr.area_state, pr.scanned_at, pr.layout,
     (SELECT count(*) FROM pin_groups pg WHERE pg.project_id = pr.id) AS group_count,
@@ -3627,6 +3628,7 @@ def _project_ref(row: sqlite3.Row, stores: tuple[ProjectStoreRef, ...]) -> Proje
         scanned_at=datetime.fromisoformat(row["scanned_at"]),
         open_groups=int(row["open_groups"]),
         layout=layout_of(row["layout"]),
+        directory=row["directory"],
     )
 
 
@@ -3939,7 +3941,7 @@ def _own_folder_row(
     condition, params = _visible(visible)
     row: sqlite3.Row | None = connection.execute(
         f"SELECT {_OWN_FOLDER_COLUMNS} FROM own_folders o"
-        " JOIN projects pr ON pr.access_key = o.project"
+        " JOIN projects pr ON pr.directory = o.project"
         f" WHERE pr.key = ? AND {condition}",
         (project, *params),
     ).fetchone()

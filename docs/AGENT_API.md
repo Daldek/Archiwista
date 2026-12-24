@@ -613,7 +613,8 @@ cursor is safe in a URL).
   holds (`409 project_locked`) and an entry that cannot be removed (`500
   io_error`). Without `--yes` the command removes nothing: `validation_error`,
   reason `confirmation_required`, `details.option` `--yes` (nothing asks
-  interactively). Logged as `project.delete` (target the project's access key;
+  interactively). Logged as `project.delete` (target the project's `id`, the member of its
+  file, [A-ADR-071](decisions/0071-a-stable-id-of-a-project.md);
   `before` its access entry; `details`: `name`, `path`, `kept`, the entries
   left in the directory); the project's earlier entries stay in the log.
 - `archiwista project-migrate PROJEKT [--check]` / `POST
@@ -1751,7 +1752,9 @@ server restart. This is a sampled audit, not a count of all failed requests.
   (exclusive), ISO 8601 with a zone; a time without a zone is `400`.
 - **A page** (`ActionPage`, newest first): `items` (`ActionEntryModel`: `id`, `at`
   in UTC, `actor`, `actor_kind`, `session`, `client`, `action`, `target`,
-  `outcome`, `before`, `after`, `details`), `total` (the entries of all pages of
+  `outcome`, `before`, `after`, `details`, `target_path`, the directory of the project
+  whose `id` is the `target`, else `null`; the filter `target` takes that directory
+  too), `total` (the entries of all pages of
   the filters) and `next_cursor`, paged as in section 4 (`limit` 1–200, 50 by
   default). Reading is not logged.
 - **An export** is logged first (`log.export` with its `filters`, `format` and

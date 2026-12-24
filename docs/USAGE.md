@@ -928,6 +928,22 @@ added by hand. Without a default store with a directory of the producer, the car
 `unknown_store` says how this computer gets one. Such a project is an invalid file to
 Archiwista 0.7.3 or older and to Hydrograf until Hydrograf reads projects without `root`.
 
+**A project keeps its sharing and its history when its folder is moved** ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)).
+The project file has a member `id`, a UUID, and they go by it: move or rename the folder
+within the project directories, and after the next scan the project is there with its owner,
+its sharing, its activity and its address. (A data folder set on the sharing screen is a
+setting of the old place: set it again.) A project of an older Archiwista gets its `id` when
+this one first loads it. That is the one change Archiwista makes in a project without a
+command: only the member is added, the file keeps its time, and the file as it was stays
+beside it as `.archiwista-project.before-id.json`, which you may delete. To undo it, put that
+file back; the next scan then gives a new `id`, and the sharing kept under the former one no
+longer applies. In a folder Archiwista may not write, the project works as before and its
+sharing goes by its place. **A folder copied by hand** has the `id` of its original, so both
+share one sharing and one history, and `archiwista doctor` names them: delete the line `"id"`
+from the copy's `archiwista-project.json`, and the next scan makes it a project of its own,
+with the default sharing and no history. An older Archiwista and Hydrograf read a file with
+`id` as before.
+
 - **The project's card** ("Projekty", a project chosen in the list): its directory to
   copy, the store of each producer, its area ("Pokaż na mapie" opens it on the map, for
   its local state, the check at the source and downloads; "Pliki obszaru w Katalogu"
@@ -1855,6 +1871,13 @@ copy that fails is an error in the server's log, and the server tries again the 
 `state-YYYY-MM-DD.sqlite` in that folder, or the file `--output FILE`; it says „Zapisano kopię
 bazy stanu: … (tryb 0600). Zawiera skróty haseł: trzymaj ją w tajemnicy.” Restoring is putting
 a copy back in place of `state.sqlite` while the server is stopped.
+
+**The state database's schema 2.** The first command or start of this Archiwista that opens the
+state database gives it schema 2, in which sharing goes by a project's `id`; the database as it
+was stays beside it as `state-schema-1.sqlite` (mode `0600`, as secret as the database). An older
+Archiwista refuses a database of schema 2: to go back, stop the server and put that copy in
+place of `state.sqlite`; what was shared or logged since then is lost. Returning to this
+Archiwista brings the copy up to date again, and the projects find their sharing by their `id`.
 
 ## Feedback ("Zgłoś uwagę")
 

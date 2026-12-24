@@ -7,12 +7,15 @@ passwords, preferences, the action log and the feedback reports. An index
 rebuild never touches it. Its schema therefore changes by migrations, each
 one taking ``PRAGMA user_version`` a step further, all pending ones in one
 transaction, and never by a rebuild; a database written by a newer
-Archiwista is refused rather than changed.
+Archiwista is refused rather than changed. Before a migration changes a
+database that holds data, the file as it was is copied beside it
+(``migration_copy``), once: an older Archiwista opens that copy.
 
 Tables (version 1): ``users`` (with ``sessions_revoked_at``, the time before
 which the account's sessions end), ``groups``, ``memberships``, ``roles``,
-``project_acl`` (key: the project directory after ``realpath``; owner and
-visibility), ``project_acl_entries`` (a person or a group per row),
+``project_acl`` (key: the project's stable ``id``, or its directory after
+``realpath`` for a project whose file has none; owner and visibility),
+``project_acl_entries`` (a person or a group per row),
 ``passwords`` (Argon2id hashes, used by ``archiwista.auth.passwords`` and
 copied only by the backup), ``preferences`` per principal, ``action_log``
 (who, when, how the actor acted: the owner, a person or an agent, the label
@@ -25,12 +28,20 @@ browser, optional diagnostics as JSON, whether an administrator has read it,
 and the account that sent it, ``NULL`` for the owner of a local
 installation), with the limits of Hydrograf's table as checks.
 
+Version 2 adds ``project_ids`` (A-ADR-071): each stable ``id`` of a project file
+Archiwista has loaded, the directory it was last loaded from (after ``realpath``;
+``NULL`` once another project lies there) and the key its access entry and its
+log entries had before (``former_key``, that directory, claimed by one ``id``
+only) until ``adopted_at``. The log is append-only, so its older entries keep
+that key and a project's activity reads both.
+
 Until every format went back to version 1 for the time before the first
 release (Nogat REL-1.4, ECO-072), this schema was numbered 5
 (``RENUMBERED_VERSION``): a database of that number holds the same tables,
 so it is read as version 1 and renumbered when it is opened.
 """
 
+import os
 import sqlite3
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -173,8 +184,22 @@ def _version_1(connection: sqlite3.Connection) -> None:
         connection.execute(statement)
 
 
+def _version_2(connection: sqlite3.Connection) -> None:
+    """Add the stable identifiers of the projects (A-ADR-071)."""
+    connection.execute(
+        """
+        CREATE TABLE project_ids (
+            id TEXT PRIMARY KEY,
+            directory TEXT UNIQUE,
+            former_key TEXT UNIQUE,
+            adopted_at TEXT NOT NULL
+        ) WITHOUT ROWID
+        """
+    )
+
+
 # Migration ``i`` takes a database from user_version ``i`` to ``i + 1``.
-MIGRATIONS: tuple[Migration, ...] = (_version_1,)
+MIGRATIONS: tuple[Migration, ...] = (_version_1, _version_2)
 STATE_SCHEMA_VERSION = len(MIGRATIONS)
 # The number of version 1 before every format went back to version 1 (Nogat
 # REL-1.4): a database of this number holds the tables of version 1.
@@ -252,6 +277,8 @@ def initialize(
         try:
             version = schema_version(connection, target=target)
             _require_known(path, version, target)
+            if 0 < version < target:
+                _keep_copy(path, migration_copy(path, version))
             for migration in migrations[version:]:
                 migration(connection)
             if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
@@ -266,6 +293,35 @@ def initialize(
         return "current" if version == target else "migrated"
     finally:
         connection.close()
+
+
+def migration_copy(path: Path, version: int) -> Path:
+    """Return where the database of schema ``version`` is kept before a migration."""
+    return path.with_name(f"{path.stem}-schema-{version}{path.suffix}")
+
+
+def _keep_copy(path: Path, copy: Path) -> None:
+    """Copy the database into ``copy`` (mode ``0600``); one there already stays.
+
+    Called while the migration holds the write lock, so the copy is what every
+    other process sees: the database before the migration.
+    """
+    if copy.exists():
+        return
+    partial = copy.with_name(f".{copy.name}.partial")
+    partial.unlink(missing_ok=True)
+    os.close(os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    source = sqlite3.connect(path)
+    try:
+        target = sqlite3.connect(partial)
+        try:
+            source.backup(target)
+            target.execute("PRAGMA journal_mode = DELETE")
+        finally:
+            target.close()
+    finally:
+        source.close()
+    os.replace(partial, copy)
 
 
 def schema_version(

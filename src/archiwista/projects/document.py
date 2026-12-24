@@ -16,7 +16,10 @@ invalid file (``invalid_project_file``), refused with the JSON pointer
 ``pin_json`` give the members a writer sets. The optional member
 ``layout: "en"`` marks a project whose folders carry 0.5.1's English names
 (``archiwista.project_layout``, A-ADR-062); the area lies below ``areas/``
-or ``obszary/``, as the file records it.
+or ``obszary/``, as the file records it. The optional member ``id`` is the
+project's stable identifier (``new_project_id``, A-ADR-071): its permissions and
+its history go by it wherever the directory lies. A new project has one, and a
+file written before gets it at its first load (``files.give_project_id``).
 
 A group is a set („zestaw”) in one of two states (A-ADR-049 erratum 6):
 ``open``, a set in the making whose content changes, or ``closed``, a frozen
@@ -31,6 +34,7 @@ hold the hand pins' ``selections``.
 import hashlib
 import re
 import unicodedata
+import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -73,6 +77,7 @@ _SCHEMA = re.compile(r"archiwista-project/([1-9][0-9]{0,8})")
 _TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _PRODUCER = re.compile(r"[a-z][a-z0-9_]{0,31}")
+_PROJECT_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,6 +267,9 @@ class ProjectDocument:
         The names of the project's folders: ``en`` with the member
         ``layout: "en"`` (0.5.1's English names), ``pl`` without it (0.5.0's;
         ``archiwista.project_layout``, A-ADR-062).
+    id : str or None
+        The project's stable identifier, a UUID in lower case (A-ADR-071);
+        ``None`` in a file that has none yet.
     """
 
     name: str
@@ -272,6 +280,12 @@ class ProjectDocument:
     stores: tuple[StoreRoot, ...] = ()
     groups: tuple[PinGroup, ...] = ()
     layout: Layout = "pl"
+    id: str | None = None
+
+
+def new_project_id() -> str:
+    """Return a stable identifier for a project: a random UUID."""
+    return str(uuid.uuid4())
 
 
 def clean_name(text: str) -> str:
@@ -386,15 +400,19 @@ def parse_document(data: object) -> ProjectDocument:
         stores=_stores(_array(root, "/stores")),
         groups=_groups(_array(root, "/groups")),
         layout=_layout(root),
+        id=_project_id(root),
     )
 
 
 def document_json(document: ProjectDocument) -> dict[str, Any]:
     """Return the JSON object of a project file holding ``document``.
 
-    ``layout`` follows ``schema`` when the project is in the English names.
+    ``id`` follows ``schema`` when the project has one, then ``layout`` when
+    it is in the English names.
     """
     data: dict[str, Any] = {"schema": PROJECT_SCHEMA}
+    if document.id is not None:
+        data["id"] = document.id
     if document.layout == "en":
         data[LAYOUT_MEMBER] = LAYOUT_EN
     data.update(
@@ -674,6 +692,16 @@ def _area(value: object) -> AreaRef | None:
     ):
         raise invalid_file("/area/path", "area_path")
     return AreaRef(path=path, sha256=_sha256(area, "/area/sha256"))
+
+
+def _project_id(root: Mapping[str, object]) -> str | None:
+    """Return the member ``id``, ``None`` when the file has none."""
+    value = root.get("id")
+    if value is None:
+        return None
+    if not isinstance(value, str) or _PROJECT_ID.fullmatch(value) is None:
+        raise invalid_file("/id", "project_id")
+    return value
 
 
 def _layout(root: Mapping[str, object]) -> Layout:

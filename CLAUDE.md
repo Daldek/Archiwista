@@ -38,6 +38,9 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   `archiwista-project.json` with its area files in `areas/` and the exports
   `exports/<name>/` with their ZIPs, A-ADR-049; own-data snapshots in
   `<data folder>/.versions/`, A-ADR-027): open formats, readable without Archiwista.
+  Without a command only one write happens there: a project file without the stable `id`,
+  which permissions and history go by, gets one when it is first loaded, with a copy of
+  the file kept (A-ADR-071).
   A project written by 0.5.0 or older keeps `obszary/`, `eksport/`, `dane/`, `.wersje/`
   and `migawka.json`: Archiwista reads both names, writes a project in its own (the
   manifest's `layout: "en"` marks the English ones) and moves it only by

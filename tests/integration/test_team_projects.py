@@ -10,6 +10,7 @@ can be shared with. The server runs in team mode over a marked store with
 the real Kartograf plugin, offline, and its jobs wait (``team_api``).
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from archiwista.services.owndata import SCAN_INTERVAL_S, SCAN_RUNNING_RETRY_S
 from archiwista.state import ActionQuery
 from tests.fixtures.api_session import assert_problem
 from tests.fixtures.permissions import last_entry, log_entries
+from tests.fixtures.project_folders import project_id
 from tests.fixtures.team_projects import (
     ADMIN,
     OTHER,
@@ -89,7 +91,7 @@ def test_a_person_creates_a_project_and_owns_it(
         "explicit": True,
     }
     assert seen == {OTHER: 200 if visibility == "public" else 404, ADMIN: 200}
-    key = access_key(place.projects / "raba")
+    key = project_id(place.projects / "raba")
     (entry,) = entries
     assert (entry.actor, entry.actor_kind, entry.target, entry.outcome) == (
         OWNER,
@@ -139,7 +141,8 @@ def test_a_directory_with_an_access_entry_is_changed_only_by_who_may(
     assert not written_after_denial
     assert accepted.status_code == 201, accepted.text
     assert (directory / PROJECT_FILE).is_file()
-    assert after == before
+    assert before is not None and after is not None
+    assert after == replace(before, project=project_id(directory), directory=key)
 
 
 def test_the_owner_sets_a_data_folder_inside_her_project_only(
@@ -214,7 +217,7 @@ def test_the_owner_sets_a_data_folder_inside_her_project_only(
         (
             OWNER,
             "project.data_dir",
-            key,
+            project_id(project),
             {"path": str(Path(key) / "data"), "source": "default"},
             {"path": saved, "source": "setting"},
             None,

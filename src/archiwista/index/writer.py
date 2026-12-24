@@ -277,7 +277,7 @@ _PROJECT_KEY_FALLBACK = "projekt"
 _PROJECT_COLUMNS = (
     "access_key, name, description, state, problem, problem_detail, created_at,"
     " created_by, area_path, area_sha256, area_id, area_state, file_mtime_ns,"
-    " file_size, scanned_at, layout"
+    " file_size, scanned_at, layout, directory"
 )
 _PROJECT_PLACEHOLDERS = ", ".join("?" for _ in _PROJECT_COLUMNS.split(","))
 _UPSERT_OWN_FILE = """
@@ -1565,7 +1565,8 @@ class IndexWriter:
         store, or whose area file was not used (not read, missing, changed,
         invalid), has no stamp (``None``): it is read again on every pass
         until it matches; so has one read before the index kept a project's
-        layout (A-ADR-062), read again once.
+        layout (A-ADR-062), read again once, and one whose file has no
+        ``id`` yet (A-ADR-071).
         """
         return {
             str(path): None if again else ProjectStamp(int(mtime_ns), int(size))
@@ -1574,12 +1575,23 @@ class IndexWriter:
                 " pr.state = 'ok' AND (EXISTS (SELECT 1 FROM project_stores ps"
                 " WHERE ps.project_id = pr.id AND ps.store_id IS NULL)"
                 " OR (pr.area_path IS NOT NULL AND pr.area_state IS NOT 'ok')"
-                " OR pr.layout IS NULL)"
+                " OR pr.layout IS NULL OR pr.access_key = pr.directory)"
                 " FROM projects pr"
             ).fetchall()
         }
 
-    def write_project(self, project: ProjectWrite) -> str:
+    def project_places(self) -> tuple[tuple[str, str, str], ...]:
+        """Return the path, access key and directory of each indexed project."""
+        return tuple(
+            (str(path), str(key), str(directory))
+            for path, key, directory in self._connection.execute(
+                "SELECT path, access_key, directory FROM projects ORDER BY path"
+            ).fetchall()
+        )
+
+    def write_project(
+        self, project: ProjectWrite, *, moved_from: str | None = None
+    ) -> str:
         """Record a project file with its stores, groups and pinned versions.
 
         The project is its directory: what the index held of it is replaced.
@@ -1590,20 +1602,24 @@ class IndexWriter:
         ----------
         project : ProjectWrite
             The file as discovery read it.
+        moved_from : str or None, optional
+            The path the index has the project under when its directory was
+            moved: its row, with its key, takes the new path.
 
         Returns
         -------
         str
             The project's key: its slugged name, made unique, kept while the
-            directory holds a project file. The project's access key (its
-            directory after ``realpath``) is recorded with it, so the state
-            database's access entry applies.
+            directory holds a project file and across a move. The project's
+            access key (its ``id``, else its directory after ``realpath``) is
+            recorded with it, so the state database's access entry applies.
         """
         document = project.document
+        directory = access_key(project.path)
         area = None if document is None else document.area
         detail = project.problem_detail
         values = (
-            access_key(project.path),
+            directory if document is None or document.id is None else document.id,
             project.name,
             "" if document is None else document.description,
             project.state,
@@ -1619,6 +1635,7 @@ class IndexWriter:
             project.stamp.size,
             _now(),
             "pl" if document is None else document.layout,
+            directory,
         )
         stores = {
             producer: None if store is None else self._find_store_id(store)
@@ -1626,6 +1643,10 @@ class IndexWriter:
         }
         path = str(project.path)
         with self._transaction() as connection:
+            if moved_from is not None:
+                connection.execute(
+                    "UPDATE projects SET path = ? WHERE path = ?", (path, moved_from)
+                )
             row = connection.execute(
                 "SELECT id, key FROM projects WHERE path = ?", (path,)
             ).fetchone()
@@ -1670,7 +1691,7 @@ class IndexWriter:
     def remove_project(self, key: str) -> bool:
         """Forget a deleted project: its row, stores, groups, pins and own folder.
 
-        The project's own folder (``own_folders``, by its access key) goes with
+        The project's own folder (``own_folders``, by its directory) goes with
         its files, snapshots and problems, as ``remove_own_folders`` forgets
         it; the files on the disk are not touched.
 
@@ -1681,7 +1702,7 @@ class IndexWriter:
         """
         with self._transaction() as connection:
             row = connection.execute(
-                "SELECT access_key FROM projects WHERE key = ?", (key,)
+                "SELECT directory FROM projects WHERE key = ?", (key,)
             ).fetchone()
             if row is None:
                 return False
@@ -2175,7 +2196,7 @@ class IndexWriter:
         Parameters
         ----------
         keep : Collection[str]
-            Access keys of the projects whose folders stay.
+            Directories (``access_key``) of the projects whose folders stay.
 
         Returns
         -------

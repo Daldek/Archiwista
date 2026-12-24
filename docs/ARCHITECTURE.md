@@ -180,7 +180,7 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 | `auth/passwords.py` | passwords of accounts ([ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)): the policy (12 to 1,024 characters after NFKC, not the account's id or name, not in `common-passwords.txt`, the package's list with its manifest and licence), Argon2id hashes of `HASHER` with at most `HASH_SLOTS` at once, verification of one hash on every path (a stand-in without a record), the check of a sign-in (`login_failed` for an unknown account, a wrong password or none, `disabled`, `password_expired`), a person's own change after the current password to another one (`same_as_current`), temporary passwords, the administrators who can sign in (`UserRecord.can_sign_in`: enabled, with a password that has not expired or through the proxy); the only reader and writer of the password table | `policy_problem`, `hash_password`, `verify`, `Verified`, `check_sign_in`, `SignInCheck`, `change_password`, `generate_temporary`, `set_password`, `set_temporary_password`, `TemporaryPassword`, `sign_in_administrators`, `HASHER`, `HASH_SLOTS`, `TEMPORARY_TTL` |
 | `auth/throttle.py` | the wait after failed sign-ins ([ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)), in memory: per account name and per client address, from the fifth failure 1 s doubling up to 15 min; an attempt is admitted under the lock of the counts, as a failure that may come (attempts at once pass no more than one after another), a refused attempt verifies nothing, a success forgets both keys, a key idle for a day is forgotten | `LoginThrottle`, `LoginAttempt`, `LoginWaitError`, `throttle_keys`, `FREE_FAILURES`, `MAX_WAIT` |
 | `state/schema.py` | schema and migrations of `state.sqlite`; a database numbered 5 before the renumbering (Nogat REL-1.4) is version 1 | `initialize`, `schema_version`, `MIGRATIONS`, `STATE_SCHEMA_VERSION`, `RENUMBERED_VERSION` |
-| `state/store.py` | reading and changing the state database together with the action log (each change and its entries in one transaction; `record` for actions that change nothing here, `actions` pages the log newest first, `project_activity` a project's entries (`project.*` by target, `job.*` by `details.project`, done or failed), `prune_actions` deletes old entries; the password table for `auth/passwords.py`; an account's revocation time; each principal's preferences, `preferences` and `set_preferences`, not logged); `read_users` reads the accounts without creating or upgrading the database (the doctor) | `StateStore`, `UserRecord`, `GroupRecord`, `ProjectAccessRecord`, `PasswordRecord`, `PreferenceRecord`, `ActionEntry`, `ActionName`, `ActionQuery`, `ActionPage`, `StateSnapshot`, `read_users` |
+| `state/store.py` | reading and changing the state database together with the action log (each change and its entries in one transaction; `record` for actions that change nothing here, `actions` pages the log newest first, `project_activity` a project's entries (`project.*` by target, `job.*` by `details.project`, done or failed), `prune_actions` deletes old entries; the password table for `auth/passwords.py`; an account's revocation time; each principal's preferences, `preferences` and `set_preferences`, not logged); `read_users` reads the accounts without creating or upgrading the database (the doctor) | `StateStore`, `UserRecord`, `GroupRecord`, `ProjectAccessRecord`, `ProjectIdRecord`, `PasswordRecord`, `PreferenceRecord`, `ActionEntry`, `ActionName`, `ActionQuery`, `ActionPage`, `StateSnapshot`, `read_users` |
 | `state/backup.py` | the daily copies of the state database ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): `StateBackups.tick` writes `state-YYYY-MM-DD.sqlite` into `AppPaths.backup_dir` at the server's start when the newest copy is more than 24 hours old and after each 04:30 local time, then deletes its own copies dated more than 30 days before (`prune_copies`, only its own names); `write_copy` (SQLite's online backup into a `0600` temporary file, `PRAGMA quick_check`, `fsync`, rename) also serves `archiwista state backup`; a failed copy is an error record | `StateBackups`, `write_copy`, `newest_copy`, `prune_copies`, `copy_name`, `DAILY_AT`, `KEEP_DAYS` |
 | `state/export.py` | the `archiwista-state/1` copy of the state database (a secret: it holds the password hashes); a copy written as `archiwista-state/2` or before v0.4 still imports | `export_state`, `import_state`, `dump_state`, `parse_state`, `StateDocument`, `LegacyStateDocument`, `STATE_DOCUMENT_SCHEMA`, `RENUMBERED_STATE_DOCUMENT_SCHEMA` |
 
@@ -192,7 +192,7 @@ they are no longer an exhaustive list of helper files. The methods of `IndexWrit
 | `index/writer.py` | writing the index from source interface types (never from Kartograf objects); the stations of a provider's catalog, and the coverage of a dataset's series with its years (one series of its months for a series kept as one version per month, `months`), replaced in one transaction; the series slots skipped for a unit the index does not know (`skipped_series`); the producers' answers for the calls of stored versions | `IndexWriter` (`replace_stations`, `drop_stations`, `keyed_slots`, `station_catalogs`, `replace_series`, `drop_series`, `series_catalogs`, `skipped_series`, `replace_skipped_series`, `write_version_calls`) |
 | `index/queries.py` | catalog, map, products, own data and snapshots, projects, state; stations by attributes (the meteo kinds too), a search (`q`: a part of the name or river, case-folded by `casefold`, or the beginning of the code; no wildcard), a box over `station_points` (located ones only), an area (R*Tree candidates in its bounds widened by the largest location uncertainty, placed by `area_places`) and a river with or without its tributaries (a range over the hydrographic code, whole parts of a ČHMÚ code), with the counts of the located, the boundary, the unlocated and the hidden, in the order along rivers or by name (`_STATION_ORDERS`, the keys of the last row kept in the cursor); the coverage filters label the stations the other filters leave before the page is cut; the located stations of a map view (by name) or their grid; the datasets with station series (`series_catalogs` with the name of the series slot's segment, R by default and the distinct keys of `station_series`); the coverage of a station's series with the labels of a range and a year type, from `station_series` and `series_years` only (only the years of R are read) | `IndexQueries` (`stations`, `station_map`, `station`, `station_datasets`, `station_coverage`) |
 | `index/scanner.py` | store scan and view refresh; one pass over every directory of a producer in a store (Obserwator's raw root and data root, each probed by its kind, [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)), each read with the scope of the paths it holds, the current version of a slot asked of the root its path lies in; a directory that reads nothing while the index holds entries in it is an unmounted share (`scan.store_empty`) | `scan_store`, `refresh_view`, `ScanProgress`, `ScanNotice`, `ScanSummary`, `SegmentScan`, `BATCH_ENTRIES`, `BATCH_SECONDS`, `FOOTPRINT_THREADS`, `REFRESH_VIEW_MAX_UNITS` |
-| `index/projects.py` | discovering and indexing project files (`archiwista-project.json`): the stores matched to configured ones (an entry without `root` to the default store `nogat` when it holds a directory of the producer, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)), the area read into `areas`; one project read again after Archiwista changed it | `scan_projects`, `record_project`, `ProjectScanSummary`, `MAX_PROJECT_DEPTH` |
+| `index/projects.py` | discovering and indexing project files (`archiwista-project.json`): the stores matched to configured ones (an entry without `root` to the default store `nogat` when it holds a directory of the producer, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)), the area read into `areas`; one project read again after Archiwista changed it; the stable `id` of each given and told to the state database ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)) | `scan_projects`, `record_project`, `learn_projects`, `ProjectScanSummary`, `MAX_PROJECT_DEPTH` |
 | `index/series.py` | the years of a variable of a series from its gap list and the known periods, in units of the series (day; week, Monday to Sunday, in the year of its Monday; month; half-year; hour, UTC); the months of a series kept as one version per month joined into one series (`join_months`, [A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the coverage label of a range of years as structure ([SPEC 4.8.4](SPEC.md#484-coverage-and-series-labels)), with its runs of gaps (a chart's bands, [ADR-045](decisions/0045-station-views.md) erratum 1), whose text `api/models_stations.py` writes (`series_label_text`, catalog `series.label_*`); the year types a person remembers for each family (`YearTypes`, part of `Preferences`; groundwater data take meteo's); interval arithmetic, no I/O | `series_years`, `SeriesYear`, `series_label`, `SeriesLabel`, `GapRun`, `gap_run`, `join_months`, `label_year_type`, `default_span`, `year_types`, `year_span`, `unit_of`, `hydrological_year`, `YearTypes`, `DEFAULT_YEAR_TYPES` |
 | `index/coverage.py` | local coverage in a planar coordinate system | `measure_coverage`, `planar_crs`, `PLANAR_CRS`, `CoverageShape`, `CoverageMeasure` |
 | `index/geometry.py` | helper GeoJSON functions in WGS84; stations against an area: inside, on its boundary (closer to it than their location uncertainty, the circle drawn as an ellipse at the station's latitude) or outside; the map's copy of a detailed outline, simplified within 0.0005° (`DISPLAY_TOLERANCE_DEGREES`) for one of more than 200 positions ([A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) | `polygon_bounds`, `is_box`, `box_geometry`, `require_wgs84_area`, `require_wgs84_bbox`, `widen_bounds`, `area_places`, `display_outline` |
@@ -512,8 +512,9 @@ protocol of its own); the own-data reader process gets `--data-dir` and `--state
 Archiwista writes **only** snapshots, the project file `archiwista-project.json`
 with its area files in `areas/` and the exports `exports/<name>/` in the project
 directory (0.5.0's names in a project not yet migrated, which `project-migrate` renames;
-[A-ADR-062](decisions/0062-english-project-folders.md)), on the command of a person with `project.write` ([A-ADR-049](decisions/0049-projects-in-archiwista.md)); the store
-remains unchanged.
+[A-ADR-062](decisions/0062-english-project-folders.md)), on the command of a person with `project.write` ([A-ADR-049](decisions/0049-projects-in-archiwista.md)), and, when a
+project is first loaded, the member `id` of its file with a copy of the file before it
+([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)); the store remains unchanged.
 
 | Path (`AppPaths`) | Contents | Rebuildable | Who writes |
 |---|---|---|---|
@@ -621,10 +622,11 @@ A cache rebuilt from the producers' files ([A-ADR-002](DECISIONS.md#adr-002-sour
   publication history of an IMGW slot: not a version and not a count), `footprints`
   (R*Tree of WGS84 rectangles, only versions with a footprint), `search` (FTS5, one row per
   slot, `unicode61 remove_diacritics 2`), `issues` (origin `scan`
-  or `check`), `projects` (one per directory, with `access_key`, the file's name,
+  or `check`), `projects` (one per directory, with `access_key`, the file's `id` or else the directory,
+  `directory`, the directory after `realpath`, the file's name,
   description, `state` and `problem`, its area, its stamp and `layout`, the names of its
   folders, read again once when an earlier index left it `NULL`; the key is kept while
-  the directory holds the file), `project_stores` (each producer's root as the file
+  the directory holds the file, and when the project of the same `id` is found elsewhere), `project_stores` (each producer's root as the file
   writes it, an empty text `''` for an entry without `root`, which the API answers as
   `null`, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md); and the configured store it matches), `pin_groups` (name, origin,
   calls and selections,
@@ -685,18 +687,20 @@ A cache rebuilt from the producers' files ([A-ADR-002](DECISIONS.md#adr-002-sour
 A separate file in the data directory, apart from the index in the state folder
 (`state/schema.py`), that no file on disk can rebuild ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)): rebuilding the index does not touch it.
 
-- **Schema version** `STATE_SCHEMA_VERSION` = number of `MIGRATIONS`, 1: until the
-  first release every format is version 1 (Nogat REL-1.4, ECO-072), so the one
-  migration creates the whole schema. A database numbered 5 (`RENUMBERED_VERSION`), the
+- **Schema version** `STATE_SCHEMA_VERSION` = number of `MIGRATIONS`, 2: version 1 is the
+  whole schema of Nogat REL-1.4 (ECO-072), version 2 adds `project_ids` ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). A database numbered 5 (`RENUMBERED_VERSION`), the
   number of the same schema before the renumbering, is read as version 1 (`schema_version`,
-  also by `read_users`) and renumbered when it is opened, nothing else changed.
+  also by `read_users`) and brought up to date when it is opened. Before a migration of a
+  database that holds data, `initialize` copies it, under the write lock, to
+  `state-schema-<n>.sqlite` beside it (`migration_copy`, `0600`; a copy there stays).
   `initialize` runs the missing migrations in a single transaction and checks foreign
   keys; a database from a newer Archiwista (higher `user_version`) raises `StateError`,
   with no changes to the file. WAL, `synchronous = FULL`.
 - **Tables:** `users` (with `sessions_revoked_at`, the time before which
   the account's sessions end), `groups`, `memberships`, `roles` (`admin`,
-  `store_writer`), `project_acl` (key = project directory after `realpath`,
-  `owner`, `visibility`), `project_acl_entries` (person or group),
+  `store_writer`), `project_acl` (key = the project's `id`, or its directory after `realpath`
+  while its file has none, `owner`, `visibility`), `project_ids` (each `id` loaded, the
+  `directory` it lies in and the `former_key` its entries had until `adopted_at`), `project_acl_entries` (person or group),
   `passwords` (an Argon2id hash per account, how and by whom it was set, the end of a
   temporary one; read only through `auth/passwords.py` and copied by the backup),
   `preferences` (a JSON document per account or `local`) and `action_log` ([A-ADR-047](decisions/0047-team-shared-work.md):
@@ -706,7 +710,8 @@ A separate file in the data directory, apart from the index in the state folder
   and only `StateStore.prune_actions` deletes entries. The indexes
   `action_log_target (target, at)` and `action_log_project
   (json_extract(details, '$.project'), at)` ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 14) serve
-  `StateStore.project_activity`, which reads a project's `project.*` entries and the
+  `StateStore.project_activity`, which reads a project's `project.*` entries, those from
+  before its `id` by `former_key` and `adopted_at`, and the
   `job.*` entries of its jobs. `feedback` keeps the reports of „Zgłoś uwagę”
   (the text, an optional contact, the page, the browser, optional diagnostics as JSON,
   whether an administrator has read it and the account that sent it, `NULL` for the
@@ -906,6 +911,12 @@ scanned, and the segment is only a label for it.
    groups and pins replaced; an invalid or newer file with its problem only); a file
    that is gone removes its project (`remove_projects`); a directory that cannot be
    read keeps its projects. No producer's adapter takes part.
+   A file without `id` gets one before it is indexed (`give_project_id`), the state database
+   then learns the `id` and its directory (`learn_projects`, `StateStore.adopt_project`), and
+   last the index row names the project by it; so the access entry applies at every moment
+   ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). `serve` runs `learn_projects` at its start too, for a state database put back from a
+   copy. A project whose file cannot be written keeps its directory as `access_key` and is
+   read on every pass.
 
 **Full daily scan.** An incremental scan trusts known version directories, so
 a file removed or added inside such a directory is seen only by a full
@@ -1440,10 +1451,13 @@ the CLI: `tests/integration/test_team_permissions.py`).
   `hidden` with its kind, store, actor, state, times and progress counts only
   ([ADR-047](decisions/0047-team-shared-work.md) decision 3); a `preview` job shows only
   `refs` and `failed[]` of visible projects (counters in full).
-- **Project key** is the directory after `realpath` (`access_key`): the same
+- **Project key** is the `id` of the project file ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)), the same
   in `project_acl` of the state database and in the `projects.access_key` column of the index,
-  so rebuilding the index does not change access, and symbolic links to
-  the project directory share the entry.
+  so neither rebuilding the index nor moving the directory changes access. While the file
+  has none, the key is the directory after `realpath` (`access_key`), which symbolic links to
+  the project directory share. `StateStore` takes the directory of a known project for its
+  `id` in every call, and `Authorizer.visible_projects` answers for both. The data folder
+  (`own_folders.project`, `own_data_dirs`) stays keyed by the directory (`ProjectRef.directory`).
 - **Responses:** an invisible project → `404 not_found`, a visible one without
   the right to act → `403 permission_denied` (`services/access.py`).
   Every change of accounts, groups and access goes to the action log

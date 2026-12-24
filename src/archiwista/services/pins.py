@@ -88,6 +88,7 @@ from archiwista.services.projects import (
 )
 from archiwista.sources import CommandCall, GeoAdapter
 from archiwista.sources.registry import PluginRegistry
+from archiwista.state import StateStore
 
 if TYPE_CHECKING:
     from archiwista.api.models import SlotFilters
@@ -411,7 +412,9 @@ def pin_local(
         details["open"] = written.state == "open"
     authorizer.state.record(actor, "project.pin", project.access_key, details=details)
     return PinResult(
-        project=record_changed(registry, settings, index_path, directory),
+        project=record_changed(
+            registry, settings, index_path, authorizer.state, directory
+        ),
         group=written.name,
         pinned=counts["pinned"],
         already=counts["already"],
@@ -499,7 +502,7 @@ def unpin(
     if pins is None:
         details["group_removed"] = True
     authorizer.state.record(actor, "project.unpin", project.access_key, details=details)
-    return record_changed(registry, settings, index_path, directory)
+    return record_changed(registry, settings, index_path, authorizer.state, directory)
 
 
 def remove_call(
@@ -593,7 +596,7 @@ def remove_call(
         project.access_key,
         details={"group": named[0], "call": removed_call, "pins": removed},
     )
-    return record_changed(registry, settings, index_path, directory)
+    return record_changed(registry, settings, index_path, authorizer.state, directory)
 
 
 def close_set(
@@ -698,7 +701,7 @@ def close_set(
     authorizer.state.record(
         actor, "project.set_close", project.access_key, details=dict(sealed)
     )
-    return record_changed(registry, settings, index_path, directory)
+    return record_changed(registry, settings, index_path, authorizer.state, directory)
 
 
 def reopen_set(
@@ -753,7 +756,7 @@ def reopen_set(
     authorizer.state.record(
         actor, "project.set_open", project.access_key, details=dict(ended)
     )
-    return record_changed(registry, settings, index_path, directory)
+    return record_changed(registry, settings, index_path, authorizer.state, directory)
 
 
 def _set_empty(name: str) -> ConflictError:
@@ -899,6 +902,7 @@ def pin_download(
     settings: AppSettings,
     index_path: Path,
     geo: GeoAdapter | None,
+    state: StateStore,
     *,
     pin: Mapping[str, object],
     store: str,
@@ -927,6 +931,8 @@ def pin_download(
         The local index, read after the download's rescan.
     geo : GeoAdapter or None
         Coordinate operations: the project's area read into the index.
+    state : StateStore
+        The state database (``record_project``).
     pin : Mapping[str, object]
         The job's ``params.pin``: ``project``, ``group`` and ``add`` or
         ``open``.
@@ -1079,6 +1085,7 @@ def pin_download(
     with IndexWriter(index_path) as writer:
         record_project(
             writer,
+            state,
             directory,
             stores=settings.stores,
             host_store=settings.derived.store,

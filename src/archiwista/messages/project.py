@@ -134,6 +134,10 @@ MESSAGES = {
         "archiwista-project/1, or a newer archiwista-project/<n>",
         "archiwista-project/1 albo nowszy archiwista-project/<n>",
     ),
+    "rule_project_id": Text(
+        "a UUID in lower-case hexadecimal digits",
+        "UUID zapisany małymi cyframi szesnastkowymi",
+    ),
     "rule_name": Text(
         "1 to 200 characters without control characters",
         "od 1 do 200 znaków bez znaków sterujących",

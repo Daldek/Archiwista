@@ -115,6 +115,11 @@ def plan_groups(area: str) -> list[dict[str, Any]]:
     ]
 
 
+def project_id(directory: Path) -> str:
+    """Return the stable ``id`` of a project's file: the key of its state."""
+    return str(read_project_json(directory)["id"])
+
+
 def write_project(
     directory: Path,
     layout: Layout,

@@ -247,7 +247,7 @@ function Row({ entry, open, onToggle }) {
       </td>
       <td>${who(entry)}</td>
       <td>${what(entry)}</td>
-      <td class="mono log-target">${entry.target}</td>
+      <td class="mono log-target">${entry.target_path ?? entry.target}</td>
       <td><${Badge} level=${LEVELS[entry.outcome] ?? "plain"}>${L.outcomes[entry.outcome] ?? entry.outcome}</${Badge}></td>
       <td class="mono nw">${origin(entry)}</td>
     </tr>
