@@ -587,7 +587,7 @@ def _preview(
 ) -> Any:
     """Run ``archiwista preview show … --json``; a refusal gives its error document."""
     capsys.readouterr()
-    code = main(["preview", "show", *argv, "--json"], paths=previews.api.paths)
+    code = main(["preview", "show", "--ref", *argv, "--json"], paths=previews.api.paths)
     captured = capsys.readouterr()
     assert code == status, captured.err
     if status == 0:
