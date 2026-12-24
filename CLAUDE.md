@@ -66,6 +66,7 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
 ```bash
 uv sync --locked --all-extras          # environment in .venv (DEV-6.2, DEV-6.3)
 uv run playwright install chromium firefox  # once, for the interface tests
+uv run python -m scripts.guide_images  # refresh guide and USAGE WebPs; needs Chromium and ImageMagick
 scripts/gate.sh                        # ruff format, ruff check, mypy, pytest + coverage, commits
 uv run pytest tests/unit -q           # a part of the tests (coverage is measured by the gate)
 uv run archiwista doctor               # checks the installation
