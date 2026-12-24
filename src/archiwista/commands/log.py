@@ -146,7 +146,10 @@ def main(
         return refuse(validation_problem(located), err)
     if query.until is not None:
         # The end counts here, but not in the route; an entry's time is whole seconds.
-        until = query.until + timedelta(seconds=1)
+        try:
+            until = query.until + timedelta(seconds=1)
+        except OverflowError:
+            until = None  # no entry is later than the last second of the calendar
         query = query.model_copy(update={"until": until})
     try:
         settings = ConfigStore(paths.config_file).load()

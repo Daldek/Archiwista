@@ -28,6 +28,7 @@ from archiwista.index import IndexQueries, IndexWriter
 from archiwista.index.schema import connect, initialize
 from archiwista.jobs import JobRecord, JobSupervisor, worker
 from archiwista.services import jobs as job_controls
+from archiwista.sources.registry import load_registry
 from archiwista.state import StateStore
 from tests.fixtures.actions import (
     STORE,
@@ -212,6 +213,7 @@ def test_a_retry_fetches_a_taken_position_the_other_job_failed(
 
     with IndexQueries(paths.index_file) as queries:
         again = job_controls.retry(
+            load_registry(),
             jobs,
             decisions,
             queries,

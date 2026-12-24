@@ -44,6 +44,7 @@ from archiwista.api import API_PREFIX
 from archiwista.api.dependencies import (
     authorizer,
     index_queries,
+    plugin_registry,
     settings_service,
     visible_projects,
 )
@@ -77,6 +78,7 @@ from archiwista.messages import current_language, label, message
 from archiwista.security import current_principal, session_watch
 from archiwista.services import jobs as job_controls
 from archiwista.services.owndata import SCAN_RUNNING_RETRY_S
+from archiwista.sources.registry import PluginRegistry
 
 router = APIRouter(tags=["jobs"])
 
@@ -704,6 +706,7 @@ def cancel_job(
 )
 def retry_job(
     job_id: _JobId,
+    registry: Annotated[PluginRegistry, Depends(plugin_registry)],
     principal: _Principal,
     visible: _Visible,
     decisions: _Authorizer,
@@ -734,6 +737,7 @@ def retry_job(
     projects the session does not see is `404`.
     """
     record = job_controls.retry(
+        registry,
         jobs,
         decisions,
         queries,

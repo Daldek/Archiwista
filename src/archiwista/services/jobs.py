@@ -15,7 +15,8 @@ other one as an unknown job (``404``, ``job.not_found``), for ``POST
   (``job.cancel``, A-ADR-047).
 - ``retry`` submits a new job of the principal with the kind, store and
   parameters of a job that did not succeed (``RETRY_STATES``), as the
-  principal sees that job, logged as ``job.retry`` of that job; a job that
+  principal sees that job, its producer's calls under the names the producer
+  has now, logged as ``job.retry`` of that job; a job that
   succeeded is a ``409 conflict`` (``job_succeeded``), so is one still
   active (``job_active``). What the
   kind needs at its start is asked again: a ``download`` needs
@@ -53,10 +54,13 @@ from archiwista.jobs import (
 )
 from archiwista.jobs.supervisor import action_details
 from archiwista.messages import label, message
+from archiwista.services.commands import renamed_call
 from archiwista.services.owndata import scan_limits
 from archiwista.services.pins import check_plan_pin, pin_mode
 from archiwista.services.project_jobs import require as require_project_job
 from archiwista.services.project_jobs import require_open_sets
+from archiwista.sources import CommandCall
+from archiwista.sources.registry import PluginRegistry
 
 # States of a job that a retry runs again: it did not succeed.
 RETRY_STATES: tuple[JobState, ...] = ("partial", "failed", "interrupted", "cancelled")
@@ -141,6 +145,7 @@ def cancel(
 
 
 def retry(
+    registry: PluginRegistry,
     jobs: JobSupervisor,
     authorizer: Authorizer,
     queries: IndexQueries,
@@ -154,6 +159,8 @@ def retry(
 
     Parameters
     ----------
+    registry : PluginRegistry
+        Producer plugins: the names of the calls of a ``check`` or ``download``.
     jobs : JobSupervisor
         Started supervisor of the new job.
     authorizer : Authorizer
@@ -262,12 +269,29 @@ def retry(
     submitted = jobs.submit(
         record.kind,
         store=record.store,
-        params=record.params,
+        params=_current_params(registry, record),
         actor=actor,
         admit=admit,
         retry_of=record.id,
     )
     return jobs.get(submitted.id, visible=visible) or submitted
+
+
+def _current_params(registry: PluginRegistry, record: JobRecord) -> dict[str, Any]:
+    """Return a job's parameters, its calls under the names their producer has now."""
+    if record.kind not in ("check", "download"):
+        return record.params
+    producer = str(record.params["producer"])
+    calls = (
+        renamed_call(registry, CommandCall(producer, call["command"], call["options"]))
+        for call in record.params["calls"]
+    )
+    return {
+        **record.params,
+        "calls": [
+            {"command": call.command, "options": dict(call.options)} for call in calls
+        ],
+    }
 
 
 def log(jobs: JobSupervisor, *, job_id: str, visible: ProjectVisibility) -> LogTail:

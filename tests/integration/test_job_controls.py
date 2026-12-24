@@ -338,6 +338,32 @@ def test_cancel_and_retry_of_a_download_ask_who_may(tmp_path: Path) -> None:
     assert own.json()["state"] == "cancelled"
 
 
+@pytest.mark.usefixtures("standin")
+def test_a_retry_has_the_names_the_producer_has_now(tmp_path: Path) -> None:
+    """So the queue knows it for the same download as a job started now."""
+    paths = action_paths(tmp_path)
+    (call,) = DOWNLOAD["calls"]
+    old = {
+        "command": "series get",
+        "options": {
+            "gauge": call["options"]["station"],
+            "kind": call["options"]["kind"],
+        },
+    }
+    with _standin_api(paths) as (api, jobs):
+        owner = api.session(LOCAL_OWNER)
+        params = {"producer": "standin", "calls": [old], "plan_job": None}
+        kept = jobs.submit(
+            "download", store=STANDIN_STORE, params=params, actor=LOCAL_OWNER
+        )
+        owner.request("POST", f"/jobs/{kept.id}/cancel")
+
+        retried = owner.request("POST", f"/jobs/{kept.id}/retry")
+
+    assert retried.status_code == 202, retried.text
+    assert retried.json()["params"]["calls"] == [call]
+
+
 def test_controls_of_a_project_job_follow_its_visibility(tmp_path: Path) -> None:
     """Hidden: `404` for all three; seen in part: no log; cancel: actor or admin.
 

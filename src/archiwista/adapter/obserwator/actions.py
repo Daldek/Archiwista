@@ -191,7 +191,8 @@ def current_call(call: CommandCall) -> CommandCall:
 
     Obserwator's parser reads the old names of a line, so each name the schema lacks
     is read from a line of its own, and the value stays as the call has it. A call the
-    parser refuses comes back unchanged: ``validate`` says why.
+    parser refuses, or one with an option under both its names, comes back unchanged:
+    ``validate`` says why.
     """
     try:
         names = _parsed(call.command)
@@ -203,6 +204,8 @@ def current_call(call: CommandCall) -> CommandCall:
             if name not in known:
                 flag = "--" + name.replace("_", "-")
                 (name,) = _parsed(names.command, flag, str(value)).options
+                if name in call.options:
+                    return call
             options[name] = value
     except (ObserwatorError, ProducerError, ValueError):
         return call
