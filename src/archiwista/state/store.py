@@ -12,6 +12,9 @@ nothing. ``record`` writes the entries of actions that change nothing here
 (a sign-in, a refusal); no method changes an entry, and only
 ``prune_actions`` deletes old ones, logging that it did (``log.prune``).
 ``project_activity`` reads a project's entries (A-ADR-049 decision 14).
+A project's access entry and its log entries go by its stable ``id``
+(A-ADR-071): ``adopt_project`` gives them from the directory that was their key,
+and every method takes either, the directory of a known project naming it.
 ``add_feedback``, ``feedback``, ``set_feedback_read`` and ``delete_feedback``
 keep the reports of "Zgłoś uwagę"; like preferences, they are not logged.
 
@@ -109,11 +112,17 @@ RESERVED_USER_IDS = frozenset({LOCAL_PRINCIPAL_ID})
 ANONYMOUS_ACTOR = "-"
 # The entries of a job a project's activity shows, by ``details.project``.
 _PROJECT_JOB_ACTIONS: tuple[ActionName, ...] = ("job.start", "job.retry", "job.cancel")
-# A project's activity: the outcomes of what was done, never a refusal.
+# A project's activity: the outcomes of what was done, never a refusal. The
+# entries of a project from before it had its ``id`` name the directory that was
+# its key (``project_ids.former_key``); a directory's own are those written since.
 _PROJECT_ACTIVITY = (
     "outcome IN ('ok', 'failed') AND ("
-    "(target = ? AND substr(action, 1, 8) = 'project.')"
-    " OR (json_extract(details, '$.project') = ?"
+    "(substr(action, 1, 8) = 'project.' AND ("
+    "(target = ?1 AND at > coalesce("
+    "(SELECT adopted_at FROM project_ids WHERE former_key = ?1), ''))"
+    " OR EXISTS (SELECT 1 FROM project_ids i WHERE i.id = ?1"
+    " AND target = i.former_key AND at <= i.adopted_at)))"
+    " OR (json_extract(details, '$.project') = ?2"
     f" AND action IN ({', '.join(repr(name) for name in _PROJECT_JOB_ACTIONS)})))"
 )
 
@@ -133,6 +142,8 @@ _ACTION_COLUMNS = (
     "id, at, actor, actor_kind, session, client, action, target, outcome,"
     " before, after, details"
 )
+# Where the project an entry is about lies, when the entry names it by its ``id``.
+_ACTION_PLACE = "(SELECT directory FROM project_ids WHERE id = target) AS target_path"
 _GROUP_SELECT = """
 SELECT g.id, g.name, g.created_at, g.updated_at,
     (SELECT json_group_array(user_id) FROM
@@ -150,6 +161,8 @@ SELECT a.project, a.owner, a.visibility, a.updated_at,
         (SELECT group_id FROM project_acl_entries e
          WHERE e.project = a.project AND e.group_id IS NOT NULL
          ORDER BY group_id)) AS groups
+,
+    (SELECT i.directory FROM project_ids i WHERE i.id = a.project) AS directory
 FROM project_acl a
 """
 _FEEDBACK_SELECT = (
@@ -245,7 +258,8 @@ class ProjectAccessRecord:
     Attributes
     ----------
     project : str
-        Project key: its directory after ``realpath`` (``access_key``).
+        Project key: its stable ``id``, or its directory after ``realpath``
+        (``access_key``) for a project whose file has none.
     owner : str or None
         Account owning the project; ``None``: only administrators manage it.
     visibility : Visibility
@@ -256,6 +270,10 @@ class ProjectAccessRecord:
         Listed account ids (``users``) or group ids (``group``), sorted.
     updated_at : datetime
         Last change (UTC).
+    directory : str or None
+        The directory the project of that ``id`` was last loaded from: the
+        entry is the directory's too, while the index still names the project
+        by it.
     """
 
     project: str
@@ -264,6 +282,31 @@ class ProjectAccessRecord:
     users: tuple[str, ...]
     groups: tuple[str, ...]
     updated_at: datetime
+    directory: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectIdRecord:
+    """A project Archiwista knows by the stable ``id`` of its file (A-ADR-071).
+
+    Attributes
+    ----------
+    id : str
+        The member ``id`` of the project file.
+    directory : str or None
+        The directory it was last loaded from, after ``realpath``; ``None``
+        once another project lies there.
+    former_key : str or None
+        The directory that was the key of its access entry and its log
+        entries until ``adopted_at``; ``None`` when another project has it.
+    adopted_at : datetime
+        When Archiwista first loaded the project with its ``id`` (UTC).
+    """
+
+    id: str
+    directory: str | None
+    former_key: str | None
+    adopted_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -408,6 +451,10 @@ class ActionEntry:
         removal and for actions that change no state.
     details : dict[str, object] or None
         What else the action tells, e.g. ``{"temporary": true}``.
+    target_path : str or None
+        The directory of the project ``target`` names by its stable ``id``
+        (A-ADR-071), where it was last loaded from; ``None`` for any other
+        target and in a backup.
     """
 
     id: int
@@ -422,6 +469,7 @@ class ActionEntry:
     before: dict[str, object] | None
     after: dict[str, object] | None
     details: dict[str, object] | None
+    target_path: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -499,6 +547,7 @@ class StateSnapshot:
     passwords: tuple[PasswordRecord, ...]
     preferences: tuple[PreferenceRecord, ...]
     actions: tuple[ActionEntry, ...]
+    project_ids: tuple[ProjectIdRecord, ...] = ()
 
 
 class StateStore:
@@ -560,7 +609,55 @@ class StateStore:
             Project key (``access_key`` of its directory).
         """
         with self._read() as connection:
-            return _access(connection, project)
+            return _access(connection, _project_key(connection, project))
+
+    def project_ids(self) -> tuple[ProjectIdRecord, ...]:
+        """Return every project known by its stable ``id``, ordered by it."""
+        with self._read() as connection:
+            return _project_ids(connection)
+
+    def adopt_project(self, project_id: str, directory: str) -> None:
+        """Know a project by its stable ``id`` in ``directory`` (A-ADR-071).
+
+        The first time, the access entry kept under the directory becomes the
+        project's, unless it has one of its own, and the log entries about the
+        directory so far are its history, unless they are another project's
+        already. Later, ``directory`` is the project's new place. All in one
+        transaction, and nothing changes when it is known there: two
+        processes that load one project at once leave what one leaves.
+
+        Parameters
+        ----------
+        project_id : str
+            The member ``id`` of the project file.
+        directory : str
+            The project directory (``access_key``).
+        """
+        with self._read() as connection:
+            if _directory_of(connection, project_id) == (directory,):
+                return
+        with self._write() as connection:
+            known = _directory_of(connection, project_id)
+            if known == (directory,):
+                return
+            connection.execute(
+                "UPDATE project_ids SET directory = NULL WHERE directory = ?",
+                (directory,),
+            )
+            if known is not None:
+                connection.execute(
+                    "UPDATE project_ids SET directory = ? WHERE id = ?",
+                    (directory, project_id),
+                )
+                return
+            if _access(connection, project_id) is None:
+                _rename_access(connection, directory, project_id)
+            connection.execute(
+                "INSERT INTO project_ids (id, directory, former_key, adopted_at)"
+                " VALUES (?1, ?2, (SELECT ?2 WHERE NOT EXISTS"
+                " (SELECT 1 FROM project_ids WHERE former_key = ?2)), ?3)",
+                (project_id, directory, _now()),
+            )
 
     def actions(self, query: ActionQuery | None = None) -> ActionPage:
         """Return a page of the action log, newest entry first.
@@ -608,7 +705,7 @@ class StateStore:
         ----------
         access_key : str
             The project's access key, the ``target`` of its ``project.*``
-            entries.
+            entries; those from before it had its ``id`` belong to it too.
         key : str
             The project's key in the index, ``details.project`` of its jobs'
             entries.
@@ -619,11 +716,11 @@ class StateStore:
             At most this many entries.
         """
         condition = _PROJECT_ACTIVITY
-        params: tuple[object, ...] = (access_key, key)
-        if before is not None:
-            condition += " AND id < ?"
-            params = (*params, before)
         with self._read() as connection:
+            params: tuple[object, ...] = (_project_key(connection, access_key), key)
+            if before is not None:
+                condition += " AND id < ?3"
+                params = (*params, before)
             found = _actions(
                 connection, condition, params, newest_first=True, limit=limit + 1
             )
@@ -651,6 +748,7 @@ class StateStore:
                 passwords=_passwords(connection),
                 preferences=_preferences(connection),
                 actions=_actions(connection),
+                project_ids=_project_ids(connection),
             )
 
     def is_empty(self) -> bool:
@@ -1109,6 +1207,7 @@ class StateStore:
         with self._write() as connection:
             _require_users(connection, (*people, *((owner,) if owner else ())))
             _require_groups(connection, teams)
+            project = _project_key(connection, project)
             before = _access(connection, project)
             if before is not None and (
                 before.owner,
@@ -1185,6 +1284,7 @@ class StateStore:
             if owner is not None:
                 _require_users(connection, (owner,))
             now = _now()
+            project = _project_key(connection, project)
             if owner is not None and _access(connection, project) is None:
                 connection.execute(
                     "INSERT INTO project_acl (project, owner, visibility, updated_at)"
@@ -1212,6 +1312,7 @@ class StateStore:
         *,
         actor: Principal,
         details: Mapping[str, object],
+        keep_access: bool = False,
     ) -> None:
         """Forget a deleted project's access entry and log ``project.delete``.
 
@@ -1228,10 +1329,20 @@ class StateStore:
             Who deleted it.
         details : Mapping[str, object]
             What the entry says of it: its name, path and what stayed.
+        keep_access : bool, optional
+            Keep the access entry: another directory holds a copy of the
+            project with the same ``id``.
         """
         with self._write() as connection:
+            project = _project_key(connection, project)
             before = _access(connection, project)
-            connection.execute("DELETE FROM project_acl WHERE project = ?", (project,))
+            if not keep_access:
+                connection.execute(
+                    "DELETE FROM project_acl WHERE project = ?", (project,)
+                )
+                connection.execute(
+                    "UPDATE project_ids SET directory = NULL WHERE id = ?", (project,)
+                )
             _record(
                 connection,
                 actor,
@@ -1266,7 +1377,8 @@ class StateStore:
         action : ActionName
             What was done.
         target : str
-            What it was about.
+            What it was about; of an action ``project.*`` the project's
+            access key (its directory names the project known there).
         outcome : Outcome, optional
             ``ok`` (default), ``denied`` or ``failed``.
         before, after, details : Mapping[str, object] or None, optional
@@ -1281,6 +1393,8 @@ class StateStore:
             The entry written.
         """
         with self._write() as connection:
+            if action.startswith("project."):
+                target = _project_key(connection, target)
             entry_id = _record(
                 connection,
                 actor,
@@ -1557,9 +1671,9 @@ def read_users(path: Path) -> tuple[UserRecord, ...] | None:
     -------
     tuple[UserRecord, ...] or None
         The accounts ordered by id; none when the database does not exist
-        yet; ``None`` when its schema is older than this Archiwista's (the
-        server's next start or a command that changes it brings it up to
-        date).
+        yet; ``None`` when it has no schema yet (the server's next start or
+        a command that changes it brings it up to date). The tables of the
+        accounts are those of version 1, so an older database is read too.
 
     Raises
     ------
@@ -1583,7 +1697,7 @@ def read_users(path: Path) -> tuple[UserRecord, ...] | None:
                     supported=STATE_SCHEMA_VERSION,
                 )
             )
-        return _users(connection) if version == STATE_SCHEMA_VERSION else None
+        return _users(connection) if version else None
     finally:
         connection.close()
 
@@ -1796,9 +1910,55 @@ def _accesses(
             users=tuple(json.loads(row["users"])),
             groups=tuple(json.loads(row["groups"])),
             updated_at=datetime.fromisoformat(row["updated_at"]),
+            directory=row["directory"],
         )
         for row in rows
     )
+
+
+def _project_ids(connection: sqlite3.Connection) -> tuple[ProjectIdRecord, ...]:
+    return tuple(
+        ProjectIdRecord(
+            id=row["id"],
+            directory=row["directory"],
+            former_key=row["former_key"],
+            adopted_at=datetime.fromisoformat(row["adopted_at"]),
+        )
+        for row in connection.execute(
+            "SELECT id, directory, former_key, adopted_at FROM project_ids ORDER BY id"
+        )
+    )
+
+
+def _project_key(connection: sqlite3.Connection, key: str) -> str:
+    """Return the ``id`` of the project known in the directory ``key``, else ``key``."""
+    row = connection.execute(
+        "SELECT id FROM project_ids WHERE directory = ?", (key,)
+    ).fetchone()
+    return key if row is None else str(row["id"])
+
+
+def _directory_of(
+    connection: sqlite3.Connection, project_id: str
+) -> tuple[str | None] | None:
+    """Return the directory of a known ``id`` in a tuple, ``None`` for an unknown."""
+    row = connection.execute(
+        "SELECT directory FROM project_ids WHERE id = ?", (project_id,)
+    ).fetchone()
+    return None if row is None else (row["directory"],)
+
+
+def _rename_access(connection: sqlite3.Connection, old: str, new: str) -> None:
+    """Give an access entry, with its people and groups, another key."""
+    connection.execute(
+        "INSERT INTO project_acl (project, owner, visibility, updated_at)"
+        " SELECT ?, owner, visibility, updated_at FROM project_acl WHERE project = ?",
+        (new, old),
+    )
+    connection.execute(
+        "UPDATE project_acl_entries SET project = ? WHERE project = ?", (new, old)
+    )
+    connection.execute("DELETE FROM project_acl WHERE project = ?", (old,))
 
 
 def _access(connection: sqlite3.Connection, project: str) -> ProjectAccessRecord | None:
@@ -1900,7 +2060,7 @@ def _actions(
 ) -> tuple[ActionEntry, ...]:
     order = "DESC" if newest_first else "ASC"
     rows = connection.execute(
-        f"SELECT {_ACTION_COLUMNS} FROM action_log WHERE {condition}"
+        f"SELECT {_ACTION_COLUMNS}, {_ACTION_PLACE} FROM action_log WHERE {condition}"
         f" ORDER BY id {order} LIMIT ?",
         (*params, limit),
     ).fetchall()
@@ -1918,6 +2078,7 @@ def _actions(
             before=_from_json(row["before"]),
             after=_from_json(row["after"]),
             details=_from_json(row["details"]),
+            target_path=row["target_path"],
         )
         for row in rows
     )
@@ -1930,11 +2091,17 @@ def _action_filter(query: ActionQuery) -> tuple[str, tuple[object, ...]]:
     for column, value in (
         ("actor", query.actor),
         ("outcome", query.outcome),
-        ("target", query.target),
     ):
         if value is not None:
             conditions.append(f"{column} = ?")
             params.append(value)
+    if query.target is not None:
+        # A project's directory names its entries by its ``id`` too.
+        conditions.append(
+            "(target = ? OR target ="
+            " (SELECT i.id FROM project_ids i WHERE i.directory = ?))"
+        )
+        params.extend((query.target, query.target))
     if query.action is not None:
         if query.action.endswith("."):
             conditions.append("substr(action, 1, ?) = ?")
@@ -2036,6 +2203,16 @@ def _restore(connection: sqlite3.Connection, snapshot: StateSnapshot) -> None:
             (access.project, access.owner, access.visibility, _iso(access.updated_at)),
         )
         _insert_entries(connection, access.project, people, teams)
+    # The projects loaded into the empty database: the document's are the ones kept.
+    connection.execute("DELETE FROM project_ids")
+    connection.executemany(
+        "INSERT INTO project_ids (id, directory, former_key, adopted_at)"
+        " VALUES (?, ?, ?, ?)",
+        [
+            (item.id, item.directory, item.former_key, _iso(item.adopted_at))
+            for item in snapshot.project_ids
+        ],
+    )
     connection.executemany(
         "INSERT INTO passwords (user_id, hash, set_at, set_by, temporary, expires_at)"
         " VALUES (?, ?, ?, ?, ?, ?)",

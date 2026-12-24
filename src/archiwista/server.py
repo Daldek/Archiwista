@@ -65,7 +65,7 @@ from starlette.types import ASGIApp
 from archiwista.api.models_schedule import alert_summary
 from archiwista.api.session import OneTimeToken
 from archiwista.app import create_app
-from archiwista.auth import LOCAL_OWNER
+from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer, principal_for
 from archiwista.auth.passwords import sign_in_administrators
 from archiwista.config import (
@@ -83,6 +83,8 @@ from archiwista.error_document import (
     refuse,
 )
 from archiwista.errors import NotFoundError, StateError
+from archiwista.index import IndexQueries
+from archiwista.index.projects import learn_projects
 from archiwista.index.schema import IndexUnsupportedError, initialize
 from archiwista.jobs import JobSupervisor, ScanScheduler
 from archiwista.jobs.alerts import ScheduleAlerts
@@ -552,6 +554,14 @@ def serve_main(
     try:
         initialize(paths.index_file)
         state = StateStore(paths.state_file)
+        with IndexQueries(paths.index_file) as queries:
+            learn_projects(
+                state,
+                [
+                    (project.access_key, project.directory)
+                    for project in queries.projects(visible=ALL_PROJECTS)
+                ],
+            )
     except (IndexUnsupportedError, StateError) as error:
         return refuse(
             exception_problem(error, with_detail(message("serve.failed"), str(error))),

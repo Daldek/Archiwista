@@ -97,6 +97,7 @@ ECO-057); the decisions keep the names of their time, and [ADR-032](decisions/00
 | [ADR-068](decisions/0068-nogat-visual-identity.md) | Nogat's visual identity in Archiwista: the tokens, the map's data colours and the theme switch | 2026-12-13 | accepted (decided 2026-12-13; Nogat DEV-15.3); supersedes [ADR-061](decisions/0061-nogat-shared-base-maps.md) decision 15; decision 1 amended by [ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md) |
 | [ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md) | The GUI components are Archiwista's own code, and the page's own routes lie outside the API | 2026-12-24 | accepted (Nogat standard 1.12: DEV-15.6, DEV-15.22, ECO-120); supersedes [ADR-054](decisions/0054-nogat-gui-kit.md) decision 1 and amends [ADR-068](decisions/0068-nogat-visual-identity.md) decision 1 |
 | [ADR-070](decisions/0070-map-tiles-of-the-previews.md) | The map tiles of the previews are the page's own routes | 2026-12-24 | accepted (decided 2026-12-23); applies [ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md) decision 3, deviates from Nogat AGI-6.1 and AGI-6.9 |
+| [ADR-071](decisions/0071-a-stable-id-of-a-project.md) | A stable `id` in the project file, which permissions and history go by | 2026-12-24 | accepted; amends [ADR-049](decisions/0049-projects-in-archiwista.md) decisions 1, 5 and 14 and [ADR-029](#adr-029-store-write-role-and-project-sharing) |
 
 ---
 

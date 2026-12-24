@@ -4072,6 +4072,7 @@ _ACTION_ENTRY_EXAMPLE = {
     "before": None,
     "after": None,
     "details": {"kind": "download", "store": _STORE},
+    "target_path": None,
 }
 _ACTION_DENIED_EXAMPLE = {
     "id": 1203,
@@ -4086,6 +4087,7 @@ _ACTION_DENIED_EXAMPLE = {
     "before": None,
     "after": None,
     "details": {"action": "store.write", "route": "POST /jobs"},
+    "target_path": None,
 }
 # An action's name (``session.login``) or a group's prefix (``session.``).
 ACTION_FILTER_PATTERN = r"^[a-z][a-z_]*\.(?:[a-z][a-z_]*)?$"
@@ -4127,8 +4129,9 @@ class ActionEntryModel(BaseModel):
     )
     target: str = Field(
         description=(
-            "What the action was about: an account, a group, a project key, a job"
-            " id, a ref, `settings` or `log`."
+            "What the action was about: an account, a group, a project's stable `id`"
+            " (its directory while its file has none, and in entries from before it"
+            " had one), a job id, a ref, `settings` or `log`."
         )
     )
     outcome: Outcome = Field(description="`ok`, `denied` or `failed`.")
@@ -4146,6 +4149,12 @@ class ActionEntryModel(BaseModel):
     )
     details: dict[str, Any] | None = Field(
         description="What else the action tells, e.g. a job's `kind` and `store`."
+    )
+    target_path: str | None = Field(
+        description=(
+            "The directory of the project `target` names by its `id`, where it was"
+            " last loaded from; null for any other target."
+        )
     )
 
     @classmethod

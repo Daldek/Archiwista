@@ -9,11 +9,28 @@ command-line interface may change.
 
 ### Added
 
+- **A project keeps its owner, sharing and history when its folder is moved or renamed**
+  ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). The project file has a member `id`, a UUID (still `archiwista-project/1`; an older
+  Archiwista and Hydrograf read it as before), and permissions and the action log go by it. A
+  new project has one; an existing one gets it when Archiwista first loads it, which adds that
+  member only, keeps the file's time and leaves the file as it was beside it as
+  `.archiwista-project.before-id.json`. A folder that is read only works as before, by its place.
+  `archiwista doctor` names folders that share one `id` (a copy made by hand).
+- An entry of the action log has `target_path`, the directory of the project its `target` names,
+  in the API, the export (the last column of the CSV file) and „Dziennik”.
 - The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
 - `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
 
 ### Changed
 
+- **The state database `state.sqlite` has schema 2.** The first start or command brings it up to
+  date and leaves the database as it was as `state-schema-1.sqlite` beside it (mode `0600`). An
+  older Archiwista refuses schema 2; to go back, put that copy in place of `state.sqlite` with
+  the server stopped.
+- The `target` of a new `project.*` entry of the action log is the project's `id`, no longer its
+  directory; earlier entries stay as they were, and the filter `target` takes the directory too.
+  A copy written with `archiwista state export` carries the projects' `id`s (`project_ids`); one
+  written before imports as before.
 - **The addresses of the feedback reports moved** out of the API to the page's own routes
   (Nogat DEV-15.22, [A-ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md)): `POST /api/feedback`, `GET /api/admin/feedback`, `PATCH` and
   `DELETE /api/admin/feedback/{id}`. The former ones under `/api/v1/` answer `404`, and the

@@ -41,6 +41,7 @@ from archiwista.projects.document import (
     group_json,
     group_state,
     invalid_file,
+    new_project_id,
     parse_document,
     pin_json,
     pins_digest,
@@ -53,6 +54,7 @@ from archiwista.projects.document import (
     unsupported_schema,
 )
 from archiwista.projects.files import (
+    ID_COPY_NAME,
     LOCK_OWNER,
     LOCK_WAIT_S,
     AreaState,
@@ -60,6 +62,7 @@ from archiwista.projects.files import (
     area_file_bytes,
     change_project_file,
     copy_area_geojson,
+    give_project_id,
     make_project_directories,
     project_area_options,
     project_lock,
@@ -71,6 +74,7 @@ from archiwista.projects.files import (
 )
 
 __all__ = [
+    "ID_COPY_NAME",
     "LOCK_NAME",
     "LOCK_OWNER",
     "LOCK_WAIT_S",
@@ -104,11 +108,13 @@ __all__ = [
     "copy_area_geojson",
     "document_json",
     "format_time",
+    "give_project_id",
     "group_digest",
     "group_json",
     "group_state",
     "invalid_file",
     "make_project_directories",
+    "new_project_id",
     "parse_document",
     "pin_json",
     "pins_digest",

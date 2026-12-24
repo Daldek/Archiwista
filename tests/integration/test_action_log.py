@@ -68,6 +68,7 @@ from tests.fixtures.permissions import (
     principal,
 )
 from tests.fixtures.preview_api import entry_of
+from tests.fixtures.project_folders import project_id
 from tests.fixtures.team_server import (
     ADMIN_ACCOUNT,
     ADMIN_PASSWORD,
@@ -447,7 +448,7 @@ def project_access(tmp_path: Path) -> Performed:
             "PUT", f"/projects/{made.project}/access", json=body
         )
         assert shared.status_code == 200, shared.text
-        key = access_key(made.directory)
+        key = project_id(made.directory)
         return Performed(made.api.state, since, as_owner(made, key))
 
 
@@ -466,7 +467,7 @@ def project_create(tmp_path: Path) -> Performed:
         since = last_entry(made.api.state)
         _, directory = created_by_igor(made)
         details = {"name": "wisla", "owner": OTHER}
-        expected = as_person(made, access_key(directory), details=details)
+        expected = as_person(made, project_id(directory), details=details)
         return Performed(made.api.state, since, expected)
 
 
@@ -476,8 +477,8 @@ def project_data_dir(tmp_path: Path) -> Performed:
         project, directory = created_by_igor(made)
         folder = directory / "robocze"
         folder.mkdir()
-        key = access_key(directory)
-        default, source = made.settings.get().own_data_dir(key, "en")
+        key = project_id(directory)
+        default, source = made.settings.get().own_data_dir(access_key(directory), "en")
         since = last_entry(made.api.state)
         moved = made.person.request(
             "PUT", f"/projects/{project}/data-dir", json={"path": str(folder)}
@@ -502,7 +503,7 @@ def project_update(tmp_path: Path) -> Performed:
         assert changed.status_code == 200, changed.text
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             before={"name": "raba", "description": ""},
             after={"name": "raba", "description": "Zlewnia"},
         )
@@ -522,7 +523,7 @@ def project_area(tmp_path: Path) -> Performed:
         assert chosen.status_code == 200, chosen.text
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details={"area_id": area_id},
             before={"area": None},
             after={"area": f"areas/{area_id}.geojson"},
@@ -541,7 +542,7 @@ def project_store(tmp_path: Path) -> Performed:
         root = made.settings.get().stores[0].kartograf
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details={"store": STORE},
             before=None,
             after={"producer": "kartograf", "root": str(root)},
@@ -559,7 +560,7 @@ def project_export(tmp_path: Path) -> Performed:
         assert written.status_code == 201, written.text
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details={"name": "hydrograf", "pins": 0},
         )
         return Performed(made.api.state, since, expected)
@@ -569,7 +570,7 @@ def project_delete(tmp_path: Path) -> Performed:
     """Delete the project as the owner: its directory holds nothing else."""
     with world(tmp_path) as made:
         since = last_entry(made.api.state)
-        key = access_key(made.directory)
+        key = project_id(made.directory)
         deleted = made.owner.request("DELETE", f"/projects/{made.project}")
         assert deleted.status_code == 204, deleted.text
         details = {"name": "raba", "path": str(made.directory), "kept": []}
@@ -598,7 +599,7 @@ def project_migrate(tmp_path: Path) -> Performed:
         }
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details=details,
             before={"layout": "pl"},
             after={"layout": "en"},
@@ -633,7 +634,7 @@ def project_pin(tmp_path: Path) -> Performed:
         _pinned_group(made)
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details={
                 "group": "NMT",
                 "from": "file",
@@ -655,7 +656,7 @@ def project_unpin(tmp_path: Path) -> Performed:
         assert removed.status_code == 200, removed.text
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details={"group": "NMT", "pins": [], "group_removed": True},
         )
         return Performed(made.api.state, since, expected)
@@ -696,7 +697,7 @@ def project_set_close(tmp_path: Path) -> Performed:
         assert closed.status_code == 200, closed.text
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details={
                 "group": "Szkic",
                 "pins": 1,
@@ -718,7 +719,7 @@ def project_set_open(tmp_path: Path) -> Performed:
         assert opened.status_code == 200, opened.text
         expected = as_owner(
             made,
-            access_key(made.directory),
+            project_id(made.directory),
             details={
                 "group": "Szkic",
                 "closed_at": sealed["closed_at"],
@@ -1108,6 +1109,26 @@ def test_pages_and_both_formats_of_the_export_hold_the_same_entries(
     assert [csv_document(row) for row in rows] == listed
     assert rows[0][FIELDS.index("target")] == "'=1+1"
     assert rows[1][FIELDS.index("target")] == "settings"
+
+
+def test_an_entry_of_a_project_says_where_the_project_lies(tmp_path: Path) -> None:
+    """``target`` is the project's ``id``; its directory filters the entries too."""
+    with world(tmp_path) as made:
+        changed = made.owner.request(
+            "PATCH", f"/projects/{made.project}", json={"description": "Zlewnia"}
+        )
+        assert changed.status_code == 200, changed.text
+        place = access_key(made.directory)
+
+        # Act
+        by_place = made.owner.request("GET", f"/log?target={quote(place)}").json()
+        by_id = made.owner.request("GET", f"/log?target={project_id(made.directory)}")
+
+    # Assert
+    assert by_place["items"][0]["action"] == "project.update"
+    assert {
+        (item["target"], item["target_path"]) for item in by_id.json()["items"]
+    } == {(project_id(made.directory), place)}
 
 
 def test_only_administrators_read_and_export_the_log(tmp_path: Path) -> None:

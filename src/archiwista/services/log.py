@@ -49,6 +49,7 @@ FIELDS = (
     "before",
     "after",
     "details",
+    "target_path",
 )
 # Entries read from the database at a time while an export streams.
 EXPORT_BATCH = 500
@@ -197,6 +198,7 @@ def entry_document(entry: ActionEntry) -> dict[str, object]:
         "before": entry.before,
         "after": entry.after,
         "details": entry.details,
+        "target_path": entry.target_path,
     }
 
 

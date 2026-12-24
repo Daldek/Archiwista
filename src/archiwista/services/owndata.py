@@ -106,8 +106,8 @@ def set_data_dir(
     record = queries.project(project, visible=authorizer.visible_projects(principal))
     if record is None:
         raise NotFoundError(message("project.not_found", project=project))
-    key = record.project.access_key
-    authorizer.require(principal, "project.write", key)
+    key = record.project.directory
+    authorizer.require(principal, "project.write", record.project.access_key)
     current = settings.get()
     folders = dict(current.own_data_dirs)
     if path is None:

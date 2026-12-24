@@ -267,7 +267,8 @@ CREATE TABLE projects (
     id INTEGER PRIMARY KEY,
     key TEXT NOT NULL UNIQUE,
     path TEXT NOT NULL UNIQUE,
-    -- Key of the project's access entry in the state database (realpath).
+    -- Key of the project's access entry in the state database: the stable id
+    -- of its file (A-ADR-071), else its directory.
     access_key TEXT NOT NULL,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
@@ -288,7 +289,11 @@ CREATE TABLE projects (
     -- 'pl' (none); NULL until the file is read again: a row written before
     -- the addition, read again at the next scan (``project_stamps``). An
     -- addition within version 1 (``_ADDITIONS``, A-ADR-062).
-    layout TEXT
+    layout TEXT,
+    -- The project directory after realpath, the key of its data folder
+    -- (own_folders.project) and of its folder in the settings: an addition
+    -- within version 1; until then ``access_key`` was that directory.
+    directory TEXT
 );
 CREATE INDEX projects_access ON projects (access_key);
 
@@ -598,7 +603,7 @@ CREATE TABLE session_tokens (
 
 CREATE TABLE own_folders (
     id INTEGER PRIMARY KEY,
-    -- The project directory after realpath (projects.access_key).
+    -- The project directory after realpath (projects.directory).
     project TEXT NOT NULL UNIQUE,
     path TEXT NOT NULL,
     source TEXT NOT NULL CHECK (source IN ('default', 'setting')),
@@ -752,6 +757,11 @@ _ADDITIONS: tuple[_Addition, ...] = (
         ),
     ),
     _Addition("version_shapes", "display TEXT"),
+    _Addition(
+        "projects",
+        "directory TEXT",
+        then=("UPDATE projects SET directory = access_key",),
+    ),
 )
 # The name an old table takes while a rebuild copies its rows.
 _REBUILT_SUFFIX = "_before_completion"

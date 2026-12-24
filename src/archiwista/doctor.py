@@ -17,6 +17,7 @@ import sqlite3
 import stat
 import sys
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -177,7 +178,8 @@ def run_doctor(
     DoctorReport
         Diagnostic lines; nothing is created in stores, project directories,
         or Archiwista's folders. Each project of the project directories
-        is named by the names of its folders (``project_layout_checks``), and
+        is named by the names of its folders (``project_layout_checks``),
+        those that share one ``id`` are named (``project_id_checks``), and
         each entry of the download schedule is checked against its producer
         (``schedule_checks``). The stores and project directories are those
         in effect, with the default store and project directory of
@@ -221,6 +223,7 @@ def run_doctor(
     )
     checks.extend(_store_checks(settings, registry))
     checks.extend(project_layout_checks(settings))
+    checks.extend(project_id_checks(settings))
     checks.extend(schedule_checks(settings, registry, paths))
     checks.extend(directory_checks(paths, shared, mountinfo=mountinfo))
     checks.append(_language_check(shared, lang))
@@ -510,6 +513,29 @@ def project_layout_checks(settings: AppSettings) -> list[DoctorCheck]:
             continue
         checks.append(_layout_check(directory, name, report))
     return checks
+
+
+def project_id_checks(settings: AppSettings) -> list[DoctorCheck]:
+    """Warn of the project directories that share one stable ``id`` (A-ADR-071).
+
+    A project directory copied by hand has the ``id`` of its original, so both
+    are one project to the permissions and the history. Nothing is written.
+    """
+    places: dict[str, list[Path]] = {}
+    for directory in project_directories(settings.project_dirs, settings.stores):
+        with suppress(ProjectFileError):
+            project_id = parse_document(read_project_json(directory)).id
+            if project_id is not None:
+                places.setdefault(project_id, []).append(directory)
+    return [
+        DoctorCheck(
+            "warning",
+            message("doctor.project_id_shared", paths=", ".join(map(str, shared))),
+            message("fix.project_id_shared"),
+        )
+        for shared in places.values()
+        if len(shared) > 1
+    ]
 
 
 def _layout_check(directory: Path, name: str, report: LayoutReport) -> DoctorCheck:

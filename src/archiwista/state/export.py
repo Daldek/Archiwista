@@ -32,6 +32,7 @@ from archiwista.state.store import (
     PasswordRecord,
     PreferenceRecord,
     ProjectAccessRecord,
+    ProjectIdRecord,
     Role,
     StateSnapshot,
     StateStore,
@@ -77,7 +78,11 @@ class GroupBackup(_Part):
 
 
 class ProjectAccessBackup(_Part):
-    """A project access entry; ``project`` is the directory after realpath."""
+    """A project access entry; ``project`` is the project's ``id``.
+
+    The directory after realpath for a project whose file has none, as in a
+    backup written before the projects had one (A-ADR-071).
+    """
 
     project: str
     owner: str | None
@@ -85,6 +90,15 @@ class ProjectAccessBackup(_Part):
     users: list[str]
     groups: list[str]
     updated_at: AwareDatetime
+
+
+class ProjectIdBackup(_Part):
+    """A project known by its stable ``id`` (``ProjectIdRecord``)."""
+
+    id: str
+    directory: str | None
+    former_key: str | None
+    adopted_at: AwareDatetime
 
 
 class PasswordBackup(_Part):
@@ -154,6 +168,8 @@ class StateDocument(_Part):
     passwords: list[PasswordBackup]
     preferences: list[PreferenceBackup]
     actions: list[ActionBackup]
+    # Left out of a backup written before the projects had an ``id``.
+    project_ids: list[ProjectIdBackup] = Field(default_factory=list)
 
 
 class LegacyStateDocument(_Part):
@@ -283,6 +299,15 @@ def export_state(store: StateStore, *, now: datetime | None = None) -> StateDocu
             )
             for entry in snapshot.actions
         ],
+        project_ids=[
+            ProjectIdBackup(
+                id=item.id,
+                directory=item.directory,
+                former_key=item.former_key,
+                adopted_at=item.adopted_at,
+            )
+            for item in snapshot.project_ids
+        ],
     )
 
 
@@ -380,6 +405,15 @@ def import_state(store: StateStore, text: str | bytes) -> StateSnapshot:
                     details=entry.details,
                 )
                 for entry in document.actions
+            ),
+            project_ids=tuple(
+                ProjectIdRecord(
+                    id=item.id,
+                    directory=item.directory,
+                    former_key=item.former_key,
+                    adopted_at=item.adopted_at,
+                )
+                for item in document.project_ids
             ),
         )
     )

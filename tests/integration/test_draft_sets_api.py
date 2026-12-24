@@ -51,6 +51,7 @@ from tests.fixtures.index_data import (
 )
 from tests.fixtures.local_server import local_paths
 from tests.fixtures.permissions import add_people, log_entries, principal, share
+from tests.fixtures.project_folders import project_id
 
 SHEET_A = slot_path(NMT, "M-34-1-A")
 SHEET_B = slot_path(NMT, "M-34-1-B")
@@ -195,6 +196,7 @@ def _change(place: Place, change: Callable[[dict[str, Any]], None]) -> None:
         load_registry(cache_dir=place.paths.cache_dir),
         ConfigStore(place.paths.config_file).load(),
         place.paths.index_file,
+        StateStore(place.paths.state_file),
         place.directory,
     )
 
@@ -296,7 +298,7 @@ def test_a_draft_takes_pins_and_closes_with_the_digest_of_its_pins(
         if item.action == "project.set_close"
     ]
     assert entry.details == {"group": "Szkic", "pins": 2, "pins_sha256": expected}
-    assert entry.target == access_key(place.directory)
+    assert entry.target == project_id(place.directory)
 
 
 def test_closing_refuses_in_order_and_leaves_the_file_as_it_was(

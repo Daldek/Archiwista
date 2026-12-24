@@ -541,6 +541,18 @@ MESSAGES = {
             " ponowne project-migrate dokończy przeniesienie."
         ),
     ),
+    "project_id_shared": Text(
+        (
+            'Delete the line "id" from archiwista-project.json of the copied'
+            " folder: at the next scan it gets an id of its own, with the default"
+            " sharing and no history."
+        ),
+        (
+            'Usuń wiersz "id" z archiwista-project.json skopiowanego folderu:'
+            " przy następnym skanowaniu dostanie własne id, z domyślnym"
+            " udostępnieniem i bez historii."
+        ),
+    ),
     "project_layout_mixed": Text(
         (
             "Run archiwista project-migrate with the project's id: it moves the"

@@ -259,7 +259,7 @@ def read_own_files(
             preferences=preferences,
             problems=own_problems(page.folder),
         )
-    check = folder_check(settings, queries, paths, record.project.access_key)
+    check = folder_check(settings, queries, paths, record.project.directory)
     folder = OwnFolder.checked(
         check,
         settings=settings,
@@ -333,7 +333,7 @@ def snapshot_plan(
     """
     record = visible_project(queries, project, visible=visible)
     detail = own_file(queries, project, file_id, visible=visible)
-    check = folder_check(settings, queries, paths, record.project.access_key)
+    check = folder_check(settings, queries, paths, record.project.directory)
     plan = check_snapshot(check, detail, work_dir=process_work_dir(paths))
     return SnapshotPlan.of(plan, settings=settings, preferences=preferences)
 
@@ -366,7 +366,7 @@ def start_snapshot(
     record = visible_project(queries, project, visible=visible)
     decisions.require(principal, "project.write", record.project.access_key)
     detail = own_file(queries, project, file_id, visible=visible)
-    check = folder_check(settings, queries, paths, record.project.access_key)
+    check = folder_check(settings, queries, paths, record.project.directory)
     plan = check_snapshot(check, detail, work_dir=process_work_dir(paths))
     if plan.blocked is not None:
         raise SnapshotBlockedError(plan.blocked.reason, plan.blocked.message)

@@ -52,6 +52,7 @@ from tests.fixtures.permissions import (
     principal,
     share,
 )
+from tests.fixtures.project_folders import project_id
 
 STORE = "zespol"
 AREA = "5f2b9c0e7d41a3b6.geojson"
@@ -202,6 +203,8 @@ def test_deleting_removes_what_archiwista_wrote_and_keeps_the_data(
         since = last_entry(made.api.state)
         owner = made.api.session(principal(made.api.state, "owner"))
 
+        target = project_id(made.directory)
+
         # Act
         deleted = owner.request("DELETE", f"/projects/{made.key}")
 
@@ -214,7 +217,7 @@ def test_deleting_removes_what_archiwista_wrote_and_keeps_the_data(
         assert (made.directory / names.data / names.snapshots / "pomiary.csv").is_dir()
         assert _tree(made.store) == store_before
         assert _index_rows(made.paths) == dict.fromkeys(INDEX_TABLES, 0)
-        assert made.api.state.project_access(access_key(made.directory)) is None
+        assert made.api.state.project_access(target) is None
         assert owner.request("GET", f"/projects/{made.key}").status_code == 404
         entries = [
             entry
@@ -222,7 +225,7 @@ def test_deleting_removes_what_archiwista_wrote_and_keeps_the_data(
             if entry.action == "project.delete"
         ]
         assert [(e.actor, e.target, e.outcome) for e in entries] == [
-            ("olga", access_key(made.directory), "ok")
+            ("olga", target, "ok")
         ]
         assert entries[0].details == {
             "name": "raba",
@@ -241,7 +244,7 @@ def test_an_emptied_directory_is_removed_and_the_activity_stays(
         (made.directory / "data" / ".versions" / "pomiary.csv").rmdir()
         (made.directory / "data" / ".versions").rmdir()
         (made.directory / "data").rmdir()
-        target = access_key(made.directory)
+        target = project_id(made.directory)
         owner = made.api.session(LOCAL_OWNER)
 
         # Act

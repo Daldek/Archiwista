@@ -1392,15 +1392,19 @@ class ProjectRef:
     version is not present in the index or holds other content, and
     ``open_groups`` its sets in the making (``state`` ``open``).
     ``access_key`` is the key of the project's access entry in the state
-    database: its directory after ``realpath`` when it was scanned
-    (``archiwista.auth.access_key``). ``layout`` is the names of its folders
-    as its file marks them (``archiwista.project_layout``): ``en`` with the
-    member ``layout``, else (an invalid or newer file too) ``pl``.
+    database: the stable ``id`` of its file (A-ADR-071), or ``directory``
+    while the file has none or cannot be read. ``directory`` is the project
+    directory after ``realpath`` when it was scanned
+    (``archiwista.auth.access_key``), the key of its data folder. ``layout``
+    is the names of its folders as its file marks them
+    (``archiwista.project_layout``): ``en`` with the member ``layout``, else
+    (an invalid or newer file too) ``pl``.
     """
 
     key: str
     path: str
     access_key: str
+    directory: str
     name: str
     description: str
     state: ProjectState

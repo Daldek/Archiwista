@@ -187,9 +187,21 @@
             "title": "Session"
           },
           "target": {
-            "description": "What the action was about: an account, a group, a project key, a job id, a ref, `settings` or `log`.",
+            "description": "What the action was about: an account, a group, a project's stable `id` (its directory while its file has none, and in entries from before it had one), a job id, a ref, `settings` or `log`.",
             "title": "Target",
             "type": "string"
+          },
+          "target_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The directory of the project `target` names by its `id`, where it was last loaded from; null for any other target.",
+            "title": "Target Path"
           }
         },
         "required": [
@@ -204,7 +216,8 @@
           "outcome",
           "before",
           "after",
-          "details"
+          "details",
+          "target_path"
         ],
         "title": "ActionEntryModel",
         "type": "object"

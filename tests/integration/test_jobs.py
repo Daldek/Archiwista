@@ -39,7 +39,9 @@ from archiwista.jobs.reindex import reindex_main
 from archiwista.messages import label, message
 from archiwista.previews.cache import COG_NAME, INFO_NAME, PreviewCache, cache_key
 from archiwista.previews.types import PreviewSource
+from archiwista.projects import read_project_file
 from archiwista.sources.registry import load_registry
+from archiwista.state import StateStore
 from tests.fixtures.cli_errors import refusal
 from tests.fixtures.descriptors import one_thread_each, open_descriptors
 from tests.fixtures.job_worker import (
@@ -1477,6 +1479,29 @@ def _preview_params(
     return {"refs": refs, "contents": contents, "force": False}
 
 
+def test_a_scan_gives_each_project_an_id_the_state_database_knows(
+    env: JobsEnv,
+) -> None:
+    """The worker writes the ``id`` and tells the state database (A-ADR-071)."""
+    # Act
+    env.scan("full")
+
+    # Assert
+    listed = [
+        item
+        for item in env.queries.projects(visible=ALL_PROJECTS)
+        if item.state == "ok"
+    ]
+    assert listed
+    assert {(item.access_key, item.directory) for item in listed} == {
+        (read_project_file(Path(item.path)).id, item.directory) for item in listed
+    }
+    known = StateStore(env.paths.state_file).project_ids()
+    assert {(item.id, item.directory) for item in known} == {
+        (item.access_key, item.directory) for item in listed
+    }
+
+
 def test_own_scan_request_joins_waiting_run(env: JobsEnv) -> None:
     """While an ``own_scan`` runs, requests join a waiting run that covers them.
 
@@ -1489,7 +1514,7 @@ def test_own_scan_request_joins_waiting_run(env: JobsEnv) -> None:
     env.scan("full")
     projects = env.queries.projects(visible=ALL_PROJECTS)
     first, second = projects[0], projects[1]
-    folder = Path(first.access_key) / "dane"
+    folder = Path(first.directory) / "dane"
     folder.mkdir()
     for number in range(4_000):
         (folder / f"plik_{number:05d}.txt").write_bytes(b"")

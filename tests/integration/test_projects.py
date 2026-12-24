@@ -31,6 +31,7 @@ from archiwista.projects import (
 from archiwista.services import project_detail, store_summary
 from archiwista.services.projects import project_directory
 from archiwista.sources import SourceContext
+from archiwista.state import StateStore
 from tests.fixtures.make_store import MIN_SLOTS, StoreManifest, make_store
 
 STORE = "zespol"
@@ -78,7 +79,12 @@ def _scan(
     writer: IndexWriter, projects: Path, *stores: StoreConfig
 ) -> ProjectScanSummary:
     return scan_projects(
-        writer, project_dirs=[projects], stores=stores, host_store=None, geo=None
+        writer,
+        state=StateStore(projects.parent / "state.sqlite"),
+        project_dirs=[projects],
+        stores=stores,
+        host_store=None,
+        geo=None,
     )
 
 

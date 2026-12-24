@@ -548,6 +548,8 @@ the exports (`exports/`, section 8.4) and the snapshots of own data (4.7.1), or 
 folders under their old names in a project not yet migrated (4.7.2); the store's
 versions are written only by the APIs of their producers — Kartograf and Obserwator ([A-ADR-003](DECISIONS.md#adr-003-read-only-store-writes-only-through-kartograf),
 [A-ADR-019](DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools)).
+Without a command it writes there once: a project file without the member `id` gets one
+when it is first loaded, and the file as it was is kept beside it (4.7, [A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)).
 
 ### 4.2 Reading through the producers' API
 
@@ -636,16 +638,19 @@ The **state database** ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-pr
 runs Archiwista: accounts
 (`users`), groups and memberships (`groups`, `memberships`), roles (`admin`,
 `store_writer`), project visibility (`project_acl`: project key —
-the directory after `realpath`, independent of the index; owner; `public` /
-`users` / `group` / `private`; entries for people and groups), from v0.4 the passwords
+the `id` of the project file, independent of the index and of where the directory lies,
+or the directory after `realpath` while the file has none ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)); owner; `public` /
+`users` / `group` / `private`; entries for people and groups), the known `id`s with their
+directories (`project_ids`), from v0.4 the passwords
 (Argon2id hashes in a table of their own, 10.2), each person's preferences and the action
 log, which the log of permission changes of v0.1 became (10.2, [A-ADR-047](decisions/0047-team-shared-work.md)), and the
 feedback reports of "Zgłoś uwagę" (table `feedback`: text, contact,
 page, browser, diagnostics, read flag and the sending account; 6.5, 9.2). This state cannot
 be rebuilt from disk, so rebuilding the index
 does not touch it, the schema changes through migrations (not by rebuilding; schema
-version 1 until the first release, Nogat REL-1.4, and a database numbered 5 before that
-is version 1). `archiwista serve` copies the whole file every day ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): at its start
+version 2, the `id`s of the projects; a database numbered 5 before Nogat REL-1.4 is version
+1). Before a migration the file is copied beside it, once, as `state-schema-<n>.sqlite`
+(`0600`), which an older Archiwista opens. `archiwista serve` copies the whole file every day ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): at its start
 when the newest copy is more than 24 hours old, and at 04:30 local time, with SQLite's online
 backup into `<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite` (mode `0600`, checked with
 `PRAGMA quick_check`), deleting its own copies older than 30 days; `archiwista state backup
@@ -969,7 +974,8 @@ and Obserwator keep no projects and only give the command of a stored version (K
 IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 to D7, decided 2026-10-31).
 
 - **The file:** a project is a directory holding `archiwista-project.json`
-  (`archiwista-project/1`), written only by Archiwista: `name`, `description`,
+  (`archiwista-project/1`), written only by Archiwista: `id`, the project's stable
+  identifier (below); `name`, `description`,
   `created_at` and `created_by`; `layout`, `"en"` when the project's folders carry 0.5.1's
   English names (left out in a project written by 0.5.0 or older, 4.7.2); `area`, a
   geometry file in the project's `areas/` (`obszary/` in a project not yet migrated) with
@@ -993,6 +999,14 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   hand pins in `origin.selections`), any other `local`. Who sees and changes the project is
   in the state database (4.3, [A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)), never in the file; own data and snapshots stay as
   4.7.1 says.
+- **The stable `id`** ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)): a UUID in lower-case hexadecimal digits; permissions and history
+  go by it, so a project whose directory is moved or renamed keeps them. A new project has
+  one. An existing one gets it when a scan or a change first loads it: under the project's
+  lock, by one of the processes that load it at once, with the file as it was kept as
+  `.archiwista-project.before-id.json` and its modification time kept. A folder that is read
+  only keeps the project known by its directory until it can be written. A copied folder has
+  the `id` of its original and shares its access and history, which `archiwista doctor`
+  names, until the member is removed from the copy's file.
 - **Writing:** every change takes the lock `.archiwista-project.lock` (a directory made
   with `mkdir`, an `owner` file in it), reads the file again, changes it and replaces it
   atomically (`os.replace`); a lock held by another writer is waited for 5 s, then the
@@ -4692,7 +4706,9 @@ over TLS.
   in `<data folder>/.versions/` (4.7.1, from v0.2), the area's geometry file
   in `<project directory>/areas/` (GeoJSON from an area of the index, so it moves with the
   project directory) and the exports in `exports/` (8.4), or the same under their old
-  names in a project not yet migrated, which only `project-migrate` renames (4.7.2).
+  names in a project not yet migrated, which only `project-migrate` renames (4.7.2);
+  and once, without a command, the `id` of a project file that has none, with the copy of
+  the file before it (4.7).
 - **Geometry files from the user:** content ≤ 50 MB; an archive is rejected
   before unpacking when the declared unpacked size exceeds
   200 MB or a member leaves the directory; reading in a worker process

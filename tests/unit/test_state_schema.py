@@ -85,6 +85,7 @@ def _numbered_5(path: Path) -> FeedbackRecord:
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [(entry[0], AT, *entry[1:]) for entry in ENTRIES],
         )
+        connection.execute("DROP TABLE project_ids")
         connection.execute("PRAGMA user_version = 5")
     return report
 

@@ -123,6 +123,7 @@ from archiwista.sources import (
 )
 from archiwista.sources.markers import directory_field
 from archiwista.sources.registry import SourceRegistry, load_registry
+from archiwista.state import StateStore
 
 if TYPE_CHECKING:
     from archiwista.jobs.worker import Emitter
@@ -944,6 +945,7 @@ def _replace_pins(
         with IndexWriter(spec.index_path) as writer:
             record_project(
                 writer,
+                StateStore(spec.app_paths.state_file),
                 directory,
                 stores=spec.settings.stores,
                 host_store=spec.settings.derived.store,
