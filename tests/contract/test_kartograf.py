@@ -300,8 +300,8 @@ def test_the_supported_range_is_kartograf_0_14() -> None:
     """Kartograf 0.14.x is inside the range; 0.13.x and 0.14's dev versions are not.
 
     Kartograf 0.10 has no ``UnitExtent`` and no footprint ``unit`` and ``outline``
-    (A-ADR-064); ``pyproject.toml`` pins the tag ``v0.14.0``, so the range starts
-    at the release (REL-5.6).
+    (A-ADR-064); ``pyproject.toml`` pins a tag of 0.14, so the range starts at
+    0.14.0 (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
