@@ -105,8 +105,12 @@ class PreviewApi:
 
 
 def version_url(path: str, route: str = "preview") -> str:
-    """Return the address of a route of a version (``preview``, ``preview.png``…)."""
-    return f"/api/v1/stores/{STORE}/versions/{path}/{route}"
+    """Return the address of a route of a version (``preview``, ``preview.png``…).
+
+    A tile's (``tiles/{z}/{x}/{y}.png``) is a route of the page's own (A-ADR-070).
+    """
+    prefix = "/api" if route.startswith("tiles/") else "/api/v1"
+    return f"{prefix}/stores/{STORE}/versions/{path}/{route}"
 
 
 def entry_of(

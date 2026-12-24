@@ -19,6 +19,11 @@ command-line interface may change.
   `DELETE /api/admin/feedback/{id}`. The former ones under `/api/v1/` answer `404`, and the
   OpenAPI document no longer lists them. The page moves with them; a script that reads the
   reports, or a proxy that protects administrators' addresses, takes the new ones.
+- **The map tiles of the previews moved** to the page's own routes ([A-ADR-070](decisions/0070-map-tiles-of-the-previews.md)):
+  `/api/…/tiles/{z}/{x}/{y}.png` of a store version, an own file, a snapshot and a local layer. The
+  former addresses under `/api/v1/` answer `404`, and the OpenAPI document no longer lists them.
+  `tiles_url` of a preview and of a layer names the new address, so a client that reads it needs no
+  change; the session and the CSRF header guard the tiles as before.
 - **The OpenAPI document `/api/v1/openapi.json` is written anew for generated clients** (Nogat
   AGI-6.2, AGI-6.10); no address of the API changes. Its paths are relative to the API's base
   (`/slots`, not `/api/v1/slots`), which `servers` names relative to the document (`../v1`), so

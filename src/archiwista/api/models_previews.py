@@ -39,8 +39,8 @@ _REF = (
     "version:zespol:nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/d/2/4/"
     "2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc"
 )
-_BASE = (
-    "/api/v1/stores/zespol/versions/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/"
+_OBJECT = (
+    "/stores/zespol/versions/nmt/pl_1992_1m_evrf2007/versions/N-34/130/D/"
     "d/2/4/2025-04-26_82710_fdd30535/N-34-130-D-d-2-4.asc"
 )
 _INFO_EXAMPLE: dict[str, Any] = {
@@ -51,8 +51,8 @@ _INFO_EXAMPLE: dict[str, Any] = {
     "reason": None,
     "styles": ["hillshade", "hypsometry"],
     "default_style": "hillshade",
-    "thumbnail_url": f"{_BASE}/preview.png",
-    "tiles_url": f"{_BASE}/tiles/{{z}}/{{x}}/{{y}}.png",
+    "thumbnail_url": f"/api/v1{_OBJECT}/preview.png",
+    "tiles_url": f"/api{_OBJECT}/tiles/{{z}}/{{x}}/{{y}}.png",
     "features_url": None,
     "members_url": None,
     "bounds": [19.9375, 50.0417, 19.9688, 50.0625],
@@ -203,7 +203,8 @@ class PreviewInfo(BaseModel):
     tiles_url: str | None = Field(
         description=(
             "Map tiles (EPSG:3857, 256 px) as a `{z}/{x}/{y}` template within"
-            " `minzoom`–`maxzoom` and `bounds`; add `style` or `rescale`."
+            " `minzoom`–`maxzoom` and `bounds`; add `style` or `rescale`. The"
+            " page's own route, outside `/api/v1`, with the same session and header."
         )
     )
     features_url: str | None = Field(

@@ -7,10 +7,12 @@ Under ``/stores/{store}/versions/{version}``:
   nothing needs building, else ``202 JobDetail`` of the ``preview`` job
   building it, a new one or one building it already (``Location``);
 - ``GET …/preview.png?style&size&bbox&bbox_crs``: the thumbnail;
-- ``GET …/tiles/{z}/{x}/{y}.png?style&rescale``: a map tile (EPSG:3857);
 - ``GET …/features?bbox&zoom&layer&limit``: the features of a map view as
   GeoJSON in WGS84;
 - ``GET …/members``: the members of an archive.
+
+A map tile, ``GET …/tiles/{z}/{x}/{y}.png?style&rescale`` (EPSG:3857), is a
+route of the page's own (``tile_router``, below ``/api``, A-ADR-070).
 
 Images and data carry ``Cache-Control: private, max-age=86400, immutable``
 (a version's content never changes and everyone sees the store) and an
@@ -74,6 +76,7 @@ from archiwista.services import warm
 
 router = APIRouter(tags=["previews"])
 job_router = APIRouter(tags=["previews"])
+tile_router = APIRouter(include_in_schema=False)
 
 PNG = "image/png"
 GEOJSON = "application/geo+json"
@@ -392,10 +395,8 @@ async def get_thumbnail(
     return await respond(request, work, PNG, VERSION_CACHE_CONTROL)
 
 
-@router.get(
-    f"{_VERSION_PREFIX}/tiles/{{z}}/{{x}}/{{y}}.png",
-    response_class=Response,
-    responses=image_responses(PNG, *_RENDERED, "preview_not_ready", "preview_timeout"),
+@tile_router.get(
+    f"{_VERSION_PREFIX}/tiles/{{z}}/{{x}}/{{y}}.png", response_class=Response
 )
 async def get_tile(
     store: _Store,

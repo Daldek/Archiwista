@@ -233,7 +233,7 @@ def _marked_centre(served: PreviewApi, path: str) -> tuple[float, float]:
         for column in range(3):
             x, y = centre.x + column - 1, centre.y + row - 1
             response = served.get(
-                f"/api/v1/stores/{STORE}/versions/{path}/tiles/{TILE_ZOOM}/{x}/{y}.png"
+                f"/api/stores/{STORE}/versions/{path}/tiles/{TILE_ZOOM}/{x}/{y}.png"
             )
             assert response.status_code == 200, response.text
             mosaic[

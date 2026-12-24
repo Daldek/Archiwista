@@ -55,6 +55,38 @@
         {
           "kind": "http",
           "methods": [
+            "GET"
+          ],
+          "name": "get_layer_tile",
+          "path": "/api/local-layers/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_snapshot_tile",
+          "path": "/api/projects/{project}/files/{file_id}/snapshots/{label}/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_own_tile",
+          "path": "/api/projects/{project}/files/{file_id}/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_tile",
+          "path": "/api/stores/{store}/versions/{version:path}/tiles/{z}/{x}/{y}.png"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "POST"
           ],
           "name": "create_area",
@@ -303,14 +335,6 @@
           ],
           "name": "get_layer_thumbnail",
           "path": "/api/v1/local-layers/thumbnail.png"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "get_layer_tile",
-          "path": "/api/v1/local-layers/tiles/{z}/{x}/{y}.png"
         },
         {
           "kind": "http",
@@ -648,22 +672,6 @@
           ],
           "name": "get_snapshot_thumbnail",
           "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/preview.png"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "get_snapshot_tile",
-          "path": "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/tiles/{z}/{x}/{y}.png"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "get_own_tile",
-          "path": "/api/v1/projects/{project}/files/{file_id}/tiles/{z}/{x}/{y}.png"
         },
         {
           "kind": "http",
@@ -1144,14 +1152,6 @@
           ],
           "name": "get_sidecar",
           "path": "/api/v1/stores/{store}/versions/{version:path}/sidecar"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "get_tile",
-          "path": "/api/v1/stores/{store}/versions/{version:path}/tiles/{z}/{x}/{y}.png"
         },
         {
           "kind": "http",
