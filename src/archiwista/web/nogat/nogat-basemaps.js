@@ -27,7 +27,7 @@
 // then leaves the map, the overlays stay and nothing switches by itself.
 // No shadow DOM: the page's stylesheet nogat-basemaps.css styles the element and the credit
 // and holds the grey style's colours in both themes.
-// Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// Archiwista's own code (A-ADR-069): change it here.
 
 /**
  * The words of the element and of its map control and the entries' labels by id, in Polish;

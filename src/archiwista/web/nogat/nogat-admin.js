@@ -10,7 +10,7 @@
 // <nogat-admin-status> read the core API of DEV-15.13 and also work alone, inside an app's
 // own view. Every text of a report is a text node, never markup.
 // No shadow DOM: the page's stylesheet nogat-admin.css styles it with the tokens.
-// Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// Archiwista's own code (A-ADR-069): change it here.
 
 /** The admin API seen from the page at /admin/ (DEV-15.13). */
 export const ADMIN_API = "../api/admin/";

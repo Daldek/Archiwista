@@ -1,7 +1,6 @@
 """``GET /api/v1/server`` against Nogat's ``server-1`` schema (AGI-6.7; S3).
 
-The schema is the copy in ``schemas/nogat/``, byte for byte Nogat's of the tag
-``std-1.9`` (``schemas/nogat/README.md``).
+The schema is the copy in ``schemas/nogat/`` (its ``README.md`` says of what).
 """
 
 from pathlib import Path

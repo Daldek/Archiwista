@@ -1,9 +1,10 @@
 """Vendored and copied files match their manifests byte for byte (SPEC 10.1).
 
-Third-party files list their SHA-256 in ``vendor.json``; the copy of Nogat's GUI
-kit in ``web/nogat/`` is checked against the kit's own ``nogat-kit.json``, and the
-design tokens, the marks and the social preview image beside it against
-``nogat.json`` (Nogat DEV-15.3, DEV-15.6, DEV-15.18, A-ADR-054, A-ADR-068).
+Third-party files list their SHA-256 in ``vendor.json``, and the copies of Nogat
+(the schemas, the reference modules, the API page, the tokens, the marks and the
+social preview image) in ``schemas/nogat/README.md``, which Nogat's ``sync``
+writes (DEV-15.6). The components of Nogat's former GUI kit in ``web/nogat/`` are
+Archiwista's own code and no copy (A-ADR-069).
 """
 
 import hashlib
@@ -20,11 +21,10 @@ PACKAGE_DIR = Path(archiwista.__file__).resolve().parent
 MANIFEST_NAME = "vendor.json"
 # Vendored directory -> Archiwista's own files in it (exempt from the manifest).
 VENDORED_DIRS = {PACKAGE_DIR / "web" / "vendor": frozenset({MANIFEST_NAME})}
-KIT_DIR = PACKAGE_DIR / "web" / "nogat"
-KIT_MANIFEST = "nogat-kit.json"
-KIT_RECORD = "nogat.json"
-# The kit's API page, which the API serves from its own folder (AGI-6.12).
-API_PAGE_DIR = PACKAGE_DIR / "api" / "nogat"
+ROOT = Path(__file__).resolve().parents[2]
+COPIES = ROOT / "schemas" / "nogat" / "README.md"
+# A row of the list: the copy, its source in Nogat, its SHA-256.
+COPY_ROW = re.compile(r"^\| `([^`]+)` \| `([^`]+)` \| `([0-9a-f]{64})` \|$", re.M)
 
 
 def vendor_problems(root: Path, own_files: frozenset[str]) -> list[str]:
@@ -114,58 +114,34 @@ def test_vendor_manifest_unlisted_file_reported(tmp_path: Path) -> None:
     assert problems == ["unlisted: htm/extra.mjs"]
 
 
-def test_nogat_kit_copy_is_the_kit_its_manifest_names() -> None:
-    """Every kit file is byte for byte Nogat's; beside them only the recorded copies.
-
-    ``nogat.json`` records the design tokens ``tokens.css`` (DEV-15.3), the marks and
-    the social preview image ``og-image.png`` (DEV-15.18) with their SHA-256, the
-    tokens and the image with the Nogat commit each came from. The files of the kit's
-    API page lie in ``api/nogat/``.
-    """
+def test_nogat_copies_are_those_their_list_names() -> None:
+    """Every copy is there and unedited; the identity's files are among them."""
     # Arrange
-    manifest = json.loads((KIT_DIR / KIT_MANIFEST).read_text("utf-8"))
-    record = json.loads((KIT_DIR / KIT_RECORD).read_text("utf-8"))
-    present = {
-        path.relative_to(KIT_DIR).as_posix()
-        for path in KIT_DIR.rglob("*")
-        if path.is_file()
-    }
-    api_page = {path.name for path in API_PAGE_DIR.iterdir()}
-    expected = {
-        **{n: sha256 for n, sha256 in manifest["files"].items() if n not in api_page},
-        **{name: entry["sha256"] for name, entry in record["files"].items()},
+    listed = {
+        path: (source, sha256)
+        for path, source, sha256 in COPY_ROW.findall(COPIES.read_text("utf-8"))
     }
 
     # Act
     changed = [
-        name
-        for name, sha256 in expected.items()
-        if name not in present
-        or hashlib.sha256((KIT_DIR / name).read_bytes()).hexdigest() != sha256
+        path
+        for path, (_, sha256) in listed.items()
+        if not (ROOT / path).is_file()
+        or hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != sha256
     ]
 
     # Assert
     assert changed == []
+    identity = "src/archiwista/web/nogat"
     assert {
-        name: hashlib.sha256((API_PAGE_DIR / name).read_bytes()).hexdigest()
-        for name in api_page
-    }.items() <= manifest["files"].items()
-    assert present == {KIT_MANIFEST, KIT_RECORD, *expected}
-    assert record["kit"]["version"] == manifest["version"]
-    kit_sha256 = hashlib.sha256((KIT_DIR / KIT_MANIFEST).read_bytes()).hexdigest()
-    assert record["kit"]["sha256"] == kit_sha256
-    assert {name for name in record["files"] if "/" not in name} == {
-        "og-image.png",
-        "tokens.css",
+        path.removeprefix(f"{identity}/"): source
+        for path, (source, _) in listed.items()
+        if path.startswith(identity)
+    } == {
+        "tokens.css": "design/tokens.css",
+        "og-image.png": "design/social/archiwista/og-image.png",
+        **{
+            f"marks/{name}.svg": f"design/marks/{name}.svg"
+            for name in ("archiwista", "hydrograf", "hydrolog", "obserwator")
+        },
     }
-    image = record["files"]["og-image.png"]
-    assert image["from"] == "design/social/archiwista/og-image.png"
-    assert re.fullmatch(r"[0-9a-f]{40}", image["commit"])
-    tokens = record["files"]["tokens.css"]
-    assert tokens["from"] == "design/tokens.css"
-    assert re.fullmatch(r"[0-9a-f]{40}", tokens["commit"])
-    marks = {
-        name: entry["from"] for name, entry in record["files"].items() if "/" in name
-    }
-    assert marks == {name: f"design/{name}" for name in marks}
-    assert all(re.fullmatch(r"marks/[a-z]+\.svg", name) for name in marks)

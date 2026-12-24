@@ -1,12 +1,13 @@
-"""Feedback reports over HTTP: ``POST /feedback`` and ``/admin/feedback`` (SPEC 9.2).
+"""Feedback reports: ``POST /api/feedback`` and ``/api/admin/feedback`` (SPEC 9.2).
 
-Any session sends a report ("Zgłoś uwagę" in the top bar; ``201`` with its
-number). An administrator (``feedback.manage``; the local owner is one)
+They are the page's own routes (Nogat DEV-15.22): outside ``/api/v1`` and its
+OpenAPI document, behind the session and the CSRF header like every ``/api``
+request. Any session sends a report ("Zgłoś uwagę" in the top bar; ``201`` with
+its number). An administrator (``feedback.manage``; the local owner is one)
 reads them newest first with the counts of all and of the unread ones
-(``GET /admin/feedback``), marks one read or unread (``PATCH``, answering the
-report) and deletes one (``DELETE``, answering ``{"status": "deleted"}``): the
-core API of Nogat DEV-15.13 behind Archiwista's own role check, which the
-kit's ``<nogat-admin-feedback>`` of the view „Zgłoszenia” reads. Anyone else
+(``GET /api/admin/feedback``), marks one read or unread (``PATCH``, answering the
+report) and deletes one (``DELETE``, answering ``{"status": "deleted"}``), which
+``<nogat-admin-feedback>`` of the view „Zgłoszenia” does. Anyone else
 is refused ``403 permission_denied``, which the action log records, and an
 unknown number is ``404 not_found`` (reason ``feedback_not_found``).
 Hydrograf's mechanism and limits; the routes only translate:
@@ -19,7 +20,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Query, Request
 
 from archiwista.api.dependencies import authorizer
-from archiwista.api.errors import problem_responses
 from archiwista.api.models_feedback import (
     FeedbackChange,
     FeedbackCreated,
@@ -34,19 +34,14 @@ from archiwista.auth.authorize import Authorizer
 from archiwista.security import current_principal
 from archiwista.services import feedback as feedback_service
 
-router = APIRouter(tags=["feedback"])
+router = APIRouter(include_in_schema=False)
 
 _Principal = Annotated[Principal, Depends(current_principal)]
 _Authorizer = Annotated[Authorizer, Depends(authorizer)]
 _FeedbackId = Annotated[int, Path(description="The report's number.")]
 
 
-@router.post(
-    "/feedback",
-    response_model=FeedbackCreated,
-    status_code=201,
-    responses=problem_responses(400),
-)
+@router.post("/feedback", response_model=FeedbackCreated, status_code=201)
 def submit_feedback(
     body: NewFeedback, request: Request, principal: _Principal, decisions: _Authorizer
 ) -> FeedbackCreated:
@@ -67,9 +62,7 @@ def submit_feedback(
     return FeedbackCreated(id=record.id)
 
 
-@router.get(
-    "/admin/feedback", response_model=FeedbackList, responses=problem_responses(400)
-)
+@router.get("/admin/feedback", response_model=FeedbackList)
 def list_feedback(
     page: Annotated[FeedbackListQuery, Query()],
     principal: _Principal,
@@ -85,11 +78,7 @@ def list_feedback(
     return FeedbackList.of(found)
 
 
-@router.patch(
-    "/admin/feedback/{feedback_id}",
-    response_model=FeedbackItem,
-    responses=problem_responses(400, 404),
-)
+@router.patch("/admin/feedback/{feedback_id}", response_model=FeedbackItem)
 def update_feedback(
     feedback_id: _FeedbackId,
     body: FeedbackChange,
@@ -103,11 +92,7 @@ def update_feedback(
     return FeedbackItem.of(record)
 
 
-@router.delete(
-    "/admin/feedback/{feedback_id}",
-    response_model=FeedbackDeleted,
-    responses=problem_responses(404),
-)
+@router.delete("/admin/feedback/{feedback_id}", response_model=FeedbackDeleted)
 def delete_feedback(
     feedback_id: _FeedbackId, principal: _Principal, decisions: _Authorizer
 ) -> FeedbackDeleted:

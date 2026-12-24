@@ -14,6 +14,11 @@ command-line interface may change.
 
 ### Changed
 
+- **The addresses of the feedback reports moved** out of the API to the page's own routes
+  (Nogat DEV-15.22, [A-ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md)): `POST /api/feedback`, `GET /api/admin/feedback`, `PATCH` and
+  `DELETE /api/admin/feedback/{id}`. The former ones under `/api/v1/` answer `404`, and the
+  OpenAPI document no longer lists them. The page moves with them; a script that reads the
+  reports, or a proxy that protects administrators' addresses, takes the new ones.
 - On a phone every view keeps its whole name in the navigation: an administrator's further
   views („Ustawienia”, „Konta”, „Grupy”, „Zgłoszenia”, „Dziennik”) open from „Więcej”.
 - „Ustawienia” is read-only from the start for a person without the role `admin`: the same
@@ -35,7 +40,9 @@ command-line interface may change.
   around Kraków on OpenFreeMap.
 - The examples of the API and of the stored commands name folders under `/srv/data` (Nogat DOC-1.9).
 - [USAGE](USAGE.md), "Team server", lists what a reverse proxy in front of Archiwista must do, with and without a sign-in service of its own; the ready-made Caddy and nginx files are removed.
-- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the kit's manifest (kit 1.6.0) are those of standard 1.12 (Nogat `0d1305e`, DEV-15.6); `schemas/nogat/README.md` is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
+- The components of Nogat's former GUI kit in `src/archiwista/web/nogat/` are Archiwista's own code (A-ADR-069); the command form, which no page loaded, is gone.
+- The server's tests run Tuga's conformance suite, a development dependency (`tests/contract/test_tuga_suite.py`).
+- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the design tokens are those of standard 1.12 (Nogat `4b96261`, DEV-15.6); `schemas/nogat/README.md` is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
 - Install commands are exact (Nogat REL-5.1): the fix of an Obserwator source that is not installed
   gives the Git address with the release tag of the running version,
   `pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"`, and

@@ -1,7 +1,7 @@
 """The interface takes its look from Nogat's tokens (DEV-15.3, A-ADR-068).
 
 Every colour, type size, radius and control height of ``web/`` comes from Nogat's
-``tokens.css`` (copied byte for byte in ``web/nogat/``) or from mixes of its
+``tokens.css`` (the copy in ``web/nogat/``) or from mixes of its
 tokens. The maps' data colours are the one exception: Archiwista's own variables
 ``--map-*`` in one block of ``styles.css``, each ``light-dark(<light>, <dark>)``.
 The files are read as the browser gets them: no colour literal and no type size in
@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 WEB = REPO / "src" / "archiwista" / "web"
 STYLES = WEB / "styles.css"
 BASEMAPS = WEB / "nogat" / "nogat-basemaps.css"
-# Copies of Nogat and third-party libraries: their own colours and sizes.
+# The components of Nogat's former kit and third-party libraries: their own colours.
 COPIES = ("nogat", "vendor")
 # The comment that opens the block of the data colours in styles.css.
 DATA_BLOCK = "/* ---------- the map's data colours"

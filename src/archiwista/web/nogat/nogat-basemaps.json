@@ -1,5 +1,5 @@
 {
-  "description": "Nogat's base maps (DEV-15.15, ECO-089): the entries a GUI with a map offers, in this order, through nogat-basemaps.js; a GUI's server reads this file for its setting basemaps, its CSP and its regulamin's blocks, and hands its page the entries the deployment allows. Copy byte for byte (DEV-15.6).",
+  "description": "Nogat's base maps (DEV-15.15, ECO-089): the entries a GUI with a map offers, in this order, through nogat-basemaps.js; a GUI's server reads this file for its setting basemaps, its CSP and its regulamin's blocks, and hands its page the entries the deployment allows. Archiwista's own file (A-ADR-069).",
   "entries": [
     {
       "id": "openfreemap",

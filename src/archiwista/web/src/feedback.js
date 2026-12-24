@@ -4,7 +4,7 @@
  * (a counter of its 5,000 characters), may leave a name or an e-mail address
  * and attaches the diagnostics unless they uncheck them. „Pokaż co zostanie
  * wysłane” shows exactly what is sent: the snapshot taken when the window
- * opened (diagnostics.js). „Wyślij” keeps the report (`POST /feedback`),
+ * opened (diagnostics.js). „Wyślij” keeps the report (`POST /api/feedback`),
  * thanks the person and closes the window 2 s later; „Anuluj” and `Esc`
  * close it. A blank description is refused here, any other refusal as the
  * server gives it. Every session may send one.
@@ -28,7 +28,7 @@ import {
   useState,
 } from "./ui.js";
 
-/** Hydrograf's limits, as `POST /feedback` checks them. */
+/** Hydrograf's limits, as `POST /api/feedback` checks them. */
 const MESSAGE_MAX = 5000;
 const CONTACT_MAX = 200;
 const PAGE_URL_MAX = 500;

@@ -1,7 +1,7 @@
 # ADR-068: Nogat's visual identity in Archiwista: the tokens, the map's data colours and the theme switch
 
 **Date:** 2026-12-13
-**Status:** accepted (2026-12-13; Nogat DEV-15.3); supersedes [A-ADR-061](0061-nogat-shared-base-maps.md) decision 15
+**Status:** accepted (2026-12-13; Nogat DEV-15.3); supersedes [A-ADR-061](0061-nogat-shared-base-maps.md) decision 15; decision 1 amended by [ADR-069](0069-the-gui-components-and-the-pages-own-routes.md) (the copy of the tokens has its comment and is listed in `schemas/nogat/README.md`)
 
 **Context:** Until 0.8.0 `index.html` fixed `data-theme="light"` and `styles.css` defined Archiwista's own palette (accent indigo `#3730a3`), with 251 colour literals in 26 files, 312 type sizes in px and the indigo stack in the top bar. DEV-15.3 asks for a copy of Nogat's `tokens.css`, no colour, font or size outside its tokens, both themes and the project's mark in the top bar.
 

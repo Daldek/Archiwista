@@ -91,7 +91,7 @@ src/archiwista/
 ├── local_state.py  # the move of 0.8's local state to state_dir and cache_dir, SQLite on a share (A-ADR-067)
 ├── logs.py nogat_logging.py   # logs of the CLI and the server (Nogat's module, byte for byte, A-ADR-057)
 ├── basemaps.py     # Nogat's catalogue of base maps, origins, the old [[basemaps]] translated (A-ADR-061)
-├── api/            # HTTP routes /api/v1, models, problems (errors.py), OpenAPI (docs.py)
+├── api/            # HTTP routes /api/v1 and the page's own under /api, models, problems (errors.py), OpenAPI (docs.py)
 ├── adapter/kartograf/ adapter/obserwator/  # the source plugins: the only importers of kartograf and obserwator
 ├── sources/        # plugin protocol, registry, shared types (archiwista.sources entry points)
 ├── index/          # local SQLite index: schema, scanner, writer, queries
@@ -102,7 +102,7 @@ src/archiwista/
 ├── services/ auth/ state/   # services shared by API and CLI, permissions, local state database
 ├── commands/ reader.py admin.py   # CLI commands
 ├── errors.py messages/   # exceptions, the message catalog (English and Polish texts)
-└── web/            # the build-free interface: Preact + htm modules, vendor/ libraries, nogat/ kit
+└── web/            # the build-free interface: Preact + htm modules, vendor/ libraries, nogat/ components (own code) and copies of Nogat's tokens and marks
 tests/{unit,integration,contract,e2e,perf,fixtures}
 ```
 
@@ -175,10 +175,9 @@ its commands, A-ADR-050).
 - DEV-7.7, REL-7.1: CI and support are Linux only until the Windows and macOS port of v1.0.
 - DEV-10.1: the gate also leaves out `perf` (a store of 50,000 slots) and `smb` (an SMB share).
 - DEV-15.1: about 1,100 JavaScript lines exceed 100 columns, with no formatter (A-ADR-028).
-- DEV-15.13: no `/admin/` page; „Zgłoszenia” is `<nogat-admin-feedback>` on `/api/v1/admin/feedback`
-  behind the session and `feedback.manage`, no `X-Admin-Key`, no statistics (A-ADR-054 erratum 3).
-- DEV-15.17: „Polecenia producenta” and the schedule's form build a producer's command with
-  Archiwista's own fields, not `<nogat-command-form>` (ECO-093).
+- DEV-15.22: no `/admin/` page; „Zgłoszenia” is the view `<nogat-admin-feedback>` on
+  `/api/admin/feedback` behind the session and `feedback.manage`, no `X-Admin-Key`, no
+  statistics (A-ADR-069).
 - DEV-16.5: the CLA is signed by a comment on the pull request (`docs/CLA.md`).
 - DEV-18, DEV-19 (profile `tool`): its own `config.toml`; of `nogat.toml` it reads `data_dir`,
   `cache_dir`, `state_dir`, `lang` and `gui` (`[archiwista]` before `[nogat]`), not the
@@ -198,6 +197,8 @@ its commands, A-ADR-050).
 - AGI-6.4, AGI-9.2: texts stored when they happen stay Polish (a store status's `detail`, a job
   notice's `message`, the texts in a job's `result` and `error.details`).
 - AGI-6.9: team mode listens on an address of the computer with TLS (A-ADR-046);
-  `trusted_proxies` is empty by default; `Location` is an absolute path (`/api/v1/jobs/<id>`).
+  `trusted_proxies` is empty by default; `Location` is an absolute path (`/api/v1/jobs/<id>`);
+  no request limit (every route but the sign-in needs a session), and a write of another site
+  has the reason `csrf_rejected` (`tests/contract/test_tuga_suite.py` names each case left out).
 - AGI-6.10: Archiwista's own jobs: 64-bit ids; `kind`, `params`, the result in the job, no
   `schema`, `tool`, `command`, `/result` or `job_expired`; two running network jobs a person.

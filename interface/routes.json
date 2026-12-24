@@ -14,6 +14,30 @@
         {
           "kind": "http",
           "methods": [
+            "GET"
+          ],
+          "name": "list_feedback",
+          "path": "/api/admin/feedback"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "delete_feedback",
+          "path": "/api/admin/feedback/{feedback_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PATCH"
+          ],
+          "name": "update_feedback",
+          "path": "/api/admin/feedback/{feedback_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "GET",
             "HEAD"
           ],
@@ -23,26 +47,10 @@
         {
           "kind": "http",
           "methods": [
-            "GET"
+            "POST"
           ],
-          "name": "list_feedback",
-          "path": "/api/v1/admin/feedback"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "DELETE"
-          ],
-          "name": "delete_feedback",
-          "path": "/api/v1/admin/feedback/{feedback_id}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "PATCH"
-          ],
-          "name": "update_feedback",
-          "path": "/api/v1/admin/feedback/{feedback_id}"
+          "name": "submit_feedback",
+          "path": "/api/feedback"
         },
         {
           "kind": "http",
@@ -167,14 +175,6 @@
           ],
           "name": "kit_file",
           "path": "/api/v1/docs/nogat-api-docs.js"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "POST"
-          ],
-          "name": "submit_feedback",
-          "path": "/api/v1/feedback"
         },
         {
           "kind": "http",

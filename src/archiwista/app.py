@@ -4,7 +4,8 @@
 its texts from ``Accept-Language``), outermost, and ``SecurityMiddleware``
 (in team mode TLS and trusted proxies; ``Host``, ``Origin``/``Sec-Fetch-Site``,
 session cookie and CSRF token rules, body limits, CSP and other headers),
-answers errors with RFC 9457 problems, mounts the routers under ``/api/v1``
+answers errors with RFC 9457 problems, mounts the routers under ``/api/v1``, the
+page's own under ``/api`` (Nogat DEV-15.22)
 (with the OpenAPI document, and the kit's API page ``/api/v1/docs/`` in both
 modes, Nogat AGI-6.12, the former ``/api/docs`` answering ``308`` to it) and serves
 the build-free interface from ``archiwista/web`` (``/``, its Open Graph tags
@@ -58,6 +59,7 @@ from starlette.types import Scope
 from archiwista.api import (
     API_PREFIX,
     OPENAPI_PATH,
+    PAGE_PREFIX,
     admin,
     directory,
     health,
@@ -332,7 +334,7 @@ def create_app(
     app.include_router(command_routes.router, prefix=API_PREFIX)
     app.include_router(layer_routes.router, prefix=API_PREFIX)
     app.include_router(owndata_routes.router, prefix=API_PREFIX)
-    app.include_router(feedback_routes.router, prefix=API_PREFIX)
+    app.include_router(feedback_routes.router, prefix=PAGE_PREFIX)
     if jobs is not None:
         app.include_router(job_routes.router, prefix=API_PREFIX)
         app.include_router(owndata_routes.job_router, prefix=API_PREFIX)
