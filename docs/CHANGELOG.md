@@ -102,6 +102,8 @@ command-line interface may change.
 
 ### Fixed
 
+- The settings refuse a directory of a store that lies in a store of Koga (`koga-store.json`) or
+  holds one, as with the stores of Kartograf and Obserwator (Nogat DEV-19.12).
 - The account menu and „Aplikacje” open over a file card, a phone's bottom sheet and the plan
   window; an open project sheet covered their lower items.
 - The product filter of the Catalog names a product as the map does; it named a family of

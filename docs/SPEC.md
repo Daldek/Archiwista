@@ -1928,9 +1928,9 @@ directory with `obserwator-data.json`, which Obserwator builds offline and Archi
 reads; [A-ADR-019](DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools), [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)), at least one of them — and a project directory entered by
 hand are checked as before: the wizard checks the versions and schemas of the producers (5.8; ranges compatible with the requirements from section 12), probes each
 directory by its kind (a root of the other kind is refused with the reason `wrong_root`) and checks that
-no producer directory lies inside another one or inside a store of any producer, or
-holds one (the marker `kartograf-store.json`, `obserwator-store.json` or
-`obserwator-data.json` in a parent directory or up to two levels below; the full search of
+no producer directory lies inside another one or inside a store of any Nogat tool, or
+holds one (the marker `kartograf-store.json`, `obserwator-store.json`, `obserwator-data.json`
+or `koga-store.json` in a parent directory or up to two levels below; the full search of
 the tree is done by the producer's writer), and it creates the index.
 The wizard no longer offers a producer's default root under an empty field („Użyj tego
 katalogu”, [A-ADR-033](decisions/0033-offer-the-default-root-in-the-wizard.md)): that root is a directory of the default store.
