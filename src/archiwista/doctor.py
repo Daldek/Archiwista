@@ -43,6 +43,7 @@ from archiwista.config import (
     wants_default_store,
 )
 from archiwista.default_store import deriver
+from archiwista.demo.notice import DemoNoticeError, read_notice
 from archiwista.errors import ProjectFileError, StateError
 from archiwista.index.projects import project_directories
 from archiwista.local_state import former_paths, pending, share_problems
@@ -237,6 +238,8 @@ def run_doctor(
     if demo.enabled:
         text = message("demo.doctor", project=demo.project, set=demo.set)
         checks.append(DoctorCheck("ok", text))
+        if demo.notice is not None:
+            checks.append(_notice_check(demo.notice))
         admins = None  # Nobody signs in to a demo.
     else:
         admins = team_admin_check(settings.team, paths.state_file)
@@ -901,6 +904,15 @@ def team_admin_check(team: TeamSettings, state_file: Path) -> DoctorCheck | None
         text = message("serve.team_no_admin")
         return DoctorCheck("error", text, message("serve.hint_team_no_admin"))
     return DoctorCheck("ok", message("doctor.team_admins", ids=", ".join(admins)))
+
+
+def _notice_check(path: Path) -> DoctorCheck:
+    """Describe the file of the demo's notice, without which the demo does not start."""
+    try:
+        read_notice(path)
+    except DemoNoticeError as error:
+        return DoctorCheck("error", error.message, error.hint)
+    return DoctorCheck("ok", message("demo.doctor_notice", path=path))
 
 
 def _tls_checks(cert: Path, key: Path) -> list[DoctorCheck]:

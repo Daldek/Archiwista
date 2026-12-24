@@ -19,9 +19,9 @@ export function inDemo() {
 }
 
 /**
- * The project and the set the demo shows, `null` outside it.
+ * The project, the set and the notice of the demo, `null` outside it.
  *
- * @returns {{project: string, set: string}|null}
+ * @returns {{project: string, set: string, notice: import("./types.js").NoticeBlock[]}|null}
  */
 export function demoSite() {
   return session()?.demo ?? null;

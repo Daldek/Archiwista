@@ -4,9 +4,6 @@
 // deployment's `[nogat.gui]` table of `nogat.toml`: registry name in lower case -> address.
 // The menu lists every GUI of that table, the current one marked and not a link; with no
 // other GUI it is not drawn. An entry opens its GUI in the tab named "nogat-<name>".
-// Its `terms` attribute, the address of the GUI's terms.html (DEV-15.7), ends the
-// list with the link „Regulamin”, opened in a new tab so the GUI's own tab and its
-// session stay.
 // No shadow DOM: the page's stylesheet nogat-app-menu.css styles it with the tokens.
 // Archiwista's own code (A-ADR-069): change it here.
 
@@ -24,7 +21,6 @@ export const MENU_TEXTS = {
   title: "Inne aplikacje ekosystemu",
   list: "Aplikacje ekosystemu",
   current: "Ta aplikacja",
-  terms: "Regulamin",
 };
 
 const GRID_ICON =
@@ -69,7 +65,7 @@ export function web(address) {
 
 /** The custom element `<nogat-app-menu>`. */
 export class NogatAppMenu extends HTMLElement {
-  static observedAttributes = ["apps", "current", "marks", "terms"];
+  static observedAttributes = ["apps", "current", "marks"];
 
   constructor() {
     super();
@@ -175,16 +171,6 @@ export class NogatAppMenu extends HTMLElement {
     items.setAttribute("aria-label", MENU_TEXTS.list);
     for (const [name, url] of list) items.append(this._item(name, url, name === current, marks));
     panel.append(items);
-    const terms = this.hasAttribute("terms") ? web(this.getAttribute("terms")) : null;
-    if (terms) {
-      const link = document.createElement("a");
-      link.className = "nogat-app-menu-terms";
-      link.href = terms;
-      link.textContent = MENU_TEXTS.terms;
-      link.target = "_blank";
-      link.rel = "noopener";
-      panel.append(link);
-    }
     panel.addEventListener("click", (event) => {
       if (event.target.closest("a")) this.close();
     });

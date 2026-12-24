@@ -1914,6 +1914,7 @@ project_dirs = ["/srv/demo/projects"]
 enabled = true
 project = "raba"      # the project's key, as `archiwista projects` lists it
 set = "2026-1"        # the name of its closed set
+notice = "/srv/demo/notice.md"   # the text every visit opens with
 
 [team]
 enabled = true
@@ -1925,6 +1926,14 @@ id = "demo"
 name = "Demo"
 kartograf = "/srv/demo/kartograf"
 ```
+
+**The notice.** Every visit opens with your text: who runs the demo and how to reach you, what
+becomes of the visitor's address, where the data come from. Archiwista has no text of its own
+for it and does not start without one ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)). The file is UTF-8 Markdown of at most
+64 KiB: headings (`#`), lists (`-`), quotes (`>`), paragraphs and links (`[text](https://…)`,
+`<https://…>`, `<name@example.org>`); anything else, HTML too, shows as it is written. A changed
+file shows at the next visit. The map asks its base map's provider for tiles only after the
+visitor goes on ("Przejdź do demo"); "Wersja demonstracyjna" in the top bar shows the notice again.
 
 Prepare the copy before the first start and after each change of it: the demo itself scans
 nothing and builds no map preview.
@@ -1949,7 +1958,8 @@ store's `id` and `name`, the project's folder name and name, and the set's name.
 
 The start is refused (exit 2) for a project or a set the index does not hold
 (`demo_project_unknown`, `demo_set_unknown`), a set still open (`demo_set_open`) and one with no
-file in a store (`demo_set_empty`). Previews not made before are rendered one at a time, at most
+file in a store (`demo_set_empty`), and (exit 9) without a readable notice
+(`demo_notice_unusable`). Previews not made before are rendered one at a time, at most
 600 in 10 minutes for all visitors; past that an image answers `429` until there is room again.
 
 ## Feedback ("Zgłoś uwagę")

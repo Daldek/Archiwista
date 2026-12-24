@@ -899,6 +899,10 @@ class DemoSettings(BaseModel):
         line). Required when ``enabled``.
     set : str or None
         The name of its closed set. Required when ``enabled``.
+    notice : Path or None
+        The text file whose notice every visit opens with (A-ADR-074): the
+        deployment's own, as Archiwista holds no text of one. Required when
+        ``enabled``.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -906,11 +910,14 @@ class DemoSettings(BaseModel):
     enabled: bool = False
     project: str | None = Field(default=None, validate_default=True)
     set: str | None = Field(default=None, validate_default=True)
+    notice: AbsolutePath | None = Field(default=None, validate_default=True)
 
-    @field_validator("project", "set")
+    @field_validator("project", "set", "notice")
     @classmethod
-    def _check_named(cls, value: str | None, info: ValidationInfo) -> str | None:
-        if info.data.get("enabled") and not (value and value.strip()):
+    def _check_named[T: (str | None, Path | None)](
+        cls, value: T, info: ValidationInfo
+    ) -> T:
+        if info.data.get("enabled") and not (value and str(value).strip()):
             raise ValueError(message("demo.value_required"))
         return value
 

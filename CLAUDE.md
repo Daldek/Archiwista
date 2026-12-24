@@ -137,6 +137,7 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
 - **Demo mode** (A-ADR-073): strangers reach it, so a new route is decided in
   `src/archiwista/demo/shown.py` or in `REFUSED` of `tests/unit/test_demo_mode.py`, and a new
   field stays hidden there until it is listed; the page's controls of it ask `inDemo()`.
+  The notice it opens with is the deployment's file (A-ADR-074): no text of one here.
 - **Before a commit** run `scripts/gate.sh`; the change also updates the documents it
   makes untrue (SPEC, DECISIONS, CHANGELOG). Code, comments and docstrings
   are English (NumPy docstrings, enforced by ruff `D`); texts for people are in the

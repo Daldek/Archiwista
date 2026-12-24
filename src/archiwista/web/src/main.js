@@ -7,12 +7,13 @@
  * it starts a session too. Team mode (ADR-046): without a session, or when it
  * ends, the sign-in page (views/login.js); a session signed in with a
  * temporary password changes it before the shell opens. Demo mode (A-ADR-073):
- * nobody signs in, the shell opens at once.
+ * nobody signs in; every visit opens with the deployment's notice (A-ADR-074).
  */
 
 import { onSessionLost, sessionMethods, startSession, visitDemo } from "./api.js";
 import { SessionScreen, Shell } from "./shell.js";
 import { html, render } from "./ui.js";
+import { DemoClosed, DemoNotice } from "./views/demo-notice.js";
 import { SignIn, TemporaryPassword } from "./views/login.js";
 
 const root = document.getElementById("app");
@@ -54,16 +55,20 @@ async function withoutSession(problem, lost = false) {
   let methods;
   try {
     methods = await sessionMethods();
-    if (methods.mode === "demo") {
-      open(await visitDemo());
-      return;
-    }
   } catch (error) {
     if (!error.problem) throw error;
     render(html`<${SessionScreen} problem=${error.problem} lost=${lost} />`, root);
     return;
   }
-  if (methods.mode === "team") {
+  if (methods.mode === "demo") {
+    visitDemo().then(
+      (session) => render(html`<${DemoNotice} onContinue=${() => open(session)} />`, root),
+      (error) => {
+        if (!error.problem) throw error;
+        render(html`<${DemoClosed} problem=${error.problem} />`, root);
+      },
+    );
+  } else if (methods.mode === "team") {
     render(html`<${SignIn} methods=${methods} lost=${lost} onSignedIn=${open} />`, root);
   } else {
     render(html`<${SessionScreen} problem=${problem} lost=${lost} />`, root);
