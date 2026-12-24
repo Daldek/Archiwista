@@ -14,6 +14,7 @@
  */
 
 import { useApp } from "../context.js";
+import { inDemo } from "../demo.js";
 import { count, day, int, stamp } from "../format.js";
 import { T, t } from "../labels/index.js";
 import { map as M } from "../labels/map.js";
@@ -179,7 +180,7 @@ export function SetDetails({ set, layer, job = null, onMap = null, onChoose = nu
 /** „Porównaj z…”: the other layers of the area, each a link to the comparison of both. */
 function Compare({ set, layer }) {
   const others = set.layers.filter((item) => item.key !== layer.key);
-  if (!others.length) return null;
+  if (!others.length || inDemo()) return null;
   const params = (other) => ({
     store: set.store,
     product: set.product,

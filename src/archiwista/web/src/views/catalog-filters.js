@@ -22,6 +22,7 @@
  */
 
 import { getArea } from "../api.js";
+import { inDemo } from "../demo.js";
 import { int } from "../format.js";
 import { useResource } from "../hooks.js";
 import { catalog as L } from "../labels/catalog.js";
@@ -443,7 +444,9 @@ function AreaFields({ query, errors, onChange }) {
           </${Tech}>
           ${errors.area_id ? html`<span class="field-error" role="alert">${errors.area_id}</span>` : null}
         </div>`
-      : html`<span class="field-hint">${F.area_none}</span>`}
+      : inDemo()
+        ? null
+        : html`<span class="field-hint">${F.area_none}</span>`}
     ${!query.area_id && projects.items.length
       ? html`<${ProjectAreaSelect} projects=${projects.items} areaId=${null}
           onChange=${(id) => onChange({ area_id: id, bbox: null, bbox_crs: null })} />`
@@ -451,7 +454,13 @@ function AreaFields({ query, errors, onChange }) {
     ${projects.error
       ? html`<${ProblemView} problem=${projects.error.problem} compact />`
       : null}
-    <div class=${`field${errors.bbox ? " invalid" : ""}`}>
+    ${inDemo() ? null : html`<${BoxFields} query=${query} errors=${errors} onChange=${onChange} />`}
+  </div>`;
+}
+
+/** The typed rectangle and its CRS, which a demo does not take. */
+function BoxFields({ query, errors, onChange }) {
+  return html`<div class=${`field${errors.bbox ? " invalid" : ""}`}>
       <label for="cat-f-bbox">${F.bbox}</label>
       <${TextFilter} id="cat-f-bbox" value=${query.bbox ?? ""} placeholder=${F.bbox_placeholder} mono
         invalid=${Boolean(errors.bbox)} onCommit=${(value) => onChange({ bbox: value || null })} />
@@ -466,8 +475,7 @@ function AreaFields({ query, errors, onChange }) {
       ${errors.bbox_crs
         ? html`<span class="field-error" id="cat-f-bbox_crs-error" role="alert">${errors.bbox_crs}</span>`
         : null}
-    </div>
-  </div>`;
+    </div>`;
 }
 
 /** Options with the address's value too, when it is not among them. */

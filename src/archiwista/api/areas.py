@@ -98,6 +98,9 @@ class AreaRefreshes:
         Seconds a rescan stands for the next answers.
     clock : callable, optional
         Monotonic seconds.
+    rescans : bool, optional
+        Off (the demo mode): no answer rescans anything, each comes from the
+        index as it is.
     """
 
     def __init__(
@@ -105,7 +108,9 @@ class AreaRefreshes:
         *,
         ttl_s: float = REFRESH_MEMORY_S,
         clock: Callable[[], float] = time.monotonic,
+        rescans: bool = True,
     ) -> None:
+        self.rescans = rescans
         self._ttl_s = ttl_s
         self._clock = clock
         self._lock = threading.Lock()
@@ -335,6 +340,8 @@ def refresh_area(
         ``None`` after a rescan (or with nothing to rescan), else
         ``too_many_slots``, ``refresh_timeout`` or ``store_unavailable``.
     """
+    if memory is not None and not memory.rescans:
+        return None
     bounds = polygon_bounds(record.geometry)
     if bounds is None:
         return None

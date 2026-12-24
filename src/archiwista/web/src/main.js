@@ -6,10 +6,11 @@
  * one. A token address pasted into an open tab changes only the fragment, so
  * it starts a session too. Team mode (ADR-046): without a session, or when it
  * ends, the sign-in page (views/login.js); a session signed in with a
- * temporary password changes it before the shell opens.
+ * temporary password changes it before the shell opens. Demo mode (A-ADR-073):
+ * nobody signs in, the shell opens at once.
  */
 
-import { onSessionLost, sessionMethods, startSession } from "./api.js";
+import { onSessionLost, sessionMethods, startSession, visitDemo } from "./api.js";
 import { SessionScreen, Shell } from "./shell.js";
 import { html, render } from "./ui.js";
 import { SignIn, TemporaryPassword } from "./views/login.js";
@@ -53,6 +54,10 @@ async function withoutSession(problem, lost = false) {
   let methods;
   try {
     methods = await sessionMethods();
+    if (methods.mode === "demo") {
+      open(await visitDemo());
+      return;
+    }
   } catch (error) {
     if (!error.problem) throw error;
     render(html`<${SessionScreen} problem=${error.problem} lost=${lost} />`, root);

@@ -1899,6 +1899,59 @@ Archiwista refuses a database of schema 2: to go back, stop the server and put t
 place of `state.sqlite`; what was shared or logged since then is lost. Returning to this
 Archiwista brings the copy up to date again, and the projects find their sharing by their `id`.
 
+## Demo mode
+
+The demo mode ([A-ADR-073](decisions/0073-the-demo-mode.md)) shows one closed set of one project to anyone who opens the
+address: no sign-in, read only. Run it on a copy: a store with the files the set pins and the
+project's folder, in an installation of its own (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
+`XDG_STATE_HOME` and `XDG_CACHE_HOME` of its own). It is the table `[demo]` of `config.toml`,
+beside `[team]` when the demo stands behind a reverse proxy; the server reads both when it starts.
+
+```toml
+project_dirs = ["/srv/demo/projects"]
+
+[demo]
+enabled = true
+project = "raba"      # the project's key, as `archiwista projects` lists it
+set = "2026-1"        # the name of its closed set
+
+[team]
+enabled = true
+origin = "https://demo.example.org"
+trusted_proxies = ["127.0.0.1"]
+
+[[stores]]
+id = "demo"
+name = "Demo"
+kartograf = "/srv/demo/kartograf"
+```
+
+Prepare the copy before the first start and after each change of it: the demo itself scans
+nothing and builds no map preview.
+
+```bash
+archiwista reindex
+archiwista preview-warm --project raba
+archiwista search --project raba --versions pinned --limit 200 --json \
+  | jq -r '.items[].version.ref' \
+  | while read -r ref; do archiwista preview "$ref" --build; done
+archiwista doctor     # names the set anyone will see
+archiwista serve
+```
+
+What a visitor has: "Mapa" (map) with the outlines, the project's area and its layers, "Katalog"
+(catalog), "Zestaw" (the set and its files) and the file card with the metadata and the preview.
+Files of Obserwator are shown as files, without stations and charts. What is not there: accounts,
+downloads, jobs, the schedule, settings, the action log, own data, comparisons and feedback; their
+addresses answer `404`, a write `403`. No answer names the project's description, its folder, the
+store's path, an account or another set, so the names a visitor does see are yours to choose: the
+store's `id` and `name`, the project's folder name and name, and the set's name.
+
+The start is refused (exit 2) for a project or a set the index does not hold
+(`demo_project_unknown`, `demo_set_unknown`), a set still open (`demo_set_open`) and one with no
+file in a store (`demo_set_empty`). Previews not made before are rendered one at a time, at most
+600 in 10 minutes for all visitors; past that an image answers `429` until there is room again.
+
 ## Feedback ("Zgłoś uwagę")
 
 **Sending.** "Zgłoś uwagę" in the top bar (on a phone its speech-bubble icon) opens a

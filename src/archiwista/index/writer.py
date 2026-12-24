@@ -209,7 +209,7 @@ def _fold(expression: str) -> str:
 
 # One search row per slot: unit, file name, segment words and every version's
 # label, survey work number, campaign and edition.
-_INSERT_SEARCH = f"""
+INSERT_SEARCH = f"""
 INSERT INTO search (rowid, unit, name, segment, labels)
 SELECT
     s.id,
@@ -2664,7 +2664,7 @@ class IndexWriter:
         connection.execute(_RESOLVE_LINKS, (ids,))
         connection.execute(_SLOT_STATUS, (ids,))
         connection.execute(f"DELETE FROM search WHERE rowid IN ({_IDS})", (ids,))
-        connection.execute(_INSERT_SEARCH, (ids,))
+        connection.execute(INSERT_SEARCH, (ids,))
 
 
 def _settled_directories(state: _PassState) -> dict[int, dict[str, tuple[str, ...]]]:

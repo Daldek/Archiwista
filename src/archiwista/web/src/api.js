@@ -214,7 +214,20 @@ export async function startSession() {
 }
 
 /**
- * The session started by `startSession`, or `null` before it and after a 401.
+ * Open a server in demo mode (`sessionMethods` says `demo`): every visitor has the same
+ * session, without a cookie or a token (A-ADR-073).
+ *
+ * @returns {Promise<SessionState>} With `demo`: the project and the set shown.
+ * @throws {ApiError}
+ */
+export async function visitDemo() {
+  current = await readSession();
+  return current;
+}
+
+/**
+ * The session started by `startSession` or `visitDemo`, or `null` before it and after
+ * a 401.
  *
  * @returns {SessionState|null}
  */

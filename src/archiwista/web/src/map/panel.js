@@ -8,9 +8,11 @@
  */
 
 import { listProjects, setProjectArea } from "../api.js";
+import { inDemo } from "../demo.js";
 import { count } from "../format.js";
 import { useAction, useResource } from "../hooks.js";
 import { providerName, T, t } from "../labels/index.js";
+import { demo as D } from "../labels/demo.js";
 import { map as L } from "../labels/map.js";
 import { projects as P } from "../labels/projects.js";
 import {
@@ -78,6 +80,12 @@ export function areaName(area) {
  *   `SourceStep`.
  */
 export function SelectionPanel(props) {
+  if (inDemo()) {
+    return html`<div class="map-steps">
+      <${AreaStep} ...${props} />
+      <${ProductStep} ...${props} />
+    </div>`;
+  }
   return html`<div class="map-steps">
     <${AreaStep} ...${props} />
     <${ProductStep} ...${props} />
@@ -166,7 +174,7 @@ function AreaStep({
       ${projectAreas.error
         ? html`<${ProblemView} problem=${projectAreas.error.problem} compact />`
         : null}
-      <div class="tool-row">
+      ${inDemo() ? null : html`<div class="tool-row">
         <button type="button" class=${`btn ${tool === "rect" ? "active" : ""}`} aria-pressed=${tool === "rect" ? "true" : "false"}
           onClick=${() => toggle("rect")}><${Icon} name="rect" />${L.area.rect}</button>
         <button type="button" class=${`btn ${tool === "poly" ? "active" : ""}`} aria-pressed=${tool === "poly" ? "true" : "false"}
@@ -175,7 +183,7 @@ function AreaStep({
           <${Icon} name="map" />${L.area.view}</button>
         <button type="button" class="btn" title=${L.area.file_title} onClick=${() => file.current.click()}>
           <${Icon} name="file" />${L.area.file}</button>
-      </div>
+      </div>`}
       <input ref=${file} type="file" class="visually-hidden" tabindex="-1" aria-label=${L.area.file_label}
         accept=".geojson,.json,.gpkg,.zip,application/geo+json,application/json,application/zip"
         onChange=${(event) => {
@@ -195,7 +203,7 @@ function AreaStep({
               onClick=${() => onFile(fileLayers.file, layer)}>${L.area.layer_submit}</button>
           </div>`
         : null}
-      <form class="sheet-form" onSubmit=${submitSheet}>
+      ${inDemo() ? null : html`<form class="sheet-form" onSubmit=${submitSheet}>
         <label class="field">
           <span>${L.area.sheet_label}</span>
           <span class="sheet-input">
@@ -225,13 +233,13 @@ function AreaStep({
           onChange=${(event) => onGrid({ scale: event.currentTarget.value })}>
           ${SHEET_GRIDS[grid.system].map((scale) => html`<option value=${scale}>${scaleLabel(scale)}</option>`)}
         </select>
-      </div>
+      </div>`}
       ${areaBusy ? html`<p class="hint"><${Spinner} label=${L.area.saving} /></p>` : null}
       ${areaProblem ? html`<${ProblemView} problem=${areaProblem} compact />` : null}
       ${areaNote ? html`<p class="hint warn" role="status">${areaNote}</p>` : null}
       ${area
         ? html`<${AreaCard} area=${area} projectAreas=${projectAreas} />`
-        : html`<p class="hint">${L.area.hint}</p>`}
+        : html`<p class="hint">${inDemo() ? D.area_hint : L.area.hint}</p>`}
     <//>
   </div>`;
 }
@@ -254,7 +262,7 @@ function AreaCard({ area, projectAreas }) {
         <span class="faint">${L.area.source[area.source] ?? area.source}</span>
       <//>
     </div>
-    <${AreaToProject} key=${area.id} area=${area} onChanged=${projectAreas.reload} />
+    ${inDemo() ? null : html`<${AreaToProject} key=${area.id} area=${area} onChanged=${projectAreas.reload} />`}
   </div>`;
 }
 

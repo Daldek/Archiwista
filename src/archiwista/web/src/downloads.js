@@ -105,6 +105,7 @@ const DownloadsContext = createContext(null);
 export function DownloadsProvider({ session, children }) {
   const store = useMemo(() => createDownloads(session.label), [session.label]);
   useEffect(() => {
+    if (session.demo) return undefined;
     store.start();
     return store.stop;
   }, [store]);

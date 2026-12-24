@@ -39,6 +39,11 @@ same logs. Stopping ends the open job event streams first (they would hold it
 until their jobs end), then interrupts running jobs and ends the render
 processes. ``token`` prints the one-time address of an agent's session, or
 ends every agent session (``--revoke-all``).
+
+With the table ``[demo]`` (A-ADR-073) ``serve`` shows one closed set to anyone
+instead (``_serve_demo``): it copies the set out of the index as the last scan left
+it and runs neither scheduler nor jobs, issues no token and asks for no administrator;
+where it may listen is as above.
 """
 
 import asyncio
@@ -73,9 +78,11 @@ from archiwista.config import (
     AppPaths,
     AppSettings,
     ConfigStore,
+    SettingsService,
     SettingsValidationError,
 )
 from archiwista.default_store import open_settings
+from archiwista.demo import DemoSite
 from archiwista.error_document import (
     describe,
     exception_problem,
@@ -84,6 +91,7 @@ from archiwista.error_document import (
 )
 from archiwista.errors import NotFoundError, StateError
 from archiwista.index import IndexQueries
+from archiwista.index.demo import DemoSetError, build_demo_index
 from archiwista.index.projects import learn_projects
 from archiwista.index.schema import IndexUnsupportedError, initialize
 from archiwista.jobs import JobSupervisor, ScanScheduler
@@ -95,7 +103,7 @@ from archiwista.messages import message, with_detail
 from archiwista.nogat_logging import AccessLog
 from archiwista.paths import private_directory
 from archiwista.previews.cache import PreviewCache
-from archiwista.previews.pool import RenderPool, default_render_workers
+from archiwista.previews.pool import RenderBudget, RenderPool, default_render_workers
 from archiwista.security import (
     AGENT_SESSION_MAX_AGE,
     LOOPBACK_HOST,
@@ -122,6 +130,12 @@ the layers (``…/tiles/{z}/{x}/{y}.png``): the same for every client and
 fetched by the hundred; ``/``, ``/guide`` (and its old path ``/instrukcja``)
 and every API request are logged.
 """
+
+DEMO_RENDER_WORKERS = 1
+DEMO_RENDERS = 600
+DEMO_RENDER_WINDOW_S = 600.0
+"""What a demo may render, all its visitors together: one process at a time, and at most
+so many images within the window that the preview cache does not hold yet."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -551,6 +565,18 @@ def serve_main(
     refusal = team_refusal(settings.get(), host)
     if refusal is not None:
         return _refused(refusal, err)
+    if settings.get().demo.enabled:
+        return _serve_demo(
+            paths,
+            registry,
+            settings,
+            out,
+            err,
+            host=host,
+            port=port,
+            on_ready=on_ready,
+            gui=gui,
+        )
     try:
         initialize(paths.index_file)
         state = StateStore(paths.state_file)
@@ -708,6 +734,107 @@ def serve_main(
     return 0
 
 
+def _serve_demo(
+    paths: AppPaths,
+    registry: PluginRegistry,
+    settings: SettingsService,
+    out: TextIO,
+    err: TextIO,
+    *,
+    host: str,
+    port: int | None,
+    on_ready: Callable[[AppServer], object] | None,
+    gui: Mapping[str, str] | None,
+) -> int:
+    """Run ``archiwista serve`` in demo mode (A-ADR-073); return its exit status.
+
+    The index is read as the last scan left it, once, at the start: a changed copy is
+    shown after ``archiwista reindex`` and a restart. A project or set the demo cannot
+    show refuses to start (``DemoSetError``, exit 2).
+    """
+    current = settings.get()
+    demo = current.demo
+    assert demo.project is not None and demo.set is not None  # Its own validation.
+    if port is None:
+        port = current.port
+    try:
+        sock = bind_address(host, port)
+    except OSError as error:
+        text = message("serve.port_unavailable", host=host, port=port)
+        detail = with_detail(text, error.strerror or str(error))
+        return fail(err, "conflict", detail, reason="port_unavailable")
+    with sock:
+        bound_port: int = sock.getsockname()[1]
+        site = DemoSite(demo.project, demo.set, paths.local_state / "demo.sqlite")
+        try:
+            initialize(paths.index_file)
+            state = StateStore(paths.state_file)
+            build_demo_index(
+                paths.index_file,
+                site.index_file,
+                project=site.project,
+                name=site.set_name,
+            )
+            previews = _start_previews(
+                paths,
+                current.preview_cache_limit_bytes,
+                workers=DEMO_RENDER_WORKERS,
+                budget=RenderBudget(DEMO_RENDERS, DEMO_RENDER_WINDOW_S),
+            )
+        except DemoSetError as error:
+            return refuse(describe(error), err)
+        except (IndexUnsupportedError, StateError, OSError, sqlite3.Error) as error:
+            return refuse(
+                exception_problem(
+                    error, with_detail(message("serve.failed"), str(error))
+                ),
+                err,
+            )
+        transport = Transport.of(current, bound_port)
+        team = current.team
+        tls = None
+        if team.enabled and team.tls_cert is not None and team.tls_key is not None:
+            tls = (team.tls_cert, team.tls_key)
+        log = server_log(paths.logs_dir, stream=err)
+        with server_logging(log, {"origin": transport.origin}):
+            try:
+                app = create_app(
+                    port=bound_port,
+                    settings=settings,
+                    paths=paths,
+                    state=state,
+                    registry=registry,
+                    previews=previews,
+                    gui=gui,
+                    demo=site,
+                )
+                server = AppServer(
+                    sock,
+                    AccessLog(app, log=log, quiet=ACCESS_QUIET),
+                    url=transport.origin,
+                    launch=None,
+                    on_stop=app.state.job_streams.close,
+                    tls=tls,
+                )
+                if out.isatty():
+                    started = message(
+                        "demo.started",
+                        origin=transport.origin,
+                        address=_listening(host, bound_port),
+                        project=site.project,
+                        set=site.set_name,
+                    )
+                    out.write(started + "\n")
+                    out.flush()
+                if on_ready is not None:
+                    on_ready(server)
+                server.run()
+            finally:
+                previews.close()
+                previews.cache.close()
+    return 0
+
+
 def token_main(
     paths: AppPaths,
     out: TextIO,
@@ -810,13 +937,22 @@ def _minutes(kind: TokenKind) -> int:
     return int(TOKEN_TTL[kind].total_seconds()) // 60
 
 
-def _start_previews(paths: AppPaths, limit_bytes: int) -> RenderPool:
+def _start_previews(
+    paths: AppPaths,
+    limit_bytes: int,
+    *,
+    workers: int | None = None,
+    budget: RenderBudget | None = None,
+) -> RenderPool:
     """Open and reconcile the preview cache, then start the render pool."""
     cache = PreviewCache(paths.previews_dir, limit_bytes=limit_bytes)
     try:
         cache.reconcile()
         pool = RenderPool(
-            workers=default_render_workers(), cache=cache, work_dir=paths.work_dir
+            workers=workers or default_render_workers(),
+            cache=cache,
+            work_dir=paths.work_dir,
+            budget=budget,
         )
         pool.start()
     except BaseException:

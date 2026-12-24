@@ -37,14 +37,16 @@
  *   (`hydrolog`), as the table `gui` of `nogat.toml` lists them: each one's address,
  *   absolute or a path on this host; empty without the table. The menu „Aplikacje” of
  *   the top bar lists them (A-ADR-054).
+ * @property {{project: string, set: string}} [demo] - In demo mode only: the project
+ *   and its one set shown (A-ADR-073).
  */
 
 /**
  * How a session starts on this server (`GET /session/methods`, no session).
  *
  * @typedef {object} SessionMethods
- * @property {"local"|"team"} mode - `local`: one person, one-time tokens;
- *   `team`: people sign in with accounts.
+ * @property {"local"|"team"|"demo"} mode - `local`: one person, one-time tokens;
+ *   `team`: people sign in with accounts; `demo`: anyone looks, nobody signs in.
  * @property {boolean} password - Signing in with an account's password.
  * @property {boolean} proxy - This request came from the company's trusted
  *   reverse proxy naming a person: `POST /session/proxy` signs them in.

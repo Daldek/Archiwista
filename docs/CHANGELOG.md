@@ -9,6 +9,12 @@ command-line interface may change.
 
 ### Added
 
+- **A demo mode for anyone, without sign-in** ([A-ADR-073](decisions/0073-the-demo-mode.md)): with the table `[demo]` of
+  `config.toml` (`enabled`, `project`, `set`) `archiwista serve` shows one closed set of one
+  project, read only: „Mapa”, „Katalog”, „Zestaw” and the file card with its preview. There are
+  no accounts, downloads, writes, jobs or schedule, and no answer names the store's place, the
+  project's description, an account or another set. Off by default; without the table nothing
+  changes. [USAGE](USAGE.md), "Demo mode".
 - **A project keeps its owner, sharing and history when its folder is moved or renamed**
   ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). The project file has a member `id`, a UUID (still `archiwista-project/1`; an older
   Archiwista and Hydrograf read it as before), and permissions and the action log go by it. A
