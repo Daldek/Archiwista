@@ -456,7 +456,7 @@ def test_keys_move_through_the_rows_fold_the_group_open_the_card_and_the_map(
     assert card == f"{first['store']}/{first['provider']}/{first['code']}"
     lon, lat = (float(value) for value in opened["center"].split(","))
     located = first["location"]
-    assert (round(lon, 4), round(lat, 4)) == (located["lon"], located["lat"])
+    assert (round(lon, 4), round(lat, 4)) == (located["longitude"], located["latitude"])
     assert (opened["product"], float(opened["zoom"])) == ("stations", 11)
     engine_tab.assert_clean()
 

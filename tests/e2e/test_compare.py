@@ -689,7 +689,7 @@ def test_csv_export_matches_table(
         saved = tmp_path / download.suggested_filename
         download.save_as(saved)
         data = saved.read_bytes()
-        assert data.startswith(b"\xef\xbb\xbf") and data.endswith(b"\r\n")
+        assert data.startswith(b"grupa,") and data.endswith(b"\r\n")
         return list(csv.reader(io.StringIO(data.decode("utf-8"), newline="")))
 
     page.goto(compare_address(served, versions))

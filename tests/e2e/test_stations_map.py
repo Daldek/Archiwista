@@ -96,8 +96,8 @@ def located(page: Page) -> list[dict[str, Any]]:
 
 def between(first: dict[str, Any], second: dict[str, Any]) -> tuple[float, float]:
     """Return the position of two stations' cluster: their Mercator middle."""
-    lon = (float(first["lon"]) + float(second["lon"])) / 2
-    return lon, mercator_lat(float(first["lat"]), float(second["lat"]))
+    lon = (float(first["longitude"]) + float(second["longitude"])) / 2
+    return lon, mercator_lat(float(first["latitude"]), float(second["latitude"]))
 
 
 def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_card(
@@ -113,7 +113,9 @@ def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_c
     open_stations(page, served, product="hydro", center=centre, zoom="9")
 
     # Act
-    hover_until(page, screen_point(page, gauge["lon"], gauge["lat"]), tooltip(page))
+    hover_until(
+        page, screen_point(page, gauge["longitude"], gauge["latitude"]), tooltip(page)
+    )
 
     # Assert
     expect(counter(page)).to_have_text("1 stacja w widoku")
@@ -140,7 +142,9 @@ def test_all_products_draw_the_stations_of_every_kind_without_a_fill(
     # Act: a link naming the store keeps its position (a position alone frames all).
     with page.expect_response(lambda response: bool(STATIONS.search(response.url))):
         page.goto(address(served, view="map", store=STORE, center=centre, zoom="9"))
-    hover_until(page, screen_point(page, gauge["lon"], gauge["lat"]), tooltip(page))
+    hover_until(
+        page, screen_point(page, gauge["longitude"], gauge["latitude"]), tooltip(page)
+    )
 
     # Assert
     expect(tooltip(page)).to_contain_text("Raba Górna")
@@ -181,7 +185,7 @@ def test_stations_at_one_position_spread_around_their_cluster(
     served = serve(station_settings(obserwator_store("complete"), tmp_path))
     page = open_session(tab, served)
     first, second = located(page)
-    lon, lat = float(first["lon"]), float(first["lat"])
+    lon, lat = float(first["longitude"]), float(first["latitude"])
 
     def one_position(route: Route) -> None:
         # Both stations, wherever the view is, at the first one's position.
@@ -189,7 +193,7 @@ def test_stations_at_one_position_spread_around_their_cluster(
         answer = route.fetch(url=url)
         body = answer.json()
         for item in body["items"]:
-            item["lon"], item["lat"] = lon, lat
+            item["longitude"], item["latitude"] = lon, lat
         route.fulfill(response=answer, body=json.dumps(body))
 
     page.route("**/api/v1/map/stations?*", one_position)
