@@ -1,8 +1,7 @@
 # Archiwista Architecture
 
-**Version described:** release 0.8.0 (Nogat's release set v0.9.0, with Kartograf `v0.12.0` and
-Obserwator `v3.10.0`: the download schedule, [A-ADR-065](decisions/0065-download-schedule.md), and the default store and project
-directory of `nogat.toml` with a project's store without `root`, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)); the releases
+**Version described:** release 0.10.0 (Nogat's release set v0.11.0, with Kartograf `v0.14.0` and
+Obserwator `v3.12.0`) and the changes after it under "Unreleased" of the changelog; the releases
 before it, back to 0.2.0 "Podglądy" (Previews), are in the changelog.
 History: [`CHANGELOG.md`](CHANGELOG.md), instructions:
 [`USAGE.md`](USAGE.md), [`AGENT_API.md`](AGENT_API.md);
