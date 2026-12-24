@@ -35,7 +35,7 @@
     </a>
     <div class="g-column">
       <div class="g-card"><span class="g-label">Górny pasek</span><p>Magazyny z kropką stanu, „Szukaj” (<span class="g-key">Ctrl K</span> albo <span class="g-key">/</span>), „Zgłoś uwagę”, „Instrukcja” i „Motyw” (systemowy, jasny albo ciemny). Na serwerze zespołu po prawej otworzysz menu konta. „Aplikacje” pojawiają się, gdy serwer ma adresy innych narzędzi Nogata.</p></div>
-      <div class="g-card"><span class="g-label">Nawigacja</span><p>„Mapa”, „Katalog”, „Projekty”, „Zadania”, „Magazyn” i „Ustawienia”. Na telefonie pasek jest na dole ekranu, a dłuższe nazwy mogą być skrócone.</p></div>
+      <div class="g-card"><span class="g-label">Nawigacja</span><p>„Mapa”, „Katalog”, „Projekty”, „Zadania”, „Magazyn” i „Ustawienia”. Na telefonie pasek jest na dole ekranu, a dalsze widoki administratora otwiera „Więcej”.</p></div>
       <div class="g-card"><span class="g-label">Widok</span><p>„Mapa”, „Wachlarz” albo „Katalog” w środku ekranu. Legenda jest na dole mapy, a jeśli serwer udostępnia podkłady, „Podkład mapy” jest w prawym górnym rogu. Adres strony pamięta widok i filtry.</p></div>
     </div>
   </div>
@@ -152,7 +152,7 @@
     <div class="g-column">
       <div class="g-card"><span class="g-label">Wpisy</span><p>„Zadania” → „Harmonogram”: polecenia producenta uruchamiane jako zadania „pobranie”, z „Kiedy” słowami, ostatnim i następnym uruchomieniem oraz stanem.</p></div>
       <div class="g-card"><span class="g-label">Nowy wpis</span><p>Polecenie z katalogu producenta albo wklejona linia („Wczytaj”), pora ze wzoru, np. „Co tydzień w … o …”, w czasie polskim albo UTC, i „Po zakończeniu wpisu”.</p></div>
-      <div class="g-card"><span class="g-label">Działania</span><p>Administrator zmienia wpisy i może je sprawdzać bez pobierania. „Uruchom teraz” wymaga też „zapisu do magazynu”. Zwykły członek zespołu widzi samą tabelę. Odmowa, np. w trybie offline, pojawia się pod wpisem.</p></div>
+      <div class="g-card"><span class="g-label">Działania</span><p>Administrator zmienia wpisy i może je sprawdzać bez pobierania. „Uruchom teraz” wymaga obu uprawnień: roli administratora i „zapisu do magazynu”. Zwykły członek zespołu widzi samą tabelę. Odmowa, np. w trybie offline, pojawia się pod wpisem.</p></div>
     </div>
   </div>
   <div class="g-footer"><span>HARMONOGRAM JEST ZAPISANY W CONFIG.TOML SERWERA</span><span>09 / 18</span></div>
@@ -202,14 +202,14 @@
   <div class="g-grid g-wide">
     <div class="g-shots">
       <a class="g-zoom" href="/static/guide/10-sign-in.webp" target="_blank" rel="noopener">
-        <img class="g-shot" src="/static/guide/10-sign-in.webp" width="420" height="312" alt="Formularz Logowanie po nieudanej próbie konta anna. Pod polami komunikat Nieprawidłowe konto albo hasło oraz podpowiedź o haśle tymczasowym.">
+        <img class="g-shot" src="/static/guide/10-sign-in.webp" width="420" height="330" alt="Formularz Logowanie po nieudanej próbie konta anna. Pod polami komunikat Nieprawidłowe konto albo hasło oraz podpowiedź o haśle tymczasowym i odsyłacz „Otwórz instrukcję”.">
       </a>
       <a class="g-zoom" href="/static/guide/11-account-menu.webp" target="_blank" rel="noopener">
         <img class="g-shot" src="/static/guide/11-account-menu.webp" width="300" height="244" alt="Menu konta z rolami i działaniami Zmień hasło…, Sesje, Token dla agenta…, Moje ścieżki… i Wyloguj.">
       </a>
     </div>
     <div class="g-column">
-      <div class="g-card"><span class="g-label">Logowanie</span><p>Serwer zespołu otwiera stronę „Logowanie”: „Konto”, „Hasło”, „Zaloguj”. Hasło tymczasowe od administratora zmieniasz od razu („Zmień hasło tymczasowe”).</p></div>
+      <div class="g-card"><span class="g-label">Logowanie</span><p>Serwer zespołu otwiera stronę „Logowanie”: „Konto”, „Hasło”, „Zaloguj”. Hasło tymczasowe od administratora zmieniasz od razu („Zmień hasło tymczasowe”). „Otwórz instrukcję” prowadzi do tej strony.</p></div>
       <div class="g-card"><span class="g-label">Menu konta</span><p>Po prawej stronie górnego paska: role i grupy, „Zmień hasło…”, „Sesje…” (tu zakończysz inną sesję), „Token dla agenta…” (jednorazowy adres z Twoimi uprawnieniami), „Moje ścieżki…” i „Wyloguj”. „Moje ścieżki…” podmienia początek ścieżek do wyświetlenia i kopiowania, nie przenosi plików.</p></div>
       <div class="g-card"><span class="g-label">Uprawnienia</span><p>„Pobierz plik” na karcie zapisuje kopię na Twoim komputerze. Pobieranie nowych danych od producenta wymaga natomiast „zapisu do magazynu”. Sesja kończy się po 8 godzinach bez użycia lub najpóźniej po 7 dniach.</p></div>
     </div>
@@ -282,7 +282,7 @@
   <h2>Stan magazynu, ustawienia i praca zespołu</h2>
   <div class="g-grid g-cols-2 g-cards">
     <div class="g-card"><span class="g-label">Magazyn</span><p>Widzisz stan indeksu, użycie miejsca i problemy. „Niebieżące i nieprzypięte” to lista, nie usuwanie plików. „Pełny skan” oraz „Uzupełnij obrysy jednostek” uruchamia administrator, a pobrania planuje się w „Polecenia producenta”.</p></div>
-    <div class="g-card"><span class="g-label">Ustawienia</span><p>„Magazyny”, „Projekty”, „Tryb pracy” i „Zapis” to te same kroki co przy pierwszym uruchomieniu. W zespole każdy może zajrzeć do ustawień, ale tylko administrator je zapisuje.</p></div>
+    <div class="g-card"><span class="g-label">Ustawienia</span><p>„Magazyny”, „Projekty”, „Tryb pracy” i „Zapis” to te same kroki co przy pierwszym uruchomieniu. W zespole każdy może zajrzeć do ustawień, ale zmienia je tylko administrator: pozostali widzą je bez kroku „Zapis”.</p></div>
     <div class="g-card"><span class="g-label">Konta i grupy</span><p>W „Konta” administrator tworzy konto, ustawia role i wydaje hasło tymczasowe. Może też zakończyć sesje lub wyłączyć konto. W „Grupy” przycisk „Członkowie…” zmienia skład grupy, z którą można udostępnić projekt.</p></div>
     <div class="g-card"><span class="g-label">Zgłoszenia</span><p>Administrator czyta uwagi użytkowników w widoku „Zgłoszenia”. „Kontekst” rozwija dołączone dane, a „Oznacz jako przeczytane” zmienia stan uwagi.</p></div>
   </div>

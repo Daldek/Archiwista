@@ -783,6 +783,25 @@ def test_sheet_grid_outlines_each_zone_on_its_own_side(
     )
 
 
+def test_every_product_of_several_countries_has_a_name(
+    adapter: KartografAdapter,
+) -> None:
+    """Kartograf's own list of sources: none is left to be named after a dataset."""
+    listing = " list-sources"
+    commands = [command.name for command in kartograf.list_commands().commands]
+    groups = [name.removesuffix(listing) for name in commands if name.endswith(listing)]
+    countries: dict[str, set[str]] = {}
+    for group in groups:
+        for source in kartograf.list_sources(group=group).sources:
+            countries.setdefault(source.product, set()).add(source.country)
+    shared = {product for product, held in countries.items() if len(held) > 1}
+
+    named = {product for product in countries if adapter.product_name(product)}
+
+    assert "nmt" in shared
+    assert named == shared
+
+
 def test_countries_of_a_border_area(adapter: KartografAdapter) -> None:
     """Countries come from Kartograf's country extents."""
     assert adapter.countries((18.0, 49.5, 18.5, 50.0)) == ("CZ", "PL")

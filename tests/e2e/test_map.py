@@ -23,6 +23,7 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
+from kartograf.testing import build_fixture_store
 from playwright.sync_api import FloatRect, Locator, Page, ViewportSize, expect
 
 from archiwista.config import AppSettings, BasemapConfig, StoreConfig
@@ -822,18 +823,53 @@ def test_a_county_file_is_drawn_as_its_county(
 def test_a_browser_without_webgl2_is_told_why_the_map_is_missing(
     serve: Serve, tab: Tab
 ) -> None:
-    """Without WebGL2 the map says it cannot be drawn here, and why."""
+    """Without WebGL2 a short reason, the library's text a click away, the Catalog."""
     served = serve(AppSettings(offline=True))
     page = tab.page
     page.add_init_script(NO_WEBGL2)
     fragment = urlsplit(served.token_url()).fragment
 
-    page.goto(f"{served.base}/?view=map#{fragment}")
+    page.goto(f"{served.base}/?view=map&product=nmt#{fragment}")
 
-    expect(page.get_by_role("alert")).to_have_text(
-        re.compile(r"^Mapa nie działa w tej przeglądarce: \S")
+    note = page.get_by_role("alert")
+    expect(note).to_have_text(
+        re.compile(r"^\s*Mapa potrzebuje WebGL2, .*nie udostępnia\.\s*Otwórz dane w")
     )
     expect(page.get_by_role("complementary", name="Wybór")).to_be_visible()
+    note.get_by_role("button", name="Pokaż wartość techniczną").click()
+    expect(note.locator("code")).to_contain_text("WebGL2 is required")
+    note.get_by_role("link", name="Otwórz dane w Katalogu").click()
+    expect(page.get_by_label("Produkt", exact=True)).to_be_visible()
+    assert "view=catalog" in page.url and "product=nmt" in page.url
+    tab.assert_clean()
+
+
+def test_a_product_of_two_countries_has_one_name(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """The NMT of Kartograf's PL and CZ files: the product's name, not a dataset's.
+
+    The map's panel and the Catalog name it alike; the Czech dataset keeps its
+    own name at its variant.
+    """
+    store = build_fixture_store(tmp_path / "store")
+    served = serve(AppSettings(offline=True, stores=(zespol(store.root),)))
+    page = open_map(tab, served)
+    products = page.get_by_role("group", name="Produkty w indeksie")
+
+    expect(products.locator(".product-name")).to_have_text(
+        ["Wszystkie produkty", "Numeryczny model terenu"]
+    )
+    products.get_by_role("button", name="Numeryczny model terenu").click()
+    page.get_by_text("Warianty (segmenty) (2)").click()
+    for button in page.locator(".variants .tech-toggle").all():
+        button.click()
+    expect(page.locator(".variants")).to_contain_text("DMR 4G")
+    page.goto(f"{served.base}/?view=catalog&product=nmt")
+
+    expect(page.get_by_label("Produkt", exact=True)).to_contain_text(
+        "nmt — Numeryczny model terenu"
+    )
     tab.assert_clean()
 
 

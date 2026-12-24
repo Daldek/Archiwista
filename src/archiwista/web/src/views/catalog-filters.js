@@ -27,6 +27,7 @@ import { useResource } from "../hooks.js";
 import { catalog as L } from "../labels/catalog.js";
 import { providerName, t } from "../labels/index.js";
 import { projects as P } from "../labels/projects.js";
+import { productTitle } from "../map/products.js";
 import { METEO_KINDS, STATION_KINDS, STATION_STATES } from "../map/stations.js";
 import { html, Icon, ProblemView, Seg, Tech, useEffect, useState } from "../ui.js";
 import { segmentVariantNames } from "../variant.js";
@@ -72,15 +73,6 @@ function joinYears(from, to) {
 }
 
 /**
- * A product's name for people, as the map names it: the producer's name of
- * its largest segment up to the variant details (` · PL-1992 · EVRF2007`).
- */
-function productName(product) {
-  const largest = [...product.segments].sort((a, b) => b.slots - a.slots)[0];
-  return (largest?.segment.label ?? product.product ?? "").split(" · ")[0];
-}
-
-/**
  * The filter panel.
  *
  * @param {object} props
@@ -120,7 +112,7 @@ export function CatalogFilters({ query, stores, products, stations, errors, onCh
         ${withCurrent(items.map((item) => item.product), query.product).map((code) => {
           const item = items.find((candidate) => candidate.product === code);
           const text = item
-            ? t(F.product_option, { product: code, name: productName(item), count: int(item.slots) })
+            ? t(F.product_option, { product: code, name: productTitle(item), count: int(item.slots) })
             : code;
           return html`<option value=${code}>${text}</option>`;
         })}

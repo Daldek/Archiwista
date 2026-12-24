@@ -20,11 +20,17 @@ export const map = {
     zoom_out: "Oddal",
     reset_bearing: "Obróć mapę na północ",
     extent: "Pokaż cały zasięg danych",
-    failed: "Mapa nie działa w tej przeglądarce: {message}",
+    failed: "Mapa nie działa w tej przeglądarce.",
     basemap_failed:
       "Podkład nie odpowiada — sprawdź połączenie " +
       "albo wybierz inny podkład przyciskiem „Podkład mapy”.",
     preview_failed: "Część kafli podglądu się nie wczytała — przesuń albo przybliż mapę, aby spróbować ponownie.",
+  },
+  /** A map that cannot be drawn, also the comparison's (map/failure.js). */
+  failure: {
+    no_webgl2: "Mapa potrzebuje WebGL2, którego ta przeglądarka nie udostępnia.",
+    message: "komunikat",
+    catalog: "Otwórz dane w Katalogu",
   },
   draw: {
     rect: "Przeciągnij po mapie, aby zaznaczyć prostokąt",

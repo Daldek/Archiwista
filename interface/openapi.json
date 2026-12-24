@@ -10385,7 +10385,7 @@
                 "type": "null"
               }
             ],
-            "description": "The producer's name of the product (Obserwator: `Stacje hydrologiczne` for `hydro`); null when it names none, and the product is named after its biggest segment.",
+            "description": "The producer's name of the product (Obserwator: `Stacje hydrologiczne` for `hydro`; Kartograf: a product of several countries, `Numeryczny model terenu` for `nmt`); null when it names none, and the product is named after its biggest segment.",
             "title": "Name"
           },
           "product": {

@@ -23,6 +23,8 @@ export const shell = {
     feedback: "Zgłoszenia",
     "station-compare": "Porównanie stacji",
   },
+  /** On a phone: the button of an administrator's further views. */
+  nav_more: "Więcej",
   /** After a view's name in the navigation, for screen readers: the running jobs. */
   nav_count: "trwa: {count}",
   stores_label: "Magazyny",

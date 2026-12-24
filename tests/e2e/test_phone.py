@@ -6,13 +6,17 @@ the field: the shell opened after the sign-in form wider than the screen,
 its bottom navigation overflowing until a rotation reset the zoom. So on a
 phone every field has 16 px text, and each view opens within the width of
 the screen with all of the navigation on it; a computer's fields keep the
-size of the text around them. The phone is Chromium's emulation: Firefox has
-none, and WebKit is not among the engines of these tests (``ENGINES``).
+size of the text around them. The names of the views stay whole: an
+administrator's further views stand in a menu under „Więcej”. That menu and
+the account's open over the sheets of a view. The phone is Chromium's
+emulation: Firefox has none, and WebKit is not among the engines of these
+tests (``ENGINES``).
 """
 
+import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect
@@ -21,9 +25,16 @@ from tests.e2e.test_map import offline_settings, wait_indexed
 from tests.e2e.test_projects_view import served_store
 from tests.fixtures.browser import Served, Tab
 from tests.fixtures.make_store import make_store
-from tests.fixtures.team_pages import expect_shell, fill_sign_in, open_sign_in, sign_in
+from tests.fixtures.team_pages import (
+    expect_shell,
+    fill_sign_in,
+    open_sign_in,
+    sign_in,
+    signed_in,
+)
 from tests.fixtures.team_server import ADMIN_ACCOUNT, ADMIN_PASSWORD, TeamServed
 
+type Theme = Literal["light", "dark"]
 Serve = Callable[..., Served]
 TeamServe = Callable[..., TeamServed]
 TeamTab = Callable[..., Tab]
@@ -44,18 +55,26 @@ FIELDS = """
     px: parseFloat(getComputedStyle(field).fontSize),
   }))
 """
-# How far the page reaches past the window, and the views of the navigation outside it.
+# How far the page reaches past the window, and the items of the navigation (the
+# closed menu „Więcej” aside) outside it or with a name cut short.
 WIDTH = """
 () => ({
   overflow: document.documentElement.scrollWidth - innerWidth,
-  outside: [...document.querySelectorAll('nav[aria-label="Widoki"] a')]
+  outside: [...document.querySelectorAll('nav[aria-label="Widoki"] .rail-item')]
+    .filter((item) => item.checkVisibility())
     .filter((item) => {
       const box = item.getBoundingClientRect();
-      return box.width === 0 || box.left < 0 || box.right > innerWidth;
+      const name = item.querySelector("span");
+      return box.left < 0 || box.right > innerWidth
+        || name.scrollWidth > name.clientWidth;
     })
     .map((item) => item.textContent.trim()),
 })
 """
+THEMES: tuple[Theme, ...] = ("light", "dark")
+# The views of the navigation's bar, then those an administrator has under „Więcej”.
+BAR = ["Mapa", "Katalog", "Projekty", "Zadania", "Magazyn", "Więcej"]
+MORE = ["Ustawienia", "Konta", "Grupy", "Zgłoszenia", "Dziennik"]
 # What shows each view has opened at its address.
 VIEWS: dict[str, Callable[[Page], Locator]] = {
     "map": lambda page: page.get_by_role("button", name="Wybór", exact=True),
@@ -65,11 +84,11 @@ VIEWS: dict[str, Callable[[Page], Locator]] = {
 
 
 @pytest.fixture
-def phone(chromium: Browser) -> Iterator[Callable[[], Tab]]:
-    """Yield ``phone()``: a recording page of an emulated phone held upright."""
+def phone(chromium: Browser) -> Iterator[Callable[..., Tab]]:
+    """Yield ``phone(theme="light")``: a page of an emulated phone held upright."""
     contexts = []
 
-    def new() -> Tab:
+    def new(theme: Theme = "light") -> Tab:
         context = chromium.new_context(
             viewport=PHONE,
             device_scale_factor=3,
@@ -77,6 +96,7 @@ def phone(chromium: Browser) -> Iterator[Callable[[], Tab]]:
             has_touch=True,
             locale="pl-PL",
             timezone_id="Europe/Warsaw",
+            color_scheme=theme,
             ignore_https_errors=True,
         )
         contexts.append(context)
@@ -96,7 +116,7 @@ def small_fields(page: Page) -> list[dict[str, Any]]:
 
 
 def assert_fits(page: Page) -> None:
-    """Assert the page is no wider than the window and shows all its views."""
+    """Assert the page fits the window and names every item of its navigation."""
     assert page.evaluate(WIDTH) == {"overflow": 0, "outside": []}
 
 
@@ -143,6 +163,91 @@ def test_a_phone_signs_in_and_opens_the_map_within_its_width(
     assert page.evaluate(FIELDS) != []
     assert small_fields(page) == []
     assert_fits(page)
+    tab.assert_clean()
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_an_administrators_views_keep_their_names_on_a_phone(
+    team_serve: TeamServe, phone: Callable[..., Tab], theme: Theme
+) -> None:
+    """Five views and „Więcej” in the bar; its menu names the others and opens one."""
+    served = team_serve()
+    tab = phone(theme)
+    page = tab.page
+    signed_in(page, served.origin, ADMIN_ACCOUNT, ADMIN_PASSWORD)
+    navigation = page.get_by_role("navigation", name="Widoki")
+    items = navigation.locator(".rail-item:visible > span:first-of-type")
+    more = navigation.get_by_role("button", name="Więcej")
+
+    # The first run's wizard takes the focus once it has loaded.
+    expect(page.get_by_role("heading", name="Pierwsze uruchomienie")).to_be_focused()
+    expect(items).to_have_text(BAR)
+    assert_fits(page)
+    more.click()
+    expect(items).to_have_text([*BAR, *MORE])
+    expect(navigation.get_by_role("link", name="Ustawienia")).to_be_focused()
+    assert_fits(page)
+    page.keyboard.press("Escape")
+    expect(items).to_have_text(BAR)
+    expect(more).to_be_focused()
+    more.click()
+    navigation.get_by_role("link", name="Dziennik").click()
+
+    expect(page.get_by_role("heading", name="Dziennik działań")).to_be_visible()
+    expect(items).to_have_text(BAR)
+    expect(more).to_have_class(re.compile(r"\bactive\b"))
+    assert_fits(page)
+    tab.assert_clean()
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_the_menus_open_over_a_projects_sheet_on_a_phone(
+    team_serve: TeamServe, phone: Callable[..., Tab], tmp_path: Path, theme: Theme
+) -> None:
+    """With a project's sheet open the account menu and „Więcej” take a touch."""
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    served = team_serve(offline_settings(store))
+    tab = phone(theme)
+    page = tab.page
+    sheet = page.get_by_role("complementary", name="Projekt")
+    signed_in(page, served.origin, ADMIN_ACCOUNT, ADMIN_PASSWORD)
+    wait_indexed(page)
+    page.goto(f"{served.origin}/?view=projects")
+    page.locator(".projects-table tbody tr").first.click()
+    expect(sheet.get_by_role("button", name="Weryfikuj")).to_be_visible()
+
+    page.get_by_role("button", name="Konto: ").click()
+    page.get_by_role("button", name="Moje ścieżki…").tap()
+
+    window = page.get_by_role("dialog", name="Moje ścieżki")
+    expect(window).to_be_visible()
+    window.get_by_role("button", name="Zamknij").click()
+    expect(sheet).to_be_visible()
+    page.get_by_role("button", name="Więcej").click()
+    page.get_by_role("link", name="Ustawienia").tap()
+    expect(page.get_by_role("heading", name="Ustawienia")).to_be_visible()
+    tab.assert_clean()
+
+
+def test_the_account_menu_opens_over_a_file_card_on_a_computer(
+    team_serve: TeamServe, team_tab: TeamTab, tmp_path: Path
+) -> None:
+    """The file card stands under the account's button: its menu takes a click."""
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    served = team_serve(offline_settings(store))
+    tab = team_tab()
+    page = tab.page
+    signed_in(page, served.origin, ADMIN_ACCOUNT, ADMIN_PASSWORD)
+    wait_indexed(page)
+    tab.settle()
+    page.goto(f"{served.origin}/?view=catalog&product=nmt")
+    page.locator(".cat-row:not(.head)").first.click()
+    expect(page.locator(".file-card")).to_be_visible()
+
+    page.get_by_role("button", name="Konto: ").click()
+    page.get_by_role("button", name="Moje ścieżki…").click()
+
+    expect(page.get_by_role("dialog", name="Moje ścieżki")).to_be_visible()
     tab.assert_clean()
 
 

@@ -3,7 +3,8 @@
  * its password with „Pokaż”, one message for every refused account, the
  * wait after failed attempts counted down (`429`, `details.retry_after_s`),
  * „Zaloguj kontem firmowym” when the company's trusted proxy names the
- * person, and the change of a password — a temporary one before the shell
+ * person, a link to the user guide, which needs no session, and the change of
+ * a password — a temporary one before the shell
  * opens. The fields keep the browser's password manager working
  * (`autocomplete`) and allow pasting (ASVS 6.2.6, 6.2.7).
  */
@@ -11,6 +12,7 @@
 import { changePassword, endSession, proxySignIn, signIn } from "../api.js";
 import { account as L } from "../labels/account.js";
 import { T, t } from "../labels/index.js";
+import { GUIDE } from "../router.js";
 import { html, loadStylesheet, Logo, ProblemView, useEffect, useId, useState } from "../ui.js";
 
 await loadStylesheet(new URL("./login.css", import.meta.url));
@@ -70,7 +72,8 @@ export function SignIn({ methods, lost, onSignedIn }) {
             <span class="field-hint">${L.sign_in.proxy_hint}</span>
           </div>`
         : null}
-      <p class="field-hint">${L.sign_in.forgot}</p>
+      <p class="field-hint">${L.sign_in.forgot} <a href=${GUIDE} target="_blank"
+        rel="noopener noreferrer" title=${T.shell.guide_title}>${L.sign_in.guide}</a></p>
     </form>
   </div>`;
 }

@@ -13,6 +13,10 @@ export const setup = {
     "żadnych plików, a indeks i pamięć podręczną trzyma lokalnie na tym komputerze.",
   intro_edit:
     "Zmiana magazynów, katalogów projektów, trybu pracy i pamięci podglądów. Zapis zastępuje wszystkie ustawienia naraz; nowy albo przeniesiony magazyn jest od razu skanowany od nowa.",
+  /** For a session that may not save. */
+  intro_read:
+    "Magazyny, katalogi projektów, tryb pracy i pamięć podglądów, z których korzysta serwer.",
+  read_only: "Zmieniać ustawienia może administrator (rola admin).",
   steps_label: "Kroki kreatora",
   step: {
     stores: "Magazyny",
@@ -36,6 +40,7 @@ export const setup = {
     kind_auto: "wykryj automatycznie",
     add: "Dodaj magazyn",
     remove: "Usuń magazyn",
+    none: "Bez magazynów.",
     name_required: "Wpisz nazwę magazynu.",
     kartograf_required: "Wpisz pełną ścieżkę katalogu Kartografa.",
     obserwator: "Katalog surowy Obserwatora",

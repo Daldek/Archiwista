@@ -1,6 +1,6 @@
 /**
  * Products of the index for people (docs/SPEC.md 6.3, SPEC 13 criterion 6):
- * the producer's name of the product's main segment, with the product key
+ * the producer's name of the product or of its main segment, with the product key
  * and the segments one click away. Nothing is guessed: a product exists only
  * when the index has a file of it.
  */
@@ -8,10 +8,11 @@
 import { map as L } from "../labels/map.js";
 
 /**
- * The name of a product: the producer's name of it (`name`, Obserwator's
- * „Stacje hydrologiczne”), else its biggest segment's name up to the variant
- * details (` · PL-1992 · EVRF2007`), e.g. „Numeryczny Model Terenu 1 m
- * (siatka ASC)” for `nmt`.
+ * The name of a product: the producer's name of it (`name`: Obserwator's
+ * „Stacje hydrologiczne”, Kartograf's „Numeryczny model terenu” of several
+ * countries' data), else its biggest segment's name up to the variant
+ * details (` · PL-1992 · EVRF2007`), e.g. „BDOT10k -
+ * topographic objects database” for `bdot10k`.
  *
  * @param {import("../types.js").Product} product
  * @returns {string}
