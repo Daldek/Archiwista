@@ -7,6 +7,12 @@ resolution-markers = [
     "python_full_version < '3.14'",
 ]
 
+[manifest]
+build-constraints = [
+    { name = "hatchling", specifier = "==1.33.0" },
+    { name = "setuptools", specifier = "==84.2.1" },
+]
+
 [[package]]
 name = "affine"
 version = "3.0.1"
@@ -86,6 +92,7 @@ dev = [
     { name = "pytest-cov" },
     { name = "ruff" },
     { name = "trustme" },
+    { name = "tuga", extra = ["testing"] },
 ]
 
 [package.metadata]
@@ -93,9 +100,9 @@ requires-dist = [
     { name = "affine", specifier = ">=3,<4" },
     { name = "argon2-cffi", specifier = ">=23.1,<26" },
     { name = "fastapi", specifier = ">=0.115,<1" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.14.1" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=171b63020fbf20711d7a092aa56278fb876b3a73" },
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.7,<3" },
-    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.12.1" },
+    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=4241f10581a114cd30d6834df1fbf91d35e26700" },
     { name = "packaging", specifier = ">=24" },
     { name = "platformdirs", specifier = ">=4,<5" },
     { name = "pydantic", specifier = ">=2,<3" },
@@ -118,6 +125,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=5,<8" },
     { name = "ruff", specifier = ">=0.8,<1" },
     { name = "trustme", specifier = ">=1.2,<2" },
+    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0" },
 ]
 
 [[package]]
@@ -829,7 +837,7 @@ wheels = [
 [[package]]
 name = "kartograf"
 version = "0.14.1"
-source = { git = "https://github.com/Daldek/Kartograf?rev=v0.14.1#b965b8e761a6fe40993d615c7a2a1f39d03705e1" }
+source = { git = "https://github.com/Daldek/Kartograf?rev=171b63020fbf20711d7a092aa56278fb876b3a73#171b63020fbf20711d7a092aa56278fb876b3a73" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -840,6 +848,7 @@ dependencies = [
     { name = "rasterio" },
     { name = "requests" },
     { name = "shapely" },
+    { name = "tuga" },
 ]
 
 [[package]]
@@ -1238,7 +1247,7 @@ wheels = [
 [[package]]
 name = "obserwator"
 version = "3.12.1"
-source = { git = "https://github.com/Daldek/Obserwator?rev=v3.12.1#0dfbf0efe83d5b786eb585b483a2e62ab27c8903" }
+source = { git = "https://github.com/Daldek/Obserwator?rev=4241f10581a114cd30d6834df1fbf91d35e26700#4241f10581a114cd30d6834df1fbf91d35e26700" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },
@@ -2476,6 +2485,17 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/4b/c5/931476f4cf1cd9e736f32651005078061a50dc164a2569fb874e00eb2786/trustme-1.2.1.tar.gz", hash = "sha256:6528ba2bbc7f2db41f33825c8dd13e3e3eb9d334ba0f909713c8c3139f4ae47f", size = 26844, upload-time = "2025-01-02T01:55:32.632Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b5/f3/c34dbabf6da5eda56fe923226769d40e11806952cd7f46655dd06e10f018/trustme-1.2.1-py3-none-any.whl", hash = "sha256:d768e5fc57c86dfc5ec9365102e9b092541cd6954b35d8c1eea01a84f35a762a", size = 16530, upload-time = "2025-01-02T01:55:30.181Z" },
+]
+
+[[package]]
+name = "tuga"
+version = "0.1.0"
+source = { git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0#4700b11f5179b33f2e338448f2077a20f72fc1aa" }
+
+[package.optional-dependencies]
+testing = [
+    { name = "httpx" },
+    { name = "jsonschema" },
 ]
 
 [[package]]

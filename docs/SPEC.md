@@ -2166,8 +2166,9 @@ notice = "/srv/demo/notice.md"
   Obserwator (version 3 has no SQLite cache) gets the store's root in every call, never a
   path relative to the current directory (IMGW-1); a run of a kept plan hands it the plan
   file in its own cache directory.
-- **Source credentials** (e.g. `CLMS_CREDENTIALS`) are passed to the
-  worker processes from the environment; Archiwista does not read, store
+- **Source credentials** (e.g. the account of the CLMS, in the key file that
+  `CLMS_CREDENTIALS_FILE` names or in its fixed place) reach the worker processes as
+  the names of files in the environment; Archiwista does not read, store
   or show them — only "CLMS: skonfigurowane / brak (podgląd
   WMS)" (CLMS: configured / missing (WMS preview)) is visible.
 - **Producer command:** every download, check and merge
@@ -4741,7 +4742,7 @@ over TLS.
 - **Secrets:** the model provider key only through the name of an environment
   variable (later: the system keyring); never in the browser,
   in API responses or in logs. Source credentials
-  (`CLMS_CREDENTIALS`) — as in 5.6.
+  (`CLMS_CREDENTIALS_FILE`) — as in 5.6.
 - **Dependencies:** pinned versions; a vulnerability audit of the locked PyPI dependencies
   (`pip-audit` in CI, DEV-13.6). External UI files
   (`src/archiwista/web/vendor/`) are built into the package, with no CDN. The
