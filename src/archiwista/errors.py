@@ -534,6 +534,19 @@ class ProjectFileError(ConflictError):
     default_reason = "invalid_project_file"
 
 
+class ProjectsUnreadableError(ArchiwistaError):
+    """Not every project can be read, so nothing is said of all of them.
+
+    ``data_error``, reason ``projects_unreadable``: a list of what the projects
+    pin would be shorter than the truth (A-ADR-072). ``details["places"]`` names
+    each project or project directory (``path``) and what is wrong with it
+    (``message``).
+    """
+
+    default_code = "data_error"
+    default_reason = "projects_unreadable"
+
+
 class ProjectFileWriteError(ArchiwistaError):
     """A project file or an area file could not be written (``io_error``).
 

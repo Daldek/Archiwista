@@ -1489,6 +1489,36 @@
           ]
         },
         {
+          "name": "pinned-versions",
+          "options": [
+            {
+              "default": false,
+              "name": "--json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        {
           "name": "preview",
           "options": [
             {

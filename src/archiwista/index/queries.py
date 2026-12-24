@@ -1688,6 +1688,22 @@ class IndexQueries:
             ).fetchall()
         return {row["path"]: _facts(store, row) for row in rows}
 
+    def version_datasets(self, store: str, paths: Collection[str]) -> dict[str, str]:
+        """Return the dataset of indexed versions, keyed by their path.
+
+        The dataset key of the version's segment, else the segment itself; a
+        path the index does not hold is left out of the answer.
+        """
+        with self._read() as connection:
+            stores = _stores(connection)
+            rows = connection.execute(
+                "SELECT v.path, coalesce(g.dataset_key, g.segment) AS dataset"
+                " FROM versions v JOIN segments g ON g.id = v.segment_id"
+                f" WHERE v.store_id = ? AND v.path IN ({_IDS})",
+                (_store_id(stores, store), json.dumps(sorted(set(paths)))),
+            ).fetchall()
+        return {str(row["path"]): str(row["dataset"]) for row in rows if row["dataset"]}
+
     def current_version_at(self, store: str, path: str) -> VersionFacts | None:
         """Return the current version of the slot at a standard path.
 

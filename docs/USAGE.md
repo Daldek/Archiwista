@@ -1109,6 +1109,26 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   Hydrograf 0.8.0 or older cannot read a project in the English names, a new one included. The
   [CHANGELOG](CHANGELOG.md) gives the way back by hand. `archiwista doctor` names each project's names:
   the old ones, the new ones, or, as a warning, both mixed.
+- **What the projects pin, for a copy of a store** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista pinned-versions`
+  lists every version any project pins, once, by store and dataset, with the names of the
+  projects; `--json` gives `projects`, how many were read, and `items`, each with `store`, `root`
+  (the producer's directory on this computer), `producer`, `dataset`, `version` (the version's
+  directory relative to `root`), `file`, `sha256`, `size_bytes` and `projects`. A copy that keeps
+  only the current and the pinned versions takes the directories of both lists, e.g. of
+  Obserwator's data root:
+
+  ```sh
+  set -e -o pipefail
+  obserwator store versions --json > current.json
+  archiwista pinned-versions --json > pinned.json
+  jq -r --arg root /srv/data/obserwator \
+    '.items[] | select(.producer == "obserwator" and .root == $root) | .version' pinned.json
+  ```
+
+  It reads the project files as they are now and writes nothing. A project or a project
+  directory that cannot be read refuses the whole list, exit code 7, and is named, because a
+  shorter list would lose versions from the copy: stop there. A version whose store is not in
+  the settings has `store` and `root` `null`.
 - **Pinning what the store holds** (the owner or an administrator): `archiwista
   project-pin PROJEKT ZESTAW --version MAGAZYN:WERSJA` pins a version, an older one
   too, into a new set of the project, closed at once (`--open` leaves it in the
@@ -2040,6 +2060,7 @@ is open (in team mode: signed in), else it shows the server's refusal („serwer
 | Remove a project from Archiwista, never its data: its file, area files and exports go; the data folder, its snapshots and any other file stay, and so do the pinned versions in the store | `archiwista project-delete PROJECT --yes` | `DELETE /projects/{project}` |
 | Move a project written by 0.5.0 or older to the English folder names (`areas/`, `exports/`, `data/`, `.versions/`, `snapshot.json`, the marker `layout`), or only plan it; `archiwista doctor` names each project's layout | `archiwista project-migrate PROJECT [--check]` | `POST /projects/{project}/migration` |
 | Pin versions the store holds into a project's group, remove pins or a group, close or reopen a group in the making | `archiwista project-pin PROJECT GROUP (--version STORE:PATH … \| --query JSON) [--from SOURCE] [--add \| --open]`, `project-unpin PROJECT GROUP [--pin PRODUCER:PATH …]`, `project-close PROJECT GROUP`, `project-reopen PROJECT GROUP` | `POST /projects/{project}/groups`, `POST …/groups/{group}/pins`, `POST …/groups/{group}/unpin`, `DELETE …/groups/{group}`, `POST …/groups/{group}/close`, `POST …/groups/{group}/reopen` |
+| Every data version the projects pin, once, by store and dataset, read from the project files | `archiwista pinned-versions` | – |
 | Jobs over a project's groups: hash the pinned files, compare the pins with the source, pin a group anew to the newer versions, download the missing pins again; a re-pin and a restore may confirm the plan of the group's check | `archiwista project-verify PROJECT [GROUP …]`, `project-check PROJECT [GROUP …]`, `project-repin PROJECT GROUP [--plan JOB]`, `project-restore PROJECT [GROUP …] [--plan JOB]` | `POST /projects/{project}/jobs` (`plan_job`) |
 | Preview of a file or a version, optionally as PNG | `archiwista preview REF [--build] [--output FILE.png]` | `GET` and `POST …/preview`, `GET …/preview.png` |
 | Prepare the first look at current versions ahead (thumbnail, map overview) in the preview cache | `archiwista preview-warm [--store STORE] [--product PRODUCT] [--segment SEGMENT] [--project PROJECT] [--area-id AREA]` | `POST /previews/warm` |

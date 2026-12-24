@@ -16,6 +16,11 @@ command-line interface may change.
   member only, keeps the file's time and leaves the file as it was beside it as
   `.archiwista-project.before-id.json`. A folder that is read only works as before, by its place.
   `archiwista doctor` names folders that share one `id` (a copy made by hand).
+- **`archiwista pinned-versions [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
+  pin, once, by store and dataset, with the projects that pin it: what a copy of a store or a
+  removal of old versions must keep beside the producers' current versions. It reads the project
+  files and writes nothing; when one project cannot be read it lists none and names it
+  (`data_error`, reason `projects_unreadable`).
 - An entry of the action log has `target_path`, the directory of the project its `target` names,
   in the API, the export (the last column of the CSV file) and „Dziennik”.
 - The sign-in page of a team server links to the user guide („Otwórz instrukcję”).

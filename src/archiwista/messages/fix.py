@@ -541,6 +541,12 @@ MESSAGES = {
             " ponowne project-migrate dokończy przeniesienie."
         ),
     ),
+    "projects_unreadable": Text(
+        "Mount the directory, repair the project file or remove the project"
+        " directory from the settings, then run the command again.",
+        "Podłącz katalog, napraw plik projektu albo usuń katalog projektów"
+        " z ustawień i uruchom polecenie ponownie.",
+    ),
     "project_id_shared": Text(
         (
             'Delete the line "id" from archiwista-project.json of the copied'
