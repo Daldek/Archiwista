@@ -45,12 +45,14 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. Archiwista 0.8.0 needs Kartograf 0.12
-(`>=0.12.0,<0.13`; 0.7.0 and 0.7.1 need Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with
+downloads it; no other system package is needed. Archiwista 0.10.0 needs Kartograf 0.14
+(`>=0.14.0,<0.15`; 0.9.0 needs Kartograf 0.13, 0.7.2 to 0.8.3 Kartograf 0.12, 0.7.0 and 0.7.1
+Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with
 its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints
 (`UnitExtent`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and its commands, and, for the optional extra `obserwator`,
-Obserwator 3.9 or newer (`>=3.9.0,<4`; 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs
-Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.12.0` and `v3.10.0`, and
+Obserwator 3.12 or newer (`>=3.12.0,<4`; 0.9.0 reads 3.11.1 or newer, 0.7.1 to 0.8.3 3.9 or
+newer, 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs
+Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.14.0` and `v3.12.0`, and
 `uv.lock` pins every package with its SHA-256 sum.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
