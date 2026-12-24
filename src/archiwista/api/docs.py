@@ -36,6 +36,9 @@ DOCS_FILES = {
     "/nogat-api-docs.css": ("nogat-api-docs.css", "text/css"),
 }
 _KIT_DIR = "nogat"
+# The base of the document's paths, relative to the address it is read at, so that
+# they hold behind a proxy's prefix too (Nogat AGI-6.2): the server's root.
+SERVER_URL = "../.."
 _DESCRIPTION = """\
 HTTP API of Archiwista, a local browser of Kartograf data stores (read only
 in v0.1). The browser interface uses the same API.
@@ -181,7 +184,8 @@ def openapi_document(app: FastAPI) -> dict[str, Any]:
 
     Responses of ``4xx`` and ``5xx`` are ``application/problem+json``
     (``ProblemDetails``) instead of FastAPI's validation schema; each route
-    of a session documents ``401`` and ``403``.
+    of a session documents ``401`` and ``403``. ``servers`` holds one relative
+    address, ``SERVER_URL``.
     """
     document = get_openapi(
         title=app.title,
@@ -198,6 +202,7 @@ def openapi_document(app: FastAPI) -> dict[str, Any]:
     schemas["ProblemDetails"] = ProblemDetails.model_json_schema(
         ref_template="#/components/schemas/{model}"
     )
+    document["servers"] = [{"url": SERVER_URL}]
     for path, operations in document.get("paths", {}).items():
         for method, operation in operations.items():
             responses: dict[str, Any] = operation.setdefault("responses", {})

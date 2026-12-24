@@ -9,6 +9,8 @@ command-line interface may change.
 
 ### Added
 
+- The OpenAPI document names its server, an address relative to itself (`servers`, Nogat AGI-6.2),
+  so that a client reads the paths right behind a proxy's prefix too. No address changes.
 - The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
 - `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
 

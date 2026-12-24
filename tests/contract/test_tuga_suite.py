@@ -23,7 +23,7 @@ type Channel = Callable[..., Awaitable[Any]]
 NO_KEY = "no front key: a session signs a client in (A-ADR-046)"
 NO_LIMIT = "no request limit: every route but the sign-in needs a session"
 LEFT_OUT = {
-    "openapi": "the document has no `servers` and repeats /api/v1 in its paths",
+    "openapi": "the document's server is the root and its paths repeat /api/v1",
     "server_names_no_gui": "Archiwista serves its own page, which its entry names",
     "key_missing": NO_KEY,
     "key_wrong": NO_KEY,
