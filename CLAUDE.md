@@ -189,8 +189,8 @@ its commands, A-ADR-050).
   statistics (A-ADR-069).
 - DEV-16.5: the CLA is signed by a comment on the pull request (`docs/CLA.md`).
 - DEV-18, DEV-19 (profile `tool`): its own `config.toml`; of `nogat.toml` it reads `data_dir`,
-  `cache_dir`, `state_dir`, `lang` and `gui` (`[archiwista]` before `[nogat]`), not the
-  `NOGAT_<KEY>` variables, with no `config show` (the doctor names each source, A-ADR-053);
+  `cache_dir`, `state_dir`, `lang`, `log_level` and `gui` (`[archiwista]` before `[nogat]`), not
+  the `NOGAT_<KEY>` variables apart from `NOGAT_LOG_LEVEL`, with no `config show` (the doctor names each source, A-ADR-053);
   `basemaps`, `basemap_mirrors` and `basemap_extra` only from `config.toml` (A-ADR-061).
 - DEV-18.2, DEV-18.7: without `[[stores]]` its store `nogat` comes from the producers' default
   roots and its projects from `<data_dir>/projects`, never written (A-ADR-066).

@@ -65,6 +65,9 @@ command-line interface may change.
   (`xx.cmems.latest` to `eu.cmems.latest`). Links, projects and schedules with the old key keep working.
 - **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
   spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
+- **`NOGAT_LOG_LEVEL` and `log_level` of `nogat.toml` set the level of a command's log**, after
+  `--verbose` and `--quiet` and `ARCHIWISTA_LOG_LEVEL`; a value that names no level is refused
+  (Nogat AGI-3.18). `interface/cli.json` names the release that removes each old name.
 - **Every command of `archiwista` is `<group> <command>` with each value after its flag**
   (Nogat AGI §3, [A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md)). The old forms work until 0.14.0: each does what the
   new one does and names it in a warning on standard error, and `--help` lists it. Change scripts
@@ -104,8 +107,8 @@ command-line interface may change.
 - **A producer's call that a project file or the schedule keeps works after the producer renames a
   command or an option** (Kartograf `--bbox-crs` to `--crs`, `--min-year` to `--years`; Obserwator
   `--pace-minutes` to `--pace-min`): it is read by the producer's own old names, a file is not rewritten
-  for it, and what Archiwista writes (a new call of a set, an entry saved in the interface, a job) has
-  the names of the installed producer. The source interface gains the optional `RenamedCallAdapter`
+  for it, and what Archiwista writes (a new call of a set, an entry saved in the interface, a job) and
+  the schedule it shows have the names of the installed producer. The source interface gains the optional `RenamedCallAdapter`
   (`current_call`).
 - `archiwista doctor` and `archiwista index build` take `--json`: the checks, and the finished scans as the
   `JobList` of the API.

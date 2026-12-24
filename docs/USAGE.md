@@ -1928,7 +1928,7 @@ project_dirs = ["/srv/demo/projects"]
 
 [demo]
 enabled = true
-project = "raba"      # the project's key, as `archiwista projects` lists it
+project = "raba"      # the project's key, as `archiwista project list` lists it
 set = "2026-1"        # the name of its closed set
 notice = "/srv/demo/notice.md"   # the text every visit opens with
 
@@ -1959,7 +1959,7 @@ archiwista index build
 archiwista preview build --project raba
 archiwista slot find --project raba --versions pinned --limit 200 --json \
   | jq -r '.items[].version.ref' \
-  | while read -r ref; do archiwista preview "$ref" --build; done
+  | while read -r ref; do archiwista preview show --ref "$ref" --build; done
 archiwista doctor     # names the set anyone will see
 archiwista serve
 ```
@@ -2090,7 +2090,7 @@ Archiwista itself writes nothing in a store: from v0.3 a download goes through t
 | `previews/`: thumbnails, tiles, local COGs and the LRU account `cache.sqlite` | `~/.cache/nogat/archiwista/`, or `<cache_dir>/archiwista/` | yes, a content-addressed cache, 20 GB by default |
 | `<data folder>/.versions/`: consistent snapshots with `snapshot.json` (`.wersje/` with `migawka.json` in a project not yet migrated) | the project directory the user chose | **no**: copy with the project |
 
-**`nogat.toml`.** Archiwista reads five keys of the settings file the Nogat tools share (the path in `NOGAT_CONFIG`, else `~/.config/nogat/nogat.toml`; [A-ADR-053](decisions/0053-nogat-toml.md), [A-ADR-054](decisions/0054-nogat-gui-kit.md)), each from the table `[archiwista]` before `[nogat]`. A value comes from the first of: Archiwista's own setting, `nogat.toml`, the built-in default (the directories of the table above, Polish, no menu).
+**`nogat.toml`.** Archiwista reads six keys of the settings file the Nogat tools share (the path in `NOGAT_CONFIG`, else `~/.config/nogat/nogat.toml`; [A-ADR-053](decisions/0053-nogat-toml.md), [A-ADR-054](decisions/0054-nogat-gui-kit.md)), each from the table `[archiwista]` before `[nogat]`. A value comes from the first of: Archiwista's own setting, `nogat.toml`, the built-in default (the directories of the table above, Polish, no menu).
 
 | Key | What it changes |
 |---|---|
@@ -2098,9 +2098,10 @@ Archiwista itself writes nothing in a store: from v0.3 a download goes through t
 | `cache_dir` | `cache/` and `previews/` lie in `<cache_dir>/archiwista/`; by default the user cache directory of `nogat`, `~/.cache/nogat`; no project's data folder may overlap them |
 | `state_dir` | the index, `jobs/`, `work/` and the server's logs lie in `<state_dir>/archiwista/`; by default the user state directory of `nogat`, `~/.local/state/nogat`; no project's data folder may overlap it |
 | `lang` | `pl` or `en`: the text for a person on the command line (help, a command's output, the line before an error document) unless a command's `--lang` says otherwise; `--json` output stays English and the API follows each request's `Accept-Language` |
+| `log_level` | `debug`, `info`, `warning` or `error`: the level of a command's log on standard error, after `--verbose` and `--quiet`, `ARCHIWISTA_LOG_LEVEL` and `NOGAT_LOG_LEVEL` |
 | `gui` | the table of the ecosystem's GUIs of this deployment, their registry names with their addresses, e.g. `[nogat.gui]` with `hydrolog = "http://127.0.0.1:8070/"` and `archiwista = "http://127.0.0.1:8090/"` (absolute, or a path on this host): the top bar's menu „Aplikacje” (Nogat's kit) lists them and opens each in its own tab, and „Do Hydrologa” of the station card links „Otwórz Hydrologa” after a copy; without another GUI there is no menu. With Archiwista's own absolute address the start page's Open Graph tags name `og:url` (that address with the request's query) and `og:image` (`static/nogat/og-image.png` under it), which are left out without it or with a path on this host (Nogat DEV-15.18). `archiwista serve` reads it at its start |
 
-A path is absolute after `~` is expanded. The `NOGAT_<KEY>` variables are not read: the data directory holds the state database, which cannot be rebuilt. Without the file the data folder stays the user data directory of `archiwista`. A file Archiwista cannot use (not TOML, a key with a value that is not valid, a `gui` that is not a table of addresses, a file `NOGAT_CONFIG` names that does not exist) stops every command but `archiwista doctor`, which reports it. Setting `data_dir` later starts Archiwista on an empty data folder: move `state.sqlite` and `areas/` of the old one there first, while the server is stopped. Archiwista's SQLite files must lie on a disk of the computer that runs it: `archiwista serve` refuses to start when the folder of `state.sqlite`, the state folder or the caches lie on an SMB share without the mount option `posix` (`io_error`, reason `sqlite_on_share`; "Updating to 0.9.0" above).
+A path is absolute after `~` is expanded. The `NOGAT_<KEY>` variables are not read, apart from `NOGAT_LOG_LEVEL`: the data directory holds the state database, which cannot be rebuilt. Without the file the data folder stays the user data directory of `archiwista`. A file Archiwista cannot use (not TOML, a key with a value that is not valid, a `gui` that is not a table of addresses, a file `NOGAT_CONFIG` names that does not exist) stops every command but `archiwista doctor`, which reports it. Setting `data_dir` later starts Archiwista on an empty data folder: move `state.sqlite` and `areas/` of the old one there first, while the server is stopped. Archiwista's SQLite files must lie on a disk of the computer that runs it: `archiwista serve` refuses to start when the folder of `state.sqlite`, the state folder or the caches lie on an SMB share without the mount option `posix` (`io_error`, reason `sqlite_on_share`; "Updating to 0.9.0" above).
 
 The data folder, the state folder and the folder of the copies have mode `0700`, and the `archiwista` commands run with `umask 077`: other accounts of the computer cannot read the index, the state database or its copies. What Archiwista writes in a project's directory (the project file, `areas/`, `exports/`) gets the permissions of its folder instead ([A-ADR-058](decisions/0058-project-files-take-the-folders-permissions.md)): in a `2750` folder of a group, `0640` files the group reads, as Hydrograf's bootstrap does; keep the folder `0700` to keep the projects private.
 
@@ -2167,7 +2168,7 @@ and schedules, not its own: those are in `archiwista --help` and `interface/cli.
 | Producers' commands: the catalog, a pasted line read into a call, a check without the network, the line of a call, the call that selects a stored version again | `archiwista commands list`, `commands parse --producer PRODUCER --line LINE`, `commands validate --producer PRODUCER --command COMMAND`, `commands format --producer PRODUCER --command COMMAND`, `archiwista version command --store STORE --version-id VERSION` | `GET /commands`, `POST /commands/parse`, `/commands/validate`, `/commands/format`, `GET /stores/{store}/versions/{version}/command` |
 | What the source has for a kept area and a product: the last report with a row per year (coverage label, ranked variants, store badge), a check at the source | `archiwista availability show --area-id AREA --product PRODUCT [--store STORE]`, `availability fetch --area-id AREA --product PRODUCT [--force]` | `GET /availability`, `POST /availability` (a report younger than seven days, else a background job) |
 | Rebuild the index | `archiwista index build [--store STORE]` (a full scan in the foreground) | `POST /stores/{store}/scan` (a background job) |
-| One-time session address, for example for an agent | `archiwista token create [--json \| --revoke-all]` | `POST /session/tokens` |
+| One-time session address, for example for an agent | `archiwista token create [--json] [--revoke-all]` | `POST /session/tokens` |
 | Accounts, groups, project sharing, state backup | `archiwista users`, `groups`, `project share`, `state export`, `state import` and `state backup [--output FILE]` (a copy of the state database at once, as the server's daily one) | `/users`, `/groups`, `/projects/{project}/access`; the backup: none |
 | Feedback ("Zgłoś uwagę" in the top bar): send a report; administrators read, mark and delete them in the view "Zgłoszenia" (or with `sqlite3 state.sqlite "SELECT id, created_at, user_id, message FROM feedback ORDER BY id DESC"`) | none | the page's own routes: `POST /api/feedback`, `GET /api/admin/feedback`, `PATCH`/`DELETE /api/admin/feedback/{id}` |
 

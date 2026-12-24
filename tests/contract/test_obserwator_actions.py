@@ -188,6 +188,21 @@ def test_obserwator_call_kept_under_earlier_names_reads_under_the_names_of_now(
     assert adapter.current_call(unknown) == unknown
 
 
+def test_obserwator_refuses_a_kept_option_under_both_its_names(
+    adapter: ObserwatorAdapter, root: Path
+) -> None:
+    """Neither value wins by its place; Obserwator 3.12 does not know the new name."""
+    names = {"pace_min": 60, "pace_minutes": 150}
+    for pace in (names, dict(reversed(names.items()))):
+        kept = CommandCall("obserwator", "store sync", SYNC | pace)
+        call = adapter.current_call(kept)
+
+        with pytest.raises(ProducerError) as refused:
+            adapter.validate(call.command, call.options, root=root)
+
+        assert refused.value.details["option"] in pace
+
+
 def test_obserwator_validate_store_command_needs_root(
     adapter: ObserwatorAdapter, root: Path
 ) -> None:

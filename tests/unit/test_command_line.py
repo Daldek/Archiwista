@@ -180,6 +180,10 @@ def test_the_general_flags_stand_before_and_after_the_command(where: str) -> Non
             "stations list --active true",
             {"reason": "unexpected_argument", "value": "true"},
         ),
+        (
+            "version show --store s --version a.asc",
+            {"reason": "unexpected_argument", "value": "a.asc"},
+        ),
     ],
 )
 def test_a_line_that_cannot_be_read_says_why(

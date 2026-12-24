@@ -193,8 +193,9 @@ def current_call(call: CommandCall, current_key: Callable[[str], str]) -> Comman
 
     Obserwator's parser reads the old names of a line, so each name the schema lacks
     is read from a line of its own, and the value stays as the call has it, but the
-    key of a dataset is the one ``current_key`` gives. A call the parser refuses
-    comes back unchanged: ``validate`` says why.
+    key of a dataset is the one ``current_key`` gives. A call the parser refuses, or
+    one with an option under both its names, comes back unchanged: ``validate`` says
+    why.
     """
     try:
         names = _parsed(call.command)
@@ -206,6 +207,8 @@ def current_call(call: CommandCall, current_key: Callable[[str], str]) -> Comman
             if name not in known:
                 flag = "--" + name.replace("_", "-")
                 (name,) = _parsed(names.command, flag, str(value)).options
+                if name in call.options:
+                    return call
             if name in _DATASET_OPTIONS:
                 value = (
                     [current_key(str(key)) for key in value]

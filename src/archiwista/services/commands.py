@@ -352,6 +352,14 @@ def current_call(adapter: object, call: CommandCall) -> CommandCall:
     return call
 
 
+def renamed_call(registry: PluginRegistry, call: CommandCall) -> CommandCall:
+    """Return ``current_call``; the call as it is without its producer's plugin."""
+    try:
+        return current_call(registry.adapter(call.producer), call)
+    except SourceStateError:
+        return call
+
+
 def command_info(adapter: ActionAdapter, call: CommandCall) -> CommandInfo:
     """Return the catalog's entry of the command a call names.
 
