@@ -55,7 +55,14 @@ from archiwista.commands import (
 )
 from archiwista.config import AppPaths
 from archiwista.doctor import doctor_main
-from archiwista.error_document import Problem, describe, person_language, refuse
+from archiwista.error_document import (
+    Problem,
+    RunningCommand,
+    describe,
+    person_language,
+    refuse,
+    running,
+)
 from archiwista.errors import LocalStateError
 from archiwista.jobs.reindex import reindex_main
 from archiwista.logs import (
@@ -146,7 +153,8 @@ def main(
         return 0
     # The model of a command is printed as JSON under --json: machine output.
     output = "en" if args.json else person
-    with person_language(person), language(output):
+    command = RunningCommand(args.command, line.parser.flags)
+    with person_language(person), language(output), running(command):
         return _run(args, registry, paths, shared)
 
 
@@ -232,7 +240,8 @@ def build_parser() -> CommandParser:
     token.add_argument("--user", metavar="ID", help=message("cli.token_user_help"))
     token.add_argument(
         "--revoke-all",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help=message("cli.token_revoke_all_help"),
     )
     add_admin_commands(commands)
@@ -278,7 +287,7 @@ def _invalid_log_level(error: InvalidLogLevelError) -> Problem:
         allowed=", ".join(LOG_LEVELS),
     )
     details = {
-        "reason": "invalid_log_level",
+        "reason": "not_allowed",
         "option": ENV_LOG_LEVEL,
         "value": error.value,
         "allowed": list(LOG_LEVELS),
@@ -330,11 +339,25 @@ def _dispatch(
     if args.command in READ_COMMANDS:
         return read_main(args, paths, registry, sys.stdout, sys.stderr)
     if args.command == "index build":
-        return reindex_main(paths, registry, sys.stdout, sys.stderr, store=args.store)
+        return reindex_main(
+            paths,
+            registry,
+            sys.stdout,
+            sys.stderr,
+            store=args.store,
+            as_json=args.json,
+        )
     for module in COMMAND_MODULES:
         if args.command in module.COMMANDS:
             return module.main(args, paths, registry, sys.stdout, sys.stderr)
-    return doctor_main(paths, registry, sys.stdout, shared=shared, lang=args.lang)
+    return doctor_main(
+        paths,
+        registry,
+        sys.stdout,
+        shared=shared,
+        lang=args.lang,
+        as_json=args.json,
+    )
 
 
 def _port_type(minimum: int) -> Callable[[str], int]:

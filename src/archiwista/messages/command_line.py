@@ -34,6 +34,7 @@ MESSAGES: dict[str, Text] = {
         "{old}: użyj {new}; usunie ją wersja {version}",
     ),
     "bare_value": Text("a value without a flag", "wartość bez flagi"),
+    "without": Text("a call without {flag}", "wywołanie bez {flag}"),
     # The groups.
     "group_project": Text(
         "Projects: their area, groups of pinned versions, exports and sharing.",
@@ -165,6 +166,14 @@ MESSAGES: dict[str, Text] = {
         "Option {flag}: {detail}",
         "Opcja {flag}: {detail}",
     ),
+    "refused_options": Text(
+        "These options are missing or wrong: {flags}",
+        "Brakujące albo niewłaściwe opcje: {flags}",
+    ),
+    "invalid_value": Text(
+        "Option {flag}: {detail}",
+        "Opcja {flag}: niewłaściwa wartość ({detail})",
+    ),
     "unexpected_argument": Text(
         "Unexpected value {value}: every value follows the flag of its option",
         "Nieoczekiwana wartość {value}: każda wartość stoi po fladze swojej opcji",
@@ -189,5 +198,11 @@ MESSAGES: dict[str, Text] = {
         " version {version} takes no such value.",
         "Ostrzeżenie (deprecated): wartość bez flagi swojej opcji: użyj {new};"
         " wersja {version} takiej wartości nie przyjmie.",
+    ),
+    "old_missing": Text(
+        "Warning (deprecated): the call leaves out an option it needs: add {new};"
+        " version {version} refuses the call without it.",
+        "Ostrzeżenie (deprecated): w wywołaniu brakuje potrzebnej opcji: dodaj {new};"
+        " wersja {version} odmówi wywołania bez niej.",
     ),
 }

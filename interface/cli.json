@@ -1022,6 +1022,12 @@
               "required": false,
               "short": "-v",
               "type": "boolean"
+            },
+            {
+              "name": "--yes",
+              "negative": null,
+              "required": true,
+              "type": "boolean"
             }
           ]
         },
@@ -1436,7 +1442,7 @@
             {
               "default": false,
               "name": "--pin-add",
-              "negative": null,
+              "negative": "--no-pin-add",
               "required": false,
               "type": "boolean"
             },
@@ -1449,7 +1455,7 @@
             {
               "default": false,
               "name": "--pin-open",
-              "negative": null,
+              "negative": "--no-pin-open",
               "required": false,
               "type": "boolean"
             },
@@ -1974,7 +1980,7 @@
             {
               "default": false,
               "name": "--build",
-              "negative": null,
+              "negative": "--no-build",
               "required": false,
               "type": "boolean"
             },
@@ -2137,7 +2143,7 @@
             {
               "default": false,
               "name": "--clear",
-              "negative": null,
+              "negative": "--no-clear",
               "required": false,
               "type": "boolean"
             },
@@ -2458,7 +2464,7 @@
             {
               "default": false,
               "name": "--zip",
-              "negative": null,
+              "negative": "--no-zip",
               "required": false,
               "type": "boolean"
             }
@@ -2652,7 +2658,7 @@
             {
               "default": false,
               "name": "--add",
-              "negative": null,
+              "negative": "--no-add",
               "required": false,
               "type": "boolean"
             },
@@ -2690,7 +2696,7 @@
             {
               "default": false,
               "name": "--open",
-              "negative": null,
+              "negative": "--no-open",
               "required": false,
               "type": "boolean"
             },
@@ -4823,7 +4829,7 @@
             {
               "default": false,
               "name": "--revoke-all",
-              "negative": null,
+              "negative": "--no-revoke-all",
               "required": false,
               "type": "boolean"
             },
@@ -5115,14 +5121,14 @@
             {
               "default": false,
               "name": "--stdin",
-              "negative": null,
+              "negative": "--no-stdin",
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--temporary",
-              "negative": null,
+              "negative": "--no-temporary",
               "required": false,
               "type": "boolean"
             },
@@ -5170,6 +5176,12 @@
               "negative": null,
               "required": false,
               "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "name": "--yes",
+              "negative": null,
+              "required": true,
               "type": "boolean"
             }
           ]

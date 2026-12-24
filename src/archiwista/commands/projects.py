@@ -201,7 +201,10 @@ def add_commands(commands: Commands) -> None:
     chosen = area.add_mutually_exclusive_group(required=True)
     _area_id(chosen)
     chosen.add_argument(
-        "--clear", action="store_true", help=message("cli.project_clear_help")
+        "--clear",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.project_clear_help"),
     )
     store = commands.add(
         "project store",
@@ -242,7 +245,8 @@ def add_commands(commands: Commands) -> None:
     )
     exported.add_argument(
         "--zip",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help=message("cli.project_export_zip_help"),
     )
     listed = commands.add(
@@ -315,10 +319,16 @@ def add_commands(commands: Commands) -> None:
     )
     added = pin.add_mutually_exclusive_group()
     added.add_argument(
-        "--add", action="store_true", help=message("cli.project_add_help")
+        "--add",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.project_add_help"),
     )
     added.add_argument(
-        "--open", action="store_true", help=message("cli.project_open_help")
+        "--open",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.project_open_help"),
     )
     draft = commands.add(
         "project draft",
@@ -639,8 +649,8 @@ def _delete(args: argparse.Namespace, place: _Place) -> _Output:
     if not args.yes:
         raise InvalidChangeError(
             message("cli.project_delete_yes_required", project=args.project),
-            reason="confirmation_required",
-            details={"option": "--yes"},
+            reason="missing_option",
+            details={"option": "yes"},
         )
     with JobSupervisor(place.paths, place.service) as jobs:
         kept = project_service.delete_project(
@@ -825,7 +835,8 @@ def _uncall(args: argparse.Namespace, place: _Place) -> _Output:
     if args.call < 0:
         raise InvalidChangeError(
             message("cli.project_call_negative", call=args.call),
-            details={"option": "--call"},
+            reason="out_of_range",
+            details={"option": "call"},
         )
     key = pin_service.remove_call(
         place.registry,

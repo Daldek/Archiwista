@@ -198,8 +198,10 @@ its commands, A-ADR-050).
   CAMELS-PL (LK), Copernicus Marine, SMHI, Syke and FMI stay in its dialog; of Copernicus
   Marine's use only the action log's `file.download` keeps a record.
 - REL-2.3, REL-3.1: not on PyPI; the distribution is `archiwista`, and CI builds no wheel.
-- AGI-4.1, AGI-4.2: `--json` output and API responses are the routes' models, with no `schema`
-  member and no result envelope; the error document alone is `archiwista-error/1`.
+- AGI-3.2, AGI-3.17, AGI-3.20, AGI-4.1, AGI-4.2: `--json` output and API responses are the
+  routes' models, with no `schema` member and no result envelope, so a plan (`--check`) and the
+  warning of an old name have no member there: the plan is a model of its own, the warning a line
+  on stderr. The error document alone is `archiwista-error/1`.
 - AGI-6.2, AGI-6.6: `/api/v1/openapi.json` is behind the session, names an operation by its
   route function and, with no catalog, is compared with none; the whole document is validated
   against OpenAPI 3.1 (`tests/contract/test_openapi_contract.py`).

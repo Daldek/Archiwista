@@ -132,9 +132,10 @@ def add_admin_commands(commands: Commands) -> None:
     _id(roles, "cli.user_id_help")
     _roles(roles)
     remove = commands.add(
-        "users remove", "cli.users_remove_help", "users remove --id anna.nowak"
+        "users remove", "cli.users_remove_help", "users remove --id anna.nowak --yes"
     )
     _id(remove, "cli.user_id_help")
+    _confirmed(remove)
     password = commands.add(
         "users password",
         "cli.users_password_help",
@@ -143,10 +144,16 @@ def add_admin_commands(commands: Commands) -> None:
     )
     _id(password, "cli.user_id_help")
     password.add_argument(
-        "--temporary", action="store_true", help=message("cli.password_temporary_help")
+        "--temporary",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.password_temporary_help"),
     )
     password.add_argument(
-        "--stdin", action="store_true", help=message("cli.password_stdin_help")
+        "--stdin",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.password_stdin_help"),
     )
     disable = commands.add(
         "users disable", "cli.users_disable_help", "users disable --id anna.nowak"
@@ -178,9 +185,10 @@ def add_admin_commands(commands: Commands) -> None:
     _id(members, "cli.group_id_help")
     _members(members)
     remove = commands.add(
-        "groups remove", "cli.groups_remove_help", "groups remove --id hydro"
+        "groups remove", "cli.groups_remove_help", "groups remove --id hydro --yes"
     )
     _id(remove, "cli.group_id_help")
+    _confirmed(remove)
 
     export = commands.add(
         "state export",
@@ -317,9 +325,18 @@ def _set_password(args: argparse.Namespace, authorizer: Authorizer) -> _Output:
 
 
 def _typed_password(args: argparse.Namespace) -> str:
-    """Return one line of standard input, or the password typed twice unseen."""
+    """Return one line of standard input, or the password typed twice unseen.
+
+    Without a terminal nobody can type it: the call must say ``--stdin`` (AGI-3.5).
+    """
     if args.stdin:
         return sys.stdin.readline().removesuffix("\n").removesuffix("\r")
+    if not sys.stdin.isatty():
+        raise InvalidChangeError(
+            message("cli.password_needs_terminal"),
+            reason="missing_option",
+            details={"option": "stdin"},
+        )
     first = getpass.getpass(message("cli.password_prompt", id=args.id))
     again = getpass.getpass(message("cli.password_again"))
     if first != again:
@@ -456,7 +473,7 @@ def _state(args: argparse.Namespace, paths: AppPaths, out: TextIO, err: TextIO) 
         raise StateError(
             message("cli.state_unreadable", path=args.input_file, detail=detail),
             code="not_found" if missing else "io_error",
-            reason="backup_missing" if missing else "backup_unreadable",
+            reason="path_missing" if missing else "backup_unreadable",
         ) from error
     restored = import_state(store, data)
     err.write(
@@ -533,6 +550,12 @@ def _json_line(data: dict[str, object]) -> str:
 
 def _id(parser: CommandParser, help_key: str) -> None:
     parser.add_argument("--id", required=True, metavar="ID", help=message(help_key))
+
+
+def _confirmed(parser: CommandParser) -> None:
+    parser.add_argument(
+        "--yes", required=True, action="store_true", help=message("cli.remove_yes_help")
+    )
 
 
 def _name(parser: CommandParser) -> None:

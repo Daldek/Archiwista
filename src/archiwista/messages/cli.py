@@ -185,6 +185,16 @@ MESSAGES = {
         "Repeat the password: ",
         "Powtórz hasło: ",
     ),
+    "remove_yes_help": Text(
+        "Confirms the removal.",
+        "Potwierdza usunięcie.",
+    ),
+    "password_needs_terminal": Text(
+        "Nobody can type a password here: no terminal. Give it on standard input with"
+        " --stdin.",
+        "Nie ma terminala, więc nikt nie wpisze hasła. Podaj je na standardowym"
+        " wejściu z --stdin.",
+    ),
     "password_mismatch": Text(
         "The two passwords differ; the password stays as it was.",
         "Wpisane hasła się różnią; hasło pozostaje bez zmian.",
@@ -1374,8 +1384,8 @@ MESSAGES = {
         ),
     ),
     "layers_output_required": Text(
-        "--thumbnail requires --output FILE.png.",
-        "--thumbnail wymaga --output PLIK.png.",
+        "--thumbnail LAYER and --output FILE.png go together.",
+        "--thumbnail WARSTWA i --output PLIK.png idą w parze.",
     ),
     "layers_failed": Text(
         "Cannot read layers",

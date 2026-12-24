@@ -296,6 +296,10 @@ def test_stations_cli_without_obserwator_is_a_missing_dependency(
     # Assert
     assert_same_error(listed, problem)
     assert (listed["code"], listed["exit_code"]) == ("missing_dependency", 6)
+    refused = (listed, timeline, shown, charted, compared)
+    assert [document.pop("command") for document in refused] == [
+        f"stations {name}" for name in ("list", "timeline", "show", "series", "compare")
+    ]
     assert timeline == shown == charted == compared == listed
 
 
