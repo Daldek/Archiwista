@@ -17,8 +17,8 @@ Under ``/projects/{project}``:
 - ``GET …/files/{file_id}``: ``OwnFileCard``, with snapshots, history and
   preview;
 - ``GET|POST …/files/{file_id}/preview``, ``…/preview.png``,
-  ``…/tiles/{z}/{x}/{y}.png``, ``…/features``, ``…/members``: the previews of
-  the working file, as of a version;
+  ``…/features``, ``…/members``: the previews of the working file, as of a
+  version;
 - ``GET …/files/{file_id}/snapshot-plan``: ``SnapshotPlan``, nothing written;
 - ``GET …/files/{file_id}/layers``: ``LayerSet`` of the Wachlarz, the working
   file and then its snapshots newest first, in the frame of their extents;
@@ -28,6 +28,9 @@ Under ``/projects/{project}``:
   refuses it, ``409 conflict`` while a snapshot of the file runs;
 - ``GET|POST …/files/{file_id}/snapshots/{label}/preview`` and its images:
   the previews of a snapshot.
+
+The map tiles of a file and of a snapshot, ``…/tiles/{z}/{x}/{y}.png``, are
+routes of the page's own (``tile_router``, below ``/api``, A-ADR-070).
 
 A project the principal does not see answers ``404 not_found`` everywhere,
 as an unknown one (A-ADR-029). Images and data of own data carry
@@ -129,6 +132,7 @@ from archiwista.sources.registry import PluginRegistry
 
 router = APIRouter(prefix="/projects/{project}", tags=["own data"])
 job_router = APIRouter(prefix="/projects/{project}", tags=["own data"])
+tile_router = APIRouter(prefix="/projects/{project}", include_in_schema=False)
 
 # Own data changes and its visibility is per project: every reuse asks again.
 OWN_CACHE_CONTROL = "private, no-cache"
@@ -785,7 +789,6 @@ _BUILD_RESPONSES = {
     **preview_problems("preview_busy"),
 }
 _THUMBNAIL_RESPONSES = _images(PNG, *_RENDERED)
-_TILE_RESPONSES = _images(PNG, *_RENDERED, "preview_not_ready")
 _FEATURES_RESPONSES = _images(GEOJSON, *_RENDERED, "preview_not_ready")
 _MEMBERS_RESPONSES = _images("application/json", *_RENDERED)
 _Z = Annotated[int, Path(ge=0, le=MAX_ZOOM, description="Zoom level.")]
@@ -912,11 +915,7 @@ async def get_snapshot_thumbnail(
     return await _thumbnail(request, service, ref, principal, query, if_none_match)
 
 
-@router.get(
-    f"{_FILE}/tiles/{{z}}/{{x}}/{{y}}.png",
-    response_class=Response,
-    responses=_TILE_RESPONSES,
-)
+@tile_router.get(f"{_FILE}/tiles/{{z}}/{{x}}/{{y}}.png", response_class=Response)
 async def get_own_tile(
     project: _Project,
     file_id: _FileId,
@@ -943,11 +942,7 @@ async def get_own_tile(
     )
 
 
-@router.get(
-    f"{_SNAPSHOT}/tiles/{{z}}/{{x}}/{{y}}.png",
-    response_class=Response,
-    responses=_TILE_RESPONSES,
-)
+@tile_router.get(f"{_SNAPSHOT}/tiles/{{z}}/{{x}}/{{y}}.png", response_class=Response)
 async def get_snapshot_tile(
     project: _Project,
     file_id: _FileId,

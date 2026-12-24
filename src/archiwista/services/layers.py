@@ -67,7 +67,7 @@ import shapely
 from pydantic import ValidationError
 from shapely.geometry import mapping, shape
 
-from archiwista.api import API_PREFIX
+from archiwista.api import API_PREFIX, PAGE_PREFIX
 from archiwista.api.areas import (
     REFRESH_TIMEOUT_S,
     AreaRefreshes,
@@ -124,7 +124,7 @@ from archiwista.owndata.document import SnapshotDocument
 from archiwista.previews.cache import INFO_NAME, CacheKey, PreviewCache, cache_key
 from archiwista.previews.compose import LAYER_THUMBNAIL, LAYER_TILE, tile_wgs84_bounds
 from archiwista.previews.pool import RenderPool
-from archiwista.previews.service import PreviewService, object_url
+from archiwista.previews.service import PreviewService, tiles_url
 from archiwista.previews.types import (
     BBox,
     Extent,
@@ -863,7 +863,6 @@ def _preview(
     else:
         state = "needs_build"
     address = urlencode(_address(query, layer.key, images.digest))
-    base = f"{API_PREFIX}/local-layers"
     return LayerPreview(
         state=state,
         ready=ready,
@@ -871,11 +870,11 @@ def _preview(
         job=None if job is None else PreviewJob.of(job),
         thumbnail_url=None
         if images.frame is None
-        else f"{base}/thumbnail.png?{address}",
+        else f"{API_PREFIX}/local-layers/thumbnail.png?{address}",
         tiles_url=(
             None
             if images.minzoom is None
-            else f"{base}/tiles/{{z}}/{{x}}/{{y}}.png?{address}"
+            else f"{PAGE_PREFIX}/local-layers/tiles/{{z}}/{{x}}/{{y}}.png?{address}"
         ),
         minzoom=images.minzoom,
     )
@@ -897,10 +896,7 @@ def _version_model(version: _Version) -> LayerVersion:
         preview=LayerVersionPreview(
             state=version.state,
             tiles_url=(
-                f"{object_url(VersionRef(_store(version.ref), item.path))}"
-                "/tiles/{z}/{x}/{y}.png"
-                if tiles
-                else None
+                tiles_url(VersionRef(_store(version.ref), item.path)) if tiles else None
             ),
         ),
         bounds=None if item.bounds is None else list(item.bounds),

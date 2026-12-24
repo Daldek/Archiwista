@@ -1074,7 +1074,8 @@ call `POST …/preview`: `202` returns a job, `200` means the preview is ready.
 `unreadable` with its signal or exit status in `detail`; that is not kept, so a
 later request reads the file again.
 Fetch the image with `GET …/preview.png?size=512` (`--style` in the CLI, the
-parameter `style` over HTTP). The tiles `…/tiles/{z}/{x}/{y}.png`, the vectors
+parameter `style` over HTTP). The tiles of `tiles_url` (the page's own route, outside
+`/api/v1`: take the address from the answer), the vectors
 `…/features?bbox=…&zoom=…` and the ZIP listing `…/members` have the same
 session and CSRF header protection, **images too**. Requests for a disconnected
 store may use the cache and give the reason when it has nothing.
@@ -1131,7 +1132,7 @@ as its real path, and a folder inside the project's directory that a symbolic
 link later leads out of is not read, problem `own_folder_invalid`) is
 indexed apart from the store: `GET /projects/{project}/files?q=…&state=changed`
 with `limit`/`cursor`, `GET …/files/{file_id}` and `GET …/files/{file_id}/layers`
-(the working file and its snapshots in the fan). Images, tiles, features and the
+(the working file and its snapshots in the fan). Images, features and the
 listing of an archive have counterparts of the version routes under
 `…/files/{file_id}/preview`, `…/files/{file_id}/snapshots/{label}/preview` and
 so on. A file changed since the last scan has to be scanned again instead of

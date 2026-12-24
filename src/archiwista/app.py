@@ -335,6 +335,9 @@ def create_app(
     app.include_router(layer_routes.router, prefix=API_PREFIX)
     app.include_router(owndata_routes.router, prefix=API_PREFIX)
     app.include_router(feedback_routes.router, prefix=PAGE_PREFIX)
+    app.include_router(preview_routes.tile_router, prefix=PAGE_PREFIX)
+    app.include_router(layer_routes.tile_router, prefix=PAGE_PREFIX)
+    app.include_router(owndata_routes.tile_router, prefix=PAGE_PREFIX)
     if jobs is not None:
         app.include_router(job_routes.router, prefix=API_PREFIX)
         app.include_router(owndata_routes.job_router, prefix=API_PREFIX)

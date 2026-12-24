@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from typing import cast
 from urllib.parse import quote
 
-from archiwista.api import API_PREFIX
+from archiwista.api import API_PREFIX, PAGE_PREFIX
 from archiwista.api.models_previews import (
     PreviewInfo,
     PreviewJob,
@@ -604,7 +604,7 @@ class PreviewService:
             styles=list(probe.styles),
             default_style=default,
             thumbnail_url=f"{base}/preview.png" if shown and probe.styles else None,
-            tiles_url=f"{base}/tiles/{{z}}/{{x}}/{{y}}.png" if tiles else None,
+            tiles_url=tiles_url(located.ref) if tiles else None,
             features_url=(
                 f"{base}/features?bbox={{bbox}}&zoom={{zoom}}"
                 if located_on_map and probe.kind == "vector"
@@ -701,7 +701,15 @@ class PreviewService:
             return False
 
 
-def object_url(ref: ObjectRef) -> str:
+def tiles_url(ref: ObjectRef) -> str:
+    """Return the ``{z}/{x}/{y}`` template of an object's map tiles.
+
+    They are a route of the page's own, below ``PAGE_PREFIX`` (A-ADR-070).
+    """
+    return f"{object_url(ref, PAGE_PREFIX)}/tiles/{{z}}/{{x}}/{{y}}.png"
+
+
+def object_url(ref: ObjectRef, prefix: str = API_PREFIX) -> str:
     """Return the address of an object's preview routes (without the route).
 
     A store version's are below ``/stores/{store}/versions/{path}``; an
@@ -711,16 +719,18 @@ def object_url(ref: ObjectRef) -> str:
     """
     match ref:
         case VersionRef(store, path):
-            return f"{API_PREFIX}/stores/{quote(store, safe='')}/versions/{quote(path)}"
+            return f"{prefix}/stores/{quote(store, safe='')}/versions/{quote(path)}"
         case FileRef(project, path):
-            return _file_url(project, path)
+            return _file_url(project, path, prefix)
         case SnapshotRef(project, label, path):
-            return f"{_file_url(project, path)}/snapshots/{quote(label, safe='')}"
+            return (
+                f"{_file_url(project, path, prefix)}/snapshots/{quote(label, safe='')}"
+            )
 
 
-def _file_url(project: str, path: str) -> str:
+def _file_url(project: str, path: str, prefix: str) -> str:
     file_id = own_file_id(path)
-    return f"{API_PREFIX}/projects/{quote(project, safe='')}/files/{file_id}"
+    return f"{prefix}/projects/{quote(project, safe='')}/files/{file_id}"
 
 
 def tile_bounds(z: int, x: int, y: int) -> tuple[float, float, float, float]:

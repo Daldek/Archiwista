@@ -194,6 +194,8 @@ its commands, A-ADR-050).
 - AGI-6.2, AGI-6.6: `/api/v1/openapi.json` is behind the session, names an operation by its
   route function and, with no catalog, is compared with none; the whole document is validated
   against OpenAPI 3.1 (`tests/contract/test_openapi_contract.py`).
+- AGI-6.1, AGI-6.9: the map tiles of the previews are the page's own routes under `/api/`, behind
+  the session, not OGC API – Tiles under `/ogcapi/`: no public map service (A-ADR-070).
 - AGI-6.4, AGI-9.2: texts stored when they happen stay Polish (a store status's `detail`, a job
   notice's `message`, the texts in a job's `result` and `error.details`).
 - AGI-6.9: team mode listens on an address of the computer with TLS (A-ADR-046);

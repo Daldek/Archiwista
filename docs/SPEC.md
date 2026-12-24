@@ -1858,7 +1858,7 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
   map view's is, and one legend of both sides' previews; each map keeps its zoom, scale and
   credit.
 - Data layers: footprints (color by state and coverage), raster previews
-  (tiles `/api/v1/…/tiles/{z}/{x}/{y}.png`), vector objects (GeoJSON).
+  (tiles `/api/…/tiles/{z}/{x}/{y}.png`, [A-ADR-070](decisions/0070-map-tiles-of-the-previews.md)), vector objects (GeoJSON).
 - IMGW station layer: points from the index (`station_points`), shape by
   station kind, coverage state by colour and fill (4.8.4), neutral clusters with
   their count at low zoom (6.7, M11). Stations without a location are not on the map — the counter
@@ -4029,7 +4029,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `GET`/`POST /stores/{store}/versions/{version}/preview` | preview state or build in a `preview` job |
 | `GET /stores/{store}/versions/{version}/file` | the version's file (from v0.4, 10.2): streamed with `Range`, `Content-Disposition: attachment` with the file's name, the type of its format, `nosniff`, `Cache-Control: private, no-store`; never inline (a PDF too); a version the index knows, resolved inside the store; at most two downloads at once per person (`429 rate_limited`); logged from its first byte; a link of the interface needs no CSRF header (`Sec-Fetch-Site: same-origin` or `none`, [A-ADR-047](decisions/0047-team-shared-work.md)); stops about a second after its session ends (a sign-out, its expiry, the person, an administrator or a password change ending it, a revocation of agent sessions) or its account is disabled or removed: the connection closes before the file's end (`security.session_watch`) |
 | `GET /stores/{store}/versions/{version}/preview.png` | thumbnail |
-| `GET /stores/{store}/versions/{version}/tiles/{z}/{x}/{y}.png` | preview tiles (`style`: `hillshade`, `rgb`, `classes`…) |
+| `GET /api/stores/{store}/versions/{version}/tiles/{z}/{x}/{y}.png` (the page's own, outside `/api/v1` and the OpenAPI document: [A-ADR-070](decisions/0070-map-tiles-of-the-previews.md)) | preview tiles (`style`: `hillshade`, `rgb`, `classes`…) |
 | `GET /stores/{store}/versions/{version}/features` | vector features in the view (`layer`, `bbox`, `limit`) |
 | `GET /stores/{store}/versions/{version}/members` | list of ZIP members |
 | `POST /previews/warm` | the first look at current versions prepared in the preview cache → `202` with the `preview_warm` job (5.7, [ADR-041](decisions/0041-preview-warm-up.md)): optional filters `store`, `product`, `segment`, `project` (adds its own data; the job is that project's) and `area_id`; any session; a store that is not configured, a hidden or unknown project and an unknown area → `404` before a job; a request of the filters of a waiting warm-up returns that job |
@@ -4049,13 +4049,13 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `POST /areas` | area from GeoJSON or from a geometry file → `id`, surface area, countries (limits: 10.1) |
 | `GET /areas/{id}` | area: geometry (WGS84), surface area, countries |
 | `GET /local-coverage` | store state for an area and product ("lokalnie 83% obszaru"; `area_id`, `product`, `store`) after refreshing the area's slots (4.4); the percentage in the flat coordinate system of the product's country |
-| `GET /local-layers`, `GET /local-layers/thumbnail.png`, `GET /local-layers/tiles/{z}/{x}/{y}.png` | local years/campaigns, layer thumbnail and tiles |
+| `GET /local-layers`, `GET /local-layers/thumbnail.png`, `GET /api/local-layers/tiles/{z}/{x}/{y}.png` (the page's own, as a version's tiles) | local years/campaigns, layer thumbnail and tiles |
 | `GET /projects/{project}/files`, `GET /projects/{project}/files/{file_id}` | the project's own folder and file card, only for those who can see the project |
 | `PUT /projects/{project}/data-dir` | the project's owner or an administrator sets the own data folder (`project.write`; logged as `project.data_dir`), saved as its real path; for an owner who is no administrator the folder is a subfolder of the project's directory after resolving links, given as an absolute path, refused like the other folder rules: `400 validation_error`, reason `invalid_settings`, with the problem `own_data_dir_outside_project` ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2) |
 | `POST /projects/{project}/scan` | background scan of own data, for those who can see the project; a waiting scan covering the folder is joined; from v0.4 at most one waiting or running per person (`429 rate_limited`, reason `scan_running`) and one start per project a minute (`scan_too_soon`, `Retry-After`) |
 | `GET /projects/{project}/files/{file_id}/snapshot-plan`, `POST …/snapshots` | plan and snapshot requiring `project.write` |
 | `GET /projects/{project}/files/{file_id}/layers` | working file and snapshots as layers (`unavailable` while their data folder breaks the rules of its scan) |
-| `GET`/`POST /projects/{project}/files/{file_id}/preview` and `…/snapshots/{label}/preview` | previews of own data and snapshots; analogous `preview.png`, `tiles`, `features`, `members`; only from a data folder the rules of its scan let be read now and that its last scan read, else `409 own_folder_invalid` (the preview cache answers nothing of it either; v0.4) |
+| `GET`/`POST /projects/{project}/files/{file_id}/preview` and `…/snapshots/{label}/preview` | previews of own data and snapshots; analogous `preview.png`, `features`, `members`, and `tiles` under `/api/projects/…` (the page's own, as a version's); only from a data folder the rules of its scan let be read now and that its last scan read, else `409 own_folder_invalid` (the preview cache answers nothing of it either; v0.4) |
 | `GET /projects/{project}/files/{file_id}/file`, `…/snapshots/{label}/file` | an own file or a file of a snapshot, as `GET …/versions/{version}/file` (`member`: one file of a set; a working file changed since its scan is `409 own_file_changed`; only from a data folder the rules of its scan let be read now, else `409 own_folder_invalid`), for those who can see the project (v0.4) |
 | `POST /availability` | availability of an area for a product → background job; result: local state, source report, rows with labels; Obserwator checks the availability of no area (`422 unsupported`, reason `no_availability`) |
 | `GET /availability` | last report for an area and product (no network) |

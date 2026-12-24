@@ -380,7 +380,7 @@ def built_layers(page: Page, area_id: str) -> list[dict[str, Any]]:
 
 def layer_tiles(seen: list[Seen], base: str, key: str) -> list[Seen]:
     """Return the requests of a layer's tiles."""
-    prefix = f"{base}/api/v1/local-layers/tiles/"
+    prefix = f"{base}/api/local-layers/tiles/"
     return [
         request
         for request in seen

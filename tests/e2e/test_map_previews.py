@@ -332,7 +332,7 @@ def template_of(url: str) -> str:
 
 def layer_tiles(seen: list[Seen], served: Served, key: str | None = None) -> list[Seen]:
     """Return the requests of layer tiles, of one layer when ``key`` is given."""
-    prefix = f"{served.base}/api/v1/local-layers/tiles/"
+    prefix = f"{served.base}/api/local-layers/tiles/"
     return [
         request
         for request in seen
@@ -394,7 +394,7 @@ def test_version_tiles_on_map_with_csrf_header(map_store: MapStore, tab: Tab) ->
     assert query["preview"] == info["ref"]
     assert query["preview_style"] == info["default_style"]
     assert not {"file", "file_version", "file_tab", "file_style"} & set(query)
-    prefix = f"{served.base}/api/v1/stores/{STORE}/versions/{version}/tiles/"
+    prefix = f"{served.base}/api/stores/{STORE}/versions/{version}/tiles/"
     wait_for(
         page, lambda: [r for r in seen if r.url.startswith(prefix)], "version tiles"
     )

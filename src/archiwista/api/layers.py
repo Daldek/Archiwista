@@ -7,7 +7,8 @@
 - ``GET /local-layers/thumbnail.png?…&layer&size&style&v``: a layer's image
   in the area's planar frame (the Wachlarz);
 - ``GET /local-layers/tiles/{z}/{x}/{y}.png?…&layer&style&v``: a layer's
-  map tile, so a year on the map is one raster source, not one per version.
+  map tile, so a year on the map is one raster source, not one per version;
+  a route of the page's own (``tile_router``, below ``/api``, A-ADR-070).
 
 The images carry an ``ETag`` (``If-None-Match`` naming it is ``304``) and,
 when drawn from exactly the contents their ``v`` names, ``Cache-Control:
@@ -61,6 +62,7 @@ from archiwista.services.layers import (
 from archiwista.sources.registry import PluginRegistry
 
 router = APIRouter(tags=["layers"])
+tile_router = APIRouter(include_in_schema=False)
 
 # An image drawn from other contents than its address names: check again.
 REVALIDATE_CACHE_CONTROL = "private, no-cache"
@@ -192,11 +194,7 @@ async def get_layer_thumbnail(
     return await _respond(request, work)
 
 
-@router.get(
-    "/local-layers/tiles/{z}/{x}/{y}.png",
-    response_class=Response,
-    responses=image_responses(PNG, *_IMAGE_PROBLEMS),
-)
+@tile_router.get("/local-layers/tiles/{z}/{x}/{y}.png", response_class=Response)
 async def get_layer_tile(
     z: Annotated[int, Path(ge=0, le=MAX_ZOOM, description="Zoom level.")],
     x: Annotated[int, Path(ge=0, description="Column, 0 to 2^z - 1.")],

@@ -1,6 +1,6 @@
 """Previews through the API: MapLibre tiles and ``blob:`` images under the CSP.
 
-Preview images and tiles come from ``/api/v1`` with
+Preview images come from ``/api/v1`` and tiles from ``/api`` with
 the ``X-Archiwista-CSRF`` header like every API request. MapLibre 6 adds it
 in ``transformRequest`` and fetches raster tiles with ``fetch``, so
 ``connect-src 'self'`` is enough; an ``<img>`` shows a fetched image as a
@@ -62,7 +62,7 @@ const map = new Map({{
     sources: {{
       preview: {{
         type: "raster",
-        tiles: [`${{location.origin}}/api/v1/previews/tiles/{{z}}/{{x}}/{{y}}.png`],
+        tiles: [`${{location.origin}}/api/previews/tiles/{{z}}/{{x}}/{{y}}.png`],
         tileSize: 256,
       }},
     }},
@@ -120,7 +120,7 @@ def preview_server() -> Iterator[PreviewServer]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             path = self.path.split("?", 1)[0]
-            if path.startswith("/api/v1/previews/"):
+            if path.startswith("/api/"):
                 header = self.headers.get(CSRF_HEADER)
                 requests.append((path, header))
                 image = thumbnail if path.endswith("/thumbnail.png") else tile
