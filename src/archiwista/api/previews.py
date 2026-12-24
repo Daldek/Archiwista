@@ -296,7 +296,7 @@ async def build_preview(
     """Build the local preview of a version (its COG) in the background.
 
     Answers `202` with the `preview` job (a new one, or the one already
-    building the same content) and `Location: /api/v1/jobs/{job}`, or `200`
+    building the same content) and `Location: /api/v1/jobs/{job_id}`, or `200`
     with the `PreviewInfo` when nothing needs building. A file past the
     auto-build limits needs `force: true` (`409 preview_unavailable`,
     `too_large`, otherwise). A joined job lists only the refs of projects
@@ -343,8 +343,8 @@ def warm_previews(
     only those who see the project see it. A request of the filters of a
     waiting warm-up gets that job. Any session may ask; a store that is not
     configured, a project the session does not see and an area the index
-    does not keep are `404`. The answer has `Location: /api/v1/jobs/{job}`;
-    follow the job with `GET /jobs/{job}/events`.
+    does not keep are `404`. The answer has `Location: /api/v1/jobs/{job_id}`;
+    follow the job with `GET /jobs/{job_id}/events`.
     """
     given = body or WarmRequest()
     job = warm.start(

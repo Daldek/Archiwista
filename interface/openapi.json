@@ -6094,7 +6094,7 @@
         "type": "object"
       },
       "JobDetail": {
-        "description": "A background job: what it does, who asked, how far it got, how it ended.\n\nIts events (progress, notices, changes of state) stream from\n`GET /jobs/{job}/events`. A job only of projects the session does not\nsee is listed `hidden` with its kind, store, who, state, times and\nprogress counts, and answers `404` at its own address; a `preview` job\nlists only the refs (and failures) of visible projects, with whole counts.",
+        "description": "A background job: what it does, who asked, how far it got, how it ended.\n\nIts events (progress, notices, changes of state) stream from\n`GET /jobs/{job_id}/events`. A job only of projects the session does not\nsee is listed `hidden` with its kind, store, who, state, times and\nprogress counts, and answers `404` at its own address; a `preview` job\nlists only the refs (and failures) of visible projects, with whole counts.",
         "examples": [
           {
             "actor": "local",
@@ -6213,7 +6213,7 @@
           },
           "hidden": {
             "default": false,
-            "description": "True for a job only of projects the session does not see, as `GET /jobs` lists it (ADR-047): its `params` are empty, its `session`, `result` and `error` `null`, its `progress` has `current` and `total` only; `GET /jobs/{job}`, its events and its log answer `404`.",
+            "description": "True for a job only of projects the session does not see, as `GET /jobs` lists it (ADR-047): its `params` are empty, its `session`, `result` and `error` `null`, its `progress` has `current` and `total` only; `GET /jobs/{job_id}`, its events and its log answer `404`.",
             "title": "Hidden",
             "type": "boolean"
           },
@@ -6661,7 +6661,7 @@
           },
           "kind": {
             "$ref": "#/components/schemas/ActionKind",
-            "description": "`check`: plan a run of each call in the store without its effects (what it would download, the labels, the size when the producer tells it), over the network; read the plans with `GET /jobs/{job}/plan`. `download`: run the calls in the store, over the network; it writes the store, so it needs the role `store_writer` or the setting `store_write_for_all`."
+            "description": "`check`: plan a run of each call in the store without its effects (what it would download, the labels, the size when the producer tells it), over the network; read the plans with `GET /jobs/{job_id}/plan`. `download`: run the calls in the store, over the network; it writes the store, so it needs the role `store_writer` or the setting `store_write_for_all`."
           },
           "pin": {
             "anyOf": [
@@ -12467,7 +12467,7 @@
             "title": "Finished At"
           },
           "job": {
-            "description": "Job id (`GET /jobs/{job}`).",
+            "description": "Job id (`GET /jobs/{job_id}`).",
             "title": "Job",
             "type": "string"
           },
@@ -20072,13 +20072,13 @@
     }
   },
   "info": {
-    "description": "HTTP API of Archiwista, a local browser of Kartograf data stores (read only\nin v0.1). The browser interface uses the same API.\n\n**Session.** Exchange a one-time token (`archiwista serve` prints it in the\naddress fragment; `archiwista token` issues one for an agent) with\n`POST /api/v1/session`; keep the `archiwista_session` cookie and the\nanswer's `csrf_token`, which only this answer holds. Every other request,\nreads included, sends the header `X-Archiwista-CSRF` equal to `csrf_token`.\nWithout a session every route answers `401 session_required`, without the\nheader (or with another token) `403 csrf_rejected`. `DELETE /api/v1/session`\nends the session. `GET /api/v1/server` (Nogat's `nogat-server/1`: the version,\nthe API's base, the interface's address and what this server serves) and\n`GET /api/v1/session/methods` answer without a session. This document,\n`GET /api/v1/openapi.json`, needs the session's cookie only; the page\n`/api/v1/docs/` shows it to a person.\n\n**Identifiers.** Stores are named by their configured id, slots and versions\nby their path in the store, projects by their id; only the file card's\n`paths` (copy path) and the settings hold absolute paths.\n\n**Lists.** `GET /slots` pages with `limit` (at most 200) and the opaque\n`next_cursor`; filters keep the names of the interface's filters, and\nunknown parameters are refused. Answers from the index carry `stale` and\n`stale_stores`: an unavailable store (a disconnected share) is answered as of\nits last complete pass, never as an empty result.\n\n**Background jobs.** `POST /stores/{store}/scan`, `…/footprints` and\n`…/link-check` answer `202` with the job and `Location: /api/v1/jobs/{job}`;\nwhile another job writes the store's index they answer `409 conflict` naming\nit in `job`. `GET /jobs/{job}/events` streams the job's `progress`, `notice`\nand `state` events as Server-Sent Events (`id` = event number), resumes after\n`Last-Event-ID` and ends after the final state. The stream needs the CSRF\nheader too, so read it with an HTTP client or `fetch`, not `EventSource`.\n\n**Areas.** `POST /areas` keeps an area: GeoJSON in WGS84 as\n`application/json`, or a GeoJSON, GeoPackage or zipped Shapefile as the raw\nbody (at most 50 MB, an archive at most 200 MB unpacked, 100 000 vertices,\nread in a process killed after 30 s); its `id` is used by `GET /slots`,\n`GET /local-coverage`, which rescans the area's slots first and measures the\nshare in the planar CRS of each country, and `/availability`: `POST` asks the\nsource what it has for the area and a product (a report younger than seven\ndays answers at once with `200`, else the job with `202`; offline `409`), and\n`GET` returns the last report without the network.\n\n**Errors** are RFC 9457 problems (`application/problem+json`) with a stable\n`code` and a `detail`; see the `ProblemDetails` schema. The texts for a person\n(`title`, `detail`, `hint`, the messages of invalid values) are English, and\nPolish when the request says `Accept-Language: pl`; `Content-Language` names\nthe language of the answer. The texts a job or a scan stores while it runs\n(notices, a store's status) are Polish.\n",
+    "description": "HTTP API of Archiwista, a local browser of Kartograf data stores (read only\nin v0.1). The browser interface uses the same API.\n\n**Paths.** Every path of this document is relative to the base `/api/v1` that\n`servers` names, `../v1` from this document's address: `/slots` is served at\n`/api/v1/slots`.\n\n**Session.** Exchange a one-time token (`archiwista serve` prints it in the\naddress fragment; `archiwista token` issues one for an agent) with\n`POST /api/v1/session`; keep the `archiwista_session` cookie and the\nanswer's `csrf_token`, which only this answer holds. Every other request,\nreads included, sends the header `X-Archiwista-CSRF` equal to `csrf_token`.\nWithout a session every route answers `401 session_required`, without the\nheader (or with another token) `403 csrf_rejected`. `DELETE /api/v1/session`\nends the session. `GET /api/v1/server` (Nogat's `nogat-server/1`: the version,\nthe API's base, the interface's address and what this server serves) and\n`GET /api/v1/session/methods` answer without a session. This document,\n`GET /api/v1/openapi.json`, needs the session's cookie only; the page\n`/api/v1/docs/` shows it to a person.\n\n**Identifiers.** Stores are named by their configured id, slots and versions\nby their path in the store, projects by their id; only the file card's\n`paths` (copy path) and the settings hold absolute paths.\n\n**Lists.** `GET /slots` pages with `limit` (at most 200) and the opaque\n`next_cursor`; filters keep the names of the interface's filters, and\nunknown parameters are refused. Answers from the index carry `stale` and\n`stale_stores`: an unavailable store (a disconnected share) is answered as of\nits last complete pass, never as an empty result.\n\n**Background jobs.** `POST /stores/{store}/scan`, `…/footprints` and\n`…/link-check` answer `202` with the job and `Location: /api/v1/jobs/{job_id}`;\nwhile another job writes the store's index they answer `409 conflict` naming\nit in `job`. `GET /jobs/{job_id}/events` streams the job's `progress`, `notice`\nand `state` events as Server-Sent Events (`id` = event number), resumes after\n`Last-Event-ID` and ends after the final state. The stream needs the CSRF\nheader too, so read it with an HTTP client or `fetch`, not `EventSource`.\n\n**Areas.** `POST /areas` keeps an area: GeoJSON in WGS84 as\n`application/json`, or a GeoJSON, GeoPackage or zipped Shapefile as the raw\nbody (at most 50 MB, an archive at most 200 MB unpacked, 100 000 vertices,\nread in a process killed after 30 s); its `id` is used by `GET /slots`,\n`GET /local-coverage`, which rescans the area's slots first and measures the\nshare in the planar CRS of each country, and `/availability`: `POST` asks the\nsource what it has for the area and a product (a report younger than seven\ndays answers at once with `200`, else the job with `202`; offline `409`), and\n`GET` returns the last report without the network.\n\n**Errors** are RFC 9457 problems (`application/problem+json`) with a stable\n`code` and a `detail`; see the `ProblemDetails` schema. The texts for a person\n(`title`, `detail`, `hint`, the messages of invalid values) are English, and\nPolish when the request says `Accept-Language: pl`; `Content-Language` names\nthe language of the answer. The texts a job or a scan stores while it runs\n(notices, a store's status) are Polish.\n",
     "title": "Archiwista",
     "version": "0.10.0"
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/v1/areas": {
+    "/areas": {
       "post": {
         "description": "Keep an area: GeoJSON in WGS84, or a GeoJSON, GeoPackage or zipped Shapefile.\n\nA file is read in a separate process killed after 30 s, converted from\nits CRS with the producer's pinned operation and never simplified; its\ncopy is kept for 7 days. The id comes from the geometry: the same area\nalways gets the same id. `Location` names the new resource.",
         "operationId": "create_area",
@@ -20327,10 +20327,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Create Area",
@@ -20339,7 +20337,7 @@
         ]
       }
     },
-    "/api/v1/areas/{area_id}": {
+    "/areas/{area_id}": {
       "get": {
         "description": "Return an area: geometry (WGS84), area in km² (planar CRS), countries.",
         "operationId": "get_area",
@@ -20454,10 +20452,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Area",
@@ -20466,7 +20462,7 @@
         ]
       }
     },
-    "/api/v1/availability": {
+    "/availability": {
       "get": {
         "description": "Return the last report of what the source has for an area and a product.\n\nRead from the index, never from the network: `checked_at` says when the\nsource was asked. Its rows rank the variants of each year; the fixed\ndimensions (`horizontal`, `resolution`, `vertical_crs`) leave a year without\nthem `no_data`, and a `store` gives each variant its store badge. An\nunknown area, a store that is not configured, and an area without a report\nof the product, are `404`.",
         "operationId": "get_availability",
@@ -20689,10 +20685,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Availability",
@@ -20701,7 +20695,7 @@
         ]
       },
       "post": {
-        "description": "Ask what the source has for an area and a product.\n\nA report younger than seven days answers `200` with `AvailabilityInfo`\n(its rows read as `GET` reads them) unless `force` is set. Otherwise `202`\nwith the `availability` job and `Location: /api/v1/jobs/{job}`; follow it\nwith `GET /jobs/{job}/events`. In offline mode that is `409 offline_mode`,\nand nothing is recorded. An unknown area or a store that is not configured\nis `404`; a producer whose plugin is missing `503`; a product the producer\ndoes not check `422 unsupported`.",
+        "description": "Ask what the source has for an area and a product.\n\nA report younger than seven days answers `200` with `AvailabilityInfo`\n(its rows read as `GET` reads them) unless `force` is set. Otherwise `202`\nwith the `availability` job and `Location: /api/v1/jobs/{job_id}`; follow it\nwith `GET /jobs/{job_id}/events`. In offline mode that is `409 offline_mode`,\nand nothing is recorded. An unknown area or a store that is not configured\nis `404`; a producer whose plugin is missing `503`; a product the producer\ndoes not check `422 unsupported`.",
         "operationId": "check_availability",
         "requestBody": {
           "content": {
@@ -21064,10 +21058,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Check Availability",
@@ -21076,7 +21068,7 @@
         ]
       }
     },
-    "/api/v1/commands": {
+    "/commands": {
       "get": {
         "description": "List the commands of the producers' catalogs with their options.\n\nWithout `producer`, the commands of every producer whose plugin is\navailable and offers commands, by producer id and each in the producer's\norder; the others are left out (`GET /sources` says why). With it, only\nthat producer's: one whose plugin is not available answers `503`\n(`source_unavailable`, `details.source` and the fix), one that offers no\ncommands `422 unsupported`. The summaries and descriptions are in the\nlanguage of `Accept-Language` when the producer has it. Nothing here uses\nthe network.",
         "operationId": "list_commands",
@@ -21219,10 +21211,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Commands",
@@ -21231,7 +21221,7 @@
         ]
       }
     },
-    "/api/v1/commands/area": {
+    "/commands/area": {
       "post": {
         "description": "Give a call an area of Archiwista in place of the area it names.\n\nFor a pasted command run on a project's area, or on any area of `/areas`\n(A-ADR-049 erratum 5). The options that choose an area go (a sheet, a box,\na file, a TERYT code…) and the area takes their place: as the command's\ngeometry file when it has one (`way` `geometry`: the path of the area's\nGeoJSON Archiwista keeps, which `validate` and the jobs accept), else as\nthe box that encloses it (`way` `bbox`: the producer may select data\noutside the area). A country the command needs with an area and the call\ndoes not give is the area's. The answer is the call, its line without a\nstore root and the replaced options; nothing is checked against a store\n(`POST /commands/validate` does). An unknown area is `404`; a command\noutside the catalog `400` (`unknown_command`); a command that takes no\narea `422 unsupported` (`no_area_option`), as is a producer without\ncommands (`no_commands`) or without areas (`no_area_commands`).",
         "operationId": "apply_command_area",
@@ -21382,10 +21372,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Apply Command Area",
@@ -21394,7 +21382,7 @@
         ]
       }
     },
-    "/api/v1/commands/format": {
+    "/commands/format": {
       "post": {
         "description": "Write the producer's command line of a call (`kartograf …`).\n\nThe line is the producer's canonical one, and `POST /commands/parse` reads\nit back into the same call; `run` gives what goes beside the options\n(`root`, `check`, ...). The call is not checked against the catalog's\nrules: a command or an option the producer does not know, an option also\ngiven in `run` or a value of a wrong form is `400 validation_error` with\nthe producer's own text.",
         "operationId": "format_command",
@@ -21527,10 +21515,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Format Command",
@@ -21539,7 +21525,7 @@
         ]
       }
     },
-    "/api/v1/commands/parse": {
+    "/commands/parse": {
       "post": {
         "description": "Read a pasted command line of a producer into a call.\n\nThe answer has the command, its `options` in the JSON form of the catalog\nand `run`: what the line gives beside the options (`root`, `check`,\n`force`, ...). The producer's parser decides: a mistake of the line is\n`400 validation_error` with the producer's own text and hint, the option\nin `details.option` and `details.reason` `kartograf_error` for Kartograf.\nNothing is checked against a store.",
         "operationId": "parse_command",
@@ -21672,10 +21658,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Parse Command",
@@ -21684,7 +21668,7 @@
         ]
       }
     },
-    "/api/v1/commands/validate": {
+    "/commands/validate": {
       "post": {
         "description": "Check a call of a command of a producer's catalog without the network.\n\nA command that works on a store (`store` of `GET /commands`) is checked\nwith the producer's directory of the configured store `store` names,\nnever with the producer's default root: without `store` it is `400`\n(`store_required`), a store without a directory of the producer `400`\n(`store_without_producer`), an unknown one `404`. An option that is a file\npath (`path_role`) is `403` (`path_outside_root`, `details.option`): the\nproducer would open it on the server; an input naming an area's GeoJSON\nArchiwista wrote, as the command lines of `/availability` do,\nis none. A command outside the catalog is `400` (`unknown_command`). The\nproducer's refusal is `400 validation_error` with its own text and hint\nand the option in `details.option`. The answer is the call with the\noptions as the producer reads them; `run` is empty.",
         "operationId": "validate_command",
@@ -21835,10 +21819,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Validate Command",
@@ -21847,7 +21829,7 @@
         ]
       }
     },
-    "/api/v1/compare": {
+    "/compare": {
       "get": {
         "description": "Compare the metadata of two objects, each named by a `ref` of an answer.\n\nRows hold a field's human name and the values of A and B, marked by\n`differs`: a store version's index fields, then its raw sidecar's fields\nas flattened JSON paths; an own file's or a snapshot's fields (objects,\nextent, CRS, size, content identity, author, note, dates), then its\nobjects per layer. Mixed pairs are allowed (a snapshot with its working\nfile, versions of two slots); `schema_diff` lists layers and fields added,\nremoved or retyped when both sides have vector layers; `attribution` and\n`terms_notice` are the lines the terms of the versions' providers require.\nA malformed reference is `422 invalid_ref`; an unknown object, or one of\na project the caller does not see, `404`.",
         "operationId": "get_comparison",
@@ -21970,10 +21952,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Comparison",
@@ -21982,7 +21962,7 @@
         ]
       }
     },
-    "/api/v1/directory": {
+    "/directory": {
       "get": {
         "description": "List the enabled accounts and the groups to share a project with.\n\nAny session, an agent's too: ids and names only, without roles,\nmemberships or disabled accounts.",
         "operationId": "get_directory",
@@ -22042,10 +22022,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Directory",
@@ -22054,7 +22032,7 @@
         ]
       }
     },
-    "/api/v1/groups": {
+    "/groups": {
       "get": {
         "description": "List every group with its members (``admin``).",
         "operationId": "list_groups",
@@ -22114,10 +22092,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Groups",
@@ -22215,10 +22191,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Add Group",
@@ -22227,7 +22201,7 @@
         ]
       }
     },
-    "/api/v1/groups/{group_id}": {
+    "/groups/{group_id}": {
       "delete": {
         "description": "Delete a group and the project entries naming it (``admin``).",
         "operationId": "remove_group",
@@ -22314,10 +22288,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Remove Group",
@@ -22326,7 +22298,7 @@
         ]
       }
     },
-    "/api/v1/groups/{group_id}/members": {
+    "/groups/{group_id}/members": {
       "put": {
         "description": "Replace a group's members (``admin``).",
         "operationId": "set_group_members",
@@ -22430,10 +22402,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Set Group Members",
@@ -22442,7 +22412,7 @@
         ]
       }
     },
-    "/api/v1/health": {
+    "/health": {
       "get": {
         "description": "Return versions, producer plugins, the local index and each store's state.\n\nA store not scanned yet is `unknown`. An unavailable store (e.g. a\ndisconnected share) is `stale`: lists still answer from the index as of\nits `indexed_at`. `previews` gives the preview cache's use against its\nlimit and the render processes, `own_data` the end of the last scan of\nevery project's own data and whether one waits or runs.",
         "operationId": "get_health",
@@ -22502,10 +22472,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Health",
@@ -22514,7 +22482,7 @@
         ]
       }
     },
-    "/api/v1/jobs": {
+    "/jobs": {
       "get": {
         "description": "List background jobs newest first, with who started each (`actor`).\n\nEveryone sees every job of the queue (ADR-047): a job only of projects\nthe session does not see is listed `hidden`, with its kind, store, who,\nstate, times and progress counts only, and a `preview` job lists only\nthe refs (and failures) of visible projects. `project` keeps the jobs\nwith that project's data (`404` for a project the session does not see).",
         "operationId": "list_jobs",
@@ -22725,10 +22693,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Jobs",
@@ -22737,7 +22703,7 @@
         ]
       },
       "post": {
-        "description": "Start a job of calls of a producer's catalog on a configured store.\n\nOne job runs all its `calls`, one after the other: all the lines of a\nreport's row, or of a pasted list. `check` plans a run of each call in\nthe store's directory of the producer without its effects, over the\nnetwork; its plans are read with `GET /jobs/{job}/plan` once the job\nsucceeded or ended `partial` (some calls or positions could not be\nchecked: `result.calls` says which). `download` runs the calls there and\nwrites the store; with `plan_job` each runs the plan that `check` job\nkept of it. The answer is `202` with the job and `Location:\n/api/v1/jobs/{job}`; follow it with `GET /jobs/{job}/events`. Refused\nbefore a job exists: a download by a session that may not write the\nstores (`403`, `permission_denied`: neither the role `store_writer` nor\nthe setting `store_write_for_all`), a store that is not configured\n(`404`), a command outside the catalog (`400`, `unknown_command`), a\nstore without a directory of the producer (`400`,\n`store_without_producer`), a command on no store or without a check\n(`422`, `no_store`, `no_check`), an option that is a file path (`403`,\n`path_outside_root`; an input naming an area's GeoJSON Archiwista\nwrote, as the command lines of `/availability` do, is none), the\nproducer's refusal of the options (`400` with\nits text and `details.option`), each refusal of a call naming its place\n(`details.call`), a `plan_job` the session does not see or without a\nkept plan (`404`) or of another store, producer or calls (`409`,\n`plan_mismatch`), a producer whose plugin is missing (`503`) and offline\nmode (`409 offline_mode`). With `pin` (a download only) the session also\nneeds `project.write` of the project (`404` for one it does not see,\n`403` for one it may not change), the group's name must keep the rule\n(`400 invalid_group_name`) and be free (`409 group_exists`), and the\nproject's store of the producer must be the job's (`409 other_store`)\nand configured (`409 unknown_store`).",
+        "description": "Start a job of calls of a producer's catalog on a configured store.\n\nOne job runs all its `calls`, one after the other: all the lines of a\nreport's row, or of a pasted list. `check` plans a run of each call in\nthe store's directory of the producer without its effects, over the\nnetwork; its plans are read with `GET /jobs/{job_id}/plan` once the job\nsucceeded or ended `partial` (some calls or positions could not be\nchecked: `result.calls` says which). `download` runs the calls there and\nwrites the store; with `plan_job` each runs the plan that `check` job\nkept of it. The answer is `202` with the job and `Location:\n/api/v1/jobs/{job_id}`; follow it with `GET /jobs/{job_id}/events`. Refused\nbefore a job exists: a download by a session that may not write the\nstores (`403`, `permission_denied`: neither the role `store_writer` nor\nthe setting `store_write_for_all`), a store that is not configured\n(`404`), a command outside the catalog (`400`, `unknown_command`), a\nstore without a directory of the producer (`400`,\n`store_without_producer`), a command on no store or without a check\n(`422`, `no_store`, `no_check`), an option that is a file path (`403`,\n`path_outside_root`; an input naming an area's GeoJSON Archiwista\nwrote, as the command lines of `/availability` do, is none), the\nproducer's refusal of the options (`400` with\nits text and `details.option`), each refusal of a call naming its place\n(`details.call`), a `plan_job` the session does not see or without a\nkept plan (`404`) or of another store, producer or calls (`409`,\n`plan_mismatch`), a producer whose plugin is missing (`503`) and offline\nmode (`409 offline_mode`). With `pin` (a download only) the session also\nneeds `project.write` of the project (`404` for one it does not see,\n`403` for one it may not change), the group's name must keep the rule\n(`400 invalid_group_name`) and be free (`409 group_exists`), and the\nproject's store of the producer must be the job's (`409 other_store`)\nand configured (`409 unknown_store`).",
         "operationId": "start_job",
         "requestBody": {
           "content": {
@@ -22907,10 +22873,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Start Job",
@@ -22919,7 +22883,7 @@
         ]
       }
     },
-    "/api/v1/jobs/{job}": {
+    "/jobs/{job_id}": {
       "get": {
         "description": "Return a job: who started it, its state, progress, and result or error.\n\nA job only of projects the session does not see answers `404`, as an\nunknown one; a `preview` job lists only the refs of visible projects.",
         "operationId": "get_job",
@@ -22927,14 +22891,14 @@
           {
             "description": "Job id.",
             "in": "path",
-            "name": "job",
+            "name": "job_id",
             "required": true,
             "schema": {
               "description": "Job id.",
               "examples": [
                 "3f9c1a7e5b2d4c60"
               ],
-              "title": "Job",
+              "title": "Job Id",
               "type": "string"
             }
           }
@@ -23034,10 +22998,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Job",
@@ -23046,22 +23008,22 @@
         ]
       }
     },
-    "/api/v1/jobs/{job}/cancel": {
+    "/jobs/{job_id}/cancel": {
       "post": {
-        "description": "Cancel a job that waits or runs; answer `202` with the job as it is then.\n\nA waiting job is `cancelled` at once, without a worker. A running one is\ninterrupted as Ctrl+C would and ends `cancelled` when its worker has\nstopped, within 30 s (then it is killed); a download publishes no half\nversion and its finished files are read into the index. A job another\nprocess runs (`archiwista jobs start` at the terminal) is stopped by\nthat process within a second. Follow the end with `GET\n/jobs/{job}/events`. Only whoever started the job (`actor`) or an\nadministrator cancels it (`403 permission_denied`); a job that has ended\nis `409` (`job_finished`); a job only of projects the session does not\nsee is `404`.",
+        "description": "Cancel a job that waits or runs; answer `202` with the job as it is then.\n\nA waiting job is `cancelled` at once, without a worker. A running one is\ninterrupted as Ctrl+C would and ends `cancelled` when its worker has\nstopped, within 30 s (then it is killed); a download publishes no half\nversion and its finished files are read into the index. A job another\nprocess runs (`archiwista jobs start` at the terminal) is stopped by\nthat process within a second. Follow the end with `GET\n/jobs/{job_id}/events`. Only whoever started the job (`actor`) or an\nadministrator cancels it (`403 permission_denied`); a job that has ended\nis `409` (`job_finished`); a job only of projects the session does not\nsee is `404`.",
         "operationId": "cancel_job",
         "parameters": [
           {
             "description": "Job id.",
             "in": "path",
-            "name": "job",
+            "name": "job_id",
             "required": true,
             "schema": {
               "description": "Job id.",
               "examples": [
                 "3f9c1a7e5b2d4c60"
               ],
-              "title": "Job",
+              "title": "Job Id",
               "type": "string"
             }
           }
@@ -23191,10 +23153,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Cancel Job",
@@ -23203,7 +23163,7 @@
         ]
       }
     },
-    "/api/v1/jobs/{job}/events": {
+    "/jobs/{job_id}/events": {
       "get": {
         "description": "Stream a job's events: `progress`, `notice` and `state` (SSE).\n\nEach message's `id` is the event's number (from 1), `event` its type and\n`data` one line of JSON: `progress` has `current` and `total` (a scan\nadds `segment` and `entries`, footprints `written` and `failed`),\n`notice` has `level` (`info`, `warning`), `code` and a `message` (Polish: a\nnotice is written as the job runs), `state` has `state` and, at the end,\n`result` (succeeded) or `error` (`code`, `detail`, `hint` and `details`\nwith the `reason`; the texts in the language of the request). The stream\nends after the\nfinal state; stop reconnecting then. A `: keepalive` comment comes after\n15 s of silence. A job only of projects the session does not see answers\n`404`; a `preview` job's final state lists the failures of visible refs.\nThe stream also ends about a second after its session does (a sign-out,\nits expiry, an ended session, a disabled account), or once the session\nno longer sees the job.",
         "operationId": "get_job_events",
@@ -23211,14 +23171,14 @@
           {
             "description": "Job id.",
             "in": "path",
-            "name": "job",
+            "name": "job_id",
             "required": true,
             "schema": {
               "description": "Job id.",
               "examples": [
                 "3f9c1a7e5b2d4c60"
               ],
-              "title": "Job",
+              "title": "Job Id",
               "type": "string"
             }
           },
@@ -23341,10 +23301,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Job Events",
@@ -23353,7 +23311,7 @@
         ]
       }
     },
-    "/api/v1/jobs/{job}/log": {
+    "/jobs/{job_id}/log": {
       "get": {
         "description": "Return the end of a job's log: its worker's standard error, in English.\n\nThe last MiB at most (`truncated`), read as the job runs. A job that never\nstarted its worker, or whose log went with the old logs (90 days, 1 GB),\nis `404`, as is a job only of projects the session does not see; a\n`preview` job that also builds files of projects the session does not\nsee is `403 permission_denied`.",
         "operationId": "get_job_log",
@@ -23361,14 +23319,14 @@
           {
             "description": "Job id.",
             "in": "path",
-            "name": "job",
+            "name": "job_id",
             "required": true,
             "schema": {
               "description": "Job id.",
               "examples": [
                 "3f9c1a7e5b2d4c60"
               ],
-              "title": "Job",
+              "title": "Job Id",
               "type": "string"
             }
           }
@@ -23468,10 +23426,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Job Log",
@@ -23480,7 +23436,7 @@
         ]
       }
     },
-    "/api/v1/jobs/{job}/plan": {
+    "/jobs/{job_id}/plan": {
       "get": {
         "description": "Return the plans a `check` job kept: what a run of its calls would do.\n\nRead from the index, never from the network: `checked_at` says when the\nsource was asked. The plans are kept from the end of a job that\nsucceeded or ended `partial` for as long as the job, one per call\nplanned; a call whose check failed has none (the job's `result.calls`\nsays why). A job the session does not see, one that is no `check`, one\nstill running and one that failed are `404`.",
         "operationId": "get_job_plan",
@@ -23488,14 +23444,14 @@
           {
             "description": "Job id.",
             "in": "path",
-            "name": "job",
+            "name": "job_id",
             "required": true,
             "schema": {
               "description": "Job id.",
               "examples": [
                 "3f9c1a7e5b2d4c60"
               ],
-              "title": "Job",
+              "title": "Job Id",
               "type": "string"
             }
           }
@@ -23595,10 +23551,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Job Plan",
@@ -23607,7 +23561,7 @@
         ]
       }
     },
-    "/api/v1/jobs/{job}/retry": {
+    "/jobs/{job_id}/retry": {
       "post": {
         "description": "Start a job that did not succeed again; answer `202` with the new job.\n\nA job that ended `partial`, `failed`, `interrupted` (the server stopped\nmeanwhile) or `cancelled` is submitted again with its kind, store and\n`params` as the session sees them, as a new job of the session (its\n`actor`), with `Location: /api/v1/jobs/{new job}`. A download fetches\nonly what its store still lacks: units it finished are not fetched\nagain. What the kind needs at its start is asked again: a download needs\nthe role `store_writer` or the setting `store_write_for_all` (and one\nthat pins into a project, the project's owner or an administrator, with\nits group's name still free: `409 group_exists`), a snapshot the\nproject's owner or an administrator, a store's scan, unit outlines, a\nlink check or a scan of every\nproject's data folder an administrator (`403 permission_denied`); a scan\nof one project's data folder keeps to a person's limits (`429\nrate_limited`). A job that succeeded or has not ended is `409`\n(`job_succeeded`, `job_active`); the new job is refused as any job of its\nkind (another job writing the store's index or of the same project,\noffline mode: `409`; a store no longer configured: `404`). A job only of\nprojects the session does not see is `404`.",
         "operationId": "retry_job",
@@ -23615,14 +23569,14 @@
           {
             "description": "Job id.",
             "in": "path",
-            "name": "job",
+            "name": "job_id",
             "required": true,
             "schema": {
               "description": "Job id.",
               "examples": [
                 "3f9c1a7e5b2d4c60"
               ],
-              "title": "Job",
+              "title": "Job Id",
               "type": "string"
             }
           }
@@ -23810,10 +23764,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Retry Job",
@@ -23822,7 +23774,7 @@
         ]
       }
     },
-    "/api/v1/local-coverage": {
+    "/local-coverage": {
       "get": {
         "description": "Return how much of an area the store's current versions of a product cover.\n\nThe area's slots are rescanned first (at most 500); the share is measured\nin the planar CRS of each country (EPSG:2180 for PL, EPSG:5514 for CZ).\nAn unavailable store, a rescan out of time or too many slots answer from\nthe index, with `stale` and `stale_reason`.",
         "operationId": "get_local_coverage",
@@ -24010,10 +23962,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Local Coverage",
@@ -24022,7 +23972,7 @@
         ]
       }
     },
-    "/api/v1/local-layers": {
+    "/local-layers": {
       "get": {
         "description": "Return the layers of a store's product: years, campaigns, editions.\n\nA layer is a variant (product, CRSs and resolution, not the file\nformat: its formats are badges) and a data year — never the download's\nyear; a version without one joins its edition, else its label.\n`group=campaign` splits a year by campaign. With `area_id` the area's\nslots are rescanned first (at most 500, not again within a minute), and\neach layer has its local coverage in the area's planar CRS (`frame`),\nits outlines there, its versions with their previews, and the\naddresses of its thumbnail and map tiles (`v` changes as previews get\nready; one `preview` job per layer builds the missing ones). Without it,\nonly the counts of the whole store. An unavailable store, a rescan out\nof time or too many slots answer from the index, with `stale` and\n`stale_reason`.",
         "operationId": "get_local_layers",
@@ -24207,10 +24157,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Local Layers",
@@ -24219,7 +24167,7 @@
         ]
       }
     },
-    "/api/v1/local-layers/thumbnail.png": {
+    "/local-layers/thumbnail.png": {
       "get": {
         "description": "Return a layer's PNG in the area's planar frame, `size` pixels a side.\n\nDrawn from the layer's ready previews, newest on top; a version still\nwithout one is left out (its outline is in the `LayerSet`). Use the\n`thumbnail_url` of the `LayerSet`, adding `size` or `style`.",
         "operationId": "get_layer_thumbnail",
@@ -24549,10 +24497,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Layer Thumbnail",
@@ -24561,7 +24507,7 @@
         ]
       }
     },
-    "/api/v1/local-layers/tiles/{z}/{x}/{y}.png": {
+    "/local-layers/tiles/{z}/{x}/{y}.png": {
       "get": {
         "description": "Return the map tile `z/x/y` of a layer (EPSG:3857, 256 pixels).\n\nOne raster source per layer on the map: the tile lays the tiles of the\nlayer's ready versions over each other, the others transparent. Below\nthe layer's `minzoom`, or outside its versions' extent: `404` (show the\noutlines). Use the `tiles_url` of the `LayerSet`.",
         "operationId": "get_layer_tile",
@@ -24916,10 +24862,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Layer Tile",
@@ -24928,7 +24872,7 @@
         ]
       }
     },
-    "/api/v1/log": {
+    "/log": {
       "get": {
         "description": "Return a page of the action log, newest entry first (administrators).\n\n`total` counts every entry the filters select; `next_cursor` is the\n`cursor` of the next page. Reading is not logged; an export is.",
         "operationId": "get_log",
@@ -25175,10 +25119,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Log",
@@ -25187,7 +25129,7 @@
         ]
       }
     },
-    "/api/v1/log/export": {
+    "/log/export": {
       "get": {
         "description": "Stream every entry the filters select (administrators).\n\nThe export is logged first (`log.export` with the filters, the format and\nthe count) and holds the entries older than that entry.",
         "operationId": "export_log",
@@ -25409,10 +25351,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Export Log",
@@ -25421,7 +25361,7 @@
         ]
       }
     },
-    "/api/v1/map/footprints": {
+    "/map/footprints": {
       "get": {
         "description": "List outlines in a map view (WGS84) with the catalog filters, or a grid.\n\nAbove `limit` the answer is `aggregated`: `cells` count outline centres.\nFiles without outline are never drawn: `groups.none` counts them. With\n`project`, only versions pinned in that project; a project not visible\nis `404`.",
         "operationId": "list_footprints",
@@ -25741,10 +25681,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Footprints",
@@ -25753,7 +25691,7 @@
         ]
       }
     },
-    "/api/v1/map/sheets": {
+    "/map/sheets": {
       "get": {
         "description": "List sheets (godła) of a sheet system and scale in a view, with outlines.\n\nA producer without sheet grids answers `unsupported`; a system or scale\nthe producer does not know is `422 kartograf_error` with its message.",
         "operationId": "list_sheets",
@@ -25911,10 +25849,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Sheets",
@@ -25923,7 +25859,7 @@
         ]
       }
     },
-    "/api/v1/map/stations": {
+    "/map/stations": {
       "get": {
         "description": "List the located stations of a map view (WGS84), or their grid.\n\nAbove `limit` the answer is `aggregated`: `cells` count stations.\nStations without a location are never drawn: `counts.unlocated` counts\nthem. With `dataset` each point has the state and label of each variable;\na station without a series of it is drawn too, with no data of it, so a\nstation catalog downloaded alone shows its stations.",
         "operationId": "list_map_stations",
@@ -26349,10 +26285,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Map Stations",
@@ -26362,7 +26296,7 @@
         ]
       }
     },
-    "/api/v1/preferences": {
+    "/preferences": {
       "get": {
         "description": "Return the session's own preferences; the defaults before the first change.\n\nA person's, an agent's account's, the owner's in local mode.",
         "operationId": "get_preferences",
@@ -26422,10 +26356,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Preferences",
@@ -26523,10 +26455,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Put Preferences",
@@ -26535,9 +26465,9 @@
         ]
       }
     },
-    "/api/v1/previews/warm": {
+    "/previews/warm": {
       "post": {
-        "description": "Prepare the first look at current versions ahead; answer `202` with the job.\n\nThe `preview_warm` job renders, at the lowest priority and without the\nnetwork, what a person's first look at a current version asks for: the\npreview pane's thumbnail and the map's tiles at the file's smallest zoom.\nIt keeps within the room the preview cache has without evicting\npreviews used in the last week, and ends `partial` with `stopped:\ncache_full` and the versions `skipped` when that runs out. The filters\nnarrow what it prepares; no body is every store's current versions.\n`project` adds that project's own data and makes the job the project's:\nonly those who see the project see it. A request of the filters of a\nwaiting warm-up gets that job. Any session may ask; a store that is not\nconfigured, a project the session does not see and an area the index\ndoes not keep are `404`. The answer has `Location: /api/v1/jobs/{job}`;\nfollow the job with `GET /jobs/{job}/events`.",
+        "description": "Prepare the first look at current versions ahead; answer `202` with the job.\n\nThe `preview_warm` job renders, at the lowest priority and without the\nnetwork, what a person's first look at a current version asks for: the\npreview pane's thumbnail and the map's tiles at the file's smallest zoom.\nIt keeps within the room the preview cache has without evicting\npreviews used in the last week, and ends `partial` with `stopped:\ncache_full` and the versions `skipped` when that runs out. The filters\nnarrow what it prepares; no body is every store's current versions.\n`project` adds that project's own data and makes the job the project's:\nonly those who see the project see it. A request of the filters of a\nwaiting warm-up gets that job. Any session may ask; a store that is not\nconfigured, a project the session does not see and an area the index\ndoes not keep are `404`. The answer has `Location: /api/v1/jobs/{job_id}`;\nfollow the job with `GET /jobs/{job_id}/events`.",
         "operationId": "warm_previews",
         "requestBody": {
           "content": {
@@ -26651,10 +26581,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Warm Previews",
@@ -26663,7 +26591,7 @@
         ]
       }
     },
-    "/api/v1/products": {
+    "/products": {
       "get": {
         "description": "List indexed products with the producer's names and counts.\n\nOnly what scans found; a segment the producer does not recognise is\nlisted under the product `null`. `name` is the producer's name of a\nproduct when it gives one.",
         "operationId": "list_products",
@@ -26764,10 +26692,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Products",
@@ -26776,7 +26702,7 @@
         ]
       }
     },
-    "/api/v1/projects": {
+    "/projects": {
       "get": {
         "description": "List projects the session's principal sees, with their counts.\n\n`project_write` says of each project whether the principal may change it;\n`attribution` and `terms_notice` are the lines the providers' terms\nrequire with the data the listed projects pin.",
         "operationId": "list_projects",
@@ -26877,10 +26803,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Projects",
@@ -27038,10 +26962,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Create Project",
@@ -27050,7 +26972,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}": {
+    "/projects/{project}": {
       "delete": {
         "description": "Remove a project from Archiwista, never its data (`project.delete`); `204`.\n\nUnder the project's lock it removes only what Archiwista wrote in the\ndirectory: `archiwista-project.json`, the area files of `areas/` and the\nexports `exports/` (`obszary/` and `eksport/` in 0.5.0's names). The own\ndata (`data/` or `dane/`, with its snapshots)\nand every other file stay; the directory goes only when it is then\nempty. The project's access entry and its rows of the index go; no store\nis touched, so its pinned versions stay there. Its activity stays in the\naction log. Needs the project's owner or an administrator (`403\npermission_denied`); a project the session does not see is `404`.\nRefused: a job of the project that waits or runs (`409 conflict`, that\njob in `details.job`), a project file Archiwista cannot read (`409`,\n`invalid_project_file`, `unsupported_project_schema`), a lock another\nchange holds (`409`, `project_locked`) and an entry that cannot be\nremoved (`500`, `io_error`).",
         "operationId": "delete_project",
@@ -27200,10 +27122,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Delete Project",
@@ -27325,10 +27245,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Project",
@@ -27502,10 +27420,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Update Project",
@@ -27514,7 +27430,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/access": {
+    "/projects/{project}/access": {
       "get": {
         "description": "Return a project's owner and visibility (its owner or ``admin``).\n\nA project the principal does not see answers ``404 not_found``; one they\nsee but do not manage ``403 permission_denied``.",
         "operationId": "project_access",
@@ -27608,10 +27524,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Project Access",
@@ -27722,10 +27636,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Share Project",
@@ -27734,7 +27646,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/activity": {
+    "/projects/{project}/activity": {
       "get": {
         "description": "Page what was done to a project and its jobs, newest first.\n\nThe project's entries of the action log: its changes (`project.*`) and\nthe start, retry and cancelling of its jobs, done or failed. For whoever\nsees the project; the client address and the session are not given.",
         "operationId": "get_project_activity",
@@ -27882,10 +27794,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Project Activity",
@@ -27894,7 +27804,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/area": {
+    "/projects/{project}/area": {
       "put": {
         "description": "Set a project's area from `/areas`, or clear it with `null` (`project.area`).\n\nThe area is written into the project's `areas/` (`obszary/` in a project\nin 0.5.0's names) as `<area id>.geojson`;\na file of another area is never overwritten or removed. A closed set keeps\nthe area it was closed for: while the project holds one, another area or\nnone is refused (`409`, `set_closed`, the set in `details.group`: open it\nfor editing first); the same area again is not a change. Needs the\nproject's owner or an administrator. Refused as `PATCH` is, and an\nunknown area (`404`).",
         "operationId": "set_project_area",
@@ -28061,10 +27971,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Set Project Area",
@@ -28073,7 +27981,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/data-dir": {
+    "/projects/{project}/data-dir": {
       "put": {
         "description": "Give a project another data folder, or its default one again (`null`).\n\nThe default is `data/` (`dane/` in a project in 0.5.0's names). The\nproject's owner or an administrator (`403 permission_denied`\notherwise; the folder is where snapshots are written). The folder must\nbe an existing, readable directory outside every store, Archiwista's\ndata and other projects' folders, and for an owner who is no\nadministrator inside the project's directory after resolving links (`400\nvalidation_error` with `problems` otherwise, e.g. the code\n`own_data_dir_outside_project`). A change is in the action log\n(`project.data_dir`). Its scan starts at once (`own_scan`).",
         "operationId": "put_data_dir",
@@ -28198,10 +28106,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Put Data Dir",
@@ -28210,7 +28116,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/exports": {
+    "/projects/{project}/exports": {
       "get": {
         "description": "List a project's exports, each saying whether the project changed after it.\n\n`changed_since`: the project file was written after the export, so the\nexport may no longer show its pins; write it again. `zip`: the export\nhas its ZIP (`GET …/exports/{name}/zip`). For whoever sees the project.",
         "operationId": "list_project_exports",
@@ -28325,10 +28231,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Project Exports",
@@ -28502,10 +28406,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Export Project",
@@ -28514,7 +28416,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/exports/{name}/zip": {
+    "/projects/{project}/exports/{name}/zip": {
       "get": {
         "description": "Send the ZIP of a project's export, written with `zip` (`<name>.zip`).\n\nFor whoever sees the project; `404 not_found` for an export without\none. A link of the interface (`Sec-Fetch-Site: same-origin`) needs no\n`X-Archiwista-CSRF` and nothing is cached, as a file download.",
         "operationId": "get_project_export_zip",
@@ -28639,10 +28541,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Project Export Zip",
@@ -28651,7 +28551,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files": {
+    "/projects/{project}/files": {
       "get": {
         "description": "List a project's own files by path, with their data folder.\n\n`state` filters by the file's state (`ok`, `unrecognized`, `unreadable`,\n`missing`) or its change since its last snapshot (`unsnapshotted`,\n`unchanged`, `changed`). A folder not scanned yet has `scanned_at: null`\nand no files: `POST /projects/{project}/scan` reads it.",
         "operationId": "list_own_files",
@@ -28840,10 +28740,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Own Files",
@@ -28852,7 +28750,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}": {
+    "/projects/{project}/files/{file_id}": {
       "get": {
         "description": "Return everything known of an own file: layers, extent, snapshots, preview.\n\n`history` holds its observed states (newest first, at most 200),\n`snapshots` its snapshots in `.versions/` (`.wersje/` in a project in\n0.5.0's names) with their `ref`, and `preview` the answer of\n`GET …/preview`.",
         "operationId": "get_own_file",
@@ -28982,10 +28880,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Own File",
@@ -28994,7 +28890,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/features": {
+    "/projects/{project}/files/{file_id}/features": {
       "get": {
         "description": "Return the features of a map view of an own file as GeoJSON in WGS84.\n\nSimplified to `zoom`, at most `limit` features; `number_matched`,\n`truncated` and `simplified` tell what was left out.",
         "operationId": "get_own_features",
@@ -29309,10 +29205,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Own Features",
@@ -29321,7 +29215,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/file": {
+    "/projects/{project}/files/{file_id}/file": {
       "get": {
         "description": "Download an own file, or one file of its set (`member`), also `HEAD`.\n\nFor those who see the project, from a data folder the rules of its scan\nlet be read now (else `409 own_folder_invalid`); a file changed since its\nscan is `409 own_file_changed` (`POST /projects/{project}/scan` refreshes\nit).",
         "operationId": "download_own_file",
@@ -29539,10 +29433,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Download Own File",
@@ -29551,7 +29443,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/layers": {
+    "/projects/{project}/files/{file_id}/layers": {
       "get": {
         "description": "Return the layers of an own file for the Wachlarz: its versions.\n\nThe working file (`key` `file`, „plik roboczy”) on top, then its\nsnapshots newest first (`snapshot:<label>`), one object each with the\nstate and addresses of its own `…/preview`: a file changed since its\nscan is `unavailable`. `frame` holds all their extents (their union with\nroom for markers on its edges) in the planar CRS of their country (PL:\nEPSG:2180, CZ: EPSG:5514); each `thumbnail_url` draws its object in it,\n`tiles_url` are its map tiles.",
         "operationId": "get_own_file_layers",
@@ -29707,10 +29599,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Own File Layers",
@@ -29719,7 +29609,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/members": {
+    "/projects/{project}/files/{file_id}/members": {
       "get": {
         "description": "Return the members of an own archive: names, sizes; nothing unpacked.",
         "operationId": "get_own_members",
@@ -29965,10 +29855,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Own Members",
@@ -29977,7 +29865,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/preview": {
+    "/projects/{project}/files/{file_id}/preview": {
       "get": {
         "description": "Return the preview of an own file: state, styles, legend and addresses.\n\nA file changed since its scan is described with the reason\n`changed_since_scan` (`POST /projects/{project}/scan` refreshes it). Use\nthe addresses it gives (`thumbnail_url`, `tiles_url`, `features_url`,\n`members_url`); never compose them.",
         "operationId": "get_own_preview",
@@ -30133,10 +30021,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Own Preview",
@@ -30351,10 +30237,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Build Own Preview",
@@ -30363,7 +30247,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/preview.png": {
+    "/projects/{project}/files/{file_id}/preview.png": {
       "get": {
         "description": "Return a PNG thumbnail of an own file, at most `size` pixels a side.\n\nIn the file's CRS, or in the frame `bbox` (in `bbox_crs`) when given.",
         "operationId": "get_own_thumbnail",
@@ -30665,10 +30549,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Own Thumbnail",
@@ -30677,7 +30559,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshot-plan": {
+    "/projects/{project}/files/{file_id}/snapshot-plan": {
       "get": {
         "description": "Plan a snapshot of a file without writing anything.\n\nWhat would be copied (size, destination, copy and content method),\nwhether the last snapshot already holds the content (`unchanged_since`),\nwhy a snapshot would be refused now (`blocked`), free space and warnings\n(`editing_detected`).",
         "operationId": "get_snapshot_plan",
@@ -30807,10 +30689,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Snapshot Plan",
@@ -30819,7 +30699,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshots": {
+    "/projects/{project}/files/{file_id}/snapshots": {
       "post": {
         "description": "Snapshot a file into `.versions/` in the background (`snapshot` job).\n\n`.wersje/` in a project in 0.5.0's names. The project's owner or an\nadministrator only (`403 permission_denied`\notherwise). The plan is checked first (`409 snapshot_blocked` with\n`reason`); one snapshot of a file at a time (`409 conflict` naming the\nrunning job: follow it instead). The result: `status` (`created`, or\n`unchanged` when the last snapshot holds the content), `label`,\n`content_sha256`, `size_bytes` and `seconds`.",
         "operationId": "start_file_snapshot",
@@ -30992,10 +30872,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Start File Snapshot",
@@ -31004,7 +30882,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/features": {
+    "/projects/{project}/files/{file_id}/snapshots/{label}/features": {
       "get": {
         "description": "Return the features of a map view of a snapshot as GeoJSON in WGS84.",
         "operationId": "get_snapshot_features",
@@ -31334,10 +31212,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Snapshot Features",
@@ -31346,7 +31222,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/file": {
+    "/projects/{project}/files/{file_id}/snapshots/{label}/file": {
       "get": {
         "description": "Download a snapshot's file, or one file of its set (`member`), also `HEAD`.\n\nA snapshot that is not valid (`modified`, `invalid`) is `409`, so is one\nof a data folder the rules of its scan do not let be read now.",
         "operationId": "download_snapshot_file",
@@ -31579,10 +31455,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Download Snapshot File",
@@ -31591,7 +31465,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/members": {
+    "/projects/{project}/files/{file_id}/snapshots/{label}/members": {
       "get": {
         "description": "Return the members of a snapshot of an archive; nothing unpacked.",
         "operationId": "get_snapshot_members",
@@ -31852,10 +31726,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Snapshot Members",
@@ -31864,7 +31736,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/preview": {
+    "/projects/{project}/files/{file_id}/snapshots/{label}/preview": {
       "get": {
         "description": "Return the preview of a snapshot: state, styles, legend and addresses.",
         "operationId": "get_snapshot_preview",
@@ -32035,10 +31907,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Snapshot Preview",
@@ -32268,10 +32138,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Build Snapshot Preview",
@@ -32280,7 +32148,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/preview.png": {
+    "/projects/{project}/files/{file_id}/snapshots/{label}/preview.png": {
       "get": {
         "description": "Return a PNG thumbnail of a snapshot, at most `size` pixels a side.",
         "operationId": "get_snapshot_thumbnail",
@@ -32597,10 +32465,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Snapshot Thumbnail",
@@ -32609,7 +32475,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/snapshots/{label}/tiles/{z}/{x}/{y}.png": {
+    "/projects/{project}/files/{file_id}/snapshots/{label}/tiles/{z}/{x}/{y}.png": {
       "get": {
         "description": "Return the map tile `z/x/y` of a snapshot (EPSG:3857, 256 pixels).",
         "operationId": "get_snapshot_tile",
@@ -32956,10 +32822,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Snapshot Tile",
@@ -32968,7 +32832,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/files/{file_id}/tiles/{z}/{x}/{y}.png": {
+    "/projects/{project}/files/{file_id}/tiles/{z}/{x}/{y}.png": {
       "get": {
         "description": "Return the map tile `z/x/y` of an own file (EPSG:3857, 256 pixels).\n\nOutside its `minzoom`–`maxzoom` or extent: `404`; before its local\npreview is built: `409 preview_not_ready`.",
         "operationId": "get_own_tile",
@@ -33300,10 +33164,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Own Tile",
@@ -33312,7 +33174,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/groups": {
+    "/projects/{project}/groups": {
       "post": {
         "description": "Pin versions the store holds into a new group, or make an empty draft.\n\nThe versions are named (`versions`: a store and a path, older ones too)\nor chosen by the query of `GET /slots` (`query`: the versions of its\nrows on every page, `current` by default). Their SHA-256, size, unit and\nlabel come from the index: no network, no producer. A version that is\nnot present or has no SHA-256 is not pinned and is listed in `skipped`;\none named twice is counted in `already`. The first pin of a producer\nnames the project's store of that producer. The group is written closed\nwith its digest (`pins_sha256`); with `open` it is left open, a set in\nthe making, and `versions`, `query` and `from` may then be left out (an\nempty draft); a group whose every version was skipped is open too.\nLogged as `project.pin` with `open`. Needs the project's owner or an\nadministrator (`403`). Refused: a taken name (`409`, `group_exists`), a\nname breaking the rule (`400`, `invalid_group_name`), more than 10,000\nversions (`400`, `too_many_pins`, `details.count`; nothing written), an\nopen group given versions of several producers (`409`, `set_producer`),\na version of another store than the project's (`409`, `other_store`), a\nproject store matching no configured one (`409`, `unknown_store`), and\nas `PATCH /projects/{project}` refuses.",
         "operationId": "add_project_group",
@@ -33479,10 +33341,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Add Project Group",
@@ -33491,7 +33351,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/groups/{group}": {
+    "/projects/{project}/groups/{group}": {
       "delete": {
         "description": "Remove a group with its pins (`project.unpin`); the versions stay.\n\nOpen or closed. Needs the project's owner or an administrator. Refused:\nan unknown group (`404`, `group_not_found`), and as `PATCH\n/projects/{project}` refuses.",
         "operationId": "remove_project_group",
@@ -33662,10 +33522,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Remove Project Group",
@@ -33674,7 +33532,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/groups/{group}/calls/{call}": {
+    "/projects/{project}/groups/{group}/calls/{call}": {
       "delete": {
         "description": "Remove a call of an open group with the pins only its run pinned.\n\n`call` is the place in `origin.calls`, from 0; the higher places shift\ndown in every pin's `calls`. A pin whose `calls` becomes empty goes; a\npin added by hand (`calls` `[]`) and a pin of another call too stay. The\nlast call removed, the group is a local one. Logged as `project.unpin`\nwith `call` and the pins removed; the versions stay in the store. Needs\nthe project's owner or an administrator. Refused: an unknown group\n(`404`, `group_not_found`) or call (`404`, `call_not_found`), a closed\ngroup (`409`, `set_closed`), a group holding a pin written before the\nsets had states, which belongs to every call (`409`,\n`pins_without_calls`: re-pin it first), and as `PATCH\n/projects/{project}` refuses.",
         "operationId": "remove_group_call",
@@ -33860,10 +33718,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Remove Group Call",
@@ -33872,7 +33728,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/groups/{group}/close": {
+    "/projects/{project}/groups/{group}/close": {
       "post": {
         "description": "Close an open set (`project.set_close`), „Zamknij zestaw”.\n\nWrites `state` `closed` with `closed_at`, `closed_by` and `pins_sha256`:\nthe SHA-256 of the lines `<producer>\\t<version>\\t<sha256>\\n`, one per\npin, sorted by producer and version. A closed set takes no pin, loses\nnone and is not re-pinned until it is opened for editing. The pins'\nstates are the index's, from the last scan (run `verify` first to hash\nthem). Needs the project's owner or an administrator. Refused, in this\norder: an unknown group (`404`, `group_not_found`); a closed set (`409`,\n`set_closed`); a job that writes into it waits or runs, a `download`\npinning into it or a `repin` of it (`409`, `set_job_active`, that job in\n`details.job`); no pin (`409`, `set_empty`); a pin that is not `ok`\n(`409`, `set_pins_not_ok`: `details.counts` by state, the first 100 in\n`details.pins`); and as `PATCH /projects/{project}` refuses.",
         "operationId": "close_project_group",
@@ -34043,10 +33899,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Close Project Group",
@@ -34055,7 +33909,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/groups/{group}/pins": {
+    "/projects/{project}/groups/{group}/pins": {
       "post": {
         "description": "Pin versions the store holds into an open group (`project.pin`).\n\nAs `POST /projects/{project}/groups`, into a set in the making of either\norigin: a version the group pins already is counted in `already`; into a\ngroup of the plan window the pins are hand pins (`calls` `[]`, checked\nand re-pinned by their own calls) and the request is kept in\n`origin.selections`. Refused also: an unknown group (`404`,\n`group_not_found`), a closed one (`409`, `set_closed`: open it for\nediting first) and a version of another producer than the group's\n(`409`, `set_producer`).",
         "operationId": "add_group_pins",
@@ -34236,10 +34090,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Add Group Pins",
@@ -34248,7 +34100,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/groups/{group}/reopen": {
+    "/projects/{project}/groups/{group}/reopen": {
       "post": {
         "description": "Open a closed set for editing (`project.set_open`), „Otwórz do edycji”.\n\n`state` becomes `open` and `closed_at`, `closed_by` and `pins_sha256`\ngo; programs that read only closed sets refuse it until it is closed\nagain. A group written before the sets had states is opened alike.\nNeeds the project's owner or an administrator. Refused: an unknown group\n(`404`, `group_not_found`), an open one (`409`, `set_open`), and as\n`PATCH /projects/{project}` refuses.",
         "operationId": "reopen_project_group",
@@ -34419,10 +34271,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Reopen Project Group",
@@ -34431,7 +34281,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/groups/{group}/unpin": {
+    "/projects/{project}/groups/{group}/unpin": {
       "post": {
         "description": "Remove pins of an open group (`project.unpin`); the versions stay in the store.\n\nA pin the group does not hold is ignored. Needs the project's owner or\nan administrator. Refused: an unknown group (`404`, `group_not_found`),\na closed one (`409`, `set_closed`), and as `PATCH /projects/{project}`\nrefuses.",
         "operationId": "unpin_group_pins",
@@ -34612,10 +34462,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Unpin Group Pins",
@@ -34624,9 +34472,9 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/jobs": {
+    "/projects/{project}/jobs": {
       "post": {
-        "description": "Start a job over a project's groups; answer `202` with the job.\n\n`groups` names the groups, every group when left out. `verify` hashes the\npinned files in their store without the network; `check` compares the\npins with the source, without effects; `repin` runs one group's calls in\nthe producer's update mode and pins the group anew only when every call\nand unit succeeded; `restore` downloads the missing pinned versions\nagain in the default mode and never changes the file. A `repin` or a\n`restore` may name `plan_job`, the `check` job whose plan the person\nconfirmed (the card's plan window, ADR-042 erratum 2); the worker plans\nagain. The job has no store (`store` `null`) and the parameters `project`\nand `groups`, a `repin` and a `restore` also `plan_job` (`null` when not\ngiven); its `result` is described in AGENT_API 9. The answer has\n`Location: /api/v1/jobs/{job}`; follow the job with `GET\n/jobs/{job}/events`. A project the session does not see is `404`, as is\na group it does not have; `repin` and `restore` need `project.write` and\n`store.write` (`403 permission_denied`). Refused before a job exists: a\n`repin` without exactly one group and a `plan_job` of a `verify` or a\n`check` (`400`), a `repin` of a closed set (`409 set_closed`: open it for\nediting first), a group whose producer offers no commands (`422\nno_commands`), a local group, or a pin added by hand to a plan group, to\nre-pin with a pin known not rebuildable (`422 command_not_rebuildable`), a\ngroup whose producer's store the project names matches no configured\nstore (`409 unknown_store`), a `plan_job` the session does not see or\nwithout a plan yet (`404`: waiting, running or failed) or that is no\ncheck of the named groups of the project as they are now (`409\nplan_mismatch`, the job in `details.job`), a second job of the project\n(`409 conflict`, that job in `details.job`), offline mode for all but\n`verify` (`409 offline_mode`) and a producer whose plugin is missing\n(`503`).",
+        "description": "Start a job over a project's groups; answer `202` with the job.\n\n`groups` names the groups, every group when left out. `verify` hashes the\npinned files in their store without the network; `check` compares the\npins with the source, without effects; `repin` runs one group's calls in\nthe producer's update mode and pins the group anew only when every call\nand unit succeeded; `restore` downloads the missing pinned versions\nagain in the default mode and never changes the file. A `repin` or a\n`restore` may name `plan_job`, the `check` job whose plan the person\nconfirmed (the card's plan window, ADR-042 erratum 2); the worker plans\nagain. The job has no store (`store` `null`) and the parameters `project`\nand `groups`, a `repin` and a `restore` also `plan_job` (`null` when not\ngiven); its `result` is described in AGENT_API 9. The answer has\n`Location: /api/v1/jobs/{job_id}`; follow the job with `GET\n/jobs/{job_id}/events`. A project the session does not see is `404`, as is\na group it does not have; `repin` and `restore` need `project.write` and\n`store.write` (`403 permission_denied`). Refused before a job exists: a\n`repin` without exactly one group and a `plan_job` of a `verify` or a\n`check` (`400`), a `repin` of a closed set (`409 set_closed`: open it for\nediting first), a group whose producer offers no commands (`422\nno_commands`), a local group, or a pin added by hand to a plan group, to\nre-pin with a pin known not rebuildable (`422 command_not_rebuildable`), a\ngroup whose producer's store the project names matches no configured\nstore (`409 unknown_store`), a `plan_job` the session does not see or\nwithout a plan yet (`404`: waiting, running or failed) or that is no\ncheck of the named groups of the project as they are now (`409\nplan_mismatch`, the job in `details.job`), a second job of the project\n(`409 conflict`, that job in `details.job`), offline mode for all but\n`verify` (`409 offline_mode`) and a producer whose plugin is missing\n(`503`).",
         "operationId": "start_project_job",
         "parameters": [
           {
@@ -34812,10 +34660,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Start Project Job",
@@ -34824,7 +34670,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/migration": {
+    "/projects/{project}/migration": {
       "post": {
         "description": "Move a project to 0.5.1's folder names (`project.migrate`), or plan it.\n\nA project written by Archiwista 0.5.0 or older keeps `obszary/`,\n`eksport/`, the default data folder `dane/` and its snapshots in\n`.wersje/` with `migawka.json`; the migration renames them to `areas/`,\n`exports/`, `data/`, `.versions/` and `snapshot.json` (a data folder of\n`own_data_dirs` keeps its name), each a rename on the same file system,\nthen writes the project file last with `area.path` and the calls' area\noptions below `areas/` and the member `layout: \"en\"`, keeping its\nmodification time; the schema stays `archiwista-project/1`. A folder\nwhose new name exists gives up its entries one by one. With `check` it\nonly answers the plan, also when it lists a conflict (`status`\n`planned`); a project in the new names is `unchanged`. After a run the\ncard is indexed again, an `own_scan` of the data folder starts\n(`scan_job`) and the action log records `project.migrate`. A run stopped\nmidway is completed by running it again. Needs the project's owner or an\nadministrator (`403 permission_denied`). Refused, nothing moved: a\nproject file Archiwista cannot read (`409`, `invalid_project_file`,\n`unsupported_project_schema`), a job of the project that waits or runs,\na snapshot or a scan of its data folder too (`409 conflict`, that job in\n`details.job`), a snapshot being made (`409`, `snapshot_running`), a\nlock another change holds (`409`, `project_locked`) and an entry, or the\ndefault data folder, under both names (`409`, `migration_conflict`, both\npaths in `details.paths`). An entry that cannot be moved is `500`\n(`io_error`). Offline.",
         "operationId": "migrate_project",
@@ -34991,10 +34837,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Migrate Project",
@@ -35003,9 +34847,9 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/scan": {
+    "/projects/{project}/scan": {
       "post": {
-        "description": "Scan the project's data folder in the background (`own_scan`, „Odśwież”).\n\nA waiting scan covering the folder is joined (`202` with that job).\nOtherwise a person (with their agents) has one such scan waiting or\nrunning (`429 rate_limited`, reason `scan_running`) and a project's\nfolder is scanned at most once a minute (`scan_too_soon`), both with\n`Retry-After`. Follow it with `GET /jobs/{job}/events`.",
+        "description": "Scan the project's data folder in the background (`own_scan`, „Odśwież”).\n\nA waiting scan covering the folder is joined (`202` with that job).\nOtherwise a person (with their agents) has one such scan waiting or\nrunning (`429 rate_limited`, reason `scan_running`) and a project's\nfolder is scanned at most once a minute (`scan_too_soon`), both with\n`Retry-After`. Follow it with `GET /jobs/{job_id}/events`.",
         "operationId": "start_project_scan",
         "parameters": [
           {
@@ -35158,10 +35002,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Start Project Scan",
@@ -35170,7 +35012,7 @@
         ]
       }
     },
-    "/api/v1/projects/{project}/stores/{producer}": {
+    "/projects/{project}/stores/{producer}": {
       "put": {
         "description": "Set the configured store of a producer's pins (`project.store` in the log).\n\nFor a store that moved or is mounted at another path: the pins are\nrelative to the store, so they stay. The root is written relative to the\nproject directory when the store has path aliases, else absolute. Needs\nthe project's owner or an administrator. Refused as `PATCH` is, a store\nthat is not configured (`404`) and one without a directory of the\nproducer (`400`, `store_without_producer`).",
         "operationId": "set_project_store",
@@ -35351,10 +35193,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Set Project Store",
@@ -35363,7 +35203,7 @@
         ]
       }
     },
-    "/api/v1/requests/{parent_request}": {
+    "/requests/{parent_request}": {
       "get": {
         "description": "List the files of one producer request, e.g. both sides of a border.",
         "operationId": "list_request_files",
@@ -35475,10 +35315,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Request Files",
@@ -35487,9 +35325,9 @@
         ]
       }
     },
-    "/api/v1/schedule": {
+    "/schedule": {
       "get": {
-        "description": "Return the download schedule: each entry with its times, runs and state.\n\nIn the order of the configuration file. `state` says where an entry is:\n`paused`, its newest run `queued` or `running`, `invalid` (a run would be\nrefused now: `problems`, e.g. a producer that is not installed or an\noption it no longer takes), `waiting` for the entry of its `after`,\n`ended` (no further elapse) or `scheduled`. `last_run` names the newest\nrun's job (`GET /jobs/{job}`); `refusal` the last run the scheduler could\nnot start.",
+        "description": "Return the download schedule: each entry with its times, runs and state.\n\nIn the order of the configuration file. `state` says where an entry is:\n`paused`, its newest run `queued` or `running`, `invalid` (a run would be\nrefused now: `problems`, e.g. a producer that is not installed or an\noption it no longer takes), `waiting` for the entry of its `after`,\n`ended` (no further elapse) or `scheduled`. `last_run` names the newest\nrun's job (`GET /jobs/{job_id}`); `refusal` the last run the scheduler could\nnot start.",
         "operationId": "list_schedule",
         "responses": {
           "200": {
@@ -35547,10 +35385,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Schedule",
@@ -35669,10 +35505,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Add Schedule Entry",
@@ -35681,7 +35515,7 @@
         ]
       }
     },
-    "/api/v1/schedule/when": {
+    "/schedule/when": {
       "post": {
         "description": "Read an expression of `when`: its normalized form, words and next elapses.\n\nAn expression that cannot be read is `400 validation_error` with the\nproblem of the field `when` (no zone, an unknown zone, a value out of\nrange, an expression that never elapses).",
         "operationId": "read_when",
@@ -35772,10 +35606,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Read When",
@@ -35784,7 +35616,7 @@
         ]
       }
     },
-    "/api/v1/schedule/{entry}": {
+    "/schedule/{entry}": {
       "delete": {
         "description": "Remove an entry from the schedule (administrator); its runs stay jobs.\n\nAn entry another one waits for (`after`) is refused (`400`, field\n`after`). The action log gets `schedule.update` with the entry before.",
         "operationId": "delete_schedule_entry",
@@ -35892,10 +35724,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Delete Schedule Entry",
@@ -36017,10 +35847,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Schedule Entry",
@@ -36152,10 +35980,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Replace Schedule Entry",
@@ -36164,9 +35990,9 @@
         ]
       }
     },
-    "/api/v1/schedule/{entry}/check": {
+    "/schedule/{entry}/check": {
       "post": {
-        "description": "Check what an entry's run would do now (administrator): „Sprawdź”.\n\nA `check` job of the person with the entry's call in its store, over\nthe network and without effects; its plan is read with `GET\n/jobs/{job}/plan`. It is no run of the entry. Refused as `POST /jobs`\nrefuses a check. The answer is `202` with the job and its `Location`.",
+        "description": "Check what an entry's run would do now (administrator): „Sprawdź”.\n\nA `check` job of the person with the entry's call in its store, over\nthe network and without effects; its plan is read with `GET\n/jobs/{job_id}/plan`. It is no run of the entry. Refused as `POST /jobs`\nrefuses a check. The answer is `202` with the job and its `Location`.",
         "operationId": "check_schedule_entry",
         "parameters": [
           {
@@ -36321,10 +36147,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Check Schedule Entry",
@@ -36333,7 +36157,7 @@
         ]
       }
     },
-    "/api/v1/schedule/{entry}/run": {
+    "/schedule/{entry}/run": {
       "post": {
         "description": "Run an entry now (administrator who may write the stores): „Uruchom teraz”.\n\nA `download` job of the person, with the entry's call in its store, that\ncounts as the entry's run (`params.schedule`, due now): the scheduler\nstarts none beside it, and it sends no alert. A run of the entry still\nwaiting or running is `409` naming it (`details.job`); otherwise refused\nas `POST /jobs` refuses a download. The answer is `202` with the job and\nits `Location`.",
         "operationId": "run_schedule_entry",
@@ -36490,10 +36314,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Run Schedule Entry",
@@ -36502,7 +36324,7 @@
         ]
       }
     },
-    "/api/v1/server": {
+    "/server": {
       "get": {
         "description": "Tell what this server serves (`nogat-server/1`), also `HEAD`.\n\nNeeds no session in either mode: a client asks before it signs in.",
         "operationId": "get_server",
@@ -36560,13 +36382,14 @@
             "description": "Refused (`details.reason`): `csrf_rejected` (no or another X-Archiwista-CSRF, a foreign `Origin` or a cross-site request), `invalid_host`, `tls_required`, `proxy_required`, `permission_denied` (A-ADR-029), `path_outside_root`, `wrong_password` (the current password of a change) or `password_change_required` (a session of a temporary password changes it first)."
           }
         },
+        "security": [],
         "summary": "Get Server",
         "tags": [
           "health"
         ]
       }
     },
-    "/api/v1/session": {
+    "/session": {
       "delete": {
         "description": "End the session at once (sign out) and remove its cookie.",
         "operationId": "end_session",
@@ -36619,10 +36442,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "End Session",
@@ -36689,10 +36510,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Read Session",
@@ -36767,13 +36586,14 @@
             "description": "No valid session (`session_required`): sign in (POST /api/v1/session/login, team mode) or exchange a one-time token (POST /api/v1/session); a refused sign-in is `login_failed` (one answer for every cause) or `password_expired` (a temporary password past its end)."
           }
         },
+        "security": [],
         "summary": "Exchange Token",
         "tags": [
           "session"
         ]
       }
     },
-    "/api/v1/session/login": {
+    "/session/login": {
       "post": {
         "description": "Sign in with an account and its password (team mode).\n\nSets the cookie `__Host-archiwista_session` (`Secure`, `HttpOnly`,\n`SameSite=Strict`, `Path=/`) and answers the session with its\n`csrf_token`; a session cookie the request carried ends. An unknown\naccount, a wrong password, a disabled account and one without a password\nanswer the same `401 login_failed`; a correct temporary password past\nits end `401 password_expired`. After five failures of the account (from\nany address) or of the address (for any account) each attempt waits,\n1 s doubling up to 15 min: `429 rate_limited`, reason `login_blocked`,\nwith `Retry-After`. A temporary password signs in with\n`password_change_required`: change it with PUT /session/password first.\nLocal mode has no sign-in: `409 local_mode`.",
         "operationId": "sign_in",
@@ -36904,13 +36724,14 @@
             "description": "Wait `Retry-After` seconds (also `details.retry_after_s`) and ask again (`details.reason`): `login_blocked` (too many failed sign-ins of the account or from the address), `preview_busy` (the render queue is full)."
           }
         },
+        "security": [],
         "summary": "Sign In",
         "tags": [
           "session"
         ]
       }
     },
-    "/api/v1/session/methods": {
+    "/session/methods": {
       "get": {
         "description": "Tell how a session starts here: local mode, or team mode and its ways.\n\nNeeds no session: the interface asks before it shows the sign-in.\n`proxy` is true when this request came from a trusted proxy carrying\n`proxy_user_header`.",
         "operationId": "session_methods",
@@ -36968,13 +36789,14 @@
             "description": "Refused (`details.reason`): `csrf_rejected` (no or another X-Archiwista-CSRF, a foreign `Origin` or a cross-site request), `invalid_host`, `tls_required`, `proxy_required`, `permission_denied` (A-ADR-029), `path_outside_root`, `wrong_password` (the current password of a change) or `password_change_required` (a session of a temporary password changes it first)."
           }
         },
+        "security": [],
         "summary": "Session Methods",
         "tags": [
           "session"
         ]
       }
     },
-    "/api/v1/session/password": {
+    "/session/password": {
       "put": {
         "description": "Change the password of the session's account (team mode).\n\nThe new password must have 12 to 1,024 characters and be neither the\naccount's id or name nor a common password, nor the current one ignoring\ncase, so a temporary password never stays (`400 validation_error`,\nreason `password_policy`, `details.rule`, `same_as_current` for the\nlast); a wrong current password is `403 forbidden`, reason\n`wrong_password`, and counts as a failed sign-in (`429 login_blocked`\nafter five). Every session of the account and its\nagents' ends; the answer is a new session with a new cookie and CSRF\ntoken. An agent's session may not change it (`403 permission_denied`),\nnor a session of the reverse proxy (`409 proxy_session`); local mode has\nno passwords (`409 local_mode`).",
         "operationId": "change_password",
@@ -37107,10 +36929,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Change Password",
@@ -37119,7 +36939,7 @@
         ]
       }
     },
-    "/api/v1/session/proxy": {
+    "/session/proxy": {
       "post": {
         "description": "Sign in as the person the company's reverse proxy names (team mode).\n\nOnly a request from a trusted proxy (`trusted_proxies`) carrying\n`proxy_user_header` signs in, as the enabled account the header names\n(trimmed and lower-cased); with `proxy_autocreate` a missing account is\ncreated without roles. Anything else answers `401 login_failed`: no\nheader, another peer, an unknown or a disabled account. Sets the cookie\nand answers the session with its `csrf_token` as POST /session/login;\nevery later `/api` request of the session must come from a trusted proxy\nnaming the same person, else the session ends (`401 session_required`).\nThe proxy has authenticated the person: no password and no wait after\nfailures. Local mode: `409 local_mode`.",
         "operationId": "proxy_sign_in",
@@ -37198,13 +37018,14 @@
             "description": "Conflicts with the current state (`details.reason`): none (another job already writes the store's index, or the project has a job; `details.job` names it), `offline_mode` (the job needs the network), `own_file_changed` (an own-data file changed since its scan: refresh the project's own data), `snapshot_blocked` (`details.blocked_by`), `project_locked` (another change holds the project's lock, `details.lock`: remove it when no program is changing the project), `invalid_project_file` and `unsupported_project_schema` (Archiwista does not write a project file it cannot read), `project_exists` (a new project's directory holds a project file), `unknown_store` (a project's store matches no configured store), `last_admin` (team mode: the last administrator who can sign in cannot be removed, disabled or lose the role), `local_mode` (no sign-in and no password in local mode) or `proxy_session` (a session of the reverse proxy changes no password)."
           }
         },
+        "security": [],
         "summary": "Proxy Sign In",
         "tags": [
           "session"
         ]
       }
     },
-    "/api/v1/session/tokens": {
+    "/session/tokens": {
       "post": {
         "description": "Issue a one-time token, valid 5 minutes, for an agent's session.\n\nThe user hands it over outside the API, e.g. to an agent, which\nexchanges it with `POST /api/v1/session` and then acts for the session's\nprincipal, with its roles, under the token's `label`; `url` is an\naddress of the team's origin in team mode. An agent's own session\nanswers `403 permission_denied`: agents do not open further sessions.",
         "operationId": "issue_token",
@@ -37264,10 +37085,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Issue Token",
@@ -37276,7 +37095,7 @@
         ]
       }
     },
-    "/api/v1/sessions": {
+    "/sessions": {
       "get": {
         "description": "List the live sessions of the person, their agents' too, oldest first.\n\n`?user=` lists another account's (`admin`; `403 permission_denied`\notherwise, `404` for an unknown account). `current` marks the session of\nthis request.",
         "operationId": "list_sessions",
@@ -37395,10 +37214,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Sessions",
@@ -37407,7 +37224,7 @@
         ]
       }
     },
-    "/api/v1/sessions/{label}": {
+    "/sessions/{label}": {
       "delete": {
         "description": "End one session at once: one of the person's, any for an administrator.\n\nThe session's next request answers `401 session_required`. An unknown\nlabel, or one of another person's session, answers `404`.",
         "operationId": "end_session_label",
@@ -37512,10 +37329,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "End Session Label",
@@ -37524,7 +37339,7 @@
         ]
       }
     },
-    "/api/v1/settings": {
+    "/settings": {
       "get": {
         "description": "Return the settings in effect: stores, project directories, basemaps.",
         "operationId": "get_settings",
@@ -37584,10 +37399,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Settings",
@@ -37685,10 +37498,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Put Settings",
@@ -37697,7 +37508,7 @@
         ]
       }
     },
-    "/api/v1/slots": {
+    "/slots": {
       "get": {
         "description": "Search and filter the catalog: slots with the version the query chooses.\n\nRows sort by file name, slot path and store (and version path); follow\n`next_cursor` for the next page of the same query. `groups` counts the\nlocation groups over the whole result. Rows of an unavailable store\nstay in the answer, marked by `stale`. With `project`, only versions\npinned in that project; a project not visible is `404`.",
         "operationId": "list_slots",
@@ -38111,10 +37922,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Slots",
@@ -38123,7 +37932,7 @@
         ]
       }
     },
-    "/api/v1/sources": {
+    "/sources": {
       "get": {
         "description": "List producer plugins: state, library version, range, schemas and fix.\n\nA source other than `available` is a state, not a failure: requests\nneeding it answer `503 source_unavailable` or `503 source_incompatible`.\n`default_root` is the directory the producer uses for a store when a call\nnames none (path, where its settings found it, whether it exists and holds\nthe store marker), `default_data_root` the one for its data root\n(Obserwator's, A-ADR-056): the first-run wizard offers them, Archiwista\nnever uses them.",
         "operationId": "list_sources",
@@ -38183,10 +37992,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Sources",
@@ -38195,7 +38002,7 @@
         ]
       }
     },
-    "/api/v1/stations": {
+    "/stations": {
       "get": {
         "description": "List stations along rivers or by name, each variable of their series labelled.\n\n`sort=river` (the default) follows the rivers as the Catalog does (SPEC\n6.8): the hydrographic code, so a tributary follows its river, then the\nprovider's order on the river, then the name; `sort=name` by name. `q`\nfinds a station whose name or river contains the text (case-folded; no\ncharacter is a wildcard) or whose code begins with it. Both take part in\n`next_cursor`.\n\nIn an area (`area_id`, or `bbox` with `bbox_crs`) a station is in it, or\non its boundary when it is closer to it than its location uncertainty\n(`location.on_boundary`; `boundary=false` leaves them out). The stations\nwithout a location are never placed in an area: `counts.unlocated`\ncounts them after the other filters, `location=none` lists them. The\ncoverage filters (`coverage`, `min_complete_years`) need `dataset`;\n`counts.hidden` says how many stations they hide. `503` while the source\nof the stations (Obserwator) is not available.",
         "operationId": "list_stations",
@@ -38687,10 +38494,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Stations",
@@ -38699,7 +38504,7 @@
         ]
       }
     },
-    "/api/v1/stations/compare": {
+    "/stations/compare": {
       "get": {
         "description": "Compare 2 to 5 stations: one variable of one dataset over one range.\n\nEach `station` is `<store>/<provider>/<code>`. The range is `from`–`to`,\nby default the first and last known day of the variable at the stations\ntogether (as the default range of a chart), the same for every station,\nand so is the interval of a simplified chart (`max_points`). Each station\ngives the label and facts of the variable as its card does in the year\ntype (`coverage`) and its points, its label's gaps and markers (`chart`),\nread from its series file through the producer; a station without the\nseries or the variable has `null` for both (\"brak danych\"). `400`\n(reason `unknown_variable`) when no station's series has the variable,\n`404` when none of them has a series of the dataset; `503` while the\nsource of the stations (Obserwator) is not available.",
         "operationId": "compare_stations",
@@ -38947,10 +38752,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Compare Stations",
@@ -38959,7 +38762,7 @@
         ]
       }
     },
-    "/api/v1/stations/datasets": {
+    "/stations/datasets": {
       "get": {
         "description": "List the datasets with station series: their variables and default range.\n\nEach dataset of each store with the producer's name of its segment, its\nfamily, time unit and year type (the session's own for its family), R by\ndefault, the label of its current series version and the distinct\nvariables of its stations' series (`variables`, the first being the\ndefault colour of the map's points). `503` while the source of the\nstations (Obserwator) is not available.",
         "operationId": "list_station_datasets",
@@ -39084,10 +38887,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Station Datasets",
@@ -39096,7 +38897,7 @@
         ]
       }
     },
-    "/api/v1/stations/timeline": {
+    "/stations/timeline": {
       "get": {
         "description": "Page the stations of a dataset, each variable year by year (the Timeline).\n\nThe filters, order and cursor of `GET /stations`, with `dataset`\nrequired. Each item is a station with its series as `GET\n/stations/{code}/coverage` gives it for the same `dataset`, `variable`,\n`years` and `year_type`: every year of R with its units, the known ones\nand those with a value, and its cell (`full`, `fraction`, `none`,\n`unknown`). `variable` (repeatable) keeps the stations with a value of\neach variable, and only their years. The years of the whole page are read\nfrom the index at once, never from a series file. `503` while the source\nof the stations (Obserwator) is not available.",
         "operationId": "list_stations_timeline",
@@ -39581,10 +39382,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Stations Timeline",
@@ -39593,7 +39392,7 @@
         ]
       }
     },
-    "/api/v1/stations/{code}": {
+    "/stations/{code}": {
       "get": {
         "description": "Return a station's card: metadata, location and each series labelled.\n\n`paths` gives each series file on this computer, as mounted on others\n(path aliases) and on the person's own computer (`personal`). A code\nthat several stations share (two stores, two providers) is `400`\n(reason `ambiguous_station`) until `store` and `provider` name one.",
         "operationId": "get_station",
@@ -39832,10 +39631,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Station",
@@ -39844,7 +39641,7 @@
         ]
       }
     },
-    "/api/v1/stations/{code}/coverage": {
+    "/stations/{code}/coverage": {
       "get": {
         "description": "Return every year of R of each variable: units, known, with a value.\n\nA year that is not wholly known is `unknown`, never a gap. Changing the\nrange or the year type reads no series.",
         "operationId": "get_station_coverage",
@@ -40102,10 +39899,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Station Coverage",
@@ -40114,7 +39909,7 @@
         ]
       }
     },
-    "/api/v1/stations/{code}/handoff": {
+    "/stations/{code}/handoff": {
       "get": {
         "description": "Return a variable of a station's series as a hand-off to Hydrolog (A-ADR-052).\n\nA `nogat-handoff/1` document around a `hydrolog-series/1` payload, which\nHydrolog's „Statystyka przepływów” opens with „Wczytaj z Archiwisty”: every\nday of the variable's series of days over the range (`null` for a day\nwithout a value), or with `resolution=annual` the annual maxima Archiwista\nfinds in the half-year characteristics, the years missing a half left out\nand named in `provenance.series.left_out`. By default the range spans the\nvariable's values: from its first value to its last, or from its first to\nits last year with a maximum (A-ADR-052 erratum 4).",
         "operationId": "get_station_handoff",
@@ -40403,10 +40198,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Station Handoff",
@@ -40415,7 +40208,7 @@
         ]
       }
     },
-    "/api/v1/stations/{code}/series": {
+    "/stations/{code}/series": {
       "get": {
         "description": "Return one or two variables of a station's series as a chart (display only).\n\nA range (`from`, `to`; by default the variables' known span) of at most\n`max_points` units gives each unit's value; a longer one gives the least,\nmean and greatest value of each interval of `interval` units (`null`\nwithout a value: never interpolated). `gaps` are the gaps of each\nvariable's label (as on the card in the same `year_type`) cut at the\nrange's ends; accumulated sums and the extremes the provider published in\nits half-year characteristics are `markers`. The values are read from the\nseries file through the producer; `version`, when given, must be the\ncurrent one in the index (`409` otherwise).",
         "operationId": "get_station_series",
@@ -40760,10 +40553,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Station Series",
@@ -40772,7 +40563,7 @@
         ]
       }
     },
-    "/api/v1/stores": {
+    "/stores": {
       "get": {
         "description": "List configured stores: availability, counts, last scan and running job.",
         "operationId": "list_stores",
@@ -40832,10 +40623,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Stores",
@@ -40844,7 +40633,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}": {
+    "/stores/{store}": {
       "get": {
         "description": "Return one store: usage per product, clean-up report, projects, problems.\n\nProblems come with an instruction and never with a delete action;\nonly projects the session's principal sees are named.",
         "operationId": "get_store",
@@ -40959,10 +40748,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Store",
@@ -40971,7 +40758,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/footprints": {
+    "/stores/{store}/footprints": {
       "post": {
         "description": "Outline the units of versions still without one, over the network.\n\nAdministrators only (`403 permission_denied`). Takes no body. In offline\nmode it answers `409 offline_mode` and records nothing.",
         "operationId": "start_footprints",
@@ -41128,10 +40915,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Start Footprints",
@@ -41140,7 +40925,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/link-check": {
+    "/stores/{store}/link-check": {
       "post": {
         "description": "Confirm by its content which version a slot's link holds (KA-5).\n\nAdministrators only (`403 permission_denied`). Only a slot the index\nknows is checked (`404` otherwise). The job's `result.status` is\n`confirmed`, `index_outdated`, `mismatch` (recorded as the problem\n`link_mismatch`), `missing` or `not_a_link`.",
         "operationId": "start_link_check",
@@ -41265,10 +41050,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Start Link Check",
@@ -41277,9 +41060,9 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/scan": {
+    "/stores/{store}/scan": {
       "post": {
-        "description": "Scan a store into the index in the background; answer `202` with the job.\n\nAdministrators only (`403 permission_denied`). Without a body the scan\nis incremental over the whole store. Follow it with\n`GET /jobs/{job}/events`.",
+        "description": "Scan a store into the index in the background; answer `202` with the job.\n\nAdministrators only (`403 permission_denied`). Without a body the scan\nis incremental over the whole store. Follow it with\n`GET /jobs/{job_id}/events`.",
         "operationId": "start_scan",
         "parameters": [
           {
@@ -41438,10 +41221,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Start Scan",
@@ -41450,7 +41231,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/slots/{slot}": {
+    "/stores/{store}/slots/{slot}": {
       "get": {
         "description": "Return the file card: all versions, current, `full_sheet`, pins, problems.\n\n`paths` is the copy path of the standard path on this computer, on\naliased ones and on the person's own (`personal`); pins name only\nprojects the session's principal sees.",
         "operationId": "get_slot",
@@ -41579,10 +41360,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Slot",
@@ -41591,7 +41370,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}": {
+    "/stores/{store}/versions/{version}": {
       "get": {
         "description": "Return a version: every indexed value, outline, raw sidecar, copy path.\n\n`attribution` and `terms_notice` are the lines the terms of the version's\nprovider require (Nogat DEV §20): for a file of IMGW-PIB as published its\nsource, for its processed forms the mark of processing too.",
         "operationId": "get_version",
@@ -41720,10 +41499,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Version",
@@ -41732,7 +41509,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/command": {
+    "/stores/{store}/versions/{version}/command": {
       "get": {
         "description": "Return the call that selects the version again, and its command line.\n\nThe producer rebuilds it from the version's metadata, offline\n(`command_for_version`); the index keeps its answer for the installed\nproducer. `line` is the producer's line with the store's directory of\nthe producer (null for a producer without commands); `archiwista\nversion-command` prints the same.",
         "operationId": "get_version_command",
@@ -41879,10 +41656,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Version Command",
@@ -41891,7 +41666,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/features": {
+    "/stores/{store}/versions/{version}/features": {
       "get": {
         "description": "Return the features of a map view as a GeoJSON `FeatureCollection`.\n\nIn WGS84, simplified to `zoom`, at most `limit` features and 500 000\nvertices together; `number_matched`, `truncated` (more: zoom in or open\nthe file in QGIS) and `simplified` tell what was left out.",
         "operationId": "get_features",
@@ -42217,10 +41992,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Features",
@@ -42229,7 +42002,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/file": {
+    "/stores/{store}/versions/{version}/file": {
       "get": {
         "description": "Download a version's file (also `HEAD`); `Range` gives a part.\n\nA version the index knows, resolved inside its store; a link of the\ninterface needs no `X-Archiwista-CSRF` (`Sec-Fetch-Site: same-origin`).",
         "operationId": "download_version_file",
@@ -42403,10 +42176,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Download Version File",
@@ -42415,7 +42186,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/members": {
+    "/stores/{store}/versions/{version}/members": {
       "get": {
         "description": "Return the members of an archive: names, sizes, formats; nothing unpacked.\n\nAt most the first 10 000 (`truncated` beyond them); an archive whose\ndirectory declares over 100 000 members is `too_large`.",
         "operationId": "get_members",
@@ -42660,10 +42431,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Members",
@@ -42672,7 +42441,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/preview": {
+    "/stores/{store}/versions/{version}/preview": {
       "get": {
         "description": "Return the preview of a version: state, styles, legend and addresses.\n\nA version that cannot be read now is described with its `reason`\n(`store_unavailable`, `missing_file`, `timeout`…), not refused. Use the\naddresses it gives (`thumbnail_url`, `tiles_url`, `features_url`,\n`members_url`); never compose them.",
         "operationId": "get_preview",
@@ -42827,10 +42596,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Preview",
@@ -42839,7 +42606,7 @@
         ]
       },
       "post": {
-        "description": "Build the local preview of a version (its COG) in the background.\n\nAnswers `202` with the `preview` job (a new one, or the one already\nbuilding the same content) and `Location: /api/v1/jobs/{job}`, or `200`\nwith the `PreviewInfo` when nothing needs building. A file past the\nauto-build limits needs `force: true` (`409 preview_unavailable`,\n`too_large`, otherwise). A joined job lists only the refs of projects\nthe session sees. The request also asks again: a file whose cached\nanswer is that it cannot be shown (`unreadable`, `unsupported_format`)\nor whose probe failed in the last 10 minutes is read anew first.",
+        "description": "Build the local preview of a version (its COG) in the background.\n\nAnswers `202` with the `preview` job (a new one, or the one already\nbuilding the same content) and `Location: /api/v1/jobs/{job_id}`, or `200`\nwith the `PreviewInfo` when nothing needs building. A file past the\nauto-build limits needs `force: true` (`409 preview_unavailable`,\n`too_large`, otherwise). A joined job lists only the refs of projects\nthe session sees. The request also asks again: a file whose cached\nanswer is that it cannot be shown (`unreadable`, `unsupported_format`)\nor whose probe failed in the last 10 minutes is read anew first.",
         "operationId": "build_preview",
         "parameters": [
           {
@@ -43075,10 +42842,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Build Preview",
@@ -43087,7 +42852,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/preview.png": {
+    "/stores/{store}/versions/{version}/preview.png": {
       "get": {
         "description": "Return a PNG thumbnail of a version, at most `size` pixels a side.\n\nIn the file's CRS, or in the frame `bbox` (in `bbox_crs`) when given.",
         "operationId": "get_thumbnail",
@@ -43388,10 +43153,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Thumbnail",
@@ -43400,7 +43163,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/sidecar": {
+    "/stores/{store}/versions/{version}/sidecar": {
       "get": {
         "description": "Return the version's raw sidecar as the producer wrote it (from the index).",
         "operationId": "get_sidecar",
@@ -43533,10 +43296,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Sidecar",
@@ -43545,7 +43306,7 @@
         ]
       }
     },
-    "/api/v1/stores/{store}/versions/{version}/tiles/{z}/{x}/{y}.png": {
+    "/stores/{store}/versions/{version}/tiles/{z}/{x}/{y}.png": {
       "get": {
         "description": "Return the map tile `z/x/y` of a version (EPSG:3857, 256 pixels).\n\nOutside the version's `minzoom`–`maxzoom` or extent: `404`. A file\nwhose map needs its local preview built first: `409 preview_not_ready`.",
         "operationId": "get_tile",
@@ -43888,10 +43649,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Get Tile",
@@ -43900,7 +43659,7 @@
         ]
       }
     },
-    "/api/v1/users": {
+    "/users": {
       "get": {
         "description": "List every account with its roles and groups (``admin``).",
         "operationId": "list_users",
@@ -43960,10 +43719,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "List Users",
@@ -44061,10 +43818,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Add User",
@@ -44073,7 +43828,7 @@
         ]
       }
     },
-    "/api/v1/users/{user_id}": {
+    "/users/{user_id}": {
       "delete": {
         "description": "Remove an account from groups and project entries, then delete it.\n\nProjects it owned keep their visibility without an owner (``admin``). In\nteam mode the last administrator who can sign in stays: ``409 conflict``,\nreason ``last_admin``.",
         "operationId": "remove_user",
@@ -44199,10 +43954,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Remove User",
@@ -44352,10 +44105,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Update User",
@@ -44364,7 +44115,7 @@
         ]
       }
     },
-    "/api/v1/users/{user_id}/password": {
+    "/users/{user_id}/password": {
       "post": {
         "description": "Give an account a temporary password the server generates (``admin``).\n\nThe password is answered this once (``Cache-Control: no-store``) and is\nvalid 72 hours; the person must change it at the first sign-in. Every\nsession of the account ends, and the action log records\n``user.password_reset`` (never the password).",
         "operationId": "set_temporary_password",
@@ -44476,10 +44227,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "Set Temporary Password",
@@ -44488,7 +44237,7 @@
         ]
       }
     },
-    "/api/v1/users/{user_id}/sessions": {
+    "/users/{user_id}/sessions": {
       "delete": {
         "description": "End every session of an account and of its agents (``admin``).\n\nThe account's revocation time becomes now: each of its sessions, also of\na one-time token issued before, answers ``401 session_required`` at its\nnext request. Logged as ``user.sessions_ended``.",
         "operationId": "end_user_sessions",
@@ -44593,10 +44342,8 @@
         },
         "security": [
           {
+            "csrf": [],
             "session": []
-          },
-          {
-            "csrf": []
           }
         ],
         "summary": "End User Sessions",
@@ -44608,7 +44355,7 @@
   },
   "servers": [
     {
-      "url": "../.."
+      "url": "../v1"
     }
   ],
   "tags": [

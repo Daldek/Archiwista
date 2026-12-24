@@ -537,8 +537,8 @@ def test_openapi_documents_the_exports(tmp_path: Path) -> None:
     with _served(tmp_path) as served:
         document = served.owner.request("GET", "/openapi.json").json()
 
-    route = document["paths"]["/api/v1/projects/{project}/exports"]
-    archive = document["paths"]["/api/v1/projects/{project}/exports/{name}/zip"]["get"]
+    route = document["paths"]["/projects/{project}/exports"]
+    archive = document["paths"]["/projects/{project}/exports/{name}/zip"]["get"]
     schemas = document["components"]["schemas"]
     written, listed = route["post"], route["get"]
     assert (written["operationId"], listed["operationId"], archive["operationId"]) == (

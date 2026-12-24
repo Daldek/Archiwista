@@ -267,7 +267,7 @@ def test_query_and_session_rules(served: ServedStore) -> None:
     assert_problem(missing, 400, "validation_error")
     assert_problem(extra, 400, "validation_error")
     assert_problem(no_csrf, 403, "forbidden", "csrf_rejected")
-    responses = document["paths"]["/api/v1/compare"]["get"]["responses"]
+    responses = document["paths"]["/compare"]["get"]["responses"]
     assert {"200", "404", "400"} <= set(responses)
     assert document["components"]["schemas"]["Comparison"]["examples"]
 

@@ -126,7 +126,7 @@ def list_schedule(
     refused now: `problems`, e.g. a producer that is not installed or an
     option it no longer takes), `waiting` for the entry of its `after`,
     `ended` (no further elapse) or `scheduled`. `last_run` names the newest
-    run's job (`GET /jobs/{job}`); `refusal` the last run the scheduler could
+    run's job (`GET /jobs/{job_id}`); `refusal` the last run the scheduler could
     not start.
     """
     return ScheduleList(
@@ -319,7 +319,7 @@ def check_schedule_entry(
 
     A `check` job of the person with the entry's call in its store, over
     the network and without effects; its plan is read with `GET
-    /jobs/{job}/plan`. It is no run of the entry. Refused as `POST /jobs`
+    /jobs/{job_id}/plan`. It is no run of the entry. Refused as `POST /jobs`
     refuses a check. The answer is `202` with the job and its `Location`.
     """
     job = schedule_service.check_now(

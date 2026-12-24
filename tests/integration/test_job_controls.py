@@ -1,7 +1,7 @@
 """Job controls: cancel, retry and the log (ADR-038).
 
-``POST /jobs/{job}/cancel``, ``POST /jobs/{job}/retry``, ``GET
-/jobs/{job}/log`` and ``archiwista jobs list|show|cancel|retry|log`` over a
+``POST /jobs/{job_id}/cancel``, ``POST /jobs/{job_id}/retry``, ``GET
+/jobs/{job_id}/log`` and ``archiwista jobs list|show|cancel|retry|log`` over a
 generated Kartograf store with a supervisor of test workers
 (``tests.fixtures.job_worker``: slowed scans, crashes) that runs one job at a
 time, over the stand-in producer's downloads (``tests.fixtures.actions``) and

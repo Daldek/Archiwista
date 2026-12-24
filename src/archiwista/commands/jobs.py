@@ -9,18 +9,18 @@ kind ``check`` plans a run of each call without its effects, ``download``
 runs them in the store, with ``--plan`` the plans a ``check`` job of the same
 calls kept, and with ``--pin`` pins what it leaves into a new set of a
 project (``--pin-open``: left open) or an open one (``--pin-add``). It
-prints the job as it ended (``GET /jobs/{job}``,
+prints the job as it ended (``GET /jobs/{job_id}``,
 ``JobDetail``) and exits with its outcome: ``0`` succeeded, ``10`` partial,
 ``11`` failed, ``130`` cancelled or interrupted (ERR §1). ``jobs retry
 ZADANIE`` starts a job that did not succeed again (``POST
-/jobs/{job}/retry``) and follows the new job the same way. ``jobs plan
-ZADANIE`` prints the plans a ``check`` job kept (``GET /jobs/{job}/plan``,
+/jobs/{job_id}/retry``) and follows the new job the same way. ``jobs plan
+ZADANIE`` prints the plans a ``check`` job kept (``GET /jobs/{job_id}/plan``,
 ``ActionPlanInfo``) without the network; ``jobs list`` the jobs (``GET
 /jobs``, ``JobList``, with its filters), ``jobs show ZADANIE`` one job
 (``JobDetail``), ``jobs cancel ZADANIE`` cancels a job that waits or runs,
-also one a running server supervises (``POST /jobs/{job}/cancel``: the job as
+also one a running server supervises (``POST /jobs/{job_id}/cancel``: the job as
 it is right after the request), and ``jobs log ZADANIE`` prints the end of its
-log (``GET /jobs/{job}/log``, ``JobLog``); these exit ``0``. All of them call
+log (``GET /jobs/{job_id}/log``, ``JobLog``); these exit ``0``. All of them call
 ``archiwista.services`` without HTTP, as the owner of the installation
 (``LOCAL_OWNER``, who may write the stores and sees every job), with the
 ``Authorizer`` over the state database; ``--json`` prints the route's model,
@@ -449,7 +449,7 @@ def _plan(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    """Print the plan a ``check`` job kept, as ``GET /jobs/{job}/plan``."""
+    """Print the plan a ``check`` job kept, as ``GET /jobs/{job_id}/plan``."""
     try:
         queries = stack.enter_context(IndexQueries(paths.index_file))
         service = open_settings(paths, registry)

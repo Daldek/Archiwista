@@ -436,5 +436,5 @@ def test_the_openapi_document_has_the_route(tmp_path: Path) -> None:
     with served(tmp_path) as made:
         document = made.api.session(LOCAL_OWNER).request("GET", "/openapi.json").json()
 
-    operation = document["paths"]["/api/v1/projects/{project}/migration"]["post"]
+    operation = document["paths"]["/projects/{project}/migration"]["post"]
     assert {"200", "403", "404", "409", "500"} <= set(operation["responses"])

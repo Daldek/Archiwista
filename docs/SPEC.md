@@ -3914,7 +3914,10 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 
 - Prefix `/api/v1`, JSON in UTF-8; field names in English (`snake_case`),
   texts for people (labels, messages) in English or Polish (text language below). OpenAPI schema:
-  `/api/v1/openapi.json`; the API page `/api/v1/docs/` shows it to a person (9.2). Until v1.0
+  `/api/v1/openapi.json`, whose paths are relative to `/api/v1` (`servers`: `../v1`, Nogat
+  AGI-6.2) and whose `security` names the session cookie with the CSRF header as one
+  requirement, none for an operation open without a session; the API page `/api/v1/docs/`
+  shows it to a person (9.2). Until v1.0
   the API may change; from v1.0 `/api/v1` is
   stable.
 - **Readable identifiers:** a store has a short name (`zespol`), a slot

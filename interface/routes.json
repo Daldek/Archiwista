@@ -238,7 +238,7 @@
             "GET"
           ],
           "name": "get_job",
-          "path": "/api/v1/jobs/{job}"
+          "path": "/api/v1/jobs/{job_id}"
         },
         {
           "kind": "http",
@@ -246,7 +246,7 @@
             "POST"
           ],
           "name": "cancel_job",
-          "path": "/api/v1/jobs/{job}/cancel"
+          "path": "/api/v1/jobs/{job_id}/cancel"
         },
         {
           "kind": "http",
@@ -254,7 +254,7 @@
             "GET"
           ],
           "name": "get_job_events",
-          "path": "/api/v1/jobs/{job}/events"
+          "path": "/api/v1/jobs/{job_id}/events"
         },
         {
           "kind": "http",
@@ -262,7 +262,7 @@
             "GET"
           ],
           "name": "get_job_log",
-          "path": "/api/v1/jobs/{job}/log"
+          "path": "/api/v1/jobs/{job_id}/log"
         },
         {
           "kind": "http",
@@ -270,7 +270,7 @@
             "GET"
           ],
           "name": "get_job_plan",
-          "path": "/api/v1/jobs/{job}/plan"
+          "path": "/api/v1/jobs/{job_id}/plan"
         },
         {
           "kind": "http",
@@ -278,7 +278,7 @@
             "POST"
           ],
           "name": "retry_job",
-          "path": "/api/v1/jobs/{job}/retry"
+          "path": "/api/v1/jobs/{job_id}/retry"
         },
         {
           "kind": "http",

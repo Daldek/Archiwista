@@ -46,6 +46,7 @@ def test_openapi_document_names_its_server_relative_to_itself(tmp_path: Path) ->
     # Assert
     assert_problem(signed_out, 401, "unauthorized", "session_required")
     (server,) = document["servers"]
+    assert server["url"] == "../v1"
     for prefix in ("", "/behind/a/proxy"):
         base = urljoin(f"https://nogat.example{prefix}{address}", server["url"])
         resolved = {base.rstrip("/") + path for path in document["paths"]}

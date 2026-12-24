@@ -4,9 +4,9 @@
 configured store, all the lines of a report's row in one job (ADR-044), kind
 ``check`` (the plan of a run of each call without its effects, ADR-036) or
 ``download`` (the runs, the plans of a ``check`` job if named, ADR-037): it
-answers ``202`` with the job and ``Location: /api/v1/jobs/{job}``, and refuses
+answers ``202`` with the job and ``Location: /api/v1/jobs/{job_id}``, and refuses
 before a job exists what the job's worker would refuse; a download needs the
-permission to write the stores (``store.write``). ``GET /jobs/{job}/plan``
+permission to write the stores (``store.write``). ``GET /jobs/{job_id}/plan``
 returns the plans the ``check`` job kept, from the index, without the
 network; a job the session does not see, or one without a plan, is ``404``.
 The routes translate only: ``archiwista.services.actions`` does the work and
@@ -102,12 +102,12 @@ def start_job(
     One job runs all its `calls`, one after the other: all the lines of a
     report's row, or of a pasted list. `check` plans a run of each call in
     the store's directory of the producer without its effects, over the
-    network; its plans are read with `GET /jobs/{job}/plan` once the job
+    network; its plans are read with `GET /jobs/{job_id}/plan` once the job
     succeeded or ended `partial` (some calls or positions could not be
     checked: `result.calls` says which). `download` runs the calls there and
     writes the store; with `plan_job` each runs the plan that `check` job
     kept of it. The answer is `202` with the job and `Location:
-    /api/v1/jobs/{job}`; follow it with `GET /jobs/{job}/events`. Refused
+    /api/v1/jobs/{job_id}`; follow it with `GET /jobs/{job_id}/events`. Refused
     before a job exists: a download by a session that may not write the
     stores (`403`, `permission_denied`: neither the role `store_writer` nor
     the setting `store_write_for_all`), a store that is not configured
@@ -149,12 +149,12 @@ def start_job(
 
 
 @router.get(
-    "/jobs/{job}/plan",
+    "/jobs/{job_id}/plan",
     response_model=ActionPlanInfo,
     responses=problem_responses(404),
 )
 def get_job_plan(
-    job: _JobId,
+    job_id: _JobId,
     principal: _Principal,
     visible: _Visible,
     jobs: _Jobs,
@@ -169,5 +169,5 @@ def get_job_plan(
     says why). A job the session does not see, one that is no `check`, one
     still running and one that failed are `404`.
     """
-    kept = action_service.kept_plans(queries, jobs, job, visible=visible)
+    kept = action_service.kept_plans(queries, jobs, job_id, visible=visible)
     return ActionPlanInfo.of(kept)

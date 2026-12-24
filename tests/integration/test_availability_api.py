@@ -231,7 +231,7 @@ def test_openapi_documents_the_report_and_the_job_of_post(
     with _api(paths) as (owner, _):
         document = owner.request("GET", "/openapi.json").json()
 
-    responses = document["paths"]["/api/v1/availability"]["post"]["responses"]
+    responses = document["paths"]["/availability"]["post"]["responses"]
     schemas = {
         status: responses[status]["content"]["application/json"]["schema"]["$ref"]
         for status in ("200", "202")

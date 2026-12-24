@@ -252,7 +252,7 @@ def test_openapi_documents_the_activity(tmp_path: Path) -> None:
     with _served(tmp_path) as served:
         document = served.owner.request("GET", "/openapi.json").json()
 
-    route = document["paths"]["/api/v1/projects/{project}/activity"]["get"]
+    route = document["paths"]["/projects/{project}/activity"]["get"]
     assert route["operationId"] == "get_project_activity"
     assert route["responses"]["200"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/ProjectActivity"

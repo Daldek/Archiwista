@@ -352,7 +352,7 @@ function createDownloads(label) {
     track: (job, options) => {
       if (job.kind === DOWNLOAD_KIND && !stopped) add(job, options);
     },
-    /** Ask the server to cancel a download (`POST /jobs/{job}/cancel`). */
+    /** Ask the server to cancel a download (`POST /jobs/{job_id}/cancel`). */
     cancel: async (id) => {
       patch(id, { cancelling: true, refused: null });
       try {

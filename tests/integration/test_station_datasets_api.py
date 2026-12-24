@@ -258,15 +258,14 @@ def test_openapi_documents_the_datasets_route(served: Served) -> None:
     document = served.json("/openapi.json")
 
     # Assert
-    operation = document["paths"]["/api/v1/stations/datasets"]["get"]
+    operation = document["paths"]["/stations/datasets"]["get"]
     assert {item["name"] for item in operation["parameters"]} == {"store"}
     assert {"400", "401", "503"} <= set(operation["responses"])
     reference = operation["responses"]["200"]["content"]["application/json"]
     name = reference["schema"]["$ref"].rsplit("/", 1)[1]
     assert document["components"]["schemas"][name]["examples"]
     names = {
-        item["name"]
-        for item in document["paths"]["/api/v1/stations"]["get"]["parameters"]
+        item["name"] for item in document["paths"]["/stations"]["get"]["parameters"]
     }
     assert "meteo_kind" in names
 
