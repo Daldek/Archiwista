@@ -624,7 +624,7 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
 
 ## Map
 
-![Offline map with a selected sheet and the Selection panel](../src/archiwista/web/guide/01-map.webp)
+![OpenFreeMap in Kraków with neighbouring sheets and the selected area](../src/archiwista/web/guide/01-map.webp)
 
 The panel "Wybór" (selection) leads through four steps:
 
@@ -855,7 +855,7 @@ versions a scan has just indexed.
 
 ## File card
 
-![Raster file card with three versions and metadata](../src/archiwista/web/guide/03-file-card.webp)
+![Raster file card with two versions and metadata](../src/archiwista/web/guide/03-file-card.webp)
 
 - **Version timeline:** the newest on top; "bieżąca" (current) is the one the
   standard path points to, "pełny arkusz" (full sheet) the `full_sheet/` link,
@@ -1290,7 +1290,7 @@ jobs, and the number next to "Zadania" in the navigation counts the running ones
 
 ### Schedule ("Harmonogram")
 
-![Schedule entry with its actions and a message that offline mode prevented a manual run](../src/archiwista/web/guide/08-schedule.webp)
+![A paused download schedule entry with the administrator's actions](../src/archiwista/web/guide/08-schedule.webp)
 
 The tab "Harmonogram" (`/?view=jobs&tab=schedule`) shows the download schedule: the
 downloads the server starts by itself at set times, each as a download job of the
@@ -1341,7 +1341,7 @@ above).
 
 ## Action log
 
-![Action log with filters and CSV and JSON Lines exports](../src/archiwista/web/guide/13-log.webp)
+![Action log filtered to one day, with project changes by the test administrator](../src/archiwista/web/guide/13-log.webp)
 
 The action log (v0.4) records who did what, when and from where: changes of
 accounts, groups, sharing and settings, the jobs people start, cancel or retry,
@@ -1415,7 +1415,7 @@ the terms (for IMGW-PIB „Regulamin danych IMGW-PIB”, and for the positions �
 serwisu hydrologicznego IMGW-PIB”). With the Catalog beside the map, its lines join
 the Catalog's strip.
 
-![ČHMÚ stations and coverage legend on the offline map](screenshots/current/station-map.webp)
+![Hydrological stations in Poland and Czechia with their coverage legend on OpenFreeMap](screenshots/current/station-map.webp)
 
 In the Catalog such a product lists its stations instead of files: a row per station
 with a line per variable of its series (the symbol with the fill of its coverage, the

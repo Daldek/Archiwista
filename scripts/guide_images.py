@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
-"""Photograph the Polish guide's examples on a disposable offline team server."""
+"""Photograph the Polish guide on a disposable team server with an online base map."""
 
 import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
+from zoneinfo import ZoneInfo
 
-from kartograf.testing import build_fixture_store as kartograf_store
+from kartograf import SheetParser, init_store
+from kartograf.testing import PL_SEGMENT, make_sidecar
 from obserwator.testing import build_fixture_store as obserwator_store
-from playwright.sync_api import Locator, Page, expect, sync_playwright
+from playwright.sync_api import (
+    FloatRect,
+    Locator,
+    Page,
+    Response,
+    expect,
+    sync_playwright,
+)
 
 from archiwista.auth import LOCAL_OWNER
 from archiwista.config import (
@@ -27,6 +37,7 @@ from archiwista.config import (
     StoreConfig,
 )
 from archiwista.state import StateStore
+from tests.fixtures import store_files
 from tests.fixtures.station_browser import wait_indexed
 from tests.fixtures.team_server import add_person, team_site
 
@@ -35,15 +46,15 @@ GUIDE = ROOT / "src/archiwista/web/guide"
 DOCS = ROOT / "docs/screenshots/current"
 ACCOUNT = "anna"
 PASSWORD = "rower-nad-rzeka-2024"
-SHEET = "N-34-130-D-d-2-4"
-PROJECT = "Obszar pokazowy"
+SHEET = "M-34-64-D-d-2-1"
+SHEETS = (SHEET, "M-34-64-D-d-2-2", "M-34-64-D-d-2-3", "M-34-64-D-d-2-4")
+PROJECT = "Kraków — dane do analizy"
+PROJECT_ID = "krakow-dane-do-analizy"
 STATION = "demo/CHMU/0-203-1-900001"
 DATASET = "cz.chmu.hydro_daily"
-HIDDEN = re.compile(r"/guide-demo-[^\s]+|localhost|127\.0\.0\.1|\b(?:Anna|Jan)\b", re.I)
-PRIVATE = (
-    "input.mono:not([placeholder^='np. N-34']), input[autocomplete=username], "
-    ".admin-secret, .env-tag, [aria-label^='Konto: ']"
-)
+MAP_CENTRE = "19.969,50.061"
+MAP_ZOOM = "12.5"
+BASEMAP_TILE = re.compile(r"^https://tiles\.openfreemap\.org/planet/.*\.pbf$")
 
 
 def environment(root: Path) -> dict[str, str]:
@@ -63,6 +74,77 @@ def environment(root: Path) -> dict[str, str]:
     }
 
 
+def kartograf_example(root: Path) -> None:
+    """Write nearby sheets around Kraków using Kartograf's real fixture sidecars."""
+    init_store(root)
+    saved_at = datetime.now().astimezone().isoformat(timespec="seconds")
+
+    def add(
+        segment: str,
+        dataset: str,
+        relative: Path,
+        request: dict[str, str],
+        versions: list[tuple[str, bytes]],
+    ) -> None:
+        base = root / segment
+        for label, body in versions:
+            meta = make_sidecar(
+                dataset, name=relative.name, data=body, request=request, label=label
+            )
+            meta["downloaded_at"] = saved_at
+            version = (
+                base
+                / "versions"
+                / relative.parent
+                / f"{label}_{meta['sha256'][:8]}"
+                / relative.name
+            )
+            version.parent.mkdir(parents=True)
+            version.write_bytes(body)
+            version.with_name(f"{version.name}.meta.json").write_text(
+                json.dumps(meta, ensure_ascii=False), encoding="utf-8"
+            )
+        standard = base / relative
+        standard.parent.mkdir(parents=True)
+        standard.hardlink_to(version)
+        meta["extra"].update(
+            link="hardlink", link_target=os.path.relpath(version, standard.parent)
+        )
+        standard.with_name(f"{standard.name}.meta.json").write_text(
+            json.dumps(meta, ensure_ascii=False), encoding="utf-8"
+        )
+
+    def bounds(sheet: str) -> tuple[float, float, float, float]:
+        box = SheetParser(sheet).get_bbox()
+        return (box.min_x, box.min_y, box.max_x, box.max_y)
+
+    for number, sheet in enumerate(SHEETS):
+        add(
+            PL_SEGMENT,
+            "pl.gugik.nmt_1m",
+            Path(*sheet.split("-"), f"{sheet}.asc"),
+            {"sheet": sheet},
+            [
+                (label, store_files.asc_grid(bounds(sheet), number * 2 + offset))
+                for offset, label in enumerate(("2022-05-10", "2025-06-02"))
+            ],
+        )
+    add(
+        "orto/pl_1992",
+        "pl.gugik.orto",
+        Path(*SHEET.split("-"), f"{SHEET}.tif"),
+        {"sheet": SHEET},
+        [("2025-06-02", store_files.geotiff(bounds(SHEET), 2180, 0))],
+    )
+    add(
+        "landcover/pl_bdot10k_gpkg",
+        "pl.gugik.bdot10k",
+        Path("teryt/1261.gpkg"),
+        {"teryt": "1261"},
+        [("2025-06-02", store_files.geopackage(bounds(SHEETS[-1]), 2180, 0))],
+    )
+
+
 @contextmanager
 def server(root: Path) -> Iterator[str]:
     """Build both producers' fixtures and run the actual CLI with isolated paths."""
@@ -71,14 +153,14 @@ def server(root: Path) -> Iterator[str]:
     # The fixture builders work without network I/O; no real store is opened.
     project_dir = root / "projects"
     project_dir.mkdir()
-    kartograf_store(root / "kartograf")
+    kartograf_example(root / "kartograf")
     obserwator_store(
         root / "obserwator-raw", data_root=root / "obserwator", variant="complete_pl_cz"
     )
     site = team_site(root / "tls")
     store = StoreConfig(
         id="demo",
-        name="Magazyn pokazowy",
+        name="Kraków — magazyn pokazowy",
         kind="local",
         kartograf=root / "kartograf",
         obserwator=root / "obserwator-raw",
@@ -91,12 +173,14 @@ def server(root: Path) -> Iterator[str]:
         command="store sync",
         options={"datasets": ["pl.imgw.hydro_daily"], "years": [2024]},
         when="*-*-* 00:30:00 UTC",
+        enabled=False,
     )
     settings = site.settings(
         AppSettings(
-            offline=True,
+            basemaps=("openfreemap",),
             stores=(store,),
             project_dirs=(project_dir,),
+            scan_interval_local_min=1440,
             schedule=(schedule,),
         )
     )
@@ -107,9 +191,10 @@ def server(root: Path) -> Iterator[str]:
     ConfigStore(paths.config_file).save(settings)
     add_person(paths, ACCOUNT, PASSWORD, name="Anna", roles=["admin", "store_writer"])
     add_person(paths, "jan", "kajak-nad-rzeka-2024", name="Jan")
+    add_person(paths, "ewa", "deszcz-nad-rzeka-2024", name="Ewa")
     state = StateStore(paths.state_file)
     state.add_group("hydro", name="Hydrologia", actor=LOCAL_OWNER)
-    state.set_members("hydro", ["jan"], actor=LOCAL_OWNER)
+    state.set_members("hydro", ["jan", "ewa"], actor=LOCAL_OWNER)
     log = root / "server.log"
     cli = str(Path(sys.executable).with_name("archiwista"))
     command = [cli, "serve", "--host", "127.0.0.1", "--no-browser"]
@@ -132,12 +217,37 @@ def server(root: Path) -> Iterator[str]:
 
 
 class Images:
-    """Capture stable UI states and mask screenshot-only private fields."""
+    """Capture stable UI states from the disposable installation."""
 
     def __init__(self, page: Page, origin: str, root: Path):
         self.page = page
         self.origin = origin
         self.root = root
+        self.tiles = 0
+
+        def count_tile(response: Response) -> None:
+            if response.ok and BASEMAP_TILE.fullmatch(response.url):
+                self.tiles += 1
+
+        page.on("response", count_tile)
+
+    def map_ready(self) -> None:
+        """Wait for the map canvas, base-map tiles and the store status to draw."""
+        self.page.locator(".maplibregl-canvas").first.wait_for()
+        self.page.get_by_role("button", name=re.compile("Podkład mapy")).wait_for()
+        expect(self.page.get_by_role("region", name="Stan indeksu")).to_have_count(0)
+        if not self.tiles:
+            self.page.wait_for_event(
+                "response",
+                predicate=lambda response: bool(
+                    response.ok and BASEMAP_TILE.fullmatch(response.url)
+                ),
+                timeout=30_000,
+            )
+        self.page.evaluate(
+            "() => new Promise(resolve => requestAnimationFrame("
+            "() => requestAnimationFrame(resolve)))"
+        )
 
     def button(
         self, name: str | re.Pattern[str], scope: Page | Locator | None = None
@@ -164,17 +274,22 @@ class Images:
         scope: Page | Locator | None = None,
         *,
         height: int | None = None,
+        width: int | None = None,
+        top: int = 0,
+        clip: FloatRect | None = None,
     ) -> None:
         """Write a WebP from the visible page or a crop of a named panel."""
         directory = DOCS if name.startswith("+") else GUIDE
         path = (directory / name.lstrip("+")).with_suffix(".webp")
         path.parent.mkdir(parents=True, exist_ok=True)
-        target = scope or self.page
-        private = target.locator(PRIVATE).or_(target.get_by_text(HIDDEN))
-        raw = target.screenshot(
-            mask=[private], mask_color="#d0d5dd", animations="disabled", scale="css"
-        )
-        crop = ["-crop", f"0x{height}+0+0", "+repage"] if height is not None else []
+        self.page.mouse.move(1, 1)
+        if scope is None:
+            raw = self.page.screenshot(clip=clip, animations="disabled", scale="css")
+        else:
+            raw = scope.screenshot(animations="disabled", scale="css")
+        crop = []
+        if width is not None or height is not None or top:
+            crop = ["-crop", f"{width or 0}x{height or 0}+0+{top}", "+repage"]
         subprocess.run(
             ["convert", "png:-", *crop, "-strip", "-quality", "82", str(path)],
             input=raw,
@@ -190,6 +305,7 @@ def project(images: Images) -> None:
     images.click("Nowy projekt…")
     page.get_by_label("Katalog projektu").fill(str(images.root / "projects/przyklad"))
     page.get_by_label("Nazwa", exact=True).fill(PROJECT)
+    page.get_by_label("Opis").fill("Rzeźba terenu i pokrycie w dolinie Wisły.")
     images.click("Załóż projekt")
     images.click("Udostępnij…")
     dialog = page.locator("dialog[open]")
@@ -199,7 +315,7 @@ def project(images: Images) -> None:
     images.click("Zapisz", dialog)
 
     images.view("catalog", q=SHEET)
-    row = page.locator(".cat-row:not(.head)").filter(has_text=SHEET)
+    row = page.locator(".cat-row:not(.head)").filter(has_text=f"{SHEET}.asc")
     row.click()
     drawer = page.locator(".file-card")
     images.click("Dodaj do projektu…", drawer)
@@ -213,10 +329,15 @@ def project(images: Images) -> None:
     expect(images.button("Kurtyna")).to_be_visible()
     details = page.locator("main")
     expect(images.button("Eksportuj CSV")).to_be_visible()
-    images.snap("06-comparison", details)
+    images.map_ready()
+    expect(page.locator(".cmp-pane canvas").first).to_be_visible()
+    expect(page.locator(".cmp-side .spinner")).to_have_count(0, timeout=60_000)
+    clip = details.bounding_box()
+    assert clip is not None
+    images.snap("06-comparison", clip=clip)
     with page.expect_download():
         images.click("Eksportuj CSV")
-    images.view("projects", project="obszar-pokazowy")
+    images.view("projects", project=PROJECT_ID)
     expect(page.get_by_text("Analiza 2025", exact=True)).to_be_visible()
     images.click("Weryfikuj")
     images.click("Eksportuj…")
@@ -267,7 +388,7 @@ def snapshots(images: Images) -> None:
     # after another isolated CLI scan of this same fixture.
     cli = str(Path(sys.executable).with_name("archiwista"))
     subprocess.run(
-        [cli, "own-scan", "--project", "obszar-pokazowy"],
+        [cli, "own-scan", "--project", PROJECT_ID],
         env=environment(images.root),
         cwd=images.root,
         check=True,
@@ -288,22 +409,28 @@ def capture(images: Images) -> None:
     page.get_by_label("Hasło", exact=True).fill("haslo-do-proby-odmowy")
     images.click("Zaloguj")
     expect(page.get_by_text("Nieprawidłowe konto albo hasło.")).to_be_visible()
-    images.snap("10-sign-in", page.locator("form"))
+    images.snap("10-sign-in", page.locator("form"), top=58)
     page.get_by_label("Hasło", exact=True).fill(PASSWORD)
     images.click("Zaloguj")
     page.get_by_role("navigation", name="Widoki").wait_for()
     wait_indexed(page)
     images.click("Motyw: systemowy")
-    expect(page.locator(".maplibregl-canvas")).to_be_visible()
-    page.get_by_placeholder(f"np. {SHEET}").fill(SHEET)
+    images.view("map", center=MAP_CENTRE, zoom=MAP_ZOOM)
+    images.map_ready()
+    page.get_by_placeholder(re.compile(r"np\. N-34")).fill(SHEET)
     images.click("Wybierz")
     area_files = page.get_by_role("link", name="Pokaż pliki obszaru w Katalogu")
     expect(area_files).to_be_visible()
-    images.snap("01-map")
-    selection = page.get_by_role("complementary", name="Wybór")
-    images.snap("02-selection", selection)
+    images.snap("02-selection", page.get_by_role("region", name="Obszar"))
     source = page.get_by_role("region", name="U źródła")
     images.snap("04-at-source", source)
+    area = parse_qs(urlsplit(page.url).query)["area_id"][0]
+    images.view("map", area_id=area, center=MAP_CENTRE, zoom=MAP_ZOOM)
+    images.map_ready()
+    images.click("Wybór")
+    expect(page.locator(".map-count")).to_contain_text("6 obrysów w widoku")
+    expect(page.locator(".map-count-busy .spinner")).to_have_count(0)
+    images.snap("01-map")
 
     project(images)
     snapshots(images)
@@ -314,7 +441,7 @@ def capture(images: Images) -> None:
     images.snap("+store", page.locator("main"))
     images.view("jobs")
     expect(images.button("Dziennik").first).to_be_visible()
-    images.snap("07-jobs", page.locator("main"))
+    images.snap("07-jobs", page.locator("main"), width=1110, height=610)
     remaining(images)
 
 
@@ -322,14 +449,21 @@ def remaining(images: Images) -> None:
     """Capture administration, user preferences and station views."""
     page = images.page
     images.view("jobs", tab="schedule")
-    row = page.locator('[data-entry="noc"]')
-    images.click("Uruchom teraz", row)
-    alert = page.get_by_role("alert")
-    expect(alert).to_contain_text("Tryb offline jest włączony")
-    images.snap("08-schedule", page.locator("main"), height=620)
+    expect(page.locator('[data-entry="noc"]')).to_contain_text("wstrzymany")
+    images.snap("08-schedule", page.locator("main"), height=320)
     images.view("log")
     expect(images.button("Eksportuj CSV")).to_be_visible()
-    images.snap("13-log", page.locator("main"), height=660)
+    today = datetime.now(ZoneInfo("Europe/Warsaw")).date().isoformat()
+    page.get_by_label("Od dnia").fill(today)
+    page.get_by_label("Do dnia").fill(today)
+    log = page.locator(".log-page")
+    log.get_by_role("heading", name="Dziennik działań").click()
+    last_column = log.get_by_role("columnheader", name="Adres")
+    last_column.wait_for()
+    frame = log.bounding_box()
+    edge = last_column.bounding_box()
+    assert frame is not None and edge is not None
+    images.snap("13-log", log, width=int(edge["x"] - frame["x"]), top=56, height=475)
     images.button(re.compile(r"^Konto: ")).click()
     images.snap("11-account-menu", page.locator(".account-panel"))
     images.click("Moje ścieżki…")
@@ -375,14 +509,16 @@ def remaining(images: Images) -> None:
     )
     expect(page.get_by_role("searchbox", name="Dodaj stację")).to_be_visible()
     images.snap("+station-compare", page.locator("main"))
-    images.view("map", product="hydro", dataset=DATASET)
-    expect(page.locator(".maplibregl-canvas")).to_be_visible()
-    images.snap("+station-map")
+    images.view("map", product="hydro", dataset="pl.imgw.hydro_daily")
+    images.map_ready()
+    images.click("Wybór")
+    images.snap("+station-map", page.locator(".map-canvas"))
     images.view("map", product="nmt")
-    page.get_by_placeholder(f"np. {SHEET}").fill(SHEET)
+    page.get_by_placeholder(re.compile(r"np\. N-34")).fill(SHEET)
     images.click("Wybierz")
     images.click("Wachlarz")
-    images.snap("+fan", page.locator("main"))
+    images.click("Wybór")
+    images.snap("+fan", page.locator("main"), top=50, height=610)
 
 
 def main() -> None:
@@ -390,15 +526,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scratch", type=Path, help="where to build the test stores")
     args = parser.parse_args()
-    with TemporaryDirectory(prefix="guide-demo-", dir=args.scratch) as temporary:
-        root = Path(temporary)
+    root = (args.scratch or Path("/tmp")) / "dane-pokazowe"
+    root.mkdir(mode=0o700)
+    try:
         with server(root) as origin, sync_playwright() as playwright:
             browser = playwright.chromium.launch(
                 args=[
                     "--enable-unsafe-swiftshader",
                     "--use-gl=angle",
                     "--use-angle=swiftshader",
-                ]
+                    "--lang=pl-PL",
+                ],
+                env={**os.environ, "LANG": "pl_PL.UTF-8", "LC_ALL": "pl_PL.UTF-8"},
             )
             page = browser.new_page(
                 viewport={"width": 1440, "height": 900},
@@ -410,13 +549,12 @@ def main() -> None:
             )
             page.set_default_timeout(30_000)
             expect.set_options(timeout=15_000)
-            page.route(
-                "**/*",
-                lambda route: route.continue_()
-                if route.request.url.startswith(f"{origin}/")
-                else route.abort(),
-            )
             capture(Images(page, origin, root))
+    finally:
+        # Archiwista makes snapshot directories read-only before publishing them.
+        for directory, _, _ in os.walk(root / "projects"):
+            Path(directory).chmod(0o700)
+        shutil.rmtree(root)
 
 
 if __name__ == "__main__":
