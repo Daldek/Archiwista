@@ -44606,6 +44606,11 @@
       }
     }
   },
+  "servers": [
+    {
+      "url": "../.."
+    }
+  ],
   "tags": [
     {
       "description": "Versions, producer plugins, index state, what is served.",
