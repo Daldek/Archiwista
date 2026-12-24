@@ -25,3 +25,8 @@
 **Erratum 1 (2026-11-14, audit against the code):** `feature/instrukcja` reached `develop` on 2026-11-03 with the stack of `feature/archiwista-projects` (merge `6f1caef`): the decision is accepted.
 
 **Erratum 2 (2026-12-02, Nogat ECO-101 and DEV-2.6; release 0.5.1):** option B replaces A. A GUI's address is English in every GUI of the ecosystem (DEV-2.6), so the guide is at `/guide` (`GUIDE_PATH`), as in Hydrograf, Hydrolog and Obserwator from their patches of the same round, and decision 1's „one address of the guide in the ecosystem” holds with the English path. The old path `/instrukcja` (`OLD_GUIDE_PATH`) is a permanent alias, never removed: `GET` and `HEAD` answer `308 Permanent Redirect` with the relative `Location: guide` (a query string kept), so a mount prefix stays and the browser keeps a fragment; it needs no session and is no OpenAPI operation, as the guide. The guide's twelve pictures under `/static/guide/` take English names (`01-map.webp` … `12-log.webp`); they are not aliased: only the page loads them. „Instrukcja” in the top bar and the page's Polish text stay. Tests: the redirect in local and team mode (`tests/unit/test_security.py`) and a browser opening `/instrukcja` that lands on `/guide` with its twelve pictures (`tests/e2e/test_guide.py`).
+
+**Erratum 3:** [the guide image script](../../scripts/guide_images.py) now recreates the
+guide and USAGE pictures together, using the producers' fixtures and example accounts
+on a disposable team server with OpenFreeMap. The guide keeps its WebP files under
+`/static/guide/`; USAGE reuses them and adds views under `docs/screenshots/current/`.

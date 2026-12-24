@@ -1,12 +1,6 @@
-# User guide: Archiwista 0.8.0
+# User guide: Archiwista 0.10.0
 
-Archiwista 0.8.0 (v0.3 "Actions", v0.4 "Team" and the projects, released together as 0.3.0,
-with Obserwator 3.1.0 since 0.3.3, Obserwator 3.2.0 since 0.4.0, Nogat's shared base maps
-and kit charts since 0.5.0, a project's English folder names since 0.5.1, Obserwator's
-`catchments/` and `profiles/` with the scan's warning `unknown_tree` since 0.6.0, the
-map opening on the whole extent of the data with unit files outlined by their units since
-0.7.0, and a download schedule and default store from `nogat.toml` since 0.8.0) shows a
-Kartograf store, and the files of an Obserwator
+Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
 Timeline and comparison; projects have a folder of own data and snapshots. It
 acts through the producer: it asks the source what it has for an area, plans and
@@ -45,15 +39,10 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. Archiwista 0.10.0 needs Kartograf 0.14
-(`>=0.14.0,<0.15`; 0.9.0 needs Kartograf 0.13, 0.7.2 to 0.8.3 Kartograf 0.12, 0.7.0 and 0.7.1
-Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with
-its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints
-(`UnitExtent`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and its commands, and, for the optional extra `obserwator`,
-Obserwator 3.12 or newer (`>=3.12.0,<4`; 0.9.0 reads 3.11.1 or newer, 0.7.1 to 0.8.3 3.9 or
-newer, 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs
-Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.14.0` and `v3.12.0`, and
-`uv.lock` pins every package with its SHA-256 sum.
+downloads it; no other system package is needed. For the 0.10.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.14.0` (`>=0.14.0,<0.15`)
+and Obserwator `v3.12.0` (`>=3.12.0,<4`). Obserwator is included by the optional
+extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
 (version and schemas, for Kartograf `kartograf-meta/1` and `kartograf-store/1`) and their
@@ -67,8 +56,8 @@ line is one check, and every problem has a line telling how to fix it, for examp
 command that installs a missing package; before the first start, the missing settings file
 and store are only warnings.
 
-The server listens on `127.0.0.1` only (port 8090, the setting `port`; `--port N` changes it
-for one run, `--port 0` picks a free one). It opens a one-time address
+In local mode the server listens on `127.0.0.1` only (port 8090 by default; `--port N`
+changes it for one run and `--port 0` picks a free one). It opens a one-time address
 `http://127.0.0.1:8090/#token=…` (valid for 10 minutes, works once) in the browser and, on a
 terminal, prints it; `--no-browser` only prints it. Started without a terminal (by a service
 manager such as systemd, whose journal keeps standard output) it prints nothing:
@@ -89,6 +78,10 @@ The first start after an update that changes the schema of the local index
 scan: with a disconnected store, wait with the update or connect the store before the scan.
 An addition within version 1 (0.4.0's, 0.7.0's) is made in place on the first start, keeping
 everything the index holds, and needs no scan.
+
+**Upgrading to 0.10.0.** Install the release with `uv sync --locked --all-extras`.
+It installs Kartograf 0.14.0 and Obserwator 3.12.0. An older installation that still
+puts the index and caches beside the data should follow "Updating to 0.9.0" below.
 
 **Upgrading to 0.8.0: the download schedule and one place for paths.** „Zadania” has the tab
 „Harmonogram”, the downloads the server starts by itself, kept as the tables `[[schedule]]`
@@ -212,7 +205,7 @@ one (its archive pins stay valid).
    views shows its progress. After that the scheduler scans: incrementally
    every 5 minutes (local disk) or 15 minutes (share), and in full once a day.
 
-![First-run wizard](screenshots/v0.1/01-wizard.webp)
+![The store form in Settings, also used at first run](screenshots/current/settings.webp)
 
 ### Obserwator's raw root and data root
 
@@ -587,8 +580,8 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
   Store ("Magazyn") and, at the bottom, Settings ("Ustawienia"), the same form
   as the wizard, and for an administrator Accounts ("Konta"), Groups ("Grupy";
   see "Team server"), the reports ("Zgłoszenia"; see "Feedback") and the action
-  log ("Dziennik"). Saving the settings
-  replaces all of them at once; a new or moved store is scanned from scratch.
+  log ("Dziennik"). Team members can open Settings but only administrators can save.
+  Saving replaces all settings at once; a new or moved store is scanned from scratch.
 - **Top bar:** Archiwista's mark and name, the stores with a state dot, "Szukaj"
   (search; `Ctrl+K` or `/` in every view), "Zgłoś uwagę" (feedback, below),
   "Instrukcja" (the guide), "Aplikacje" (the ecosystem's other GUIs, below), „Motyw”
@@ -610,11 +603,11 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
   LinkedIn, for example): the page's `og:url` and `og:image` name it ("Deploy" below;
   Nogat DEV-15.18, A-ADR-054 erratum 11); without it the card has no picture.
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
-  Polish at `/guide` in a new tab: thirteen slides with pictures of this
-  interface, from the window and its views to the data's sources and terms, a team
-  server and how to report a problem. It needs no session, so on a team server it
-  can be read before signing in, it is one column on a phone and it prints one slide
-  a page. Its old address `/instrukcja` leads there.
+  Polish at `/guide` in a new tab, with pictures of the interface. It covers the
+  views, the data's sources and terms, team work and how to report a problem. It needs
+  no session: on a team server, open `/guide` directly before signing in. The guide
+  uses one column on a phone and prints one slide per page. Its old address `/instrukcja`
+  leads there.
 - **The index status bar** under the top bar reports a scan in progress, a
   failed scan and an unavailable store (for example a disconnected share); the
   views then show the state of the index with its time, which does not prove
@@ -631,7 +624,7 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
 
 ## Map
 
-![Map with an area and the local state](screenshots/v0.1/02-map.webp)
+![OpenFreeMap in Kraków with neighbouring sheets and the selected area](../src/archiwista/web/guide/01-map.webp)
 
 The panel "Wybór" (selection) leads through four steps:
 
@@ -689,8 +682,6 @@ The panel "Wybór" (selection) leads through four steps:
    report it points to step 3, which shows how much of the area the store
    already covers.
 
-   ![Plan window of a download](screenshots/v0.3/02-okno-planu.webp)
-
    A download runs in the background. Once it starts, the window no longer
    holds the page: it floats in a corner, and "Zamknij" (close) or `Esc`
    hides it without stopping the download; the map and the other views stay
@@ -706,8 +697,6 @@ The panel "Wybór" (selection) leads through four steps:
    ended, which also lets its window go. Each end shows a toast ("Pobrano: …", "Pobieranie
    nie powiodło się: …") with "Pokaż wynik", and the map and the step read the
    store again.
-
-   ![Downloads in the background](screenshots/v0.3/13-pobieranie-w-tle.webp)
 
    "Wklej polecenie producenta" (paste a producer's command), with or without
    an area, takes a command line as the producer's command line interface
@@ -780,8 +769,6 @@ zapytań poza Archiwistę.”. The comparison of versions has the same corners: 
 mapy”, whose choice shows under both sides and is remembered as the map's, and one legend.
 Without a mouse the arrow keys pan the map, plus and minus zoom.
 
-![File card with the reason a preview is missing](screenshots/v0.2/02-karta-pliku-powod.webp)
-
 Sheet footprints are WGS84 polygons, not rectangular envelopes. A file of one administrative
 unit, such as a BDOT10k GeoPackage of a county, another package of a TERYT unit or a ČÚZK
 file of a cadastral territory (KU), is drawn as the boundary of its unit (from 0.7.0,
@@ -821,7 +808,7 @@ versions a scan has just indexed.
 
 ## Catalog
 
-![Catalog with search and filters](screenshots/v0.1/03-catalog.webp)
+![File Catalog filtered to a sheet code](screenshots/current/catalog.webp)
 
 - **Search** (`Ctrl+K` or `/`): every word must match the beginning of a sheet
   code, TERYT, KU, file name, product, version label, request number or
@@ -868,7 +855,7 @@ versions a scan has just indexed.
 
 ## File card
 
-![File card](screenshots/v0.1/04-file-card.webp)
+![Raster file card with two versions and metadata](../src/archiwista/web/guide/03-file-card.webp)
 
 - **Version timeline:** the newest on top; "bieżąca" (current) is the one the
   standard path points to, "pełny arkusz" (full sheet) the `full_sheet/` link,
@@ -1143,7 +1130,7 @@ Archiwista 0.7.3 or older and to Hydrograf until Hydrograf reads projects withou
   the stores. One job of a project runs at a time; each follows the job in the
   foreground and exits `0`, `10` (partial), `11` or `130`.
 
-![Project with a snapshot](screenshots/v0.2/08-migawka-w-edycji.webp)
+![Project card with a pinned version, an export and the own-data section](../src/archiwista/web/guide/09-project.webp)
 
 - **The list** of projects shows each project's name and description, the store of
   each producer whose versions it pins ("żaden magazyn z ustawień" when the file names
@@ -1196,12 +1183,12 @@ Archiwista 0.7.3 or older and to Hydrograf until Hydrograf reads projects withou
   download its files; a file missing from the disk and a snapshot that is not
   valid cannot be downloaded, and the action says why.
 
-![File changed since the snapshot](screenshots/v0.2/09-zmieniony-od-migawki.webp)
-![A second snapshot of the same content](screenshots/v0.2/10-ta-sama-tresc.webp)
+![Own file with a saved snapshot on its timeline](screenshots/current/own-snapshot.webp)
+![Working file marked as changed since the last snapshot](screenshots/current/own-changed.webp)
 
 ## Fan, Timeline and Comparison
 
-![Fan of years](screenshots/v0.2/04-wachlarz.webp)
+![Fan with the local layers for two years](screenshots/current/fan.webp)
 
 After you choose an area and a product, open the "Wachlarz" (Fan): the cards
 of successive years or campaigns hold the preview of the local sheets, the
@@ -1211,7 +1198,7 @@ the years with data and their local coverage of the area; the choice of a year
 is shared by the map, the Fan and the page address. A missing year does not
 mean the producer has no such product, only that this layer is not local.
 
-![Timeline and coverage](screenshots/v0.2/05-os-czasu.webp)
+![File Catalog timeline of local terrain-model versions](screenshots/current/file-timeline.webp)
 
 "Porównaj" (compare) sets the metadata of two versions, own files or
 snapshots side by side (object differences are not computed). You can view two
@@ -1223,11 +1210,11 @@ and `terms_notice`, a line a cell from the first row down; the file is
 `archiwista_comparison_<a>_<b>.csv`, the sides' titles in lower-case ASCII with `-`
 between their words (`NMT · 2020` as `nmt-2020`, Nogat DEV-19.21).
 
-![Comparison and curtain](screenshots/v0.2/06-porownanie-kurtyna.webp)
+![Curtain comparison of two terrain-model versions and their metadata](../src/archiwista/web/guide/06-comparison.webp)
 
 ## Store
 
-![Store](screenshots/v0.1/06-store.webp)
+![Store status, scan controls and usage by product](screenshots/current/store.webp)
 
 - **State:** available, unavailable (since when) or not yet scanned; local disk
   or share; the last full pass, the content of the index, the last scan with
@@ -1259,9 +1246,11 @@ between their words (`NMT · 2020` as `nmt-2020`, Nogat DEV-19.21).
 - **Store problems** with a repair description (and the file card when they
   concern a file), and the **projects** that use the store.
 
+![Producer command selection for Obserwator archives](../src/archiwista/web/guide/05-producer-command.webp)
+
 ## Jobs
 
-![Jobs](screenshots/v0.4/08-zadania.webp)
+![Job queue with scans, previews, project verification and a snapshot](../src/archiwista/web/guide/07-jobs.webp)
 
 "Zadania" (jobs) has two tabs, and the address keeps the one open (`tab`). "Kolejka i
 historia" (queue and history) lists the background jobs of the server, newest first:
@@ -1301,7 +1290,7 @@ jobs, and the number next to "Zadania" in the navigation counts the running ones
 
 ### Schedule ("Harmonogram")
 
-![„Harmonogram” with two entries of a test store, and offline mode's refusal of „Uruchom teraz” under the first (local paths covered)](../src/archiwista/web/guide/08-schedule.webp)
+![A paused download schedule entry with the administrator's actions](../src/archiwista/web/guide/08-schedule.webp)
 
 The tab "Harmonogram" (`/?view=jobs&tab=schedule`) shows the download schedule: the
 downloads the server starts by itself at set times, each as a download job of the
@@ -1352,7 +1341,7 @@ above).
 
 ## Action log
 
-![Action log](screenshots/v0.4/07-dziennik.webp)
+![Action log filtered to one day, with project changes by the test administrator](../src/archiwista/web/guide/13-log.webp)
 
 The action log (v0.4) records who did what, when and from where: changes of
 accounts, groups, sharing and settings, the jobs people start, cancel or retry,
@@ -1426,7 +1415,7 @@ the terms (for IMGW-PIB „Regulamin danych IMGW-PIB”, and for the positions �
 serwisu hydrologicznego IMGW-PIB”). With the Catalog beside the map, its lines join
 the Catalog's strip.
 
-![Stations on the map with the legend and a tooltip](screenshots/v0.5/01-stacje-na-mapie.webp)
+![Hydrological stations in Poland and Czechia with their coverage legend on OpenFreeMap](screenshots/current/station-map.webp)
 
 In the Catalog such a product lists its stations instead of files: a row per station
 with a line per variable of its series (the symbol with the fill of its coverage, the
@@ -1447,7 +1436,7 @@ move through the rows, and Enter on "Bez położenia" folds it. The strip of sou
 under the list gives the lines of the stations of every page read, as under
 the map.
 
-![The Catalog's list of stations](screenshots/v0.5/02-katalog-stacji.webp)
+![Hydrological stations in the Catalog, with series coverage and filters](screenshots/current/station-catalog.webp)
 
 "Oś czasu" beside "Lista" shows the same stations, with the same filters, as years:
 the stations of one dataset (the one chosen in the panel, else the product's first),
@@ -1462,7 +1451,7 @@ the numbering of the years ("r.h. 2024 (2023.11.01–2024.10.31)" or "2024
 units, the known ones and those with a value, the variable's label and its longest
 gap. The arrows move by year and row, Home and End to the ends of a row.
 
-![The Timeline of the stations](screenshots/v0.5/03-os-czasu-stacji.webp)
+![Station coverage timeline with columns for hydrological years](screenshots/current/station-timeline.webp)
 
 The station card opens over the view (`station=<store>/<provider>/<code>` in the
 address; `Esc` closes it): the station's type, river with its hydrographic code and
@@ -1481,7 +1470,7 @@ station's provider require, with those of the chart; „Źródła i warunki” o
 line and the links to the terms (for a position of IMGW-PIB the hydrological
 service's terms too), with „Kopiuj atrybucję”.
 
-![The station card](screenshots/v0.5/04-karta-stacji.webp)
+![Station card with location, coverage and metadata](screenshots/current/station-card.webp)
 
 Weekly and hourly series (0.4.0, Obserwator 3.2.0): ČHMÚ's weekly groundwater readings
 and the hourly series of IMGW-PIB and ČHMÚ (`pl.imgw.hydro_subdaily`,
@@ -1523,7 +1512,7 @@ what it cannot: a gap, the provider's extremes of those days with their dates, a
 extreme's days and half-year. The lines of the series' provider join the card's strip of
 sources.
 
-![The chart of a station](screenshots/v0.5/05-wykres-stacji.webp)
+![Daily water-level chart on a station card](screenshots/current/station-chart.webp)
 
 "Porównaj z…" in the chart's toolbar opens the comparison of stations with this station
 and the chart's variable and range. In the Catalog's list of stations the button at the
@@ -1537,7 +1526,7 @@ stację" finds another station with a series of the dataset by name, river or co
 at most), and the table below gives each station's facts as on its card, followed by
 the strip of sources, with „Kopiuj atrybucję” in the window that „Źródła i warunki” opens.
 
-![The comparison of stations](screenshots/v0.5/06-porownanie-stacji.webp)
+![Water-level charts of two stations on a common time axis](screenshots/current/station-compare.webp)
 
 The command line and the API (`GET /api/v1/stations`) show the stations and the
 coverage of their series from the index while Obserwator is installed:
@@ -1730,7 +1719,7 @@ sign-in. The card also saves the roles (they count from the person's next reques
 switch it off and on, and "Usuń…" removes it after a confirmation. A refusal, such as
 that of the last administrator, shows at its control.
 
-![Accounts with a temporary password](screenshots/v0.4/04-konta.webp)
+![Accounts with roles, password status and account controls](screenshots/current/accounts.webp)
 
 **Groups in the browser.** "Grupy" (groups), beside "Konta" and for administrators only,
 lists each group with its name and members. "Nowa grupa" takes the group's identifier,
@@ -1739,7 +1728,7 @@ count from each person's next request; "Usuń…" removes a group after saying t
 members stop seeing the projects shared only with it. A project is shared with a
 group on its sharing screen.
 
-![Groups with the members of hydro](screenshots/v0.4/05-grupy.webp)
+![Groups view with member counts and group controls](screenshots/current/groups.webp)
 
 **Projects in a team.** Every person, or their agent, creates projects in the project
 directories of the settings where no project is yet, and owns them; a new project
@@ -1761,7 +1750,7 @@ otherwise the answer says when to ask again; scanning a store, outlining its uni
 checking its links are an administrator's, and the server scans by itself on its
 schedule.
 
-![Sharing a project with the group hydro](screenshots/v0.4/06-udostepnianie.webp)
+![Sharing the example project with a selected group](../src/archiwista/web/guide/12-sharing.webp)
 
 **The sign-in page.** In the browser a team server opens "Logowanie" (sign-in): the
 account ("Konto") and its password ("Hasło"; "Pokaż" shows what was typed), which the
@@ -1773,7 +1762,7 @@ anything else: the current password and the new one twice, or "Wyloguj". When a
 session ends elsewhere (a password change, an administrator, a restart of the server),
 the page's next request leads back to the sign-in.
 
-![Sign-in page](screenshots/v0.4/01-logowanie.webp)
+![Sign-in form after an incorrect password](../src/archiwista/web/guide/10-sign-in.webp)
 
 **The account menu.** On a team server the person's name at the right of the top bar
 opens the account menu: the name and account, the roles and groups of now, "Zmień
@@ -1784,7 +1773,7 @@ this one), "Token dla agenta…" ("Wystaw adres" shows the one-time address of a
 agent's session once, with "Kopiuj"; it acts with the person's roles), "Moje
 ścieżki…" and "Wyloguj".
 
-![Account menu](screenshots/v0.4/03-menu-konta.webp)
+![Account menu with session, password, agent and path actions](../src/archiwista/web/guide/11-account-menu.webp)
 
 **Own paths and preferences.** "Moje ścieżki…" keeps the person's path aliases, at
 most 20: a prefix on the server ("Na serwerze", absolute, e.g. `/mnt/nas/`) and the
@@ -1798,7 +1787,7 @@ preferences (`GET` and `PUT /api/v1/preferences`), the same in every browser the
 signs in from; in local mode they are the computer owner's, but there the browser keeps the
 base map ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)). A card already open shows the new paths when it is opened again.
 
-![Own paths](screenshots/v0.4/09-moje-sciezki.webp)
+![Own paths dialog with an alias for the current computer](screenshots/current/own-paths.webp)
 
 **Signing in and sessions.** A person signs in with the account's identifier and
 password (`POST /api/v1/session/login`; for a script see [AGENT_API](AGENT_API.md)). A temporary
@@ -2067,9 +2056,14 @@ A job that does not succeed exits `10` (partial), `11` (failed) or `130` (cancel
 
 ## Data and licensing
 
-Archiwista holds no data of its own besides the project files it writes on a person's command (`archiwista-project/1`, an open JSON format): it shows what the producers wrote, with the metadata of each file's sidecar (`kartograf-meta/1`, `obserwator-meta/1`), which carries the licence of the data. The data sources and their terms are those of Kartograf and Obserwator. Every view, answer, command output, hand-off and export with data of IMGW-PIB or ČHMÚ carries the lines their terms require, verbatim, with the links to the IMGW-PIB terms that apply (`attribution` and `terms_notice`; `ATTRIBUTION.txt` in an export; [A-ADR-055](decisions/0055-provider-attribution.md), Nogat DEV §20, ECO-065). The map's base maps are Nogat's shared catalogue ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)): OpenFreeMap's vector tiles of OpenStreetMap data by default, GUGiK's OSM base map and orthophoto (Poland only) to choose, and those a deployment adds, each with its credit in the map's corner; in offline mode there is none, and the jobs that need the network are refused. The code is under the MIT licence. Third-party files in the package keep their own licences beside them: the interface's libraries (`src/archiwista/web/vendor/`), Swagger UI (`src/archiwista/api/swagger/`), and the list of common passwords of the password policy (`src/archiwista/auth/common-passwords.txt`, derived from SecLists by Daniel Miessler, MIT, `common-passwords.LICENSE`; its source, commit and rule are in `common-passwords.json`).
+Archiwista holds no data of its own besides the project files it writes on a person's command (`archiwista-project/1`, an open JSON format): it shows what the producers wrote, with the metadata of each file's sidecar (`kartograf-meta/1`, `obserwator-meta/1`), which carries the licence of the data. The data sources and their terms are those of Kartograf and Obserwator. Every view, answer, command output, hand-off and export with data of IMGW-PIB or ČHMÚ carries the lines their terms require, verbatim, with the links to the IMGW-PIB terms that apply (`attribution` and `terms_notice`; `ATTRIBUTION.txt` in an export; [A-ADR-055](decisions/0055-provider-attribution.md), Nogat DEV §20, ECO-065). The map's base maps are Nogat's shared catalogue ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)): OpenFreeMap's vector tiles of OpenStreetMap data by default, GUGiK's OSM base map and orthophoto (Poland only) to choose, and those a deployment adds, each with its credit in the map's corner; in offline mode there is none, and the jobs that need the network are refused. The code is under the MIT licence. Third-party files in the package keep their own licences beside them: the interface's libraries (`src/archiwista/web/vendor/`) and the list of common passwords of the password policy (`src/archiwista/auth/common-passwords.txt`, derived from SecLists by Daniel Miessler, MIT, `common-passwords.LICENSE`; its source, commit and rule are in `common-passwords.json`).
 
 ## Releases
+
+Release **0.10.0** pins Kartograf `v0.14.0` and Obserwator `v3.12.0` and adds the
+[interface snapshot](../interface/README.md). Release **0.9.0** moved the index and
+cache to local state directories, added daily state backups, and introduced the theme
+switch and the new map corners. See [CHANGELOG.md](CHANGELOG.md).
 
 Release **0.8.0** (tag `v0.8.0`), a minor from `develop`, Archiwista's part of Nogat's release set v0.9.0 (candidate-24), with Obserwator 3.10.0 (tag `v3.10.0`) and Kartograf 0.12.0 (tag `v0.12.0`): the download schedule ([A-ADR-065](decisions/0065-download-schedule.md)), the default store and project directory of `nogat.toml` and a project's store without `root` ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md); [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)).
 
@@ -2094,7 +2088,7 @@ Release **0.3.3** (tag `v0.3.3`), with Nogat's release round of 2026-11-21: Obse
 | Document | Content |
 |---|---|
 | [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md) | changes by release |
-| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide of 0.8.0: the views, projects and own data, jobs and the download schedule, the action log, IMGW and ČHMÚ stations, the team server |
+| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide: the views, projects and own data, jobs and the download schedule, the action log, stations, the team server |
 | [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md) | the HTTP API and the CLI with `--json` for scripts and AI agents |
 | [PRD.md](https://github.com/Daldek/Archiwista/blob/main/docs/PRD.md) | product requirements: problem, users, requirements, success measures, open decisions |
 | [SCOPE.md](https://github.com/Daldek/Archiwista/blob/main/docs/SCOPE.md) | scope: the MVP, what is out of it, stages with gates, dependencies on the producers, risks |
