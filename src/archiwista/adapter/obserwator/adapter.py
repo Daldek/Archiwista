@@ -265,8 +265,9 @@ class ObserwatorAdapter:
     other trees processed forms), ``ActionAdapter``
     (the download into the raw root, ``actions.py``),
     ``AreaCommandAdapter`` (which refuses every area: the archives are
-    national files) and ``ProductNameAdapter`` (a family is named after its
-    stations); no other optional capability. ``cache_dir`` is the
+    national files), ``RenamedCallAdapter`` (the names of a call of an earlier
+    version, ``parse_command``) and ``ProductNameAdapter`` (a family is named
+    after its stations); no other optional capability. ``cache_dir`` is the
     plugin's local directory (``SourceContext.cache_dir``): a run of a kept
     plan hands Obserwator its plan file there, outside every store.
     All methods may run in several threads at once; one iterator of
@@ -960,6 +961,10 @@ class ObserwatorAdapter:
     def narrow(self, plan: ActionPlan, paths: Collection[str]) -> ActionPlan:
         """Return the plan keeping only the archives to download at ``paths``."""
         return actions.narrow(plan, paths)
+
+    def current_call(self, call: CommandCall) -> CommandCall:
+        """Return a call under Obserwator's names now (``parse_command``)."""
+        return actions.current_call(call)
 
     def with_area(
         self,

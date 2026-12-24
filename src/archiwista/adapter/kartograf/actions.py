@@ -25,7 +25,7 @@ asking it again (Kartograf ADR-056: the plan of a report's row right after the
 report asks GUGiK nothing), its ``kartograf-plan/1`` read as the
 producer-neutral ``ActionPlan``.
 ``run_command`` runs it (ADR-037): ``root=``, Archiwista's cache, the
-kept plan back as ``update="upgrade", plan=…`` (or ``update="upgrade"``
+kept plan back in the mode ``upgrade`` with ``plan=…`` (or in that mode
 without one, a re-pin of A-ADR-049), and ``kartograf-download/1`` read as the
 producer-neutral ``ActionResult``; ``narrow`` leaves out of a kept plan the
 positions another job fetches (ADR-047), which Kartograf then never executes.
@@ -35,6 +35,8 @@ offline; Kartograf's refusal ``command_not_rebuildable`` is ``UnsupportedError``
 with its text. ``with_area`` gives a call an area of Archiwista in place of the
 area it names (A-ADR-049 erratum 5): the area's GeoJSON as ``geometry``, or the
 box that encloses it for a command without one; offline, no disk access.
+``current_call`` gives a call kept by an earlier version the names Kartograf has now
+(``write_command_line``, which knows its old ones).
 """
 
 import inspect
@@ -66,6 +68,7 @@ from kartograf import (
     read_sidecar,
     run_command,
     validate_command,
+    write_command_line,
 )
 from shapely.geometry import shape
 
@@ -115,6 +118,11 @@ BESIDE_OPTIONS = frozenset(
     }
     | {"check"}
 )
+# The mode of ``run_command`` that downloads the source's newer versions: a flag of its
+# own, before it a value of ``update``.
+_UPGRADE: Mapping[str, Any] = (
+    {"upgrade": True} if "upgrade" in BESIDE_OPTIONS else {"update": "upgrade"}
+)
 # The ``path_role`` of the store root in Kartograf's schema (DEV-19.1).
 _ROOT_ROLE = "root"
 _PATH_ROLES: frozenset[str] = frozenset({"input", "output"})
@@ -146,9 +154,10 @@ _DEGREE_PLACES = 6
 _AREA_GROUP = "area"
 _GEOMETRY_OPTION = "geometry"
 _BBOX_OPTION = "bbox"
-_BBOX_CRS_OPTION = "bbox_crs"
+# The CRS of the box: its name now and the one before it.
+_BBOX_CRS_OPTIONS = ("crs", "bbox_crs")
 _COUNTRY_OPTION = "country"
-_AREA_COMPANIONS = {_BBOX_OPTION: (_BBOX_CRS_OPTION,), _GEOMETRY_OPTION: ("layer",)}
+_AREA_COMPANIONS = {_BBOX_OPTION: _BBOX_CRS_OPTIONS, _GEOMETRY_OPTION: ("layer",)}
 _LANGUAGES = frozenset({"en", "pl"})
 # Kartograf's progress events (``DownloadProgress.status``) whose ``current``
 # of ``total`` count the units of a run, and those whose ``sheet`` names a
@@ -206,6 +215,24 @@ def parse(line: str) -> CommandCall:
     except KartografError as error:
         raise call_error(error) from error
     return CommandCall(PRODUCER, call.command, call.options, call.run)
+
+
+def current_call(call: CommandCall) -> CommandCall:
+    """Return a call under the names Kartograf has now (``RenamedCallAdapter``).
+
+    Only a call whose command or option the schema does not name goes through
+    ``write_command_line``, which reads the old names and leaves the values as they
+    are. A call it refuses comes back unchanged: ``validate`` says why.
+    """
+    try:
+        entry = command_schema(call.command).commands[0]
+        names = {option.name for option in entry.options}
+        if entry.name == call.command and names.issuperset(call.options):
+            return call
+        line = write_command_line(call.command, options=dict(call.options))
+    except KartografError:
+        return call
+    return replace(call, command=line.command, options={**line.options, **line.run})
 
 
 def validate(
@@ -396,11 +423,11 @@ def run(
 
     With ``root=`` the configured store, Archiwista's own metadata cache
     (``METADATA_CACHE_FILE`` in ``cache_dir``), never ``cache=True``, and no
-    ``output_dir``. With ``plan`` (a plan of ``check_command``) the run is
-    ``update="upgrade", plan=…``, Kartograf's ``UpdatePlan`` read back from
-    the plan's document; without one it is ``update="upgrade"`` with
-    ``upgrade`` (the source's newer versions downloaded), else ``update`` is
-    not given, so the versions the store holds are kept. ``files[]`` of
+    ``output_dir``. With ``plan`` (a plan of ``check_command``) the run has the
+    mode ``upgrade`` and ``plan=…``, Kartograf's ``UpdatePlan`` read back from
+    the plan's document; without one it has that mode with ``upgrade`` (the
+    source's newer versions downloaded), else none, so the versions the store
+    holds are kept. ``files[]`` of
     ``kartograf-download/1`` come back below the root (``unchanged`` also
     stands for Kartograf's ``local`` and ``reused``); a command whose result
     is no download has none.
@@ -419,7 +446,7 @@ def run(
             command,
             options,
             root=root,
-            update="upgrade" if plan is not None or upgrade else None,
+            **(_UPGRADE if plan is not None or upgrade else {}),
             plan=None if plan is None else UpdatePlan.from_dict(dict(plan.document)),
             cache=cache,
             on_progress=None if on_progress is None else _progress(on_progress),
@@ -577,10 +604,10 @@ def area_call(
     """Return ``call`` of the command ``info`` over an area of Archiwista.
 
     The call's options of the schema's group ``area`` go, with their
-    companions (``bbox_crs``, the ``layer`` of a geometry file). The area's
+    companions (the CRS of a box, the ``layer`` of a geometry file). The area's
     GeoJSON ``area_file`` becomes ``geometry`` when the command has it;
     otherwise the box that encloses ``geometry`` (``area_box``) becomes
-    ``bbox`` with ``bbox_crs``. A command with ``country`` that the call does
+    ``bbox`` with its CRS. A command with ``country`` that the call does
     not give gets the area's (``area_country``): Kartograf needs one with an
     area. The other options stay as given; ``run`` is left out.
 
@@ -592,6 +619,7 @@ def area_call(
     ProducerError
         No pinned operation to the CRS of the box.
     """
+    names = {option.name for option in info.options}
     area = {option.name for option in info.options if option.group == _AREA_GROUP}
     way: AreaWay
     if _GEOMETRY_OPTION in area:
@@ -611,9 +639,9 @@ def area_call(
         options[_GEOMETRY_OPTION] = str(area_file)
     else:
         box, crs = area_box(geometry, countries)
-        options |= {_BBOX_OPTION: box, _BBOX_CRS_OPTION: crs}
-    takes_country = any(option.name == _COUNTRY_OPTION for option in info.options)
-    if takes_country and _COUNTRY_OPTION not in options:
+        crs_option = next(name for name in _BBOX_CRS_OPTIONS if name in names)
+        options |= {_BBOX_OPTION: box, crs_option: crs}
+    if _COUNTRY_OPTION in names and _COUNTRY_OPTION not in options:
         options[_COUNTRY_OPTION] = area_country(countries)
     replaced = tuple(name for name in call.options if name in gone)
     return AreaCommand(CommandCall(PRODUCER, call.command, options), way, replaced)

@@ -404,6 +404,37 @@ def test_project_repin_of_a_plan_group_pins_files_without_a_version_path(
     }
 
 
+def test_project_check_reads_calls_of_the_producers_earlier_names(place: Place) -> None:
+    """A set of the last release is checked and pinned again; a check writes nothing."""
+    # Arrange
+    started = place.owner.request(
+        "POST",
+        "/jobs",
+        json={
+            "kind": "download",
+            "store": STORE,
+            **CHECK,
+            "pin": {"project": place.project, "group": PLAN},
+        },
+    )
+    assert _wait(place, place.owner, started.json()["id"])["state"] == "succeeded"
+    file = place.directory / PROJECT_FILE
+    text = file.read_text(encoding="utf-8")
+    old = text.replace('"series fetch"', '"series get"').replace('"station"', '"gauge"')
+    assert old != text
+    file.write_text(old, encoding="utf-8")
+    _scan(place)
+
+    # Act
+    checked = _job(place, {"kind": "check", "groups": [PLAN]})
+
+    # Assert
+    assert checked["state"] == "succeeded", checked
+    assert _states(checked)[f"{FOLDER}/2023.csv"] == "current"
+    assert not {"check_failed", "removed"} & set(_states(checked).values())
+    assert file.read_text(encoding="utf-8") == old
+
+
 def test_project_restore_gives_restored_content_match_not_restored_and_d5(
     place: Place,
 ) -> None:

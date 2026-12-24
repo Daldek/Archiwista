@@ -33,6 +33,7 @@ from archiwista.sources import (
     AreaCommandAdapter,
     AvailabilityNotice,
     CommandCall,
+    RenamedCallAdapter,
     ScanScope,
     SourceContext,
 )
@@ -167,6 +168,24 @@ def test_obserwator_validate_errors_with_the_option_offline(
     assert missing.value.code == "validation_error"
     assert missing.value.details["option"] == "years"
     assert unknown.value.code == "validation_error"
+
+
+def test_obserwator_call_kept_under_earlier_names_reads_under_the_names_of_now(
+    adapter: ObserwatorAdapter, root: Path
+) -> None:
+    """The names are Obserwator's own (``parse_command``), the values stay."""
+    assert isinstance(adapter, RenamedCallAdapter)
+    kept = CommandCall("obserwator", "store sync", {**SYNC, "pace_minutes": 30})
+    unknown = CommandCall("obserwator", "store sync", {**SYNC, "colour": "red"})
+
+    call = adapter.current_call(kept)
+
+    info = next(i for i in adapter.commands() if i.command == call.command)
+    assert call.options.keys() <= {option.name for option in info.options}
+    assert {**SYNC}.items() <= dict(call.options).items()
+    assert list(call.options.values())[-1] == 30
+    assert adapter.current_call(call) == call
+    assert adapter.current_call(unknown) == unknown
 
 
 def test_obserwator_validate_store_command_needs_root(

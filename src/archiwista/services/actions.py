@@ -38,7 +38,12 @@ from archiwista.errors import (
 from archiwista.index import IndexQueries, StoredPlan
 from archiwista.jobs import JobRecord, JobSupervisor
 from archiwista.messages import message
-from archiwista.services.commands import actions, checked_call, command_info
+from archiwista.services.commands import (
+    actions,
+    checked_call,
+    command_info,
+    current_call,
+)
 from archiwista.services.jobs import visible_job
 from archiwista.services.pins import PinMode, check_plan_pin
 from archiwista.sources import ActionAdapter, CommandCall, CommandInfo
@@ -215,7 +220,10 @@ def start(
         if plan_job is not None:
             planned = visible_job(jobs, plan_job, visible)
             _stored_plans(queries, plan_job)
-            if _calls_key(planned.store, planned.params) != _calls_key(store, params):
+            # The check may have kept its calls under the producer's earlier names.
+            if _calls_key(adapter, planned.store, planned.params) != _calls_key(
+                adapter, store, params
+            ):
                 raise ConflictError(
                     message("job.mismatched_plan", job=plan_job),
                     reason="plan_mismatch",
@@ -260,11 +268,12 @@ def _checked(
     store: str,
     areas: Path,
 ) -> CommandCall:
-    """Return a call as the producer read it, of a command a job may run.
+    """Return a call as the producer reads it, of a command a job may run.
 
     ``infos`` keeps the catalog's entry of each command looked up, so the
     catalog is read once per command of a request.
     """
+    call = current_call(adapter, call)
     info = infos.get(call.command)
     if info is None:
         info = infos[call.command] = command_info(adapter, call)
@@ -289,17 +298,25 @@ def _stored_plans(queries: IndexQueries, job_id: str) -> tuple[StoredPlan, ...]:
     return stored
 
 
-def _calls_key(store: str | None, params: Mapping[str, object]) -> tuple[object, ...]:
+def _calls_key(
+    adapter: ActionAdapter, store: str | None, params: Mapping[str, object]
+) -> tuple[object, ...]:
     """Return a job's store, producer and calls, the options as jobs compare them."""
-    calls = params.get("calls")
+    producer, calls = params.get("producer"), params.get("calls")
+    current = (
+        current_call(
+            adapter, CommandCall(str(producer), call["command"], call["options"])
+        )
+        for call in (calls if isinstance(calls, list) else ())
+    )
     return (
         store,
-        params.get("producer"),
+        producer,
         tuple(
             (
-                call["command"],
-                json.dumps(call["options"], sort_keys=True, ensure_ascii=False),
+                call.command,
+                json.dumps(call.options, sort_keys=True, ensure_ascii=False),
             )
-            for call in (calls if isinstance(calls, list) else ())
+            for call in current
         ),
     )

@@ -41,6 +41,7 @@ from archiwista.sources import (
     GeoAdapter,
     GeoJSONGeometry,
     OptionType,
+    RenamedCallAdapter,
     SourceContext,
 )
 from tests.fixtures.network import no_network
@@ -515,6 +516,41 @@ def test_an_area_takes_the_place_of_the_area_a_call_names(
         "kartograf", call.command, {**kept, "geometry": str(area_file), **added}
     )
     assert read_back == found.call
+    assert attempts == []
+
+
+def test_a_call_kept_under_earlier_names_reads_under_the_names_of_now(
+    adapter: ActionAdapter, tmp_path: Path
+) -> None:
+    """The names are Kartograf's own (``write_command_line``), the values stay."""
+    assert isinstance(adapter, RenamedCallAdapter)
+    box = [566470, 241565, 569430, 245685]
+    kept = CommandCall(
+        "kartograf",
+        "elevation download",
+        {
+            "product": "nmt",
+            "country": "pl",
+            "bbox": box,
+            "bbox_crs": "EPSG:2180",
+            "min_year": 2018,
+            "sheet_system": "1992",
+            "resolution": "1m",
+            "vertical_crs": "EVRF2007",
+        },
+    )
+    unknown = CommandCall("kartograf", "elevation download", {"colour": "red"})
+
+    with no_network() as attempts:
+        call = adapter.current_call(kept)
+        adapter.validate(call.command, call.options, root=tmp_path / "store")
+
+    info = next(i for i in adapter.commands() if i.command == "elevation download")
+    assert call.options.keys() <= {option.name for option in info.options}
+    assert (call.options["product"], call.options["bbox"]) == ("nmt", box)
+    assert "EPSG:2180" in call.options.values()
+    assert adapter.current_call(call) == call
+    assert adapter.current_call(unknown) == unknown
     assert attempts == []
 
 
