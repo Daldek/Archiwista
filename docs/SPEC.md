@@ -1,17 +1,17 @@
 # Archiwista — specification
 
 **Date:** 2026-10-17
-**Status:** living specification of release 0.4.0: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
+**Status:** living specification of release 0.10.0 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
 [`docs/DECISIONS.md`](DECISIONS.md); interface mockup: the `mockup/` directory
 (section 16)
-**Dependency:** Kartograf 0.8 (tag `v0.8.2` in release 0.4.0) — public API
+**Dependency:** Kartograf 0.14 (tag `v0.14.0` in release 0.10.0) — public API
 (`kartograf/__init__.py`, `__all__`) and on-disk formats: sidecar
 `kartograf-meta/1`, the `data/` layout with a version store (`versions/`),
 update plan `kartograf-plan/1`, availability report
 `kartograf-availability/1`, the command of a stored file (KB-6); from v0.6 also KF (merged
 PL + CZ surface, 12.5); from v0.5 Obserwator (IMGW data) —
 a release with requirements IMGW-1..IMGW-13 and IMGW-21 (section 12.7; met since 3.0.0, and
-release 0.3.3 read 3.1.0, tag `v3.1.0`; release 0.4.0 reads 3.2.0, tag `v3.2.0`, 4.8.7): a raw root `obserwator-store/1` and a data root `obserwator-data/1` (Obserwator's
+release 0.3.3 read 3.1.0, tag `v3.1.0`; release 0.4.0 read 3.2.0, tag `v3.2.0`, 4.8.7; release 0.10.0 pins 3.12.0, tag `v3.12.0`): a raw root `obserwator-store/1` and a data root `obserwator-data/1` (Obserwator's
 ADR-017, [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)), sidecar `obserwator-meta/1`, series `obserwator-series/1` (12.8), and from
 v0.6 a release with ČHMÚ stations (IMGW-15..IMGW-19). Projects are Archiwista's own
 file `archiwista-project/1` (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)); the producers' project manifests

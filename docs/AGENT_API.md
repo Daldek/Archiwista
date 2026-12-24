@@ -1,7 +1,7 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.8.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+a browser: release 0.10.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
 series; [A-ADR-059](decisions/0059-obserwator-3.2.0.md)), Nogat's shared base maps (0.5.0: `basemaps` as ids,
@@ -29,7 +29,7 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 
 ## 1. Two ways: the CLI or HTTP
 
-| Need | CLI (`--json`) | HTTP (`/api/v1`) |
+| Need | CLI | HTTP (`/api/v1`) |
 |---|---|---|
 | state of the server, sources, index and stores | `archiwista status` | `GET /health` |
 | producer plugins | `archiwista sources` | `GET /sources` |
@@ -102,7 +102,8 @@ services as the HTTP routes, as the owner of the local installation
   when that is a terminal;
 
 Without `--json` the commands print a short text for people in that language; an
-agent should always pass `--json`. The text of an answer that carries the lines of
+agent should always pass `--json` where the command has it (`doctor`, `reindex`,
+`serve`, `log export` and the `state` commands do not). The text of an answer that carries the lines of
 the data providers' terms (section 5) ends with „Źródła danych i warunki
 korzystania:” (`Data sources and terms of use:` in English) and the lines, each
 indented two spaces.

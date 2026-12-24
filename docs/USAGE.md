@@ -28,7 +28,7 @@ and run" and "Capabilities" below; scripts and agents: [`AGENT_API.md`](AGENT_AP
 |---|---|
 | GIS analysis, processing or editing data | QGIS; Archiwista is not an editor |
 | Building Obserwator's series, station catalogs and analyses from its archives | [Obserwator](https://github.com/Daldek/Obserwator) (`store catalog`, `series build`, `analyses build`); Archiwista only reads its data root |
-| Hydrological calculations, statistics of series | [Hydrolog](https://github.com/Daldek/Hydrolog) and [Retman](https://github.com/Daldek/Retman) |
+| Hydrological calculations, statistics of series | [Hydrolog](https://github.com/Daldek/Hydrolog) and [Statystyk](https://github.com/Daldek/Statystyk) |
 | Current IMGW or ČHMÚ data (states, warnings) | the services of the institutes; Archiwista shows archives and series from the store |
 | Deleting versions from a store | no producer command deletes them; Archiwista lists the candidates („Niebieżące i nieprzypięte”, "Store" below) and deletes nothing |
 
@@ -2111,7 +2111,10 @@ is open (in team mode: signed in), else it shows the server's refusal („serwer
 
 ## Capabilities
 
-| Task | CLI (`--json`) | HTTP (`/api/v1`) |
+The commands of the table take `--json`, except `archiwista reindex`, `state backup`, `state export`
+and `state import`.
+
+| Task | CLI | HTTP (`/api/v1`) |
 |---|---|---|
 | State of the server, sources, index and stores | `archiwista status` | `GET /health` |
 | Producer plugins and their state | `archiwista sources` | `GET /sources` |
@@ -2145,7 +2148,7 @@ The read commands work without a running server: they use the local index and th
 
 The guide for scripts and agents is [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md): the HTTP session, filters, paging, background jobs and errors. The full schema is `/api/v1/openapi.json` of a running server (it needs a session) and the page for a person `/api/v1/docs/` shows it. With `--json` a command prints only JSON of the schema of the API answer on standard output. There is no MCP server.
 
-Archiwista never writes to a store itself: a download goes through the producer's API and needs `store.write`; its only own writes outside its index and cache are the project file (`archiwista-project.json`, its area), its exports and snapshots, which need `project.write`, and `archiwista snapshot PROJECT FILE --plan` shows what a snapshot would do without writing. Always pass `--json`, and decide on `code` and `details.reason` of an error, never on its text.
+Archiwista never writes to a store itself: a download goes through the producer's API and needs `store.write`; its only own writes outside its index and cache are the project file (`archiwista-project.json`, its area), its exports and snapshots, which need `project.write`, and `archiwista snapshot PROJECT FILE --plan` shows what a snapshot would do without writing. Always pass `--json` where the command has it (`doctor`, `reindex`, `serve`, `log export` and the `state` commands do not), and decide on `code` and `details.reason` of an error, never on its text.
 
 ## Related tools
 
