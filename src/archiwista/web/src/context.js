@@ -124,6 +124,8 @@ export function useAppState(session) {
 
   useEffect(() => {
     refreshSettings();
+    // A visitor of a demo has no preferences: the views use the defaults.
+    if (session.demo) return;
     // A change waits for the first read, so an older answer never replaces it.
     saving.current = getPreferences().then(keepPreferences, (error) => setPreferencesError(error));
   }, []);

@@ -112,6 +112,34 @@ logger = logging.getLogger(__name__)
 type _Outcome = RenderResult | BaseException
 
 
+class RenderBudget:
+    """How many renders a pool starts within a time: the demo mode's bound.
+
+    Not thread-safe by itself: the pool asks it under its own lock.
+
+    Parameters
+    ----------
+    renders : int
+        Renders started at most within ``window_s``.
+    window_s : float
+        Seconds after which a render no longer counts.
+    """
+
+    def __init__(self, renders: int, window_s: float) -> None:
+        self._renders = renders
+        self._window_s = window_s
+        self._started: deque[float] = deque()
+
+    def take(self, now: float) -> float | None:
+        """Count a render started at ``now``; else return the seconds to wait."""
+        while self._started and self._started[0] <= now - self._window_s:
+            self._started.popleft()
+        if len(self._started) >= self._renders:
+            return self._started[0] + self._window_s - now
+        self._started.append(now)
+        return None
+
+
 def default_render_workers() -> int:
     """Render processes of a server: as many as processors, at most four."""
     return min(4, os.cpu_count() or 1)
@@ -246,6 +274,9 @@ class RenderPool:
         the inherited limit.
     failure_s : float, default 600
         Seconds a timeout or memory limit of a request is remembered.
+    budget : RenderBudget or None, optional
+        How many renders the pool starts within a time; past it a request the
+        cache does not answer is refused as by a full queue. No bound without it.
 
     Notes
     -----
@@ -266,6 +297,7 @@ class RenderPool:
         idle_s: float = IDLE_S,
         memory_bytes: int | None = RENDER_MEMORY_BYTES,
         failure_s: float = FAILURE_MEMORY_S,
+        budget: RenderBudget | None = None,
     ) -> None:
         if workers < 1:
             raise ValueError("a render pool has at least one process")
@@ -284,6 +316,7 @@ class RenderPool:
         self._idle_s = idle_s
         self._memory_bytes = memory_bytes
         self._failure_s = failure_s
+        self._budget = budget
         self._lock = threading.Lock()
         self._ready = threading.Condition(self._lock)
         self._queue: deque[_Call] = deque()
@@ -551,6 +584,11 @@ class RenderPool:
                 if len(self._queue) >= self._queue_size:
                     text = message("preview.busy", seconds=RETRY_AFTER_S)
                     raise PreviewBusyError(text, retry_after_s=RETRY_AFTER_S)
+                wait = None if self._budget is None else self._budget.take(now)
+                if wait is not None:
+                    seconds = math.ceil(wait)
+                    text = message("preview.busy", seconds=seconds)
+                    raise PreviewBusyError(text, retry_after_s=seconds)
                 call = _Call(prepared)
                 self._calls[prepared.key] = call
                 self._queue.append(call)

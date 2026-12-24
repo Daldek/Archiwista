@@ -36,10 +36,13 @@ downloads each person streams), ``denials`` (``DenialLog``: refusals in the
 action log), ``on_redeem`` (told when a one-time token starts a session) and
 ``gui`` (the GUIs of the deployment, which ``GET /session`` gives the page's
 menu „Aplikacje”, A-ADR-054, and whose Archiwista entry ``GET /server``
-names).
+names). With ``demo`` (the demo mode, A-ADR-073) the application has only the
+routes ``archiwista.demo.shown`` lists, over the index of the demo's one set, and
+``DemoGate`` stands in the place of ``SecurityMiddleware``.
 """
 
 import asyncio
+import functools
 import hashlib
 import html
 import json
@@ -95,6 +98,8 @@ from archiwista.auth import passwords
 from archiwista.auth.authorize import Authorizer
 from archiwista.auth.throttle import LoginThrottle
 from archiwista.config import AppPaths, SettingsService
+from archiwista.demo import DemoSite
+from archiwista.demo import app as demo_app
 from archiwista.index import IndexQueries
 from archiwista.jobs import JobSupervisor
 from archiwista.jobs.downloads import DownloadScheduler
@@ -208,6 +213,7 @@ def create_app(
     on_redeem: Callable[[TokenKind], None] | None = None,
     gui: Mapping[str, str] | None = None,
     downloads: DownloadScheduler | None = None,
+    demo: DemoSite | None = None,
 ) -> FastAPI:
     """Build the Archiwista application for one server.
 
@@ -257,13 +263,16 @@ def create_app(
         The started scheduler of the schedule's downloads
         (``app.state.download_scheduler``): ``GET /schedule`` shows which
         entries wait and which runs it could not start; none when omitted.
+    demo : DemoSite or None, optional
+        The set a server in demo mode shows (``app.state.demo``); the normal
+        mode when omitted.
 
     Returns
     -------
     FastAPI
         The application, ready for Uvicorn or a test client.
     """
-    index_path = paths.index_file
+    index_path = paths.index_file if demo is None else demo.index_file
     queries = IndexQueries(index_path)
     # The table [team] is read once: changing it needs a restart (ADR-046).
     transport = Transport.of(settings.get(), port)
@@ -272,8 +281,9 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        prune_area_copies(paths.areas_dir)
-        if transport.team:
+        if demo is None:
+            prune_area_copies(paths.areas_dir)
+        if transport.team and demo is None:
             # An unknown account's first sign-in costs no hash besides its
             # verification (ADR-046 decision 5).
             await asyncio.to_thread(passwords.prepare_stand_in)
@@ -283,7 +293,7 @@ def create_app(
     app = FastAPI(
         title="Archiwista",
         version=version(APP_DISTRIBUTION),
-        openapi_url=OPENAPI_PATH,
+        openapi_url=OPENAPI_PATH if demo is None else None,
         docs_url=None,
         redoc_url=None,
         lifespan=lifespan,
@@ -295,7 +305,9 @@ def create_app(
     app.state.login_throttle = login_throttle or LoginThrottle()
     app.state.paths = paths
     app.state.index_path = index_path
-    app.state.authorizer = Authorizer(state, settings.get)
+    authorizer = Authorizer if demo is None else demo_app.DemoAuthorizer
+    app.state.authorizer = authorizer(state, settings.get)
+    app.state.demo = demo
     # Who sessions act as now: the middleware's check and the session routes.
     app.state.principals = session_principals(state, index_path)
     app.state.queries = queries
@@ -307,47 +319,56 @@ def create_app(
     app.state.area_files = AreaFiles(paths.areas_dir)
     app.state.on_redeem = on_redeem
     app.state.gui = dict(gui or {})
-    app.state.area_refreshes = area_routes.AreaRefreshes()
+    app.state.area_refreshes = area_routes.AreaRefreshes(rescans=demo is None)
     app.state.layer_memo = LayerMemo()
     app.state.file_streams = FileStreams()
     app.state.denials = DenialLog(state)
     install_error_handlers(app)
-    app.include_router(server_routes.router, prefix=API_PREFIX)
-    app.include_router(session.router, prefix=API_PREFIX)
-    app.include_router(session_list_routes.router, prefix=API_PREFIX)
-    app.include_router(admin.router, prefix=API_PREFIX)
-    app.include_router(directory.router, prefix=API_PREFIX)
-    app.include_router(health.router, prefix=API_PREFIX)
-    app.include_router(stores.router, prefix=API_PREFIX)
-    app.include_router(preview_routes.router, prefix=API_PREFIX)
-    app.include_router(file_routes.router, prefix=API_PREFIX)
-    app.include_router(slots.router, prefix=API_PREFIX)
-    app.include_router(map_routes.router, prefix=API_PREFIX)
-    app.include_router(station_routes.router, prefix=API_PREFIX)
-    app.include_router(projects.router, prefix=API_PREFIX)
-    app.include_router(settings_routes.router, prefix=API_PREFIX)
-    app.include_router(preference_routes.router, prefix=API_PREFIX)
-    app.include_router(log_routes.router, prefix=API_PREFIX)
-    app.include_router(area_routes.router, prefix=API_PREFIX)
-    app.include_router(availability_routes.router, prefix=API_PREFIX)
-    app.include_router(compare_routes.router, prefix=API_PREFIX)
-    app.include_router(command_routes.router, prefix=API_PREFIX)
-    app.include_router(layer_routes.router, prefix=API_PREFIX)
-    app.include_router(owndata_routes.router, prefix=API_PREFIX)
-    app.include_router(feedback_routes.router, prefix=PAGE_PREFIX)
-    app.include_router(preview_routes.tile_router, prefix=PAGE_PREFIX)
-    app.include_router(layer_routes.tile_router, prefix=PAGE_PREFIX)
-    app.include_router(owndata_routes.tile_router, prefix=PAGE_PREFIX)
+    # In demo mode a router gives only the routes the demo's list names.
+    include = (
+        app.include_router
+        if demo is None
+        else functools.partial(demo_app.include_shown, app)
+    )
+    include(server_routes.router, prefix=API_PREFIX)
+    include(session.router, prefix=API_PREFIX)
+    include(session_list_routes.router, prefix=API_PREFIX)
+    include(admin.router, prefix=API_PREFIX)
+    include(directory.router, prefix=API_PREFIX)
+    include(health.router, prefix=API_PREFIX)
+    include(stores.router, prefix=API_PREFIX)
+    include(preview_routes.router, prefix=API_PREFIX)
+    include(file_routes.router, prefix=API_PREFIX)
+    include(slots.router, prefix=API_PREFIX)
+    include(map_routes.router, prefix=API_PREFIX)
+    include(station_routes.router, prefix=API_PREFIX)
+    include(projects.router, prefix=API_PREFIX)
+    include(settings_routes.router, prefix=API_PREFIX)
+    include(preference_routes.router, prefix=API_PREFIX)
+    include(log_routes.router, prefix=API_PREFIX)
+    include(area_routes.router, prefix=API_PREFIX)
+    include(availability_routes.router, prefix=API_PREFIX)
+    include(compare_routes.router, prefix=API_PREFIX)
+    include(command_routes.router, prefix=API_PREFIX)
+    include(layer_routes.router, prefix=API_PREFIX)
+    include(owndata_routes.router, prefix=API_PREFIX)
+    include(feedback_routes.router, prefix=PAGE_PREFIX)
+    include(preview_routes.tile_router, prefix=PAGE_PREFIX)
+    include(layer_routes.tile_router, prefix=PAGE_PREFIX)
+    include(owndata_routes.tile_router, prefix=PAGE_PREFIX)
     if jobs is not None:
-        app.include_router(job_routes.router, prefix=API_PREFIX)
-        app.include_router(owndata_routes.job_router, prefix=API_PREFIX)
-        app.include_router(availability_routes.job_router, prefix=API_PREFIX)
-        app.include_router(projects.job_router, prefix=API_PREFIX)
-        app.include_router(action_routes.router, prefix=API_PREFIX)
-        app.include_router(schedule_routes.router, prefix=API_PREFIX)
-        app.include_router(preview_routes.job_router, prefix=API_PREFIX)
-    install_openapi(app)
-    install_docs(app)
+        include(job_routes.router, prefix=API_PREFIX)
+        include(owndata_routes.job_router, prefix=API_PREFIX)
+        include(availability_routes.job_router, prefix=API_PREFIX)
+        include(projects.job_router, prefix=API_PREFIX)
+        include(action_routes.router, prefix=API_PREFIX)
+        include(schedule_routes.router, prefix=API_PREFIX)
+        include(preview_routes.job_router, prefix=API_PREFIX)
+    if demo is None:
+        install_openapi(app)
+        install_docs(app)
+    else:
+        include(demo_app.router, prefix=API_PREFIX)
 
     uptime_body = json.dumps(
         {"status": "ok", "app": TOOL, "version": app.version}
@@ -399,6 +420,12 @@ def create_app(
         )
 
     app.mount("/static", interface_files, name="static")
+    if demo is not None:
+        app.add_middleware(
+            demo_app.DemoGate, transport=transport, settings=settings.get
+        )
+        app.add_middleware(LanguageMiddleware)
+        return app
     app.add_middleware(
         SecurityMiddleware,
         transport=transport,

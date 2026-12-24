@@ -102,6 +102,7 @@ src/archiwista/
 ├── previews/       # render pool, renderers per file kind, content-addressed cache, tiles
 ├── owndata/        # own project data: scan, reader, snapshots
 ├── projects/       # the project file archiwista-project/1: document, lock and writes, exports
+├── demo/           # the demo mode: the closed list of what anyone may see (A-ADR-073; its index: index/demo.py)
 ├── services/ auth/ state/   # services shared by API and CLI, permissions, local state database
 ├── commands/ reader.py admin.py   # CLI commands
 ├── errors.py messages/   # exceptions, the message catalog (English and Polish texts)
@@ -133,6 +134,9 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
   `SourceUnavailableError` or `SourceIncompatibleError` with the state of the source.
   Validate at the boundary: a path from outside is resolved and must lie inside a
   configured root (`PathOutsideRootError`, SPEC 10.1).
+- **Demo mode** (A-ADR-073): strangers reach it, so a new route is decided in
+  `src/archiwista/demo/shown.py` or in `REFUSED` of `tests/unit/test_demo_mode.py`, and a new
+  field stays hidden there until it is listed; the page's controls of it ask `inDemo()`.
 - **Before a commit** run `scripts/gate.sh`; the change also updates the documents it
   makes untrue (SPEC, DECISIONS, CHANGELOG). Code, comments and docstrings
   are English (NumPy docstrings, enforced by ruff `D`); texts for people are in the
@@ -199,6 +203,7 @@ its commands, A-ADR-050).
   against OpenAPI 3.1 (`tests/contract/test_openapi_contract.py`).
 - AGI-6.1, AGI-6.9: the map tiles of the previews are the page's own routes under `/api/`, behind
   the session, not OGC API – Tiles under `/ogcapi/`: no public map service (A-ADR-070).
+- AGI-6.7: the demo mode serves no `/api/v1/server`, as it offers no API (A-ADR-073).
 - AGI-6.4, AGI-9.2: texts stored when they happen stay Polish (a store status's `detail`, a job
   notice's `message`, the texts in a job's `result` and `error.details`).
 - AGI-6.9: team mode listens on an address of the computer with TLS (A-ADR-046);

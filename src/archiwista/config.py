@@ -884,6 +884,37 @@ class TeamSettings(BaseModel):
         )
 
 
+class DemoSettings(BaseModel):
+    """The demo mode: the table ``[demo]`` of the configuration file (A-ADR-073).
+
+    The server reads it when it starts; the API neither shows nor changes it.
+
+    Parameters
+    ----------
+    enabled : bool
+        Demo mode: anyone who reaches the server sees one closed set of one
+        project, read only, and nothing else.
+    project : str or None
+        The project's key (``project`` of ``GET /projects`` and of the command
+        line). Required when ``enabled``.
+    set : str or None
+        The name of its closed set. Required when ``enabled``.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = False
+    project: str | None = Field(default=None, validate_default=True)
+    set: str | None = Field(default=None, validate_default=True)
+
+    @field_validator("project", "set")
+    @classmethod
+    def _check_named(cls, value: str | None, info: ValidationInfo) -> str | None:
+        if info.data.get("enabled") and not (value and value.strip()):
+            raise ValueError(message("demo.value_required"))
+        return value
+
+
 # A producer id of a schedule entry: the ids of the plugins (``GET /sources``).
 _PRODUCER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 
@@ -1224,6 +1255,9 @@ class AppSettings(BaseModel):
     team : TeamSettings
         Team mode, the table ``[team]``: read when the server starts, never
         shown or changed by the API (ADR-046).
+    demo : DemoSettings
+        The demo mode, the table ``[demo]``: read when the server starts, never
+        shown or changed by the API (A-ADR-073).
     schedule : tuple[ScheduleEntry, ...]
         The scheduled runs of producers' commands, the tables ``[[schedule]]``
         with unique ids, each ``after`` naming another entry and no circle of
@@ -1271,6 +1305,7 @@ class AppSettings(BaseModel):
         default=DEFAULT_ACTION_LOG_RETENTION_DAYS, ge=30, le=3650
     )
     team: TeamSettings = Field(default_factory=TeamSettings)
+    demo: DemoSettings = Field(default_factory=DemoSettings)
     schedule: tuple[ScheduleEntry, ...] = ()
     schedule_alert: ScheduleAlert | None = None
 
@@ -2297,15 +2332,22 @@ def dump_settings(settings: AppSettings) -> str:
     Returns
     -------
     str
-        TOML text with scalar settings first, then the table ``[team]`` unless
-        it holds the defaults, the table ``[schedule_alert]`` when there is
+        TOML text with scalar settings first, then the tables ``[team]`` and
+        ``[demo]`` unless they hold the defaults, the table ``[schedule_alert]``
+        when there is
         one, and one table per store, own base map and schedule entry.
     """
     kept = file_settings(
         settings, settings.derived, default_store=settings.default_store
     )
     data = kept.model_dump(mode="json", exclude={DERIVED_KEY})
-    team: dict[str, object] = data.pop("team")
+    modes: dict[str, dict[str, object]] = {
+        name: data.pop(name) for name in ("team", "demo")
+    }
+    if settings.team == TeamSettings():
+        del modes["team"]
+    if settings.demo == DemoSettings():
+        del modes["demo"]
     alert: dict[str, object] | None = data.pop("schedule_alert")
     lines: list[str] = []
     tables: list[tuple[str, list[dict[str, object]]]] = []
@@ -2314,11 +2356,11 @@ def dump_settings(settings: AppSettings) -> str:
             tables.append((key, value))
         elif value is not None:
             lines.append(f"{_toml_key(key)} = {_toml_value(value)}")
-    if settings.team != TeamSettings():
-        lines.extend(("", "[team]"))
+    for table, values in modes.items():
+        lines.extend(("", f"[{table}]"))
         lines.extend(
             f"{_toml_key(name)} = {_toml_value(value)}"
-            for name, value in team.items()
+            for name, value in values.items()
             if value is not None
         )
     if alert is not None:

@@ -2066,6 +2066,17 @@ proxy_user_header = "X-Remote-User"             # optional: the proxy names the 
 proxy_autocreate = false                        # create a missing account on its first visit
 ```
 
+The demo mode ([A-ADR-073](decisions/0073-the-demo-mode.md)) is the table `[demo]` of the same file, read when the server
+starts and neither shown nor changed by the API: `enabled`, `project` (the project's key) and
+`set` (the name of its closed set), both required with `enabled = true`.
+
+```toml
+[demo]
+enabled = true
+project = "raba"
+set = "2026-1"
+```
+
 ### 5.6 Background jobs
 
 | Kind | What it calls | Network | What it writes |
@@ -4778,6 +4789,18 @@ over TLS.
   usable password, or the proxy header configured). Otherwise it refuses to start: exit 2,
   `validation_error`, reason `host_refused`, `tls_required`, `tls_unusable`,
   `proxy_bind_wildcard`, `proxy_bind_not_loopback` or `team_no_admin`, with a hint.
+- **Demo mode ([A-ADR-073](decisions/0073-the-demo-mode.md)):** an explicit setting, the table `[demo]` (5.5). Anyone who
+  reaches the server sees one closed set of one project, without a session, and nothing else.
+  The answers come from an index that holds only the set; the routes, their query parameters and
+  the fields of their answers are a closed list (`demo/shown.py`), a field that is not listed
+  being empty. Another path answers `404 not_found` (reason `not_in_demo`), any method but `GET`
+  and `HEAD` `403 forbidden` (reason `demo_read_only`), an unlisted parameter `400
+  validation_error` (reason `not_in_demo`), and an error carries its code without the normal
+  mode's text. The rules of `Host`, `Origin`, TLS and the proxy hold as below. No job, scan or
+  schedule runs, no cookie is set and the action log gets no entry. Images missing from the
+  preview cache are rendered by one process, at most 600 in 10 minutes together (`429
+  rate_limited`). `GET /session/methods` answers `mode` `demo`, and `GET /session` the visitor
+  every request acts as, with `demo` (`project`, `set`).
 - **Transport in team mode:** every request comes over TLS: directly, or from a trusted proxy
   whose last `X-Forwarded-Proto` is `https`; any other answers `403 forbidden` (reason
   `tls_required`), and without TLS in the server a peer that is not a trusted proxy answers

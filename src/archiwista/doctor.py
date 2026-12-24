@@ -233,7 +233,13 @@ def run_doctor(
         privacy.append(_privacy_check(paths.local_state, state=True))
     checks.extend(check for check in privacy if check is not None)
     checks.extend(team_checks(settings.team))
-    admins = team_admin_check(settings.team, paths.state_file)
+    demo = settings.demo
+    if demo.enabled:
+        text = message("demo.doctor", project=demo.project, set=demo.set)
+        checks.append(DoctorCheck("ok", text))
+        admins = None  # Nobody signs in to a demo.
+    else:
+        admins = team_admin_check(settings.team, paths.state_file)
     if admins is not None:
         checks.append(admins)
     checks.append(_port_check(settings.port, port_available))

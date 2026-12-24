@@ -25,12 +25,14 @@ import {
   PlanWindows,
 } from "./downloads.js";
 import { FeedbackButton } from "./feedback.js";
+import { inDemo } from "./demo.js";
 import { stamp } from "./format.js";
 import { account as A } from "./labels/account.js";
+import { demo as D } from "./labels/demo.js";
 import { T, t } from "./labels/index.js";
 import { SourcesScope } from "./provider-lines.js";
 import { GUIDE, Link, navigate, readRoute, setParams, useRoute } from "./router.js";
-import { findView, OVERLAYS, startView, VIEWS } from "./routes.js";
+import { findView, overlays as pageOverlays, startView, views as pageViews } from "./routes.js";
 import { SearchButton } from "./search.js";
 import { nextTheme, onThemeChange, setTheme, shownTheme } from "./theme.js";
 import {
@@ -83,7 +85,7 @@ export function Shell({ session, onSessionChange, onSignOut }) {
     document.title = name ? `${name} · ${L.brand}` : L.brand;
   }, [name]);
 
-  const overlays = OVERLAYS.filter((overlay) => route.params[overlay.param]);
+  const overlays = pageOverlays().filter((overlay) => route.params[overlay.param]);
   // Esc closes the top overlay of the address as it is when the key comes: one
   // listener from the start, so an Esc right after a card's address is set
   // (before the overlay renders and an effect could listen) is not lost.
@@ -91,7 +93,7 @@ export function Shell({ session, onSessionChange, onSignOut }) {
     const key = (event) => {
       if (event.key !== "Escape") return;
       const { params } = readRoute();
-      const open = OVERLAYS.filter((overlay) => params[overlay.param]);
+      const open = pageOverlays().filter((overlay) => params[overlay.param]);
       if (open.length) setParams({ [open[open.length - 1].param]: null });
     };
     window.addEventListener("keydown", key);
@@ -161,7 +163,7 @@ function currentView(route, settings, settingsError) {
 }
 
 function viewName(id) {
-  return L.nav[id] ?? id;
+  return inDemo() && id === "projects" ? D.nav : (L.nav[id] ?? id);
 }
 
 function TopBar({ onSessionChange, onSignOut }) {
@@ -190,13 +192,16 @@ function TopBar({ onSessionChange, onSignOut }) {
         </div>`
       : null}
     <div class="top-actions">
-      <${DownloadsIndicator} />
+      ${inDemo() ? null : html`<${DownloadsIndicator} />`}
       <${SearchButton} />
-      <${FeedbackButton} />
+      ${inDemo() ? null : html`<${FeedbackButton} />`}
       <${GuideLink} />
       <${AppMenu} gui=${session.gui} />
       <${ThemeButton} />
-      ${session.team
+      ${session.demo ? html`<span class="session-chip" title=${D.chip_title}>${D.chip}</span>` : null}
+      ${session.demo
+        ? null
+        : session.team
         ? html`<${AccountMenu} session=${session} onSessionChange=${onSessionChange} onSignOut=${onSignOut} />`
         : html`<span class="session-chip" title=${t(L.session_expires, { expires_at: stamp(session.expires_at) })}>
             <${Tech} value=${session.actor}>${t(L.session_label, { actor })}</${Tech}>
@@ -598,9 +603,9 @@ function Navigation({ current }) {
         ${view.count ? html`<${RailCount} use=${view.count} />` : null}
       </${Link}>`,
     );
-  const last = VIEWS.filter((view) => shown(view, true));
+  const last = pageViews().filter((view) => shown(view, true));
   return html`<nav class="rail" aria-label=${L.nav_label}>
-    ${items(VIEWS.filter((view) => shown(view, false)))}
+    ${items(pageViews().filter((view) => shown(view, false)))}
     <span class="rail-spacer"></span>
     ${last.length > 1
       ? html`<${MoreViews} active=${last.some((view) => view.id === current)}>${items(last)}</${MoreViews}>`
