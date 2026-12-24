@@ -16,6 +16,9 @@
  * out of the body (the server keeps them) and a problem's index counts the body's own
  * entries. With the default store no first store is asked for. A new store's full scan is
  * started by the server's scheduler and its progress shows in the index banner.
+ * Only an administrator saves settings (`settings.write`): anyone else walks the same
+ * steps read-only from the start, without the step „Zapis” and its button, and the page
+ * says whose role changes them.
  * The step lives in the address
  * (`?view=setup&step=projects`, `&saved=1` after a save), so Back walks the
  * steps and a reload keeps them.
@@ -32,6 +35,8 @@ import { html, Icon, ProblemView, Spinner, useEffect, useId, useRef, useState } 
 
 const L = T.setup;
 const STEPS = ["stores", "projects", "mode", "save"];
+/** The steps of a person who may not save. */
+const READ_STEPS = STEPS.filter((step) => step !== "save");
 const STORE_ID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 /** Settings fields of problems: `stores[0].kartograf`, `stores[0].obserwator`,
  * `stores[0].obserwator_data`, `project_dirs[1]`. */
@@ -53,6 +58,11 @@ const CSP_SETTINGS = ["offline", "basemaps", "basemap_mirrors", "basemap_extra"]
 let lastKey = 0;
 const nextKey = () => ++lastKey;
 
+/** Whether the session may change the settings; without it every field is read-only. */
+function useWritable() {
+  return useApp().session.roles.includes("admin");
+}
+
 /** The wizard view (route `setup`). */
 export default function SetupView() {
   const app = useApp();
@@ -67,17 +77,19 @@ export default function SetupView() {
 function Wizard({ initial }) {
   const app = useApp();
   const route = useRoute();
+  const writable = useWritable();
+  const steps = writable ? STEPS : READ_STEPS;
   // A first run: no store in effect at all. With the default store of nogat.toml the app
   // opens as usual and this view is the settings, even before a store of the person's own.
-  const [first] = useState(() => initial.stores.length === 0);
+  const [first] = useState(() => writable && initial.stores.length === 0);
   const derived = derivedOf(initial);
-  const [draft, setDraft] = useState(() => draftOf(initial, derived));
+  const [draft, setDraft] = useState(() => draftOf(initial, derived, writable));
   const [errors, setErrors] = useState(NO_ERRORS);
   const [problem, setProblem] = useState(null);
   const [saving, setSaving] = useState(false);
   const heading = useRef(null);
-  const step = STEPS.includes(route.params.step) ? route.params.step : STEPS[0];
-  const saved = route.params.saved === "1";
+  const step = steps.includes(route.params.step) ? route.params.step : steps[0];
+  const saved = writable && route.params.saved === "1";
 
   useEffect(() => heading.current?.focus(), [step, saved]);
   // Opened as the first-run fallback of `/`: name the view, so the address
@@ -90,17 +102,17 @@ function Wizard({ initial }) {
   const change = (patch) => setDraft((current) => ({ ...current, ...patch }));
 
   const next = () => {
-    if (step === "stores") {
+    if (writable && step === "stores") {
       const found = storeErrors(draft.stores, app.health?.sources, derived.store);
       setErrors({ ...NO_ERRORS, stores: found });
       if (Object.keys(found).length) return;
     }
-    if (step === "mode") {
+    if (writable && step === "mode") {
       const limit = limitError(draft.previewLimit);
       setErrors({ ...NO_ERRORS, preview: limit });
       if (limit) return;
     }
-    go(STEPS[STEPS.indexOf(step) + 1]);
+    go(steps[steps.indexOf(step) + 1]);
   };
 
   const save = async () => {
@@ -178,25 +190,28 @@ function Wizard({ initial }) {
               derived=${derived} />`
           : null}
         <div class="wizard-actions">
-          ${step !== STEPS[0]
-            ? html`<button type="button" class="btn" onClick=${() => go(STEPS[STEPS.indexOf(step) - 1])}>
+          ${step !== steps[0]
+            ? html`<button type="button" class="btn" onClick=${() => go(steps[steps.indexOf(step) - 1])}>
                 ${T.common.actions.back}</button>`
             : null}
           ${step === "save"
             ? html`<button type="submit" class="btn primary" disabled=${saving}>
                 ${saving ? html`<span class="spinner" aria-hidden="true"></span>${L.saving}` : first ? L.save : L.save_edit}
               </button>`
-            : html`<button type="submit" class="btn primary">${T.common.actions.next}</button>`}
+            : step !== steps[steps.length - 1]
+              ? html`<button type="submit" class="btn primary">${T.common.actions.next}</button>`
+              : null}
         </div>
       </form>`;
   return html`<div class="page wizard">
     <header class="wizard-head">
       <h1 tabindex="-1" ref=${heading}>${title}</h1>
-      <p class="muted">${first ? L.intro_first : L.intro_edit}</p>
+      <p class="muted">${writable ? (first ? L.intro_first : L.intro_edit) : L.intro_read}</p>
+      ${writable ? null : html`<p class="hint warn">${L.read_only}</p>`}
     </header>
     <ol class="wizard-steps" aria-label=${L.steps_label}>
-      ${STEPS.map((name, index) => {
-        const state = saved || index < STEPS.indexOf(step) ? "done" : name === step ? "current" : "";
+      ${steps.map((name, index) => {
+        const state = saved || index < steps.indexOf(step) ? "done" : name === step ? "current" : "";
         return html`<li class=${state} aria-current=${name === step && !saved ? "step" : null}>
           <button type="button" class="wizard-step" disabled=${saving} onClick=${() => go(name)}>
             <span class="step-num">${state === "done" ? html`<${Icon} name="check" size=${12} stroke=${3} />` : index + 1}</span>
@@ -211,6 +226,7 @@ function Wizard({ initial }) {
 
 function StoresStep({ draft, change, errors, problem, derived }) {
   const { health } = useApp();
+  const writable = useWritable();
   const update = (key, patch) =>
     change({
       stores: draft.stores.map((store) => {
@@ -223,13 +239,14 @@ function StoresStep({ draft, change, errors, problem, derived }) {
     });
   const remove = (key) => change({ stores: draft.stores.filter((store) => store.key !== key) });
   // Beside the default store every store of the person's own may go; without it one stays.
-  const removable = Boolean(derived.store) || draft.stores.length > 1;
+  const removable = writable && (Boolean(derived.store) || draft.stores.length > 1);
   return html`<section class="wizard-step-body">
     <${Sources} sources=${health?.sources} />
     <${General} errors=${errors} problem=${problem} />
     ${derived.store
       ? html`<${DefaultStore} store=${derived.store} directories=${derived.directories} />`
       : null}
+    ${draft.stores.length || derived.store ? null : html`<p class="muted">${L.store.none}</p>`}
     ${draft.stores.map((store, index) => {
       const fieldErrors = errors.stores[store.key] ?? {};
       return html`<fieldset class="step current" key=${store.key}>
@@ -266,8 +283,10 @@ function StoresStep({ draft, change, errors, problem, derived }) {
           : null}
       </fieldset>`;
     })}
-    <button type="button" class="btn" onClick=${() => change({ stores: [...draft.stores, emptyStore()] })}>
-      <${Icon} name="plus" />${L.store.add}</button>
+    ${writable
+      ? html`<button type="button" class="btn" onClick=${() => change({ stores: [...draft.stores, emptyStore()] })}>
+          <${Icon} name="plus" />${L.store.add}</button>`
+      : null}
   </section>`;
 }
 
@@ -307,6 +326,7 @@ function DerivedPath({ directory }) {
 }
 
 function ProjectsStep({ draft, change, errors, problem, derived }) {
+  const writable = useWritable();
   const update = (key, path) =>
     change({ projects: draft.projects.map((dir) => (dir.key === key ? { ...dir, path } : dir)) });
   const remove = (key) => change({ projects: draft.projects.filter((dir) => dir.key !== key) });
@@ -330,18 +350,23 @@ function ProjectsStep({ draft, change, errors, problem, derived }) {
           <${TextField} label=${t(L.projects.path, { number: index + 1 })} value=${dir.path} mono
             error=${errors.projects[dir.key]} name=${`project_dirs[${index}]`}
             onInput=${(value) => update(dir.key, value)} />
-          <button type="button" class="btn ghost icon-btn" onClick=${() => remove(dir.key)}
-            title=${L.projects.remove} aria-label=${L.projects.remove}><${Icon} name="trash" /></button>
+          ${writable
+            ? html`<button type="button" class="btn ghost icon-btn" onClick=${() => remove(dir.key)}
+                title=${L.projects.remove} aria-label=${L.projects.remove}><${Icon} name="trash" /></button>`
+            : null}
         </div>`,
       )}
-      <button type="button" class="btn" onClick=${() => change({ projects: [...draft.projects, { key: nextKey(), path: "" }] })}>
-        <${Icon} name="plus" />${L.projects.add}</button>
+      ${writable
+        ? html`<button type="button" class="btn" onClick=${() => change({ projects: [...draft.projects, { key: nextKey(), path: "" }] })}>
+            <${Icon} name="plus" />${L.projects.add}</button>`
+        : null}
     </fieldset>
   </section>`;
 }
 
 function ModeStep({ draft, change, errors, own }) {
   const id = useId();
+  const writable = useWritable();
   const catalogue = useCatalogue();
   const allow = (entry, on) => {
     const others = draft.basemaps.filter((other) => other !== entry);
@@ -352,7 +377,7 @@ function ModeStep({ draft, change, errors, own }) {
     <fieldset class="step current">
       <legend class="step-title">${L.mode.legend}</legend>
       <div class="check-field">
-        <input type="checkbox" id=${id} checked=${draft.offline} aria-describedby=${`${id}-hint`}
+        <input type="checkbox" id=${id} checked=${draft.offline} disabled=${!writable} aria-describedby=${`${id}-hint`}
           onChange=${(event) => change({ offline: event.currentTarget.checked })} />
         <label for=${id}>${L.mode.offline}</label>
       </div>
@@ -363,7 +388,7 @@ function ModeStep({ draft, change, errors, own }) {
           ? html`<${Spinner} />`
           : catalogue.map((entry) => html`<div class="check-field" key=${entry.id}>
               <input type="checkbox" id=${`${id}-${entry.id}`}
-                checked=${draft.basemaps.includes(entry.id)}
+                checked=${draft.basemaps.includes(entry.id)} disabled=${!writable}
                 aria-describedby=${`${id}-${entry.id}-credit`}
                 onChange=${(event) => allow(entry.id, event.currentTarget.checked)} />
               <label for=${`${id}-${entry.id}`}>${entry.label}</label>
@@ -540,12 +565,13 @@ function General({ errors, problem }) {
 
 function TextField({ label, hint, error, value, onInput, name, mono, short, type = "text", min, max, children }) {
   const id = useId();
+  const writable = useWritable();
   const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
   const classes = [mono ? "mono" : null, short ? "short" : null].filter(Boolean).join(" ");
   return html`<div class=${error ? "field invalid" : "field"}>
     <label for=${id}>${label}</label>
     <input id=${id} name=${name} type=${type} class=${classes || null} value=${value} min=${min} max=${max}
-      spellcheck="false" autocomplete="off" aria-invalid=${error ? "true" : null}
+      readonly=${!writable} spellcheck="false" autocomplete="off" aria-invalid=${error ? "true" : null}
       aria-describedby=${described || null} onInput=${(event) => onInput(event.currentTarget.value)} />
     ${error ? html`<span class="field-error" id=${`${id}-error`}>${error}</span>` : null}
     ${hint ? html`<span class="field-hint" id=${`${id}-hint`}>${hint}</span>` : null}
@@ -555,9 +581,10 @@ function TextField({ label, hint, error, value, onInput, name, mono, short, type
 
 function SelectField({ label, value, error, options, onChange, name }) {
   const id = useId();
+  const writable = useWritable();
   return html`<div class=${error ? "field invalid" : "field"}>
     <label for=${id}>${label}</label>
-    <select id=${id} name=${name} value=${value} aria-invalid=${error ? "true" : null}
+    <select id=${id} name=${name} value=${value} disabled=${!writable} aria-invalid=${error ? "true" : null}
       onChange=${(event) => onChange(event.currentTarget.value)}>
       ${options.map(([option, text]) => html`<option value=${option}>${text}</option>`)}
     </select>
@@ -586,8 +613,11 @@ function derivedOf(settings) {
   };
 }
 
-/** The wizard's draft: the settings in effect without what `derived` names. */
-function draftOf(settings, derived) {
+/**
+ * The wizard's draft: the settings in effect without what `derived` names, with an empty
+ * first store to fill in when there is none and the session may save (`writable`).
+ */
+function draftOf(settings, derived, writable) {
   const stores = settings.stores
     .filter((store) => store !== derived.store)
     .map((store) => ({
@@ -607,7 +637,7 @@ function draftOf(settings, derived) {
     : projectDirs;
   return {
     // With the default store a store of the person's own is optional; without it, asked for.
-    stores: stores.length || derived.store ? stores : [emptyStore()],
+    stores: stores.length || derived.store || !writable ? stores : [emptyStore()],
     projects: own.map((path) => ({ key: nextKey(), path })),
     offline: Boolean(settings.offline),
     basemaps: [...(settings.basemaps ?? [])],

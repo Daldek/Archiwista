@@ -602,10 +602,17 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
   in that table also gives a shared link to the start page its preview card (on
   LinkedIn, for example): the page's `og:url` and `og:image` name it ("Deploy" below;
   Nogat DEV-15.18, A-ADR-054 erratum 11); without it the card has no picture.
+- **On a phone** the navigation is a bar at the bottom of the screen. An administrator's
+  further views ("Ustawienia", "Konta", "Grupy", "Zgłoszenia" and "Dziennik") open from
+  "Więcej" at its end. The schedule's table keeps its columns readable and scrolls sideways.
+- **"Ustawienia"** changes for an administrator only. Anyone else reads the same steps, their
+  fields read-only and without "Zapis"; the page says so at its top.
+- **A browser without WebGL2** cannot draw the map: the map says so, with the browser's own
+  message under `</>` and "Otwórz dane w Katalogu", the Catalog with the same filters and area.
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
   Polish at `/guide` in a new tab, with pictures of the interface. It covers the
   views, the data's sources and terms, team work and how to report a problem. It needs
-  no session: on a team server, open `/guide` directly before signing in. The guide
+  no session: on a team server, "Otwórz instrukcję" of the sign-in page opens it too. The guide
   uses one column on a phone and prints one slide per page. Its old address `/instrukcja`
   leads there.
 - **The index status bar** under the top bar reports a scan in progress, a
@@ -639,7 +646,9 @@ The panel "Wybór" (selection) leads through four steps:
    next steps and its card names the project ("Obszar projektu Kamiennik"), so
    the local state, the check at the source and the downloads work on it.
 2. **Product and filters:** a product from the list (with the number of slots
-   and versions), variants (segments) and filters: store, country, data
+   and versions; Kartograf's product with the data of several countries has one name,
+   "Numeryczny model terenu", and each dataset its own under "Warianty (segmenty)"),
+   variants (segments) and filters: store, country, data
    years, unit code, versions, file state, text. Active filters show above the
    map.
 3. **Local state:** how much of the area the current versions of the product
@@ -1316,7 +1325,9 @@ above).
 - **Changing the schedule is an administrator's** (the role `admin`, permission
   `schedule.manage`); anyone else sees the table only. "Nowy wpis" (new entry) opens the
   form, and each row has "Uruchom teraz" (run now: the entry's run as your download job,
-  so it also needs "zapis do magazynu"; the scheduler starts none beside it), "Wstrzymaj"
+  so it needs both the role `admin` and "zapis do magazynu", the role `store_writer`; the
+  tab says so to an administrator who lacks the second or while offline mode is on; the
+  scheduler starts none beside it), "Wstrzymaj"
   and "Wznów" (pause, resume: the entry stays in the file with `enabled = false`),
   "Edytuj" (edit), "Sprawdź" (a plan of what a run would download now, asked of the source
   without downloading anything; it is no run of the entry) and "Usuń" (remove, after a
@@ -1758,7 +1769,7 @@ browser's password manager can fill. Every refused account gets the same message
 "Nieprawidłowe konto albo hasło.", and during the wait after failures the page counts
 it down. When the company's proxy names the person, "Zaloguj kontem firmowym" signs in
 without a password. A temporary password opens "Zmień hasło tymczasowe" before
-anything else: the current password and the new one twice, or "Wyloguj". When a
+anything else: the current password and the new one twice, or "Wyloguj". "Otwórz instrukcję" opens the user guide in a new tab. When a
 session ends elsewhere (a password change, an administrator, a restart of the server),
 the page's next request leads back to the sign-in.
 

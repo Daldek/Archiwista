@@ -15,6 +15,7 @@ export const account = {
     proxy: "Zaloguj kontem firmowym",
     proxy_hint: "Firmowe logowanie rozpoznało konto na tym komputerze.",
     forgot: "Nie pamiętasz hasła? Administrator ustawi hasło tymczasowe.",
+    guide: "Otwórz instrukcję",
     lost: "Sesja wygasła albo została zakończona. Zaloguj się ponownie.",
     wait: "Zbyt wiele nieudanych prób: spróbuj ponownie za {wait}.",
   },

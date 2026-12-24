@@ -30,3 +30,6 @@
 guide and USAGE pictures together, using the producers' fixtures and example accounts
 on a disposable team server with OpenFreeMap. The guide keeps its WebP files under
 `/static/guide/`; USAGE reuses them and adds views under `docs/screenshots/current/`.
+
+**Erratum 4:** the sign-in page of a team server links to the guide too („Otwórz
+instrukcję”, in a new tab), beside the advice about a forgotten password.

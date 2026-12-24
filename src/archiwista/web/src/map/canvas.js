@@ -31,9 +31,12 @@ import { T, t } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
 import { own as O } from "../labels/own.js";
 import { GLYPH_FONT, loadMapLibre } from "../maplibre.js";
+import { readRoute } from "../router.js";
 import { html, Icon, render, useEffect, useLayoutEffect, useRef, useState } from "../ui.js";
+import { MODE_PARAM } from "../views/switch.js";
 import { useMapCorners } from "./corners.js";
 import { startDrawing } from "./draw.js";
+import { MapFailure } from "./failure.js";
 import { centerBounds, HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
 import { MapLegend } from "./legend.js";
 import { changeText } from "./own.js";
@@ -618,8 +621,8 @@ export function MapCanvas({
   return html`<div class="map-canvas">
     <div class="map-gl" ref=${box}></div>
     ${failure
-      ? html`<p class="map-failure float-card" role="alert">
-          ${t(L.canvas.failed, { message: failure.message ?? String(failure) })}</p>`
+      ? html`<${MapFailure} failure=${failure} text=${L.canvas.failed}
+          params=${{ ...readRoute().params, [MODE_PARAM]: null }} />`
       : null}
     ${tool ? html`<${DrawHint} tool=${tool} vertices=${vertices} drawing=${drawing}
       onCancel=${onCancel} />` : null}

@@ -9,10 +9,25 @@ command-line interface may change.
 
 ### Added
 
+- The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
 - `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
 
 ### Changed
 
+- On a phone every view keeps its whole name in the navigation: an administrator's further
+  views („Ustawienia”, „Konta”, „Grupy”, „Zgłoszenia”, „Dziennik”) open from „Więcej”.
+- „Ustawienia” is read-only from the start for a person without the role `admin`: the same
+  steps with their values, without „Zapis”, and a note of whose role changes them. The form
+  looked editable until the save was refused.
+- On a phone the schedule's table keeps readable column widths and shows that it scrolls sideways.
+- „Harmonogram” names what „Uruchom teraz” needs (the role `admin`, „zapis do magazynu” and
+  offline mode switched off) to an administrator who cannot run an entry.
+- Without WebGL2 the map and the comparison give a short reason in Polish and a link to the
+  Catalog with the same filters; the library's English message is behind `</>`.
+- A Kartograf product with the data of several countries has one name in the map's list, the
+  filters and the Catalog, e.g. „Numeryczny model terenu” for `nmt` (`name` of
+  `GET /api/v1/products`), whichever country's files a store holds most of. Each dataset keeps its
+  own name at its variant.
 - The Polish in-app guide covers station charts and comparisons, file comparisons, own
   data and snapshots, settings, and the administration views. It distinguishes team
   members' actions from those of a project owner or administrator. The guide and USAGE
@@ -30,6 +45,10 @@ command-line interface may change.
 
 ### Fixed
 
+- The account menu and „Aplikacje” open over a file card, a phone's bottom sheet and the plan
+  window; an open project sheet covered their lower items.
+- The product filter of the Catalog names a product as the map does; it named a family of
+  stations after its largest dataset.
 - The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
 
 ## [0.10.0] - 2026-12-23

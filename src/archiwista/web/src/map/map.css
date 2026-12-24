@@ -64,7 +64,8 @@
 .map-hint-card > svg { flex: none; color: var(--text-2); }
 .map-problem { padding: 3px; max-width: 100%; }
 .map-note, .map-failure { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 3; margin: 0; padding: 7px 12px; font-size: var(--text-sm); color: var(--warn-ink); max-width: calc(100% - 24px); }
-.map-failure { top: 40%; bottom: auto; color: var(--bad-ink); }
+.map-failure { top: 40%; bottom: auto; display: grid; gap: 6px; width: max-content; max-width: min(460px, calc(100% - 24px)); color: var(--text); }
+.map-failure .tech-label { color: var(--bad-ink); }
 .map-note > span { display: block; }
 
 /* year buttons on the map (previews.js LayerButtons; SPEC 6.1) */

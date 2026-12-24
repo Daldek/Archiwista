@@ -13,6 +13,7 @@ ending the other browsers' sessions, „Wyloguj”. With
 
 import re
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 from playwright.sync_api import Page, expect
 
@@ -91,6 +92,25 @@ def test_a_person_signs_in_and_every_refusal_has_one_message(
         True,
         "Strict",
     )
+    tab.assert_clean()
+
+
+def test_the_sign_in_page_links_to_the_guide(
+    team_serve: TeamServe, team_tab: TeamTab
+) -> None:
+    """„Otwórz instrukcję” opens the guide in a new tab, without a session."""
+    served = team_serve()
+    tab = team_tab()
+    page = tab.page
+    open_sign_in(page, served.origin)
+
+    with page.context.expect_page() as opened:
+        page.get_by_role("link", name="Otwórz instrukcję").click()
+
+    guide = opened.value
+    expect(guide.get_by_role("heading", level=1)).to_have_text("Archiwista")
+    assert urlsplit(guide.url).path == "/guide"
+    expect(page.get_by_role("heading", name="Logowanie")).to_be_visible()
     tab.assert_clean()
 
 

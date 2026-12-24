@@ -1673,8 +1673,9 @@ class Product(BaseModel):
         default=None,
         description=(
             "The producer's name of the product (Obserwator: `Stacje"
-            " hydrologiczne` for `hydro`); null when it names none, and the"
-            " product is named after its biggest segment."
+            " hydrologiczne` for `hydro`; Kartograf: a product of several"
+            " countries, `Numeryczny model terenu` for `nmt`); null when it names"
+            " none, and the product is named after its biggest segment."
         ),
     )
     countries: list[str]

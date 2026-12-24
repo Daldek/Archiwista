@@ -114,6 +114,22 @@ _EXPORT_FOLDERS = {
     "control": "GEODETIC_CONTROL",
     "geoid": "GEOID",
 }
+# The names of the products that hold the data of several countries: their
+# segments are named by one country's dataset each ("DMR 4G - Digitalni model
+# reliefu…"), so no segment names the product. Another product is named after its
+# biggest segment.
+_PRODUCT_NAMES = {
+    "nmt": "source.kartograf_product_nmt",
+    "nmpt": "source.kartograf_product_nmpt",
+    "laz": "source.kartograf_product_laz",
+    "orto": "source.kartograf_product_orto",
+    "admin": "source.kartograf_product_admin",
+    "map": "source.kartograf_product_map",
+    "geographic": "source.kartograf_product_geographic",
+    "topographic": "source.kartograf_product_topographic",
+    "control": "source.kartograf_product_control",
+    "geoid": "source.kartograf_product_geoid",
+}
 
 
 class KartografAdapter:
@@ -136,9 +152,9 @@ class KartografAdapter:
     ``ActionAdapter`` (Kartograf's commands and ``check_availability``,
     ``actions.py``), ``AreaCommandAdapter`` (an area of Archiwista as a
     command's ``geometry``, ``actions.py``), ``VersionCommandAdapter``
-    (``command_for_file``, ``actions.py``) and ``ExportFolderAdapter``. All
-    methods may run in several threads at once; one iterator of
-    ``iter_entries`` belongs to one thread.
+    (``command_for_file``, ``actions.py``), ``ExportFolderAdapter`` and
+    ``ProductNameAdapter``. All methods may run in several threads at once; one
+    iterator of ``iter_entries`` belongs to one thread.
     """
 
     producer = PRODUCER
@@ -613,6 +629,16 @@ class KartografAdapter:
     def export_folder(self, product: str | None, dataset_key: str | None) -> str | None:
         """Return the export folder of a product's versions (``NMT``, ``BDOT``…)."""
         return None if product is None else _EXPORT_FOLDERS.get(product)
+
+    def product_name(self, product: str) -> str | None:
+        """Name a product that holds the data of several countries.
+
+        One name whichever country's files a store holds most of; the datasets
+        keep their own names at the segments. Any other product keeps the
+        default name.
+        """
+        key = _PRODUCT_NAMES.get(product)
+        return None if key is None else str(message(key, "pl"))
 
     def _state(
         self,
