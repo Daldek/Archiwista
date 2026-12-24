@@ -37,6 +37,13 @@ command-line interface may change.
 - The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
 - `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
 
+### Removed
+
+- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
+  `--bbox-crs`, `--since` …), which 0.13.0 still took with a warning: they are refused as unknown.
+  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
+  table of 0.13.0 names what to write.
+
 ### Changed
 
 - **Every command of `archiwista` is `<group> <command>` with each value after its flag**

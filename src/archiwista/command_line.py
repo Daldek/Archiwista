@@ -10,9 +10,7 @@ repeated option and words its refusals in English only:
   anywhere;
 - every value follows the flag of its option; a list is given with commas, by its flag
   again or both (`TextList`: by its flag alone, as a text may hold a comma); an option
-  of one value is given once;
-- the forms of an earlier release (``archiwista.old_names``) are read as the current
-  ones, and `LineReader.warnings` names each with what replaces it (AGI-3.20).
+  of one value is given once.
 
 A line that cannot be read is a `LineError` with a ``validation_error`` whose
 ``details`` have the reason, the ``option`` and its ``flag`` as typed (AGI-3.3).
@@ -21,7 +19,6 @@ A line that cannot be read is a `LineError` with a ``validation_error`` whose
 import argparse
 import difflib
 import re
-import shlex
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from importlib.metadata import version
@@ -29,7 +26,6 @@ from typing import Any, Final, cast
 
 from archiwista.error_document import Problem
 from archiwista.messages import Lang, Message, message
-from archiwista.old_names import OLD_COMMANDS, OLD_FORMS, REMOVED_IN, OldForm
 
 PROGRAM: Final = "archiwista"
 LANG_OPTION: Final = "--lang"
@@ -42,11 +38,6 @@ _QUERY_FLAGS = {
     "bbox_crs": "--crs",
     "from": "--start",
     "to": "--end",
-}
-# What the old form of a switch took for on and off: ``--active false``.
-_TRUTH = {
-    **dict.fromkeys(("true", "t", "yes", "y", "on", "1"), True),
-    **dict.fromkeys(("false", "f", "no", "n", "off", "0"), False),
 }
 # A word that begins as a negative number is a value: ``--years -2023``.
 _NEGATIVE = re.compile(r"-[0-9.]")
@@ -100,8 +91,6 @@ class CommandParser(argparse.ArgumentParser):
         One sentence saying what it does.
     examples : sequence of str, optional
         Calls that end the help, the words after ``archiwista``.
-    old_names : sequence of (str, str), optional
-        Old names the help tells of, each with the current one.
     """
 
     def __init__(
@@ -110,7 +99,6 @@ class CommandParser(argparse.ArgumentParser):
         prog: str,
         description: str,
         examples: Sequence[str] = (),
-        old_names: Sequence[tuple[str, str]] = (),
         **inherited: Any,
     ) -> None:
         # ``inherited``: what argparse hands on to a subparser (``color`` from 3.14).
@@ -123,7 +111,6 @@ class CommandParser(argparse.ArgumentParser):
             **inherited,
         )
         self.examples = list(examples)
-        self.old_names = list(old_names)
         self._optionals.title = message("command_line.options")
         general = self.add_argument_group(message("command_line.general"))
         general.add_argument(
@@ -188,18 +175,8 @@ class CommandParser(argparse.ArgumentParser):
             formatter.add_arguments(group._group_actions)
             formatter.end_section()
         blocks = [formatter.format_help().rstrip("\n")]
-        if self.old_names:
-            lines: list[str] = [message("command_line.old_names")]
-            lines += [
-                "  "
-                + message(
-                    "command_line.old_names_item", old=old, new=new, version=REMOVED_IN
-                )
-                for old, new in self.old_names
-            ]
-            blocks.append("\n".join(lines))
         if self.examples:
-            lines = [message("command_line.examples")]
+            lines: list[str] = [message("command_line.examples")]
             lines += [f"  {PROGRAM} {example}" for example in self.examples]
             blocks.append("\n".join(lines))
         return "\n\n".join(blocks) + "\n"
@@ -266,8 +243,6 @@ class Commands:
             Calls that end its help, the words after ``archiwista``; the first one is
             among the examples of its group.
         """
-        form = OLD_FORMS.get(name, OldForm())
-        old_name = [] if form.name is None else [(form.name, name)]
         text = message(help_key)
         word, among = name, self._root
         if " " in name:
@@ -279,13 +254,11 @@ class Commands:
             parser, among = self._groups[group]
             if len(parser.examples) < 3:
                 parser.examples += examples[:1]
-            parser.old_names += old_name
         return among.add_parser(
             word,
             help=text,
             description=text,
             examples=examples,
-            old_names=old_name + _old_options(form),
         )
 
 
@@ -295,19 +268,6 @@ def _subcommands(
     return parser.add_subparsers(
         title=message("command_line.commands"), metavar=message("metavar.command")
     )
-
-
-def _old_options(form: OldForm) -> list[tuple[str, str]]:
-    """Return the old forms of a command's options, each with the current one."""
-    named = list(form.options.items())
-    named += [(f"{flag} false", f"--no-{flag[2:]}") for flag in form.switches]
-    if form.values:
-        named.append((message("command_line.bare_value"), ", ".join(form.values)))
-    named += [
-        (message("command_line.without", flag=flag), f"{flag} {text}".rstrip())
-        for flag, text in form.implied.items()
-    ]
-    return named
 
 
 def choices(parser: argparse.ArgumentParser) -> Mapping[str, CommandParser]:
@@ -332,24 +292,14 @@ class LineReader:
         The program, the group or the command the words name so far.
     command : str or None
         The full name of the command, once it is known.
-    warnings : list of Message
-        One line for each old form of the call.
-    quiet : bool
-        Whether ``--quiet`` was read.
     """
 
     def __init__(self, program: CommandParser) -> None:
         self.parser = program
         self.command: str | None = None
-        self.warnings: list[Message] = []
         self._program = program
         self._words: deque[str] = deque()
         self._given: dict[str, Any] = {}
-
-    @property
-    def quiet(self) -> bool:
-        """Whether ``--quiet`` was read."""
-        return bool(self._given.get("quiet"))
 
     def read(self, argv: Sequence[str]) -> argparse.Namespace | str:
         """Read the words after the program's name.
@@ -375,12 +325,11 @@ class LineReader:
         text = self._find_command()
         if text is None and self.command is None:
             text = self.parser.format_help()
-        form = OLD_FORMS.get(self.command or "", OldForm())
         if text is None:
-            text = self._read_options(form)
+            text = self._read_options()
         if text is not None:
             return text
-        self._check(form)
+        self._check()
         return self._namespace()
 
     # The command.
@@ -392,9 +341,6 @@ class LineReader:
             word = self._words[0]
             if _is_flag(word):
                 if self._general(word.partition("=")[0]) is None:
-                    if group in OLD_COMMANDS:  # ``preview --size 256 REF``
-                        self._old_command(cast(str, group))
-                        break
                     raise self._unknown_option(word.partition("=")[0])
                 if (text := self._read_general()) is not None:
                     return text
@@ -408,26 +354,9 @@ class LineReader:
                     group = word
                 else:
                     self.command = name
-            elif name in OLD_COMMANDS:
-                self._words.popleft()
-                self._old_command(name)
-            elif group in OLD_COMMANDS:  # ``project raba``
-                self._old_command(cast(str, group))
             else:
                 raise self._unknown_command(name, below)
-        if self.command is None and group is not None:
-            current = OLD_COMMANDS.get(group)
-            if current is not None and not OLD_FORMS[current].values:
-                self._old_command(group)  # ``token`` alone was a whole call
         return None
-
-    def _old_command(self, name: str) -> None:
-        """Take an old name of a command as the command it is now."""
-        self.command = OLD_COMMANDS[name]
-        self.parser = self._program
-        for word in self.command.split(" "):
-            self.parser = choices(self.parser)[word]
-        self._warn(name, self.command)
 
     # The options.
 
@@ -452,44 +381,31 @@ class LineReader:
             self._store(action, flag, value if equals else self._value(flag))
         return None
 
-    def _read_options(self, form: OldForm) -> str | None:
+    def _read_options(self) -> str | None:
         """Take the options of the command; return the text a general flag asks for."""
-        bare: list[str] = []
         while self._words:
             word = self._words[0]
-            if word == "--":
-                self._words.popleft()
-                bare += self._words
-                break
             if not _is_flag(word):
-                bare.append(self._words.popleft())
-                continue
+                raise self._refused(
+                    "unexpected_argument",
+                    message("command_line.unexpected_argument", value=word),
+                    value=word,
+                )
             flag, equals, value = word.partition("=")
-            new = form.options.get(flag)
-            alone = not equals and (len(self._words) < 2 or _is_flag(self._words[1]))
-            if alone and self._general(flag):
-                new = None  # ``--version`` without a value is the program's
-            if new is not None:
-                self._warn(flag, new)
-            elif self._general(flag) is not None:
+            if self._general(flag) is not None:
                 if (text := self._read_general()) is not None:
                     return text
                 continue
-            action = self.parser._option_string_actions.get(new or flag)
+            action = self.parser._option_string_actions.get(flag)
             if action is None:
                 raise self._unknown_option(flag)
             self._words.popleft()
-            if action.nargs == 0:
-                if flag in form.switches:
-                    flag, equals = self._old_switch(flag, equals, value)
-                if equals:
-                    raise self._takes_no_value(flag)
+            if action.nargs != 0:
+                self._store(action, flag, value if equals else self._value(flag))
+            elif equals:
+                raise self._takes_no_value(flag)
+            else:
                 self._switch(action, flag)
-                continue
-            self._store(action, flag, value if equals else self._value(flag))
-            if flag in form.spaced and not equals:
-                self._read_spaced(action, flag, value)
-        self._read_bare(form, bare)
         return None
 
     def _value(self, flag: str) -> str:
@@ -506,12 +422,10 @@ class LineReader:
             raise self._repeated(flag)
         self._given[action.dest] = value
 
-    def _store(
-        self, action: argparse.Action, flag: str, text: str, *, whole: bool = False
-    ) -> None:
+    def _store(self, action: argparse.Action, flag: str, text: str) -> None:
         """Keep the value of an option; the values of a list add up."""
         if isinstance(action, argparse._AppendAction):
-            whole = whole or isinstance(action, TextList)
+            whole = isinstance(action, TextList)
             parts = [text] if whole else [part.strip() for part in text.split(",")]
             values = self._given.setdefault(action.dest, [])
             values += [self._converted(action, flag, part) for part in parts if part]
@@ -555,62 +469,9 @@ class LineReader:
             )
         return value
 
-    # The old forms of values.
-
-    def _old_switch(self, flag: str, equals: str, value: str) -> tuple[str, str]:
-        """Take ``--active false`` as ``--no-active``; return the flag and the rest."""
-        given = value if equals else next(iter(self._words), "")
-        on = _TRUTH.get(given.lower())
-        if on is None:
-            return flag, equals
-        if not equals:
-            self._words.popleft()
-        new = flag if on else f"--no-{flag[2:]}"
-        self._warn(f"{flag} {given}", new)
-        return new, ""
-
-    def _read_spaced(self, action: argparse.Action, flag: str, first: str) -> None:
-        """Take the further values of ``--role admin store_writer``."""
-        more = []
-        while self._words and not _is_flag(self._words[0]):
-            more.append(self._words.popleft())
-            self._store(action, flag, more[-1], whole=True)
-        if more:
-            values = [str(value) for value in self._given[action.dest]]
-            self._warn(
-                f"{flag} {' '.join(values)}", f"{flag_of(action)} {','.join(values)}"
-            )
-
-    def _read_bare(self, form: OldForm, bare: Sequence[str]) -> None:
-        """Take the values without a flag as the options they stood for."""
-        taken = []
-        for place, text in enumerate(bare):
-            flag = form.values[min(place, len(form.values) - 1)] if form.values else ""
-            action = self.parser._option_string_actions.get(flag)
-            many = isinstance(action, argparse._AppendAction)
-            if action is None or (place >= len(form.values) and not many):
-                raise self._refused(
-                    "unexpected_argument",
-                    message("command_line.unexpected_argument", value=text),
-                    value=text,
-                )
-            self._store(action, flag, text, whole=True)
-            taken.append(f"{flag} {shlex.quote(text)}")
-        if taken:
-            self.warnings.append(
-                message(
-                    "command_line.old_values", new=" ".join(taken), version=REMOVED_IN
-                )
-            )
-
-    def _warn(self, old: str, new: str) -> None:
-        warning = message("command_line.old_name", old=old, new=new, version=REMOVED_IN)
-        if warning not in self.warnings:
-            self.warnings.append(warning)
-
     # The whole call.
 
-    def _check(self, form: OldForm) -> None:
+    def _check(self) -> None:
         """Refuse options that exclude each other and those the call lacks."""
         if self._given.get("verbose") and self._given.get("quiet"):
             raise self._exclusive(["--verbose", "--quiet"])
@@ -621,9 +482,6 @@ class LineReader:
         ]
         if self._has("--bbox") and self._has("--crs") is False:
             missing.append("--crs")  # a box names its CRS (AGI-3.14)
-        for flag in [flag for flag in missing if flag in form.implied]:
-            self._imply(flag, form.implied[flag])
-            missing.remove(flag)
         for group in self.parser._mutually_exclusive_groups:
             actions = group._group_actions
             given = [
@@ -648,18 +506,6 @@ class LineReader:
         """Return whether an option is given; ``None`` when the command lacks it."""
         action = self.parser._option_string_actions.get(flag)
         return None if action is None else action.dest in self._given
-
-    def _imply(self, flag: str, text: str) -> None:
-        """Take what a call without an option meant before the option was required."""
-        action = self.parser._option_string_actions[flag]
-        if action.nargs == 0:
-            self._switch(action, flag)
-        else:
-            self._store(action, flag, text)
-        new = f"{flag} {text}".rstrip()
-        self.warnings.append(
-            message("command_line.old_missing", new=new, version=REMOVED_IN)
-        )
 
     def _namespace(self) -> argparse.Namespace:
         command = cast(str, self.command)

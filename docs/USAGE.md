@@ -2139,10 +2139,6 @@ A call is `archiwista <group> <command>` with every value after the flag of its 
 - What removes a project, an account or a group needs `--yes`; nothing asks. `users password` asks for
   the password at a terminal, and a script gives it on standard input with `--stdin`.
 
-The names of 0.12 still work until 0.14: `archiwista project-init KATALOG` does what `archiwista project
-init --project-dir KATALOG` does and names the new form in a warning on standard error, unless `--quiet`
-is given. `--help` lists the old names of each command, `interface/cli.json` marks them.
-
 `archiwista commands list` lists the commands of the producers, Kartograf and Obserwator, that Archiwista runs
 and schedules, not its own: those are in `archiwista --help` and `interface/cli.json`.
 
