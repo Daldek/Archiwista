@@ -408,6 +408,7 @@ def _control(
 
         def submit() -> JobRecord:
             return job_controls.retry(
+                registry,
                 jobs,
                 decisions,
                 queries,

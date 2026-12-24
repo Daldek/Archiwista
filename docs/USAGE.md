@@ -1925,7 +1925,7 @@ project_dirs = ["/srv/demo/projects"]
 
 [demo]
 enabled = true
-project = "raba"      # the project's key, as `archiwista projects` lists it
+project = "raba"      # the project's key, as `archiwista project list` lists it
 set = "2026-1"        # the name of its closed set
 notice = "/srv/demo/notice.md"   # the text every visit opens with
 
@@ -1956,7 +1956,7 @@ archiwista index build
 archiwista preview build --project raba
 archiwista slot find --project raba --versions pinned --limit 200 --json \
   | jq -r '.items[].version.ref' \
-  | while read -r ref; do archiwista preview "$ref" --build; done
+  | while read -r ref; do archiwista preview show --ref "$ref" --build; done
 archiwista doctor     # names the set anyone will see
 archiwista serve
 ```
@@ -2168,7 +2168,7 @@ and schedules, not its own: those are in `archiwista --help` and `interface/cli.
 | Producers' commands: the catalog, a pasted line read into a call, a check without the network, the line of a call, the call that selects a stored version again | `archiwista commands list`, `commands parse --producer PRODUCER --line LINE`, `commands validate --producer PRODUCER --command COMMAND`, `commands format --producer PRODUCER --command COMMAND`, `archiwista version command --store STORE --version-id VERSION` | `GET /commands`, `POST /commands/parse`, `/commands/validate`, `/commands/format`, `GET /stores/{store}/versions/{version}/command` |
 | What the source has for a kept area and a product: the last report with a row per year (coverage label, ranked variants, store badge), a check at the source | `archiwista availability show --area-id AREA --product PRODUCT [--store STORE]`, `availability fetch --area-id AREA --product PRODUCT [--force]` | `GET /availability`, `POST /availability` (a report younger than seven days, else a background job) |
 | Rebuild the index | `archiwista index build [--store STORE]` (a full scan in the foreground) | `POST /stores/{store}/scan` (a background job) |
-| One-time session address, for example for an agent | `archiwista token create [--json \| --revoke-all]` | `POST /session/tokens` |
+| One-time session address, for example for an agent | `archiwista token create [--json] [--revoke-all]` | `POST /session/tokens` |
 | Accounts, groups, project sharing, state backup | `archiwista users`, `groups`, `project share`, `state export`, `state import` and `state backup [--output FILE]` (a copy of the state database at once, as the server's daily one) | `/users`, `/groups`, `/projects/{project}/access`; the backup: none |
 | Feedback ("Zgłoś uwagę" in the top bar): send a report; administrators read, mark and delete them in the view "Zgłoszenia" (or with `sqlite3 state.sqlite "SELECT id, created_at, user_id, message FROM feedback ORDER BY id DESC"`) | none | the page's own routes: `POST /api/feedback`, `GET /api/admin/feedback`, `PATCH`/`DELETE /api/admin/feedback/{id}` |
 

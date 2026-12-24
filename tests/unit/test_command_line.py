@@ -288,6 +288,10 @@ def test_the_general_flags_stand_before_and_after_the_command(where: str) -> Non
             {"reason": "wrong_type", "option": "json", "flag": "--json"},
         ),
         ("slot find nmt lidar", {"reason": "unexpected_argument", "value": "lidar"}),
+        (
+            "version show --store s --version a.asc",
+            {"reason": "unexpected_argument", "value": "a.asc"},
+        ),
         ("slot show --slot x --store s y z", {"reason": "repeated_option"}),
     ],
 )

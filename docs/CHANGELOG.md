@@ -78,8 +78,8 @@ command-line interface may change.
 - **A producer's call that a project file or the schedule keeps works after the producer renames a
   command or an option** (Kartograf `--bbox-crs` to `--crs`, `--min-year` to `--years`; Obserwator
   `--pace-minutes` to `--pace-min`): it is read by the producer's own old names, a file is not rewritten
-  for it, and what Archiwista writes (a new call of a set, an entry saved in the interface, a job) has
-  the names of the installed producer. The source interface gains the optional `RenamedCallAdapter`
+  for it, and what Archiwista writes (a new call of a set, an entry saved in the interface, a job) and
+  the schedule it shows have the names of the installed producer. The source interface gains the optional `RenamedCallAdapter`
   (`current_call`).
 - `archiwista doctor` and `archiwista index build` take `--json`: the checks, and the finished scans as the
   `JobList` of the API.

@@ -472,6 +472,8 @@ class LineReader:
             if new is not None:
                 self._warn(flag, new)
             elif self._general(flag) is not None:
+                if flag == "--version" and not alone and not equals:
+                    raise self._version_value(self._words[1])
                 if (text := self._read_general()) is not None:
                     return text
                 continue
@@ -692,6 +694,17 @@ class LineReader:
         hint = hint or message("command_line.help_hint", command=self.parser.prog)
         return LineError(
             Problem("validation_error", detail, hint, details={**named, **details})
+        )
+
+    def _version_value(self, value: str) -> LineError:
+        """Refuse a value of the program's ``--version``, meant for another option."""
+        return self._refused(
+            "unexpected_argument",
+            message("command_line.unexpected_argument", value=value),
+            hint=self._did_you_mean("--version", ["--version-id"])
+            if "--version-id" in self.parser._option_string_actions
+            else None,
+            value=value,
         )
 
     def _takes_no_value(self, flag: str) -> LineError:

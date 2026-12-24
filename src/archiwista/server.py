@@ -50,6 +50,7 @@ import asyncio
 import contextlib
 import html
 import ipaddress
+import json
 import os
 import secrets
 import signal
@@ -903,7 +904,8 @@ def token_main(
             return fail(err, "validation_error", text, reason="user_with_revoke_all")
         refused = revoke_agent_sessions(paths.index_file)
         state.record(LOCAL_OWNER, "token.revoke_all", "*", details={"count": refused})
-        out.write(message("token.revoked", count=refused) + "\n")
+        text = message("token.revoked", count=refused)
+        out.write((json.dumps({"revoked": refused}) if as_json else text) + "\n")
         return 0
     minter = LOCAL_OWNER
     if user is not None:

@@ -73,9 +73,10 @@ services as the HTTP routes, as the owner of the local installation
 
 - standard output carries nothing but JSON of the route's response schema, the
   same as over HTTP, including the fields `stale` and `stale_stores`; its texts
-  are English, as over HTTP without `Accept-Language`. Two commands have no route:
-  `doctor --json` prints `checks` (`level`, `message`, `fix`), `errors` and `warnings`, and
-  `index build --json` the `JobList` of its scans;
+  are English, as over HTTP without `Accept-Language`. Three commands have no route:
+  `doctor --json` prints `checks` (`level`, `message`, `fix`), `errors` and `warnings`,
+  `index build --json` the `JobList` of its scans, and `token create --revoke-all --json`
+  `revoked`, the number of the unused tokens it revoked;
 - an error prints nothing on standard output. The last line of standard error
   is the error document `archiwista-error/1` as compact JSON (section 7), and
   the exit status is the registry's exit code of its `code`: `2` invalid input

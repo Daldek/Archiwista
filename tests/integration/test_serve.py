@@ -498,6 +498,8 @@ def test_token_revoke_all_ends_agent_sessions_of_running_server(
 
             status = main(["token", "create", "--revoke-all"], paths=paths)
             printed = capsys.readouterr().out
+            main(["token", "create", "--revoke-all", "--json"], paths=paths)
+            document = json.loads(capsys.readouterr().out)
 
             ended = client.get("/api/v1/session", headers=agent)
             kept = client.get("/api/v1/session", headers=owner)
@@ -505,6 +507,7 @@ def test_token_revoke_all_ends_agent_sessions_of_running_server(
 
     assert status == 0
     assert "unieważnione niewykorzystane tokeny agentów: 1." in printed
+    assert document == {"revoked": 0}
     assert before.status_code == 200 and before.json()["kind"] == "agent"
     assert ended.status_code == 401
     assert ended.json()["code"] == "unauthorized"
