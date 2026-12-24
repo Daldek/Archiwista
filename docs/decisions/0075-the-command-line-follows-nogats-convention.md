@@ -19,5 +19,9 @@
 5. The parameters of the HTTP API keep their names (`q`, `bbox_crs`, `from`, `to`, `since`, `until`): an `app`'s command line has the shared names, its routes are not a catalog's. `query_flag` is the one place that names the difference.
 6. A refusal of a command names the option a person typed: `error_document.running` holds the command and
    the flag of each parameter, so the models and services that the routes share keep their pointers.
+7. The producers rename their commands and options in the same way, and project files and schedules keep
+   their calls. The adapter's `current_call` gives a kept call today's names with the producer's own aliases
+   (`write_command_line` of Kartograf, `parse_command` of Obserwator): Archiwista has no table of them. A
+   file keeps the call as written until its own change.
 
 **Consequences:** A script written for 0.12 works with 0.13 and reads the new form in the warning; `--quiet` leaves the warning out. `--end` of `log list` and `log export` counts the moment itself, where `until` of the route leaves it out.

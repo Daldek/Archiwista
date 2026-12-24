@@ -601,6 +601,24 @@ class VersionCommandAdapter(Protocol):
 
 
 @runtime_checkable
+class RenamedCallAdapter(Protocol):
+    """Optional capability: a call kept by an earlier version under today's names.
+
+    A producer renames its commands and options and takes the old names for a time;
+    a project file, a schedule and a job keep the call as it was. Offline, and by the
+    producer's own aliases: Archiwista has no table of its producers' names.
+    """
+
+    def current_call(self, call: CommandCall) -> CommandCall:
+        """Return ``call`` under the names the installed producer has.
+
+        The values stay as they are. A call without an old name, and one the producer
+        cannot read, come back unchanged (``ActionAdapter.validate`` says why).
+        """
+        ...
+
+
+@runtime_checkable
 class AreaCommandAdapter(Protocol):
     """Optional capability: a command of the catalog over an area of Archiwista.
 

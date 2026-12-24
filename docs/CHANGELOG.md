@@ -75,6 +75,12 @@ command-line interface may change.
   without them works as before (EPSG:4326) and warns.
 - `archiwista users password` asks only at a terminal; a script without `--stdin` is refused
   (`missing_option`) where it waited.
+- **A producer's call that a project file or the schedule keeps works after the producer renames a
+  command or an option** (Kartograf `--bbox-crs` to `--crs`, `--min-year` to `--years`; Obserwator
+  `--pace-minutes` to `--pace-min`): it is read by the producer's own old names, a file is not rewritten
+  for it, and what Archiwista writes (a new call of a set, an entry saved in the interface, a job) has
+  the names of the installed producer. The source interface gains the optional `RenamedCallAdapter`
+  (`current_call`).
 - `archiwista doctor` and `archiwista index build` take `--json`: the checks, and the finished scans as the
   `JobList` of the API.
 - **`GET /api/v1/server` gives the API's base relative to the document**: `api` is
