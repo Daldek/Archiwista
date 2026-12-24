@@ -556,9 +556,9 @@ existence and readability of directories, plugin `probe` for a new or moved
 directory by its kind (`probe_data` for a data root; a root of the other kind is refused
 with the reason `wrong_root`, and the problem names its field, e.g.
 `stores[0].obserwator_data`), `check_nesting` — no producer directory inside another one or
-inside a store of any producer: the marker `kartograf-store.json`,
-`obserwator-store.json` or `obserwator-data.json` in a parent directory or up to two
-levels below, no links, `sources/markers.py`, DEV-19.14), writes
+inside a store of any Nogat tool: the marker `kartograf-store.json`,
+`obserwator-store.json`, `obserwator-data.json` or `koga-store.json` in a parent directory
+or up to two levels below, no links, `sources/markers.py`, DEV-19.14), writes
 atomically (`write_text_atomic`: temporary file, `fsync`, `os.replace`)
 and notifies listeners (`SettingsService.subscribe`): the job supervisor synchronizes
 the index stores (`sync_stores` with each store's `directory_paths()`, kept by field in
