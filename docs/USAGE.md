@@ -424,10 +424,10 @@ store and project directory from `nogat.toml` ([A-ADR-066](decisions/0066-defaul
 2. Obserwator 3.10.0 hands the downloads of its night, evening and weekly timers
    (`obserwator-night`, `obserwator-evening`, `obserwator-weekly`) to Archiwista: each is one
    `store sync` call, for an entry of „Harmonogram” ("Schedule" below). Obserwator's
-   `docs/USAGE.md`, "Timers", lists the calls with their times (Archiwista adds the raw root
-   as `--root`), and its "From 3.9.8 or earlier" says what to do first on Obserwator's host:
-   disable those timers, and catch up each harvest once from its old stamp, for example as a
-   download from „Polecenia producenta” in „Magazyn”. Then add the entries in „Zadania” →
+   `docs/USAGE.md`, "Timers", lists the calls and how often each is due (Archiwista adds the
+   raw root as `--root`), and its "From 3.9.8 or earlier" says how to catch up each harvest
+   once from its old stamp, for example as a download from „Polecenia producenta” in
+   „Magazyn”. Disable the old timers first. Then add the entries in „Zadania” →
    „Harmonogram”, or as `[[schedule]]` tables of `config.toml` followed by
    `archiwista schedule reload`.
 3. Archiwista takes the project directory `<data_dir>/projects` of `nogat.toml` whenever it
@@ -1632,10 +1632,6 @@ It is an explicit setting, the table `[team]` of `config.toml`, which the server
 reads when it starts: edit it while the server is stopped ("Ustawienia" neither
 shows nor changes it) and check it with `archiwista doctor`.
 
-The three-computer SMB/TLS deployment with a shared queue ran on the LAN on
-2026-10-30, on two computers with three people's sessions (a third computer
-remains untested). Team mode is in every release since 0.3.0.
-
 ```toml
 [team]
 enabled = true
@@ -1669,7 +1665,7 @@ for example `archiwista serve --host 0.0.0.0 --port 8443` with `origin =
 TLS 1.2 only ciphers with ECDHE and AEAD (AES-GCM, ChaCha20-Poly1305), which
 every current browser offers.
 
-**Behind a reverse proxy.** Caddy or nginx ends TLS and passes the requests to
+**Behind a reverse proxy.** The proxy ends TLS and passes the requests to
 Archiwista over plain HTTP. `trusted_proxies` names the proxy's addresses
 (addresses, or networks of at most 256 addresses) and `--host` the address the
 proxy connects to, `127.0.0.1` when it runs on the same computer. The proxy keeps
@@ -1679,30 +1675,14 @@ takes the person's address from the right-most `X-Forwarded-For` address that is
 no trusted proxy, and answers a request from any other address with `403
 proxy_required`.
 
-```
-# Caddyfile: reverse_proxy keeps Host and sets X-Forwarded-For and -Proto itself.
-archiwista.example.org {
-    tls /etc/caddy/tls/fullchain.pem /etc/caddy/tls/privkey.pem
-    reverse_proxy 127.0.0.1:8090
-}
-```
+What the proxy must do:
 
-```nginx
-server {
-    listen 443 ssl;
-    server_name archiwista.example.org;
-    ssl_certificate     /etc/nginx/tls/fullchain.pem;
-    ssl_certificate_key /etc/nginx/tls/privkey.pem;
-    client_max_body_size 60m;                     # area files up to 50 MB
-    location / {
-        proxy_pass http://127.0.0.1:8090;
-        proxy_set_header Host $http_host;          # keep Host as the browser sent it
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_buffering off;                       # job events (Server-Sent Events)
-    }
-}
-```
+- pass `Host` as the browser sent it, with its port;
+- set `X-Forwarded-For` to the address it was asked from and `X-Forwarded-Proto` to
+  `https`, in place of what the client sent;
+- take request bodies of 60 MB (area files have up to 50 MB);
+- pass every answer on at once, without buffering: job events are Server-Sent Events;
+- keep no log of its own that names the clients (Nogat DEV-12.8).
 
 **A share for stores and projects.** Mount the SMB 3 share on the server with the Linux
 CIFS client; when the share is encrypted (the option `seal`, or a share that requires
@@ -1846,41 +1826,8 @@ password and without the wait (`POST /api/v1/session/proxy`); with `proxy_autocr
 true` a missing account is created without roles. Every later request of that session
 must come from a trusted proxy naming the same person, or the session ends. Archiwista
 ignores the header from any other address and logs it, once an hour per address. The
-proxy must set the header itself on every request, replacing whatever the client sent:
-
-```
-# Caddyfile: inside route the directives run in this order.
-archiwista.example.org {
-    tls /etc/caddy/tls/fullchain.pem /etc/caddy/tls/privkey.pem
-    route {
-        request_header -Remote-User                 # never the client's own value
-        forward_auth 127.0.0.1:9091 {               # the company's sign-in service
-            uri /api/authz/forward-auth
-            copy_headers Remote-User
-        }
-        reverse_proxy 127.0.0.1:8090 {
-            header_up X-Remote-User {http.request.header.Remote-User}
-        }
-    }
-}
-```
-
-```nginx
-# In the server block above: ask the sign-in service, pass on only its answer.
-location / {
-    auth_request /sign-in-check;
-    auth_request_set $person $upstream_http_remote_user;
-    proxy_set_header X-Remote-User $person;       # replaces the client's header
-    proxy_pass http://127.0.0.1:8090;             # and the lines shown above
-}
-location = /sign-in-check {
-    internal;
-    proxy_pass http://127.0.0.1:9091/api/authz/auth-request;
-    proxy_pass_request_body off;
-    proxy_set_header Content-Length "";
-    proxy_set_header X-Original-URL $scheme://$http_host$request_uri;
-}
-```
+proxy must ask its sign-in service about every request and set the header itself from
+that answer, replacing whatever the client sent, `/api/` and the start page alike.
 
 A proxy on the server's own computer (`trusted_proxies = ["127.0.0.1"]`) makes every
 program and account of that computer able to name anyone: run Archiwista on a computer

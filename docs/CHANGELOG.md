@@ -14,6 +14,7 @@ command-line interface may change.
 ### Changed
 
 - The examples of the API and of the stored commands name folders under `/srv/data` (Nogat DOC-1.9).
+- [USAGE](USAGE.md), "Team server", lists what a reverse proxy in front of Archiwista must do, with and without a sign-in service of its own; the ready-made Caddy and nginx files are removed.
 - The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the kit's manifest (kit 1.6.0) are those of standard 1.12 (Nogat `0d1305e`, DEV-15.6); `schemas/nogat/README.md` is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
 - Install commands are exact (Nogat REL-5.1): the fix of an Obserwator source that is not installed
   gives the Git address with the release tag of the running version,
