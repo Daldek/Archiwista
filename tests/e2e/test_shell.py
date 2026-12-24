@@ -209,7 +209,7 @@ def test_no_session_shows_instruction(serve: Serve, tab: Tab) -> None:
     expect(tab.page.get_by_role("heading", name="Wymagana sesja")).to_be_visible()
     expect(tab.page.get_by_text("Ta karta nie zna tokenu sesji")).to_be_visible()
     expect(tab.page.get_by_text("Otwórz adres z terminala")).to_be_visible()
-    expect(tab.page.get_by_text("archiwista token", exact=True)).to_be_visible()
+    expect(tab.page.get_by_text("archiwista token create", exact=True)).to_be_visible()
     open_shell(tab.page, served.token_url())
     tab.page.context.clear_cookies()
     tab.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")

@@ -110,8 +110,8 @@ def test_doctor_cli_reports_team_mode(tmp_path: Path) -> None:
     )
     _configure(tmp_path, team)
     for argv, stdin in [
-        (("users", "add", "anna", "--role", "admin"), None),
-        (("users", "password", "anna", "--stdin"), "kajak-po-Rabie-o-swicie\n"),
+        (("users", "add", "--id", "anna", "--role", "admin"), None),
+        (("users", "password", "--id", "anna", "--stdin"), "kajak-po-Rabie-o-swicie\n"),
     ]:
         made = _archiwista(tmp_path, *argv, stdin=stdin)
         assert made.returncode == 0, made.stderr
@@ -175,7 +175,7 @@ def test_doctor_cli_reports_team_mode_without_tls_as_an_error(tmp_path: Path) ->
     assert "[BŁĄD] Tryb zespołu wymaga TLS" in result.stdout
     assert "Tryb zespołu: zaufane serwery" not in result.stdout
     assert "[BŁĄD] Tryb zespołu wymaga włączonego administratora" in result.stdout
-    assert "Naprawa: Na tym komputerze: archiwista users add ID --role admin" in (
+    assert "Naprawa: Na tym komputerze: archiwista users add --id ID --role admin" in (
         result.stdout
     )
     assert not (tmp_path / "data").exists()
@@ -194,7 +194,7 @@ def test_doctor_cli_keeps_the_data_where_nogat_toml_puts_them(
 
     # Act
     doctor = _doctor(tmp_path)
-    token = _archiwista(tmp_path, "token", "--port", "8090")
+    token = _archiwista(tmp_path, "token", "create", "--port", "8090")
 
     # Assert
     assert doctor.returncode == 0, doctor.stdout + doctor.stderr

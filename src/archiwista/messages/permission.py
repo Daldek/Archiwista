@@ -6,11 +6,12 @@ MESSAGES = {
     "session_tokens": Text(
         (
             "An agent session does not issue tokens for further sessions; the owner or"
-            ' the owner\'s browser issues a token for the agent ("archiwista token").'
+            " the owner's browser issues a token for the agent (\"archiwista token"
+            ' create").'
         ),
         (
             "Sesja agenta nie wystawia tokenów kolejnych sesji; token dla agenta"
-            " wystawia właściciel („archiwista token”) albo jego przeglądarka."
+            " wystawia właściciel („archiwista token create”) albo jego przeglądarka."
         ),
     ),
     "session_password": Text(

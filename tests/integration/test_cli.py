@@ -5,7 +5,6 @@ refusals included, so scripts and agents can use either (A-ADR-029, step
 12).
 """
 
-import argparse
 import json
 import sqlite3
 from collections.abc import Iterator
@@ -21,13 +20,14 @@ from rasterio.windows import Window
 
 from archiwista.auth import LOCAL_OWNER
 from archiwista.cli import main
+from archiwista.command_line import query_flag
 from archiwista.index import IndexWriter, own_file_id
-from archiwista.reader import add_read_commands
 from archiwista.security import redeem_one_time_token
 from tests.fixtures import api_store
 from tests.fixtures.api_session import Api, Caller, running_api
 from tests.fixtures.api_store import ServedStore, served_store
 from tests.fixtures.cli_errors import assert_same_error, refusal
+from tests.fixtures.cli_options import command_options
 from tests.fixtures.index_data import PRODUCER, ROOT, STORE, indexed_project
 from tests.fixtures.layer_store import (
     AREA_SHEET,
@@ -101,32 +101,48 @@ def test_admin_cli_json_equals_http(
 
     # Act
     pairs: list[tuple[object, object]] = []
-    added = cli("users", "add", "anna.nowak", "--name", "Anna Nowak", "--role", "admin")
+    added = cli(
+        "users", "add", "--id", "anna.nowak", "--name", "Anna Nowak", "--role", "admin"
+    )
     pairs.append((added, _item(get("/users"), "anna.nowak")))
     posted = local.request("POST", "/users", json={"id": "jan", "name": "Jan"})
     pairs.append((_item(cli("users", "list"), "jan"), posted.json()))
     pairs.append(
-        (cli("users", "roles", "jan", "store_writer"), _item(get("/users"), "jan"))
+        (
+            cli("users", "roles", "--id", "jan", "--role", "store_writer"),
+            _item(get("/users"), "jan"),
+        )
     )
-    group = cli("groups", "add", "hydro", "--name", "Hydrologia", "--member", "jan")
+    group = cli(
+        "groups", "add", "--id", "hydro", "--name", "Hydrologia", "--member", "jan"
+    )
     pairs.append((group, _item(get("/groups"), "hydro")))
     members = local.request(
         "PUT", "/groups/hydro/members", json={"members": ["anna.nowak", "jan"]}
     )
     pairs.append((_item(cli("groups", "list"), "hydro"), members.json()))
-    shown = cli("share", "raba")
+    shown = cli("project", "share", "--project", "raba")
     pairs.append((shown, get("/projects/raba/access")))
     shared = cli(
-        "share", "raba", "--visibility", "group", "--group", "hydro", "--owner", "jan"
+        "project",
+        "share",
+        "--project",
+        "raba",
+        "--visibility",
+        "group",
+        "--group",
+        "hydro",
+        "--owner",
+        "jan",
     )
     pairs.append((shared, get("/projects/raba/access")))
     put = local.request(
         "PUT", "/projects/raba/access", json={"visibility": "users", "users": ["jan"]}
     )
-    pairs.append((cli("share", "raba"), put.json()))
+    pairs.append((cli("project", "share", "--project", "raba"), put.json()))
     pairs.append((cli("users", "list"), get("/users")))
     pairs.append((cli("groups", "list"), get("/groups")))
-    removed = cli("users", "remove", "anna.nowak")
+    removed = cli("users", "remove", "--id", "anna.nowak")
     pairs.append((cli("users", "list"), get("/users")))
     pairs.append((cli("groups", "list"), get("/groups")))
 
@@ -140,22 +156,27 @@ def test_admin_cli_json_equals_http(
 @pytest.mark.parametrize(
     ("argv", "method", "path", "body"),
     [
-        (("users", "add", "local"), "POST", "/users", {"id": "local"}),
+        (("users", "add", "--id", "local"), "POST", "/users", {"id": "local"}),
         (
-            ("users", "roles", "nikt", "admin"),
+            ("users", "roles", "--id", "nikt", "--role", "admin"),
             "PATCH",
             "/users/nikt",
             {"roles": ["admin"]},
         ),
         (
-            ("groups", "members", "nic", "nikt"),
+            ("groups", "members", "--id", "nic", "--member", "nikt"),
             "PUT",
             "/groups/nic/members",
             {"members": ["nikt"]},
         ),
-        (("share", "nie-ma"), "GET", "/projects/nie-ma/access", None),
         (
-            ("share", "raba", "--visibility", "users"),
+            ("project", "share", "--project", "nie-ma"),
+            "GET",
+            "/projects/nie-ma/access",
+            None,
+        ),
+        (
+            ("project", "share", "--project", "raba", "--visibility", "users"),
             "PUT",
             "/projects/raba/access",
             {"visibility": "users"},
@@ -190,10 +211,10 @@ def test_admin_cli_taken_id_is_a_conflict(
     # Arrange
     cli = _Cli(api, capsys)
     local = api.session(LOCAL_OWNER)
-    cli("groups", "add", "hydro")
+    cli("groups", "add", "--id", "hydro")
 
     # Act
-    printed = cli.refused("groups", "add", "hydro")
+    printed = cli.refused("groups", "add", "--id", "hydro")
     answered = local.request("POST", "/groups", json={"id": "hydro"})
 
     # Assert
@@ -252,43 +273,24 @@ class _Reader:
 
 
 def _search_argv(params: dict[str, str]) -> list[str]:
-    """Return ``search`` arguments of ``/slots`` parameters (``q`` positional)."""
-    argv = ["search"]
-    if "q" in params:
-        argv.append(params["q"])
-    argv += [
-        f"--{name.replace('_', '-')}={value}"
-        for name, value in params.items()
-        if name != "q"
-    ]
-    return argv
+    """Return the ``slot find`` call that asks what ``/slots`` parameters ask."""
+    options = [f"{query_flag(name)}={value}" for name, value in params.items()]
+    return ["slot", "find", *options]
 
 
 def test_search_options_match_slots_parameters(served: ServedStore) -> None:
-    """``search`` has exactly one option per ``/slots`` parameter, of its name."""
+    """``slot find`` has exactly one option per ``/slots`` parameter."""
     # Arrange
-    parser = argparse.ArgumentParser()
-    commands = parser.add_subparsers(dest="command")
-    add_read_commands(commands)
     document = served.owner.request("GET", "/openapi.json").json()
     parameters = {
         item["name"] for item in document["paths"]["/slots"]["get"]["parameters"]
     }
 
     # Act
-    search = parser.parse_args(["search"])
-    options = {
-        action.dest: action.option_strings
-        for action in commands.choices["search"]._actions
-        if action.dest not in {"help", "json"}
-    }
+    flags = command_options("slot find")
 
     # Assert
-    assert set(options) == parameters
-    assert options.pop("q") == []  # the positional QUERY
-    for name, strings in options.items():
-        assert strings == [f"--{name.replace('_', '-')}"]
-        assert getattr(search, name) is None  # the model's default applies
+    assert flags == {name: [query_flag(name)] for name in parameters}
 
 
 @pytest.mark.parametrize(
@@ -362,10 +364,10 @@ def test_search_cursor_of_another_query_refused(
     """A cursor is bound to its query on both doors."""
     # Arrange
     run = _Reader(served, capsys)
-    cursor = run.cli("search", "--limit=3")["next_cursor"]
+    cursor = run.cli("slot", "find", "--limit=3")["next_cursor"]
 
     # Act
-    printed = run.refused("search", "--product=nmt", f"--cursor={cursor}")
+    printed = run.refused("slot", "find", "--product=nmt", f"--cursor={cursor}")
     answered = run.http(f"/slots?product=nmt&cursor={cursor}", status=400)
 
     # Assert
@@ -382,7 +384,7 @@ def test_status_json_equals_health(
     # Act
     status = run.cli("status")
     health = run.http("/health")
-    sources = run.cli("sources")
+    sources = run.cli("source", "list")
 
     # Assert
     assert status == health
@@ -437,9 +439,11 @@ def test_entry_json_equals_slot_card(
     project = projects["items"][0]["project"]
 
     # Act
-    entry = run.cli("entry", store, slot)
-    version = run.cli("version", store, entry["current"])
-    missing = run.refused("entry", store, "nie/ma.tif")
+    entry = run.cli("slot", "show", "--store", store, "--slot", slot)
+    version = run.cli(
+        "version", "show", "--store", store, "--version-id", entry["current"]
+    )
+    missing = run.refused("slot", "show", "--store", store, "--slot", "nie/ma.tif")
 
     # Assert
     assert entry == run.http(f"/stores/{store}/slots/{slot}")
@@ -449,9 +453,13 @@ def test_entry_json_equals_slot_card(
     expected = run.http(f"/stores/{store}/slots/nie/ma.tif", status=404)
     assert_same_error(missing, expected)
     assert (missing["code"], missing["exit_code"]) == ("not_found", 3)
-    assert run.cli("projects") == projects
-    assert run.cli("projects", "--store", store) == run.http(f"/projects?store={store}")
-    assert run.cli("project", project) == run.http(f"/projects/{project}")
+    assert run.cli("project", "list") == projects
+    assert run.cli("project", "list", "--store", store) == run.http(
+        f"/projects?store={store}"
+    )
+    assert run.cli("project", "show", "--project", project) == run.http(
+        f"/projects/{project}"
+    )
 
 
 def test_read_commands_text_for_people(
@@ -469,8 +477,8 @@ def test_read_commands_text_for_people(
 
     # Act
     status = text("status")
-    page = text("search", "--limit=2")
-    refused = text("search", "--limit=0")
+    page = text("slot", "find", "--limit=2")
+    refused = text("slot", "find", "--limit=0")
 
     # Assert
     assert status[0] == 0 and "Magazyn „zespol”" in status[1]
@@ -490,11 +498,11 @@ def test_token_is_one_time_and_expires(
     client = served.api.client
 
     # Act
-    issued = run.cli("token")
+    issued = run.cli("token", "create")
     first = client.post("/api/v1/session", json={"token": issued["token"]})
     client.cookies.clear()
     second = client.post("/api/v1/session", json={"token": issued["token"]})
-    late = run.cli("token")
+    late = run.cli("token", "create")
     expires_at = datetime.fromisoformat(late["expires_at"])
     expired = redeem_one_time_token(
         served.api.paths.index_file,
@@ -531,11 +539,15 @@ def test_compare_cli_equals_http(
     missing = f"version:{api_store.STORE}:nie/ma.tif"
 
     # Act
-    compared = run.cli("compare", a, b)
-    unknown = run.refused("compare", a, missing)
-    malformed = run.refused("compare", "plik.tif", b)
+    compared = run.cli("version", "compare", "--a", a, "--b", b)
+    unknown = run.refused("version", "compare", "--a", a, "--b", missing)
+    malformed = run.refused("version", "compare", "--a", "plik.tif", "--b", b)
     capsys.readouterr()
-    code = main(["compare", a, b], registry=served.registry, paths=served.api.paths)
+    code = main(
+        ["version", "compare", "--a", a, "--b", b],
+        registry=served.registry,
+        paths=served.api.paths,
+    )
     text = capsys.readouterr().out
 
     # Assert
@@ -573,9 +585,9 @@ def _preview(
     *argv: str,
     status: int = 0,
 ) -> Any:
-    """Run ``archiwista preview … --json``; a refusal gives its error document."""
+    """Run ``archiwista preview show … --json``; a refusal gives its error document."""
     capsys.readouterr()
-    code = main(["preview", *argv, "--json"], paths=previews.api.paths)
+    code = main(["preview", "show", *argv, "--json"], paths=previews.api.paths)
     captured = capsys.readouterr()
     assert code == status, captured.err
     if status == 0:
@@ -718,53 +730,134 @@ def test_own_data_cli_equals_http(
             return http("GET", f"/jobs/{answer['id']}")
 
         # Act
-        listed = (_own(served, capsys, "files", first.key), http("GET", files))
-        query = ("--q", "kanalizacja", "--state", "unsnapshotted", "--limit", "1")
+        listed = (
+            _own(served, capsys, "file", "list", "--project", first.key),
+            http("GET", files),
+        )
+        query = ("--query", "kanalizacja", "--state", "unsnapshotted", "--limit", "1")
         filtered = (
-            _own(served, capsys, "files", first.key, *query),
+            _own(served, capsys, "file", "list", "--project", first.key, *query),
             http("GET", f"{files}?q=kanalizacja&state=unsnapshotted&limit=1"),
         )
         bad_state = (
-            _own(served, capsys, "files", first.key, "--state", "zly", status=2),
+            _own(
+                served,
+                capsys,
+                "file",
+                "list",
+                "--project",
+                first.key,
+                "--state",
+                "zly",
+                status=2,
+            ),
             http("GET", f"{files}?state=zly"),
         )
-        by_path = _own(served, capsys, "file", first.key, raster)
-        by_id = _own(served, capsys, "file", first.key, own_file_id(raster))
+        by_path = _own(
+            served, capsys, "file", "show", "--project", first.key, "--file-id", raster
+        )
+        by_id = _own(
+            served,
+            capsys,
+            "file",
+            "show",
+            "--project",
+            first.key,
+            "--file-id",
+            own_file_id(raster),
+        )
         card = http("GET", first.url(raster))
         no_project = (
-            _own(served, capsys, "file", "nie-ma", raster, status=3),
+            _own(
+                served,
+                capsys,
+                "file",
+                "show",
+                "--project",
+                "nie-ma",
+                "--file-id",
+                raster,
+                status=3,
+            ),
             http("GET", f"/projects/nie-ma/files/{own_file_id(raster)}"),
         )
         plan = (
-            _own(served, capsys, "snapshot", first.key, raster, "--plan"),
+            _own(
+                served,
+                capsys,
+                "file",
+                "snapshot",
+                "--project",
+                first.key,
+                "--file-id",
+                raster,
+                "--check",
+            ),
             http("GET", first.url(raster, "snapshot-plan")),
         )
-        argv = ("snapshot", first.key, raster, "--note", "przed zmianą")
+        argv = (
+            "file",
+            "snapshot",
+            "--project",
+            first.key,
+            "--file-id",
+            raster,
+            "--note",
+            "przed zmianą",
+        )
         snapshot = _own(served, capsys, *argv)
         snapshot_job = job(snapshot)
         snapshotted = (
-            _own(served, capsys, "file", first.key, raster),
+            _own(
+                served,
+                capsys,
+                "file",
+                "show",
+                "--project",
+                first.key,
+                "--file-id",
+                raster,
+            ),
             http("GET", first.url(raster)),
         )
         (first.root / vector).unlink()
         blocked = (
-            _own(served, capsys, "snapshot", first.key, vector, status=4),
+            _own(
+                served,
+                capsys,
+                "file",
+                "snapshot",
+                "--project",
+                first.key,
+                "--file-id",
+                vector,
+                status=4,
+            ),
             http("POST", first.url(vector, "snapshots"), json={"note": ""}),
         )
         with rasterio.open(first.root / raster, "r+") as edited:
             pixel = np.full((1, 1), 999.0, dtype=np.float32)
             edited.write(pixel, 1, window=Window(0, 0, 1, 1))
-        scan = _own(served, capsys, "own-scan", "--project", first.key)
+        scan = _own(served, capsys, "file", "scan", "--project", first.key)
         scan_job = job(scan)
         changed = (
-            _own(served, capsys, "file", first.key, raster),
+            _own(
+                served,
+                capsys,
+                "file",
+                "show",
+                "--project",
+                first.key,
+                "--file-id",
+                raster,
+            ),
             http("GET", first.url(raster)),
         )
-        every = _own(served, capsys, "own-scan")
+        every = _own(served, capsys, "file", "scan")
         every_job = job(every)
         projects = http("GET", "/projects")["items"]
         unknown = (
-            _own(served, capsys, "own-scan", "--project", "nie-ma", status=3),
+            _own(served, capsys, "file", "scan", "--project", "nie-ma", status=3),
             http("POST", "/projects/nie-ma/scan"),
         )
 
@@ -826,9 +919,9 @@ def _layers(
     *argv: str,
     status: int = 0,
 ) -> Any:
-    """Run ``archiwista layers … --json``; a refusal gives its error document."""
+    """Run ``archiwista layer list … --json``; a refusal gives its error document."""
     capsys.readouterr()
-    command = ["layers", *_LAYERS_STORE, *argv, "--json"]
+    command = ["layer", "list", *_LAYERS_STORE, *argv, "--json"]
     code = main(command, paths=layers.api.api.paths)
     captured = capsys.readouterr()
     assert code == status, captured.err
@@ -893,7 +986,9 @@ def test_layers_cli_equals_http(
         status=3,
     )
     capsys.readouterr()
-    usage = main(["layers", *_LAYERS_STORE, "--thumbnail", key], paths=served.api.paths)
+    usage = main(
+        ["layer", "list", *_LAYERS_STORE, "--thumbnail", key], paths=served.api.paths
+    )
     usage_error = refusal(*capsys.readouterr(), usage)
 
     # Assert

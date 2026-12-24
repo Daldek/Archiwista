@@ -493,7 +493,7 @@ def project_layout_checks(settings: AppSettings) -> list[DoctorCheck]:
 
     Each project directory discovery finds
     (``index.projects.project_directories``) whose file Archiwista reads:
-    ``ok`` for one in 0.5.0's names, which ``archiwista project-migrate``
+    ``ok`` for one in 0.5.0's names, which ``archiwista project migrate``
     moves, and for one in 0.5.1's, migrated or new, which only Archiwista
     0.5.1 or newer and Hydrograf 0.8.1 or newer read; a warning for a mixed
     one, with both paths of each folder found under the names that are not

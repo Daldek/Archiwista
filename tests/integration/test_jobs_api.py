@@ -377,7 +377,7 @@ def test_sse_resume_from_last_event_id(served: JobsApi) -> None:
 def test_sse_follows_job_of_another_supervisor(
     served: JobsApi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A job another supervisor runs (as ``archiwista reindex``) streams to its end."""
+    """A job another supervisor runs streams to its end."""
     # Arrange: the server's supervisor hears nothing of it; the index has all.
     monkeypatch.setenv(DELAY_ENV, str(SLOW_ENTRY_S))
     env = served.env

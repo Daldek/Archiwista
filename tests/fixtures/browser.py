@@ -132,7 +132,7 @@ class Served:
         return f"http://127.0.0.1:{self.server.port}"
 
     def token_url(self) -> str:
-        """Return a new one-time session address, as ``archiwista token`` does."""
+        """Return a one-time session address, as ``archiwista token create`` does."""
         issued = issue_one_time_token(
             self.paths.index_file, "startup", minted_by=LOCAL_OWNER
         )

@@ -1,19 +1,19 @@
 """``archiwista commands``: the producers' commands.
 
 ``commands list [--producer ID]`` prints the commands of the producers'
-catalogs (``GET /commands``), ``commands parse PRODUCER LINE`` reads a pasted
-command line into a call (``POST /commands/parse``), ``commands validate
-PRODUCER COMMAND [--options JSON] [--store ID]`` checks a call without the
-network (``POST /commands/validate``), ``commands format PRODUCER COMMAND
-[--options JSON] [--run JSON]`` writes the producer's command line of a call
-(``POST /commands/format``) and ``commands area PRODUCER COMMAND [--options
-JSON] --area-id ID`` gives a call an area of Archiwista, e.g. a project's
-(``POST /commands/area``, A-ADR-049 erratum 5). ``version-command STORE
-VERSION`` prints the call that selects a stored version again and its line
+catalogs (``GET /commands``), ``commands parse --producer ID --line LINE`` reads a
+pasted command line into a call (``POST /commands/parse``), ``commands validate
+--producer ID --command COMMAND [--options JSON] [--store ID]`` checks a call without
+the network (``POST /commands/validate``), ``commands format --producer ID --command
+COMMAND [--options JSON] [--run JSON]`` writes the producer's command line of a call
+(``POST /commands/format``) and ``commands area --producer ID --command COMMAND
+[--options JSON] --area-id ID`` gives a call an area of Archiwista, e.g. a project's
+(``POST /commands/area``, A-ADR-049 erratum 5). ``version command --store ID
+--version-id VERSION`` prints the call that selects a stored version again and its line
 (``GET /stores/{store}/versions/{version}/command``, A-ADR-049 D-10). They call
 ``archiwista.services.commands`` without HTTP: ``--json`` prints the route's
 model, a refusal the route's problem as the ``archiwista-error/1`` document.
-Nothing here uses the network or writes a store; ``version-command`` keeps
+Nothing here uses the network or writes a store; ``version command`` keeps
 the producer's answer in the local index and ``area`` writes the area's
 GeoJSON in Archiwista's data.
 """
@@ -32,7 +32,7 @@ from archiwista.api.models_commands import (
     CommandList,
     VersionCommand,
 )
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import CommandParser, Commands, RefusedValue
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import load_settings
 from archiwista.error_document import describe, exception_problem, refuse
@@ -50,8 +50,6 @@ from archiwista.services.commands import (
 from archiwista.sources import CommandCall
 from archiwista.sources.registry import PluginRegistry
 
-COMMANDS = frozenset({"commands", "version-command"})
-
 # What an action prints: the route's model with ``--json``, else text for people.
 type _Output = tuple[BaseModel, str]
 type _Action = Callable[[argparse.Namespace, AppPaths, PluginRegistry], _Output]
@@ -62,33 +60,50 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    text = message("cli.commands_help")
-    parser = commands.add_parser("commands", help=text, description=text)
-    actions = parser.add_subparsers(
-        dest="action", required=True, metavar=message("metavar.action")
+    sheet = '--options \'{"sheet": "N-34-130-D-d-2-4"}\''
+    listing = commands.add(
+        "commands list",
+        "cli.commands_list_help",
+        "commands list --producer kartograf",
     )
-    listing = add_parser(actions, "list", "cli.commands_list_help")
     listing.add_argument(
         "--producer",
         metavar=message("metavar.producer"),
         help=message("cli.commands_only_producer_help"),
     )
-    parse = add_parser(actions, "parse", "cli.commands_parse_help")
+    parse = commands.add(
+        "commands parse",
+        "cli.commands_parse_help",
+        "commands parse --producer kartograf"
+        ' --line "kartograf elevation download --sheet N-34-130-D-d-2-4"',
+    )
     _producer(parse)
     parse.add_argument(
-        "line", metavar=message("metavar.line"), help=message("cli.commands_line_help")
+        "--line",
+        required=True,
+        metavar=message("metavar.line"),
+        help=message("cli.commands_line_help"),
     )
-    validate = add_parser(actions, "validate", "cli.commands_validate_help")
+    validate = commands.add(
+        "commands validate",
+        "cli.commands_validate_help",
+        "commands validate --producer kartograf --command 'elevation download'"
+        f" {sheet} --store nogat",
+    )
     _call(validate)
     validate.add_argument(
         "--store",
         metavar=message("metavar.store"),
         help=message("cli.commands_store_help"),
     )
-    written = add_parser(actions, "format", "cli.commands_format_help")
+    written = commands.add(
+        "commands format",
+        "cli.commands_format_help",
+        f"commands format --producer kartograf --command 'elevation download' {sheet}",
+    )
     _call(written)
     written.add_argument(
         "--run",
@@ -97,7 +112,12 @@ def add_commands(commands: Commands) -> None:
         metavar="JSON",
         help=message("cli.commands_run_help"),
     )
-    given = add_parser(actions, "area", "cli.commands_area_help")
+    given = commands.add(
+        "commands area",
+        "cli.commands_area_help",
+        "commands area --producer kartograf --command 'elevation download'"
+        " --area-id 3f6c1e0a",
+    )
     _call(given)
     given.add_argument(
         "--area-id",
@@ -105,14 +125,21 @@ def add_commands(commands: Commands) -> None:
         metavar=message("metavar.area"),
         help=message("cli.commands_area_id_help"),
     )
-    asked = add_parser(commands, "version-command", "cli.version_command_help")
+    asked = commands.add(
+        "version command",
+        "cli.version_command_help",
+        "version command --store nogat --version-id"
+        " nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc",
+    )
     asked.add_argument(
-        "store",
+        "--store",
+        required=True,
         metavar=message("metavar.store"),
         help=message("cli.version_command_store_help"),
     )
     asked.add_argument(
-        "version",
+        "--version-id",
+        required=True,
         metavar=message("metavar.version"),
         help=message("cli.version_command_version_help"),
     )
@@ -146,8 +173,7 @@ def main(
         ``0`` on success; a refusal returns the exit code of its registry code.
     """
     try:
-        action = _ACTIONS[args.action] if args.command == "commands" else _version
-        model, text = action(args, paths, registry)
+        model, text = _ACTIONS[args.command](args, paths, registry)
     except SettingsValidationError as error:
         return refuse(
             exception_problem(
@@ -239,7 +265,7 @@ def _version(
     settings = load_settings(paths, registry)
     with IndexQueries(paths.index_file) as queries:
         found = version_command(
-            registry, settings, queries, paths.index_file, args.store, args.version
+            registry, settings, queries, paths.index_file, args.store, args.version_id
         )
     answer = VersionCommand.of(found.call, found.line)
     text = answer.line or message(
@@ -252,29 +278,34 @@ def _version(
 
 
 _ACTIONS: dict[str, _Action] = {
-    "list": _list,
-    "parse": _parse,
-    "validate": _validate,
-    "format": _format,
-    "area": _area,
+    "commands list": _list,
+    "commands parse": _parse,
+    "commands validate": _validate,
+    "commands format": _format,
+    "commands area": _area,
+    "version command": _version,
 }
+COMMANDS = frozenset(_ACTIONS)
 
 
-def _producer(parser: argparse.ArgumentParser) -> None:
-    """Add the producer, the first argument of every action but ``list``."""
+def _producer(parser: CommandParser) -> None:
+    """Add ``--producer``, required by every action but ``list``."""
     parser.add_argument(
-        "producer",
+        "--producer",
+        required=True,
         metavar=message("metavar.producer"),
         help=message("cli.commands_producer_help"),
     )
 
 
-def _call(parser: argparse.ArgumentParser) -> None:
+def _call(parser: CommandParser) -> None:
     """Add the producer, the command and ``--options`` of a call."""
     _producer(parser)
-    # Not ``command``: the namespace's ``command`` names ``commands`` itself.
+    # Not ``command``: the namespace's ``command`` is Archiwista's own.
     parser.add_argument(
-        "name",
+        "--command",
+        dest="name",
+        required=True,
         metavar=message("metavar.command"),
         help=message("cli.commands_command_help"),
     )
@@ -296,9 +327,9 @@ def json_object(text: str) -> dict[str, Any]:
         value = json.loads(text)
     except json.JSONDecodeError as error:
         detail = with_detail(message("cli.commands_json_object"), str(error))
-        raise argparse.ArgumentTypeError(detail) from error
+        raise RefusedValue("wrong_type", detail) from error
     if not isinstance(value, dict):
-        raise argparse.ArgumentTypeError(message("cli.commands_json_object"))
+        raise RefusedValue("wrong_type", message("cli.commands_json_object"))
     return value
 
 

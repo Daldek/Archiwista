@@ -457,7 +457,9 @@ def test_a_closed_set_keeps_the_projects_area_until_it_is_reopened(
     # Act
     moved = place.owner.request("PUT", area, json={"area_id": other.id})
     cleared = place.owner.request("PUT", area, json={"area_id": None})
-    command = _cli(capsys, place, "project-area", place.project, "--clear")
+    command = _cli(
+        capsys, place, "project", "area", "--project", place.project, "--clear"
+    )
     refused = (place.directory / PROJECT_FILE).read_bytes()
     written = (place.directory / "areas" / f"{other.id}.geojson").exists()
     same = place.owner.request("PUT", area, json={"area_id": first.id})
@@ -605,25 +607,82 @@ def test_commands_draft_close_and_reopen_as_the_routes_do(
 ) -> None:
     """``project-draft`` → ``project-pin --add`` → ``project-close`` → reopen."""
     # Act
-    drafted = _cli(capsys, place, "project-draft", place.project, "Z CLI")
-    empty = _cli(capsys, place, "project-close", place.project, "Z CLI")
+    drafted = _cli(
+        capsys,
+        place,
+        "project",
+        "draft",
+        "--project",
+        place.project,
+        "--group",
+        "Z CLI",
+    )
+    empty = _cli(
+        capsys,
+        place,
+        "project",
+        "close",
+        "--project",
+        place.project,
+        "--group",
+        "Z CLI",
+    )
     api_empty = place.owner.request("POST", f"{place.groups}/Z CLI/close")
     added = _cli(
         capsys,
         place,
-        "project-pin",
+        "project",
+        "pin",
+        "--project",
         place.project,
+        "--group",
         "z cli",
         "--add",
-        "--version",
+        "--version-id",
         f"{STORE}:{_path(A_CURRENT)}",
     )
-    closed = _cli(capsys, place, "project-close", place.project, "z cli")
+    closed = _cli(
+        capsys,
+        place,
+        "project",
+        "close",
+        "--project",
+        place.project,
+        "--group",
+        "z cli",
+    )
     sealed = _group(place, "Z CLI")
-    twice = _cli(capsys, place, "project-close", place.project, "Z CLI")
-    reopened = _cli(capsys, place, "project-reopen", place.project, "Z CLI")
+    twice = _cli(
+        capsys,
+        place,
+        "project",
+        "close",
+        "--project",
+        place.project,
+        "--group",
+        "Z CLI",
+    )
+    reopened = _cli(
+        capsys,
+        place,
+        "project",
+        "reopen",
+        "--project",
+        place.project,
+        "--group",
+        "Z CLI",
+    )
     job = _waiting_download(place, "Z CLI")
-    busy = _cli(capsys, place, "project-close", place.project, "Z CLI")
+    busy = _cli(
+        capsys,
+        place,
+        "project",
+        "close",
+        "--project",
+        place.project,
+        "--group",
+        "Z CLI",
+    )
 
     # Assert
     assert (drafted["group"], drafted["pinned"]) == ("Z CLI", 0)

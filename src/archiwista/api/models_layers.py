@@ -1,6 +1,6 @@
 """Models of the local layers.
 
-``LayerSet`` answers ``GET /local-layers`` and ``archiwista layers``: the
+``LayerSet`` answers ``GET /local-layers`` and ``archiwista layer list``: the
 layers of a store's product — a variant × a data year, an edition or a
 label, with ``group=campaign`` a year split by campaign — newest first. With
 an area each layer has its local coverage in the area's planar CRS, its

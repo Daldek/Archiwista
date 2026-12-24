@@ -44,7 +44,7 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   A project written by 0.5.0 or older keeps `obszary/`, `eksport/`, `dane/`, `.wersje/`
   and `migawka.json`: Archiwista reads both names, writes a project in its own (the
   manifest's `layout: "en"` marks the English ones) and moves it only by
-  `project-migrate` (A-ADR-062, `src/archiwista/project_layout.py`).
+  `archiwista project migrate` (A-ADR-062, `src/archiwista/project_layout.py`).
 - Overriding product principle: layout, interface and API are simple, clear and
   convenient for people.
 - Data downloaded while working goes outside the repository and outside `/tmp`, into
@@ -91,6 +91,7 @@ minutes (Chromium; Firefox too).
 ```
 src/archiwista/
 ├── app.py cli.py server.py config.py shared_settings.py default_store.py doctor.py   # application, CLI entry, server, settings, nogat.toml and its default store
+├── command_line.py old_names.py   # the CLI read by Nogat's convention (AGI §3, A-ADR-075); the one table of old names and REMOVED_IN
 ├── local_state.py  # the move of 0.8's local state to state_dir and cache_dir, SQLite on a share (A-ADR-067)
 ├── logs.py nogat_logging.py   # logs of the CLI and the server (Nogat's module, byte for byte, A-ADR-057)
 ├── basemaps.py     # Nogat's catalogue of base maps, origins, the old [[basemaps]] translated (A-ADR-061)

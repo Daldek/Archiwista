@@ -4,7 +4,7 @@ A project written by Archiwista 0.5.0 or older keeps its area files in
 ``obszary/``, its exports in ``eksport/``, its default data folder ``dane/``
 and the snapshots of its own data in ``.wersje/`` with ``migawka.json``.
 0.5.1 reads both names and writes a project in its own ones
-(``archiwista.project_layout``); only ``archiwista project-migrate`` (``POST
+(``archiwista.project_layout``); only ``archiwista project migrate`` (``POST
 /projects/{project}/migration``) moves a project to the English names
 (A-ADR-062).
 
@@ -241,7 +241,7 @@ class LayoutReport:
     Attributes
     ----------
     state : {"old", "new", "mixed"}
-        ``old``: in 0.5.0's names, which ``project-migrate`` moves; ``new``:
+        ``old``: in 0.5.0's names, which ``project migrate`` moves; ``new``:
         migrated or new, read only by Archiwista 0.5.1 and Hydrograf 0.8.1 or
         newer; ``mixed``: names of both (an interrupted migration, a folder
         moved by hand, or what an older Archiwista wrote into a migrated

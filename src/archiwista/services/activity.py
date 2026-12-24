@@ -5,7 +5,7 @@ the action log (A-ADR-047): ``project.*`` entries whose target is the
 project's access key, and ``job.start``, ``job.retry`` and ``job.cancel``
 whose ``details.project`` is its key, done or failed, newest first. Whoever
 sees the project reads them (``GET /projects/{project}/activity``,
-``archiwista project-activity``); the client address and the session stay
+``archiwista project activity``); the client address and the session stay
 the administrators' (``GET /log``). No file in the project's directory
 keeps a history.
 """

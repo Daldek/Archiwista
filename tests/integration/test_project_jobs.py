@@ -525,7 +525,17 @@ def test_a_plan_the_job_cannot_confirm_is_refused_before_a_job(
 
     def cli(group: str, plan_job: str) -> Any:
         capsys.readouterr()
-        argv = ["project-restore", place.project, group, "--plan", plan_job, "--json"]
+        argv = [
+            "project",
+            "restore",
+            "--project",
+            place.project,
+            "--group",
+            group,
+            "--plan",
+            plan_job,
+            "--json",
+        ]
         status = main(argv, registry=registry, paths=place.paths)
         captured = capsys.readouterr()
         if status == 0:
@@ -664,11 +674,11 @@ def test_project_verify_from_the_command_line_equals_the_api(
         return refusal(captured.out, captured.err, status)
 
     # Act
-    printed = cli("project-verify", place.project, LOCAL)
+    printed = cli("project", "verify", "--project", place.project, "--group", LOCAL)
     served = _job(place, {"kind": "verify", "groups": [LOCAL]})
     config = ConfigStore(place.paths.config_file)
     config.save(config.load().model_copy(update={"offline": True}))
-    offline = cli("project-check", place.project)
+    offline = cli("project", "compare", "--project", place.project)
 
     # Assert
     assert printed["state"] == "succeeded", printed

@@ -486,14 +486,19 @@ def test_station_card_gives_the_days_each_chart_variable_spans(served: Served) -
     "argv",
     [
         ["--resolution=annual"],
-        ["--resolution=annual", "--variable=Q", "--from=2021-01-01", "--to=2023-12-31"],
+        [
+            "--resolution=annual",
+            "--variable=Q",
+            "--start=2021-01-01",
+            "--end=2023-12-31",
+        ],
         [f"--dataset={MONTHLY}", "--variable=Q", "--variable=H", "--max-points=5"],
     ],
 )
 def test_station_chart_route_and_command_line_give_the_same_chart(
     served: Served, capsys: pytest.CaptureFixture[str], argv: list[str]
 ) -> None:
-    """``archiwista stations series CODE --json`` prints the route's answer."""
+    """``archiwista stations series --station CODE --json`` answers as the route."""
     # Arrange
     params: dict[str, list[str]] = {}
     for option in argv:
@@ -502,7 +507,9 @@ def test_station_chart_route_and_command_line_give_the_same_chart(
 
     # Act
     capsys.readouterr()
-    status = main(["stations", "series", RABA, *argv, "--json"], paths=served.paths)
+    status = main(
+        ["stations", "series", "--station", RABA, *argv, "--json"], paths=served.paths
+    )
     from_cli = json.loads(capsys.readouterr().out)
 
     # Assert
@@ -519,7 +526,14 @@ def test_station_chart_command_line_refuses_calendar_years_as_the_route_does(
     problem = served.get(f"/stations/{RABA}/series", params).json()
     capsys.readouterr()
     status = main(
-        ["stations", "series", RABA, "--resolution=annual", "--year-type=calendar"],
+        [
+            "stations",
+            "series",
+            "--station",
+            RABA,
+            "--resolution=annual",
+            "--year-type=calendar",
+        ],
         paths=served.paths,
     )
     captured = capsys.readouterr()
@@ -537,7 +551,14 @@ def test_station_chart_command_line_writes_each_year_for_a_person(
     # Act
     capsys.readouterr()
     status = main(
-        ["stations", "series", RABA, "--resolution=annual", "--variable=Q"],
+        [
+            "stations",
+            "series",
+            "--station",
+            RABA,
+            "--resolution=annual",
+            "--variable=Q",
+        ],
         paths=served.paths,
     )
     lines = capsys.readouterr().out.splitlines()
@@ -738,11 +759,18 @@ def test_station_handoff_refuses_a_monthly_series(served: Served) -> None:
 def test_station_handoff_route_and_command_line_give_the_same_document(
     served: Served, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``archiwista stations handoff CODE`` prints the route's document."""
+    """``archiwista stations handoff --station CODE`` prints the route's document."""
     # Act
     capsys.readouterr()
     status = main(
-        ["stations", "handoff", RABA, "--variable=Q", "--resolution=annual"],
+        [
+            "stations",
+            "handoff",
+            "--station",
+            RABA,
+            "--variable=Q",
+            "--resolution=annual",
+        ],
         paths=served.paths,
     )
     from_cli = json.loads(capsys.readouterr().out)

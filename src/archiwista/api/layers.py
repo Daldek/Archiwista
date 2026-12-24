@@ -15,7 +15,7 @@ when drawn from exactly the contents their ``v`` names, ``Cache-Control:
 private, max-age=86400, immutable`` (a new ready preview gives a new
 address); otherwise ``private, no-cache``. A request whose client goes away
 gives its render up. Routes only translate: ``archiwista.services.layers``
-does the work, ``archiwista layers`` calls it too.
+does the work, ``archiwista layer list`` calls it too.
 """
 
 from collections.abc import Coroutine

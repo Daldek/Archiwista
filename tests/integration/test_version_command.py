@@ -6,7 +6,7 @@ version-command`` answer alike over a store of the stand-in producer
 path and refuses its ``derived`` files. The producer is asked once per
 version: the index keeps its answer (``version_calls``), the refusal too.
 
-``archiwista pinned-versions`` lists every version the projects pin, once, from
+``archiwista version list-pinned`` lists every version the projects pin, once, from
 the project files, or refuses when one of them cannot be read (A-ADR-072).
 """
 
@@ -84,10 +84,12 @@ def _cli(
     *,
     status: int = 0,
 ) -> Any:
-    """Run ``archiwista version-command … --json``; a refusal gives its document."""
+    """Run ``archiwista version command … --json``; a refusal gives its document."""
     capsys.readouterr()
     code = main(
-        ["version-command", STORE, version, "--json"], registry=registry, paths=paths
+        ["version", "command", "--store", STORE, "--version-id", version, "--json"],
+        registry=registry,
+        paths=paths,
     )
     captured = capsys.readouterr()
     assert code == status, captured.err
@@ -242,10 +244,10 @@ def _pinning_projects(tmp_path: Path) -> AppPaths:
 def _pinned(
     capsys: pytest.CaptureFixture[str], paths: AppPaths, *options: str
 ) -> tuple[int, str, str]:
-    """Run ``archiwista pinned-versions``; return its status and what it wrote."""
+    """Run ``archiwista version list-pinned``; return its status and what it wrote."""
     capsys.readouterr()
     code = main(
-        ["pinned-versions", *options],
+        ["version", "list-pinned", *options],
         registry=load_registry(cache_dir=paths.cache_dir),
         paths=paths,
     )

@@ -1,6 +1,6 @@
-"""``archiwista layers``: the layers of a product for people and AI agents.
+"""``archiwista layer list``: the layers of a product for people and AI agents.
 
-``archiwista layers --store S --product P [--area-id A] [--segment G]
+``archiwista layer list --store S --product P [--area-id A] [--segment G]
 [--group year|campaign] [--json]`` prints the
 ``LayerSet`` that ``GET /local-layers`` answers, after the same view refresh
 of the area's slots. ``--thumbnail KLUCZ --output PLIK.png [--size N]
@@ -24,7 +24,7 @@ from pydantic import ValidationError
 
 from archiwista.api.models_layers import LayerSet, LayersQuery, LayerThumbnailQuery
 from archiwista.auth import LOCAL_OWNER
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands
 from archiwista.commands.previews import LocalPreviews, local_previews
 from archiwista.config import AppPaths, AppSettings, SettingsValidationError
 from archiwista.default_store import load_settings
@@ -41,20 +41,25 @@ from archiwista.messages import language, message, with_detail
 from archiwista.services.layers import layer_images, layer_thumbnail, read_local_layers
 from archiwista.sources.registry import PluginRegistry
 
-COMMANDS = frozenset({"layers"})
-# Side of the thumbnail ``--output`` writes, as ``archiwista preview``.
+COMMANDS = frozenset({"layer list"})
+# Side of the thumbnail ``--output`` writes, as ``archiwista preview show``.
 DEFAULT_SIZE = 512
 
 
 def add_commands(commands: Commands) -> None:
-    """Add ``archiwista layers`` (see the module).
+    """Add ``archiwista layer list`` (see the module).
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    layers = add_parser(commands, "layers", "cli.layers_help")
+    layers = commands.add(
+        "layer list",
+        "cli.layers_help",
+        "layer list --store nogat --product nmt",
+        "layer list --store nogat --product nmt --thumbnail 2019 --output 2019.png",
+    )
     layers.add_argument(
         "--store",
         required=True,
@@ -113,12 +118,12 @@ def main(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    """Run ``archiwista layers``; return the exit status.
+    """Run ``archiwista layer list``; return the exit status.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed arguments of ``layers``.
+        Parsed arguments of ``layer list``.
     paths : AppPaths
         Configuration file, local index and preview cache.
     registry : PluginRegistry

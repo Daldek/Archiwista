@@ -8,7 +8,7 @@ not, another person does not see it. Each answer equals what a route that
 changes a project decides (``PUT /projects/{project}/stores/{producer}``:
 ``403 permission_denied``, else past the permission to the next refusal),
 for sessions and agent tokens, and a change of the project's owner shows at
-the next request. ``archiwista projects`` and ``project`` act as the owner
+the next request.  ``project`` act as the owner
 of the installation, who changes every project.
 """
 
@@ -174,13 +174,14 @@ def test_project_write_follows_the_owner_at_the_next_request(place: Place) -> No
     assert_problem(probe, 400, "validation_error", "store_without_producer")
 
 
-@pytest.mark.parametrize("command", ["projects", "project"])
+@pytest.mark.parametrize("command", ["list", "show"])
 def test_the_commands_print_the_owner_of_the_installation_may_change_it(
     place: Place, capsys: pytest.CaptureFixture[str], command: str
 ) -> None:
-    """`archiwista projects` and `project` act as the local owner, an administrator."""
+    """`project list` and `project show` act as the local owner, an administrator."""
     registry = load_registry(cache_dir=place.paths.cache_dir)
-    argv = ["projects"] if command == "projects" else ["project", place.key]
+    argv = ["project", command]
+    argv += ["--project", place.key] if command == "show" else []
 
     # Act
     status = main([*argv, "--json"], registry=registry, paths=place.paths)
@@ -188,5 +189,5 @@ def test_the_commands_print_the_owner_of_the_installation_may_change_it(
     # Assert
     assert status == 0
     printed = json.loads(capsys.readouterr().out)
-    items = printed["items"] if command == "projects" else [printed]
+    items = printed["items"] if command == "list" else [printed]
     assert [item["project_write"] for item in items] == [True]

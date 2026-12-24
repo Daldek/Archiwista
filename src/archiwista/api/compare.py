@@ -1,7 +1,7 @@
 """The metadata comparison over HTTP (SPEC 9.2, 8.5).
 
 ``GET /compare?a=<ref>&b=<ref>`` translates only: ``services.compare``
-reads both objects from the local index; ``archiwista compare`` calls the
+reads both objects from the local index; ``archiwista version compare`` calls the
 same function.
 """
 

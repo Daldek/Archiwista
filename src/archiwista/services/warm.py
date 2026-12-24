@@ -1,7 +1,7 @@
 """The warm-up of previews for every interface (ADR-041).
 
 ``start`` takes a request to prepare the first look at current versions
-ahead (``POST /previews/warm``, ``archiwista preview-warm``) and refuses
+ahead (``POST /previews/warm``, ``archiwista preview build``) and refuses
 before a job exists a filter that names nothing the principal may warm: a
 store that is not configured, a project the principal does not see (as an
 unknown one) and an area the index does not keep, each ``404``. Any session

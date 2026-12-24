@@ -1,6 +1,6 @@
 """API models of a project's migration to 0.5.1's folder names (A-ADR-062).
 
-``POST /projects/{project}/migration`` (``archiwista project-migrate``) plans
+``POST /projects/{project}/migration`` (``archiwista project migrate``) plans
 with ``check`` or runs the move of a project from ``obszary/``, ``eksport/``,
 ``dane/``, ``.wersje/`` and ``migawka.json`` to ``areas/``, ``exports/``,
 ``data/``, ``.versions/`` and ``snapshot.json``. The answer is the plan as it

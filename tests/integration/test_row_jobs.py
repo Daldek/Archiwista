@@ -370,14 +370,34 @@ def test_jobs_start_takes_a_call_per_line_and_names_failed_and_skipped_calls(
         for call in station_calls("150160180", "999")
         for argument in ("--call", json.dumps(call))
     ]
-    start = ["jobs", "start", "check", "standin", "--store", STORE, *given]
+    start = [
+        "jobs",
+        "start",
+        "--kind",
+        "check",
+        "--producer",
+        "standin",
+        "--store",
+        STORE,
+        *given,
+    ]
 
     # Act
     planned = main([*start, "--json"], registry=registry, paths=paths)
     check = json.loads(capsys.readouterr().out)
-    shown = main(["jobs", "show", check["id"]], registry=registry, paths=paths)
+    shown = main(["jobs", "show", "--job", check["id"]], registry=registry, paths=paths)
     plan_text = capsys.readouterr().out.splitlines()
-    run = ["jobs", "start", "download", "standin", "--store", STORE, *given]
+    run = [
+        "jobs",
+        "start",
+        "--kind",
+        "download",
+        "--producer",
+        "standin",
+        "--store",
+        STORE,
+        *given,
+    ]
     downloaded = main([*run, "--plan", check["id"]], registry=registry, paths=paths)
     run_text = capsys.readouterr().out.splitlines()
 

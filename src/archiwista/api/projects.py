@@ -13,28 +13,28 @@ person or their agent, who owns it (``project.create``). ``PATCH
 needs ``project.write`` (the owner or an administrator), takes the file's
 lock and answers the project's card as the index holds it right after the
 change. They translate only: ``archiwista.services.projects`` does the work,
-and ``archiwista project-init``, ``project-edit``, ``project-area`` and
-``project-store`` call the same functions. ``POST /projects/{project}/exports``
+and ``archiwista project init``, ``project edit``, ``project area`` and
+``project store`` call the same functions. ``POST /projects/{project}/exports``
 writes an export ``exports/<name>/`` (and its zip) from the pins
 (``project.write``), ``GET /projects/{project}/exports`` lists them and ``GET
 …/exports/{name}/zip`` sends an export's zip to whoever sees the project
-(``project-export``, ``project-exports``). ``GET
+(``project export``, ``project list-exports``). ``GET
 /projects/{project}/activity`` pages the project's entries of the action log
-to whoever sees it (A-ADR-049 decision 14, ``project-activity``). The groups
+to whoever sees it (A-ADR-049 decision 14, ``project activity``). The groups
 are sets (A-ADR-049 erratum 6): ``POST /projects/{project}/groups`` writes a
 new one (closed, or open with ``open``: a set in the making, also without
 pins), ``…/groups/{group}/pins`` and ``…/unpin`` change an open one, ``DELETE
 …/groups/{group}/calls/{call}`` removes a call of an open one and
-``…/reopen`` opens a closed one for editing (``project-draft``,
-``project-pin``, ``project-unpin``, ``project-uncall``, ``project-reopen``).
+``…/reopen`` opens a closed one for editing (``project draft``,
+``project pin``, ``project unpin``, ``project uncall``, ``project reopen``).
 ``POST /projects/{project}/jobs`` starts a job over the project's groups
-(``archiwista.services.project_jobs``; ``project-verify``, ``project-check``,
-``project-repin`` and ``project-restore``), ``POST
+(``archiwista.services.project_jobs``; ``project verify``, ``project compare``,
+``project repin`` and ``project restore``), ``POST
 …/groups/{group}/close`` closes an open set no job writes into
-(``project-close``), ``DELETE /projects/{project}`` removes a project from
+(``project close``), ``DELETE /projects/{project}`` removes a project from
 Archiwista, never its data, refused while a job of the project waits or runs
-(``project-delete``), and ``POST /projects/{project}/migration`` moves a
-project to 0.5.1's folder names or plans it (``project-migrate``,
+(``project delete``), and ``POST /projects/{project}/migration`` moves a
+project to 0.5.1's folder names or plans it (``project migrate``,
 ``archiwista.services.migration``): they need the job supervisor and are in
 ``job_router``. Nothing here uses the network or writes a store: the jobs'
 workers do.

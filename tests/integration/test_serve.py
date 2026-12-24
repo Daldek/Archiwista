@@ -1,4 +1,4 @@
-"""``archiwista serve`` and ``archiwista token`` with a real server in a thread."""
+"""``archiwista serve`` and ``archiwista token create`` with a server in a thread."""
 
 import io
 import json
@@ -389,12 +389,14 @@ def test_serve_connections_send_without_nagle_delay(tmp_path: Path) -> None:
 def test_token_command_issues_one_time_url(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``archiwista token`` gives an agent a one-time session of the server."""
+    """``archiwista token create`` gives an agent a one-time session of the server."""
     paths = local_paths(tmp_path)
     with serving(paths) as (server, _):
-        printed = main(["token", "--port", str(server.port)], paths=paths)
+        printed = main(["token", "create", "--port", str(server.port)], paths=paths)
         url = capsys.readouterr().out.strip()
-        listed = main(["token", "--port", str(server.port), "--json"], paths=paths)
+        listed = main(
+            ["token", "create", "--port", str(server.port), "--json"], paths=paths
+        )
         as_json = json.loads(capsys.readouterr().out)
         match = FRAGMENT_URL.fullmatch(url)
         assert match is not None
@@ -479,14 +481,14 @@ def test_serve_launch_file_removed_when_token_expires(
 def test_token_revoke_all_ends_agent_sessions_of_running_server(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``archiwista token --revoke-all`` ends agents' sessions, not the owner's."""
+    """``archiwista token create --revoke-all`` ends agents' sessions only."""
     paths = local_paths(tmp_path)
     with serving(paths) as (server, _):
         owner_token = FRAGMENT_URL.fullmatch(server.url)
         assert owner_token is not None
-        main(["token", "--port", str(server.port)], paths=paths)
+        main(["token", "create", "--port", str(server.port)], paths=paths)
         agent_url = FRAGMENT_URL.fullmatch(capsys.readouterr().out.strip())
-        main(["token", "--port", str(server.port)], paths=paths)
+        main(["token", "create", "--port", str(server.port)], paths=paths)
         unused_url = FRAGMENT_URL.fullmatch(capsys.readouterr().out.strip())
         assert agent_url is not None and unused_url is not None
         with httpx.Client(base_url=f"http://127.0.0.1:{server.port}") as client:
@@ -494,7 +496,7 @@ def test_token_revoke_all_ends_agent_sessions_of_running_server(
             agent = _session(client, agent_url[2])
             before = client.get("/api/v1/session", headers=agent)
 
-            status = main(["token", "--revoke-all"], paths=paths)
+            status = main(["token", "create", "--revoke-all"], paths=paths)
             printed = capsys.readouterr().out
 
             ended = client.get("/api/v1/session", headers=agent)

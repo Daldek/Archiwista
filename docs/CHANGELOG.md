@@ -39,6 +39,30 @@ command-line interface may change.
 
 ### Changed
 
+- **Every command of `archiwista` is `<group> <command>` with each value after its flag**
+  (Nogat AGI §3, [A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md)). The old forms work until 0.14.0: each does what the
+  new one does and names it in a warning on standard error, and `--help` lists it. Change scripts
+  before 0.14.0:
+
+  | Old | New |
+  |---|---|
+  | `project-init KATALOG`, `project-pin PROJEKT ZESTAW` and the other `project-…` | `project init --project-dir KATALOG`, `project pin --project PROJEKT --group ZESTAW` |
+  | `projects`, `project PROJEKT`, `project-exports`, `project-check`, `share` | `project list`, `project show`, `project list-exports`, `project compare`, `project share` |
+  | `search [TEKST]`, `entry MAGAZYN SLOT`, `layers` | `slot find [--query TEKST]`, `slot show --store MAGAZYN --slot SLOT`, `layer list` |
+  | `version MAGAZYN WERSJA`, `version-command`, `compare REF REF`, `pinned-versions` | `version show --store MAGAZYN --version-id WERSJA`, `version command`, `version compare --a REF --b REF`, `version list-pinned` |
+  | `files`, `file PROJEKT PLIK`, `snapshot`, `own-scan` | `file list`, `file show --project PROJEKT --file-id PLIK`, `file snapshot`, `file scan` |
+  | `preview REF`, `preview-warm` | `preview show --ref REF`, `preview build` |
+  | `reindex`, `sources`, `token`, `availability check` | `index build`, `source list`, `token create`, `availability fetch` |
+  | a value without a flag (`users add ID`, `jobs show ZADANIE`, `stations show KOD`, `state import PLIK`) | `--id`, `--job`, `--station`, `--input-file` … |
+  | `--bbox-crs`, `--q`, `--version` | `--crs`, `--query`, `--version-id` |
+  | `--from`, `--to` (stations), `--since`, `--until` (log) | `--start`, `--end` |
+  | `snapshot … --plan` | `file snapshot … --check` |
+  | `--active true`, `--boundary false` | `--active`, `--no-boundary` |
+  | `--role admin store_writer`, `--member a b` | `--role admin,store_writer`, or the flag again |
+
+  `--end` of `log list` and `log export` includes its moment. A shortened flag (`--proj`) and an
+  option of one value given twice are refused. `-h`, `-V`, `-v`, `-q`, `--json` and `--lang` stand
+  before or after the command, and `archiwista --version` prints the version.
 - **`GET /api/v1/server` gives the API's base relative to the document**: `api` is
   `{"1": "../v1"}` (Nogat AGI-6.7), where `/api/v1` lost the prefix of a proxy or a mount.
   Resolve it against the address of the document; without a prefix it names the same address.
@@ -96,7 +120,7 @@ command-line interface may change.
 - [USAGE](USAGE.md), "Team server", lists what a reverse proxy in front of Archiwista must do, with and without a sign-in service of its own; the ready-made Caddy and nginx files are removed.
 - The components of Nogat's former GUI kit in `src/archiwista/web/nogat/` are Archiwista's own code (A-ADR-069); the command form, which no page loaded, is gone.
 - The server's tests run Tuga's conformance suite, a development dependency (`tests/contract/test_tuga_suite.py`).
-- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the design tokens are those of standard 1.12 (Nogat `4b96261`, DEV-15.6); `schemas/nogat/README.md` is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
+- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the design tokens are those of the standard in preparation (DEV-15.6); `schemas/nogat/README.md` names their commit and is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
 - Install commands are exact (Nogat REL-5.1): the fix of an Obserwator source that is not installed
   gives the Git address with the release tag of the running version,
   `pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"`, and

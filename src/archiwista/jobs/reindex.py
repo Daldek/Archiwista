@@ -1,4 +1,4 @@
-"""``archiwista reindex``: full scans of stores, run in the foreground.
+"""``archiwista index build``: full scans of stores, run in the foreground.
 
 Each scan is a job like any other (``JobSupervisor``, table ``jobs``, actor
 ``local`` of kind ``local_owner``, without a session), run on
@@ -39,7 +39,7 @@ def reindex_main(
     store: str | None = None,
     worker_command: Sequence[str] = WORKER_COMMAND,
 ) -> int:
-    """Run ``archiwista reindex [--store ID]``; return the exit status.
+    """Run ``archiwista index build [--store ID]``; return the exit status.
 
     Parameters
     ----------

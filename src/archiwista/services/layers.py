@@ -1,7 +1,7 @@
 """Local layers of a product: its years, campaigns and editions.
 
 ``read_local_layers`` answers ``GET /local-layers`` and ``archiwista
-layers``: the present versions of a store's product — in an area, after the
+layer list``: the present versions of a store's product — in an area, after the
 view refresh shared with ``/local-coverage`` (``refresh_area``), or in the
 whole store for counts only — grouped into layers. A layer is a variant and
 the data year (``data_year``, never the download's year); a version without

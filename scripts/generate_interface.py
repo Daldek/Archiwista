@@ -5,7 +5,7 @@ Nogat's conformance checker reads the committed snapshot at a candidate's commit
 with Nogat's reference module ``scripts/nogat_interface.py`` (a byte-for-byte copy,
 DEV-15.6):
 
-* ``cli.json``: the tree of ``archiwista``, its texts in English;
+* ``cli.json``: the tree of ``archiwista``, the old names marked ``deprecated``;
 * ``openapi.json`` and ``routes.json``: the OpenAPI document and every route of the
   app of ``archiwista serve`` (``app``: the API ``/api/v1``, the page, the guide and
   the static files), built over an empty data directory with the routes of jobs;
@@ -117,14 +117,29 @@ def _app(directory: Path) -> Any:
 
 
 def _cli(reference: ModuleType) -> dict[str, Any]:
-    """Read the tree of ``archiwista``, its texts in English."""
-    from archiwista.cli import _parser
-    from archiwista.messages import language
+    """Read the tree of ``archiwista``, the old names of AGI-3.20 marked in it."""
+    from archiwista.cli import build_parser
+    from archiwista.command_line import choices
+    from archiwista.old_names import OLD_COMMANDS, OLD_FORMS
 
-    with language("en"):
-        snapshot: dict[str, Any] = reference.read_cli(
-            "archiwista", argparse_programs={"archiwista": _parser()}
-        )
+    program = build_parser()
+    for name, form in OLD_FORMS.items():
+        parser: argparse.ArgumentParser = program
+        for word in name.split(" "):
+            parser = choices(parser)[word]
+        for old, new in form.options.items():
+            if old in parser._option_string_actions:
+                continue  # ``--version`` is also the program's
+            boolean = parser._option_string_actions[new].nargs == 0
+            action: Any = parser.add_argument(
+                old, action="store_true" if boolean else "store", help=argparse.SUPPRESS
+            )
+            action.old_names = {old: new}
+    snapshot: dict[str, Any] = reference.read_cli(
+        "archiwista",
+        argparse_programs={"archiwista": program},
+        old_commands={"archiwista": OLD_COMMANDS},
+    )
     return snapshot
 
 

@@ -1,7 +1,7 @@
 """Models of the metadata comparison (SPEC 8.5, level 1).
 
 ``Comparison`` answers ``GET /compare?a=<ref>&b=<ref>`` and ``archiwista
-compare REF REF``: both sides (reference, kind, title, the address of their
+version compare``: both sides (reference, kind, title, the address of their
 preview and their outline), whether their content is the same, rows of one
 field each with the human name of the field and the values of A and B,
 marked when they differ, and for two sides with vector layers the

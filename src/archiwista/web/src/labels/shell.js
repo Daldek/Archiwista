@@ -43,9 +43,9 @@ export const shell = {
   session: {
     title: "Wymagana sesja",
     instruction:
-      "Otwórz adres z terminala — „archiwista serve” wypisuje go przy starcie — albo wystaw nowy poleceniem „archiwista token” i otwórz go w tej przeglądarce.",
+      "Otwórz adres z terminala — „archiwista serve” wypisuje go przy starcie — albo wystaw nowy poleceniem „archiwista token create” i otwórz go w tej przeglądarce.",
     command_label: "Nowy adres sesji:",
-    command: "archiwista token",
+    command: "archiwista token create",
     lost: "Sesja wygasła albo serwer został uruchomiony ponownie.",
     starting: "Rozpoczynanie sesji…",
   },

@@ -111,7 +111,7 @@ class SessionExchange(BaseModel):
         max_length=256,
         description=(
             "Value after #token= of the address printed by `archiwista serve`"
-            " or `archiwista token`."
+            " or `archiwista token create`."
         ),
     )
 
