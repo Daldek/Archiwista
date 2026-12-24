@@ -179,8 +179,10 @@ _STATION_EXAMPLE = {
     "active": True,
     "established_year": 1951,
     "gauge_zero_m": 296.47,
+    "gauge_zero_vertical_crs": "EPSG:9650",
     "river_km": 74.3,
     "elevation_m": None,
+    "vertical_crs": None,
     "catalog": "2026-10-17",
     "catalog_version": (
         "stations/versions/imgw_stations/2026-10-17_5c1d9a20/stations.geojson"
@@ -1294,8 +1296,17 @@ class StationItem(_Coded):
     active: bool | None
     established_year: int | None
     gauge_zero_m: float | None = Field(description="Gauge zero elevation, metres.")
+    gauge_zero_vertical_crs: str | None = Field(
+        description=(
+            "The system of `gauge_zero_m`: `EPSG:9651`, or the provider's name of one"
+            " without a key; `null` when the catalog does not name it."
+        )
+    )
     river_km: float | None = Field(description="River kilometre.")
     elevation_m: float | None = Field(description="Elevation, metres.")
+    vertical_crs: str | None = Field(
+        description="The system of `elevation_m`, as `gauge_zero_vertical_crs`."
+    )
     catalog: str | None = Field(description="Label of the catalog version (its date).")
     catalog_version: str | None = Field(
         description="The catalog version's file, relative to the store."
@@ -1325,8 +1336,10 @@ class StationItem(_Coded):
             active=row.active,
             established_year=row.established_year,
             gauge_zero_m=row.gauge_zero_m,
+            gauge_zero_vertical_crs=row.gauge_zero_vertical_crs,
             river_km=row.river_km,
             elevation_m=row.elevation_m,
+            vertical_crs=row.vertical_crs,
             catalog=row.catalog,
             catalog_version=row.catalog_version,
             location=StationLocationItem.of(row),

@@ -363,12 +363,13 @@ def test_adapter_carries_the_common_core_of_the_sidecar(
     for path, meta in found.items():
         sidecar = raw[path].sidecar
         assert sidecar is not None
-        assert (meta.provider, meta.producer_version) == (
-            sidecar.provider,
-            sidecar.kartograf_version,
+        assert meta.producer_version == sidecar.kartograf_version
+        parts = (meta.dataset_key or "").split(".")
+        assert meta.provider == (
+            parts[1].upper() if len(parts) == 3 else sidecar.provider
         )
         assert meta.written_by == ("kartograf" if sidecar.kartograf_version else None)
-    assert {meta.provider for meta in found.values()} >= {"GUGiK", "CUZK"}
+    assert {meta.provider for meta in found.values()} >= {"GUGIK", "CUZK"}
     assert {meta.producer_version for meta in found.values()} >= {
         kartograf.__version__,
         LEGACY_KARTOGRAF,

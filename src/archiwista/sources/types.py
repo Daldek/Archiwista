@@ -312,6 +312,8 @@ class Station:
     ``river_order`` the station's place on that list. ``kind`` is the family
     (``hydro``, ``meteo``, ``groundwater``: a bore or a spring, whose
     ``groundwater_kind`` is ``bore`` or ``spring``, Obserwator ADR-032).
+    ``gauge_zero_vertical_crs`` and ``vertical_crs`` are the keys of the systems
+    of ``gauge_zero_m`` and ``elevation_m`` (``EPSG:9651``, Nogat DAT-5.2).
     ``None`` is what the catalog does not say.
     """
 
@@ -333,6 +335,8 @@ class Station:
     river_km: float | None = None
     elevation_m: float | None = None
     groundwater_kind: str | None = None
+    gauge_zero_vertical_crs: str | None = None
+    vertical_crs: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

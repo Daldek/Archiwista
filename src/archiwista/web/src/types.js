@@ -1127,8 +1127,10 @@
  * @property {boolean|null} active
  * @property {number|null} established_year
  * @property {number|null} gauge_zero_m - Gauge zero elevation, m.
+ * @property {string|null} gauge_zero_vertical_crs - Its system: `EPSG:9651`.
  * @property {number|null} river_km - River kilometre.
  * @property {number|null} elevation_m - Elevation, m.
+ * @property {string|null} vertical_crs - Its system.
  * @property {string|null} catalog - Label of the catalog version (its date).
  * @property {string|null} catalog_version - The catalog version's file, relative to
  *   the store.

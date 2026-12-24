@@ -561,6 +561,9 @@ def _card_text(card: StationCard) -> str:
             active=_active(item.active),
             established=_value(item.established_year),
             gauge_zero=_value(item.gauge_zero_m),
+            system=f" ({item.gauge_zero_vertical_crs})"
+            if item.gauge_zero_vertical_crs
+            else "",
             river_km=_value(item.river_km),
         ),
     ]

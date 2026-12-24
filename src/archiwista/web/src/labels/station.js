@@ -172,6 +172,7 @@ export const station = {
     state: "Stan",
     catalog: "Katalog stacji",
     metres: "{value} m n.p.m.",
+    metres_in: "{value} m n.p.m. ({system})",
     kilometres: "{value} km",
   },
   origin: {

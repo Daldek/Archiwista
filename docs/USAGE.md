@@ -76,7 +76,7 @@ top bar opens a short guide in Polish with pictures, `/guide` of the running ser
 The first start after an update that changes the schema of the local index
 (`SCHEMA_VERSION = 1`; 0.2.0 has 6, so the first start of 0.3.0 rebuilds it) runs a full
 scan: with a disconnected store, wait with the update or connect the store before the scan.
-An addition within version 1 (0.4.0's, 0.7.0's) is made in place on the first start, keeping
+An addition within version 1 (0.4.0's, 0.7.0's, 0.14.0's) is made in place on the first start, keeping
 everything the index holds, and needs no scan.
 
 **Upgrading to 0.10.0.** Install the release with `uv sync --locked --all-extras`.

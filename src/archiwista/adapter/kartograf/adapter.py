@@ -821,12 +821,13 @@ def _entry_meta(
     extra = as_mapping(sidecar.extra)
     version = as_mapping(extra.get("version"))
     licence = as_mapping(sidecar.license)
+    dataset_key = sidecar.dataset_key or (info.dataset_key if info else None)
     return EntryMeta(
         producer=PRODUCER,
         store=store,
         relative_path=relative,
         dataset=sidecar.dataset,
-        dataset_key=sidecar.dataset_key or (info.dataset_key if info else None),
+        dataset_key=dataset_key,
         product=sidecar.product or (info.product if info else None),
         label=label or as_text(version.get("label")),
         label_source=as_text(version.get("label_source")),
@@ -855,13 +856,23 @@ def _entry_meta(
         vertical_crs=sidecar.vertical_crs,
         resolution=sidecar.resolution,
         nodata=sidecar.nodata,
-        provider=as_text(sidecar.provider),
+        provider=_provider_id(dataset_key) or as_text(sidecar.provider),
         # ``producer_version``, before the data-output convention (DEV-19.16)
         # ``kartograf_version`` without a ``producer``: only Kartograf writes
         # ``kartograf-meta/1``, so the writer is its package.
         written_by=PACKAGE if sidecar.producer_version else None,
         producer_version=as_text(sidecar.producer_version),
     )
+
+
+def _provider_id(dataset_key: str | None) -> str | None:
+    """Return the id of a dataset's provider, the second part of its key (DAT-2.2).
+
+    A sidecar has had the provider's name (``GUGiK``) where the ecosystem has its
+    id, ``GUGIK`` of ``pl.gugik.nmt``.
+    """
+    parts = (dataset_key or "").split(".")
+    return parts[1].upper() if len(parts) == 3 else None
 
 
 def _rebuilt(entry: SourceEntry) -> Any | None:
