@@ -45,10 +45,9 @@ from archiwista.messages import (
 from archiwista.sources.registry import install_requirement, source_fix
 
 ERROR_SCHEMA: Final = "archiwista-error/1"
-# A command as the schema of the document takes it (commands-1): ``<group> <verb>``. It
-# keeps ``jobs`` for a tool's server, so an error of ``jobs list`` names no command.
+# A command as the schema of the document takes it (commands-1): ``<group> <verb>``.
 _COMMAND_NAME: Final = re.compile(
-    r"^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$"
+    r"^(?!(server|docs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$"
 )
 # The page of the registry; ``#<code>`` is the anchor of a code (ERR-4).
 REGISTRY_PAGE: Final = (
