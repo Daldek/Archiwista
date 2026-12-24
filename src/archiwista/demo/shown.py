@@ -97,7 +97,14 @@ SHOWN: Final[Mapping[str, ShownRoute]] = {
         _fields(
             "actor expires_at groups gui kind label method name"
             " password_change_required roles store_write team",
-            demo=_fields("project set"),
+            demo=_fields(
+                "project set",
+                notice=_fields(
+                    "kind level",
+                    spans=_fields("href text"),
+                    items=_fields("href text"),
+                ),
+            ),
         ),
         own=True,
     ),

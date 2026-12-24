@@ -32,6 +32,7 @@ from archiwista.auth import (
 from archiwista.auth.authorize import Action, Authorizer
 from archiwista.config import AppSettings
 from archiwista.demo import DemoSite
+from archiwista.demo.notice import read_notice
 from archiwista.demo.shown import SHOWN, answers, shown_part
 from archiwista.error_document import Problem
 from archiwista.messages import message
@@ -87,11 +88,18 @@ def sign_in_methods() -> dict[str, object]:
 
 @router.get("")
 def visit(request: Request) -> dict[str, object]:
-    """Return the session every visitor has: the page's own shape, no rights."""
+    """Return the session every visitor has: the page's own shape, no rights.
+
+    With the notice as its file holds it now: the page opens every visit with it.
+    """
     site: DemoSite = request.app.state.demo
     return {
         "actor": "demo",
-        "demo": {"project": site.project, "set": site.set_name},
+        "demo": {
+            "project": site.project,
+            "set": site.set_name,
+            "notice": read_notice(site.notice),
+        },
         "expires_at": None,
         "groups": [],
         "gui": request.app.state.gui,

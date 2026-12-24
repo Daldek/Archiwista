@@ -2068,13 +2068,15 @@ proxy_autocreate = false                        # create a missing account on it
 
 The demo mode ([A-ADR-073](decisions/0073-the-demo-mode.md)) is the table `[demo]` of the same file, read when the server
 starts and neither shown nor changed by the API: `enabled`, `project` (the project's key) and
-`set` (the name of its closed set), both required with `enabled = true`.
+`set` (the name of its closed set) and `notice` (the absolute path of the text file every visit
+opens with, [A-ADR-074](decisions/0074-the-notice-of-the-demo.md)), all required with `enabled = true`.
 
 ```toml
 [demo]
 enabled = true
 project = "raba"
 set = "2026-1"
+notice = "/srv/demo/notice.md"
 ```
 
 ### 5.6 Background jobs
@@ -4750,7 +4752,7 @@ over TLS.
   an unknown or changed file is an error. Archiwista's own file
   (`vendor.json`) is excluded by name. The components of Nogat's former GUI kit in
   `src/archiwista/web/nogat/` (the menu "Aplikacje", the hand-off module, the strip of
-  the providers' lines `<nogat-sources>`, the administrators' view `<nogat-admin-feedback>`, the regulamin files,
+  the providers' lines `<nogat-sources>`, the administrators' view `<nogat-admin-feedback>`,
   the base maps, [A-ADR-061](decisions/0061-nogat-shared-base-maps.md), the chart module, [A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md), and the
   map legend with its MapLibre control) are Archiwista's own code
   ([A-ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md)). The files still copied from Nogat (the tokens, the marks, the social
@@ -4800,7 +4802,10 @@ over TLS.
   schedule runs, no cookie is set and the action log gets no entry. Images missing from the
   preview cache are rendered by one process, at most 600 in 10 minutes together (`429
   rate_limited`). `GET /session/methods` answers `mode` `demo`, and `GET /session` the visitor
-  every request acts as, with `demo` (`project`, `set`).
+  every request acts as, with `demo` (`project`, `set`, `notice`). The notice is the file of
+  `[demo]` read at that request, as blocks of plain strings (`kind`, `level`, `spans` of `text`
+  and `href`, `items`); the page shows it before it loads anything else, as text and never as
+  markup, with links to `http`, `https` and `mailto` only.
 - **Transport in team mode:** every request comes over TLS: directly, or from a trusted proxy
   whose last `X-Forwarded-Proto` is `https`; any other answers `403 forbidden` (reason
   `tls_required`), and without TLS in the server a peer that is not a trusted proxy answers

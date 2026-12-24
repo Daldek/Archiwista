@@ -4,6 +4,7 @@ export const demo = {
   /** In the place of the session in the top bar. */
   chip: "Wersja demonstracyjna",
   chip_title: "Jeden zestaw danych, tylko do oglądania: bez kont, pobierania i zmian.",
+  notice: { label: "Informacja o wersji demonstracyjnej", enter: "Przejdź do demo" },
   /** The view of the set, in the navigation in the place of „Projekty”. */
   nav: "Zestaw",
   title: "Zestaw {set}",

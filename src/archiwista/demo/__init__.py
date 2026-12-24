@@ -28,8 +28,12 @@ class DemoSite:
         The name of its closed set.
     index_file : Path
         The index ``build_demo_index`` wrote for them.
+    notice : Path
+        The deployment's text file every visit opens with
+        (``archiwista.demo.notice``).
     """
 
     project: str
     set_name: str
     index_file: Path
+    notice: Path

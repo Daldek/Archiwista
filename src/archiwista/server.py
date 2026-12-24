@@ -83,6 +83,7 @@ from archiwista.config import (
 )
 from archiwista.default_store import open_settings
 from archiwista.demo import DemoSite
+from archiwista.demo.notice import DemoNoticeError, read_notice
 from archiwista.error_document import (
     describe,
     exception_problem,
@@ -750,11 +751,19 @@ def _serve_demo(
 
     The index is read as the last scan left it, once, at the start: a changed copy is
     shown after ``archiwista reindex`` and a restart. A project or set the demo cannot
-    show refuses to start (``DemoSetError``, exit 2).
+    show refuses to start (``DemoSetError``, exit 2), and so does a notice that cannot
+    be read (``DemoNoticeError``, exit 9).
     """
     current = settings.get()
     demo = current.demo
-    assert demo.project is not None and demo.set is not None  # Its own validation.
+    # Their presence is the settings' own rule (``DemoSettings``).
+    assert demo.project is not None
+    assert demo.set is not None
+    assert demo.notice is not None
+    try:
+        read_notice(demo.notice)
+    except DemoNoticeError as error:
+        return refuse(describe(error), err)
     if port is None:
         port = current.port
     try:
@@ -765,7 +774,9 @@ def _serve_demo(
         return fail(err, "conflict", detail, reason="port_unavailable")
     with sock:
         bound_port: int = sock.getsockname()[1]
-        site = DemoSite(demo.project, demo.set, paths.local_state / "demo.sqlite")
+        site = DemoSite(
+            demo.project, demo.set, paths.local_state / "demo.sqlite", demo.notice
+        )
         try:
             initialize(paths.index_file)
             state = StateStore(paths.state_file)

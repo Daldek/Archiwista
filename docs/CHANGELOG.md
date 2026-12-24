@@ -15,6 +15,10 @@ command-line interface may change.
   no accounts, downloads, writes, jobs or schedule, and no answer names the store's place, the
   project's description, an account or another set. Off by default; without the table nothing
   changes. [USAGE](USAGE.md), "Demo mode".
+- **The demo opens with a notice of the deployment's own** ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)): `notice` of
+  `[demo]`, required, names a Markdown file (headings, lists, quotes, links) that every visit
+  shows before the page loads anything else, and „Wersja demonstracyjna” in the top bar shows
+  again. HTML in it is shown as text, and a link goes to `http`, `https` or `mailto` only.
 - **A project keeps its owner, sharing and history when its folder is moved or renamed**
   ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). The project file has a member `id`, a UUID (still `archiwista-project/1`; an older
   Archiwista and Hydrograf read it as before), and permissions and the action log go by it. A
@@ -90,6 +94,11 @@ command-line interface may change.
   the README clones the tag of the current release. `tests/contract/test_install_commands.py` reads
   every install command.
 - The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
+
+### Removed
+
+- The unused terms template `nogat-terms*` and the link to a terms page in „Aplikacje” and in
+  „Źródła i warunki”, which nothing set ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)). The providers' lines stay.
 
 ### Fixed
 

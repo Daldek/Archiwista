@@ -37,8 +37,18 @@
  *   (`hydrolog`), as the table `gui` of `nogat.toml` lists them: each one's address,
  *   absolute or a path on this host; empty without the table. The menu „Aplikacje” of
  *   the top bar lists them (A-ADR-054).
- * @property {{project: string, set: string}} [demo] - In demo mode only: the project
- *   and its one set shown (A-ADR-073).
+ * @property {{project: string, set: string, notice: NoticeBlock[]}} [demo] - In demo
+ *   mode only: the project, its one set shown (A-ADR-073) and the deployment's notice.
+ */
+
+/**
+ * A block of a demo's notice (A-ADR-074): plain texts, a link's address beside its own.
+ *
+ * @typedef {object} NoticeBlock
+ * @property {"heading"|"paragraph"|"quote"|"list"} kind
+ * @property {number} [level] - Of a heading, 1 to 6.
+ * @property {{text: string, href: string|null}[]} [spans]
+ * @property {{text: string, href: string|null}[][]} [items] - Of a list.
  */
 
 /**

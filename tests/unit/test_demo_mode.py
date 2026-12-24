@@ -527,7 +527,7 @@ def test_serve_starts_no_job_schedule_or_token(files: DemoFiles) -> None:
         assert state.read_bytes() == written
 
     assert page.status_code == 200
-    assert visit["demo"] == {"project": PROJECT, "set": SET}
+    assert (visit["demo"]["project"], visit["demo"]["set"]) == (PROJECT, SET)
     assert (refused.status_code, foreign.status_code) == (403, 403)
     assert "token" not in out
     assert SET in out
@@ -577,10 +577,15 @@ def test_the_current_version_is_the_pinned_one(demo: TestClient) -> None:
     assert "82710" in slot["version"]["path"]
 
 
-@pytest.mark.parametrize("missing", ["project", "set"])
-def test_demo_settings_name_a_project_and_a_set(missing: str) -> None:
+@pytest.mark.parametrize("missing", ["project", "set", "notice"])
+def test_demo_settings_name_what_the_demo_shows(missing: str) -> None:
     """The mode does not turn on without what it shows."""
-    table = {"enabled": True, "project": PROJECT, "set": SET}
+    table = {
+        "enabled": True,
+        "project": PROJECT,
+        "set": SET,
+        "notice": "/srv/demo/notice.md",
+    }
     del table[missing]
 
     with pytest.raises(SettingsValidationError) as raised:
@@ -592,7 +597,10 @@ def test_demo_settings_name_a_project_and_a_set(missing: str) -> None:
 def test_demo_settings_survive_a_save(tmp_path: Path) -> None:
     """The table ``[demo]`` reads back as it was written, beside ``[team]``."""
     store = ConfigStore(tmp_path / "config.toml")
-    settings = AppSettings(demo=DemoSettings(enabled=True, project="a", set='b "c"'))
+    demo = DemoSettings(
+        enabled=True, project="a", set='b "c"', notice=Path("/srv/notice.md")
+    )
+    settings = AppSettings(demo=demo)
 
     store.save(settings)
 
@@ -603,5 +611,6 @@ def test_doctor_names_the_demo_and_asks_for_no_administrator(files: DemoFiles) -
     """``archiwista doctor`` says what anyone sees."""
     checks = run_doctor(files.paths, files.registry).checks
 
-    [named] = [check for check in checks if "Demo mode" in check.message]
+    [named, notice] = [check for check in checks if "Demo mode" in check.message]
+    assert (notice.level, str(files.notice) in notice.message) == ("ok", True)
     assert SET in named.message and named.level == "ok"

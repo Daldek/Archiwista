@@ -59,6 +59,18 @@ DESCRIPTION = "Zlecenie-4711 dla klienta"
 OWNER_DIR = "katalog-autora"
 SHOWN = ((SHEET_NW, "82710"), (SHEET_NE, "82710"), (SHEET_SW, "82710"))
 """The sheets and campaigns ``SET`` pins; of ``SHEET_NE`` a newer one is current."""
+NOTICE = """# Przykładowe demo
+
+Kontakt: <demo@example.org>
+
+## Źródła
+
+> Dane: Przykładowy Dostawca
+
+- [warunki](https://example.org/warunki)
+- bez gwarancji
+"""
+"""An invented notice, as a deployment would write its own."""
 HIDDEN = (SHEET_NE, "83501")
 """The current version of ``SHEET_NE``, which only ``OTHER_SET`` pins."""
 SECRETS = (
@@ -81,6 +93,7 @@ class DemoFiles:
     store: LayerStore
     paths: AppPaths
     registry: SourceRegistry
+    notice: Path
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -103,6 +116,8 @@ def demo_files(directory: Path, **settings_of: Any) -> DemoFiles:
     own.parent.mkdir()
     own.write_text(json.dumps(sheet_polygon(SHEET_NW)), encoding="utf-8")
 
+    notice = directory / "komunikat.md"
+    notice.write_text(NOTICE, encoding="utf-8")
     paths = local_paths(directory)
     settings = AppSettings.model_validate(
         {
@@ -116,7 +131,7 @@ def demo_files(directory: Path, **settings_of: Any) -> DemoFiles:
                 ),
             ),
             "project_dirs": (projects,),
-            "demo": DemoSettings(enabled=True, project=PROJECT, set=SET),
+            "demo": DemoSettings(enabled=True, project=PROJECT, set=SET, notice=notice),
             **settings_of,
         }
     )
@@ -135,7 +150,7 @@ def demo_files(directory: Path, **settings_of: Any) -> DemoFiles:
             host_store=None,
             geo=kartograf,  # type: ignore[arg-type]
         )
-    return DemoFiles(base, store, paths, registry)
+    return DemoFiles(base, store, paths, registry, notice)
 
 
 @contextmanager
@@ -143,7 +158,8 @@ def demo_client(
     files: DemoFiles, *, previews: RenderPool | None = None
 ) -> Iterator[TestClient]:
     """Serve the demo of ``SET`` to a visitor who sends nothing but the address."""
-    site = DemoSite(PROJECT, SET, files.paths.local_state / f"demo-{uuid4()}.sqlite")
+    index = files.paths.local_state / f"demo-{uuid4()}.sqlite"
+    site = DemoSite(PROJECT, SET, index, files.notice)
     build_demo_index(files.paths.index_file, site.index_file, project=PROJECT, name=SET)
     app = create_app(
         port=PORT,

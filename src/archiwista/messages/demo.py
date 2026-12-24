@@ -43,6 +43,28 @@ MESSAGES = {
         "Close the set in its project, then scan the copy again.",
         "Zamknij zestaw w jego projekcie, potem przeskanuj kopię ponownie.",
     ),
+    "notice_unusable": Text(
+        "The notice of the demo mode cannot be shown: {path}",
+        "Nie można pokazać komunikatu trybu demo: {path}",
+    ),
+    "notice_large": Text(
+        "larger than {limit} bytes",
+        "większy niż {limit} bajtów",
+    ),
+    "notice_empty": Text(
+        "no text",
+        "brak treści",
+    ),
+    "hint_notice": Text(
+        (
+            "Name in notice of the table [demo] a UTF-8 text file the server's"
+            " account can read."
+        ),
+        (
+            "Podaj w notice w tabeli [demo] plik tekstowy UTF-8, który może czytać"
+            " konto serwera."
+        ),
+    ),
     "started": Text(
         (
             "Archiwista is running in demo mode at:\n  {origin}\nIt listens on"
@@ -58,6 +80,10 @@ MESSAGES = {
     "doctor": Text(
         "Demo mode: anyone sees the set {set} of the project {project}, read only",
         "Tryb demo: każdy widzi zestaw {set} projektu {project}, tylko do odczytu",
+    ),
+    "doctor_notice": Text(
+        "Demo mode: every visit opens with the notice of {path}",
+        "Tryb demo: każda wizyta zaczyna się od komunikatu z {path}",
     ),
     "read_only": Text(
         "This is a demo: nothing can be changed, sent or downloaded here.",

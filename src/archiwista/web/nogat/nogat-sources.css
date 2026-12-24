@@ -197,10 +197,6 @@ nogat-sources[hidden] {
   margin-top: var(--space-2, 8px);
 }
 
-.nogat-sources-terms {
-  margin: var(--space-4, 16px) 0 0;
-}
-
 @media (pointer: coarse) {
   .nogat-sources-more,
   .nogat-sources-toggle {

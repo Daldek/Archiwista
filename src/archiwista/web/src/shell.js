@@ -50,6 +50,7 @@ import {
   useRef,
   useState,
 } from "./ui.js";
+import { DemoButton } from "./views/demo-notice.js";
 import { PasswordChange } from "./views/login.js";
 
 const L = T.shell;
@@ -198,7 +199,7 @@ function TopBar({ onSessionChange, onSignOut }) {
       <${GuideLink} />
       <${AppMenu} gui=${session.gui} />
       <${ThemeButton} />
-      ${session.demo ? html`<span class="session-chip" title=${D.chip_title}>${D.chip}</span>` : null}
+      ${session.demo ? html`<${DemoButton} />` : null}
       ${session.demo
         ? null
         : session.team
