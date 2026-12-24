@@ -915,6 +915,19 @@ def _notice_check(path: Path) -> DoctorCheck:
     return DoctorCheck("ok", message("demo.doctor_notice", path=path))
 
 
+def _from_systemd(path: Path) -> bool:
+    """Whether a file is a credential systemd gives the unit (``LoadCredential=``).
+
+    One below the directory ``CREDENTIALS_DIRECTORY`` names, links resolved on both
+    sides. systemd may give it mode 0440 with an ACL for the unit's user, in a
+    directory only that user enters, so its mode says nothing of who reads it.
+    """
+    directory = os.environ.get("CREDENTIALS_DIRECTORY", "")
+    if not os.path.isabs(directory):
+        return False
+    return path.resolve().is_relative_to(Path(directory).resolve())
+
+
 def _tls_checks(cert: Path, key: Path) -> list[DoctorCheck]:
     problem = tls_problem(cert, key)
     if problem is not None:
@@ -923,7 +936,7 @@ def _tls_checks(cert: Path, key: Path) -> list[DoctorCheck]:
     checks = [DoctorCheck("ok", message("doctor.team_tls", cert=cert, key=key))]
     if os.name == "posix":
         mode = stat.S_IMODE(key.stat().st_mode)
-        if mode & 0o077:
+        if mode & 0o077 and not _from_systemd(key):
             text = message("doctor.team_key_open", path=key, mode=f"{mode:04o}")
             fix = message("fix.team_key_open", path=key)
             checks.append(DoctorCheck("warning", text, fix))

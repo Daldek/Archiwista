@@ -1695,7 +1695,8 @@ who can sign in.
 
 **TLS in Archiwista.** Give the certificate chain (PEM: of the company's
 authority, or a public one for a name the computers resolve) and its private key
-without a passphrase, readable by the server's account only (`chmod 600`), then
+without a passphrase, readable by the server's account only (`chmod 600`; a
+credential of systemd, `LoadCredential=`, keeps the mode systemd gives it), then
 for example `archiwista serve --host 0.0.0.0 --port 8443` with `origin =
 "https://archiwista.example.org:8443"`. The server speaks TLS 1.2 or newer, and in
 TLS 1.2 only ciphers with ECDHE and AEAD (AES-GCM, ChaCha20-Poly1305), which
