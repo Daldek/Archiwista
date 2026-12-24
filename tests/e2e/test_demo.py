@@ -166,6 +166,8 @@ def test_every_visit_opens_with_the_notice(visitor: Tab, served: Served) -> None
         link = page.get_by_role("link", name="warunki")
         expect(link).to_have_attribute("href", "https://example.org/warunki")
         enter(page)
+        # what the page asks for once the notice is read belongs to this visit
+        visitor.settle()
 
     page.get_by_role("button", name="Wersja demonstracyjna").click()
     window = page.get_by_role("dialog", name="Informacja o wersji demonstracyjnej")
