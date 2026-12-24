@@ -1,14 +1,13 @@
-"""``archiwista preview-warm``: the first look at current versions prepared ahead.
+"""``archiwista preview build``: the first look at current versions prepared ahead.
 
-``archiwista preview-warm [--store MAGAZYN] [--product PRODUKT] [--segment
+``archiwista preview build [--store MAGAZYN] [--product PRODUKT] [--segment
 SEGMENT] [--project PROJEKT] [--area-id OBSZAR]`` (ADR-041)
 starts the ``preview_warm`` job as ``POST /previews/warm`` does and
 follows it to its end in the foreground (``archiwista.jobs.foreground``): the
 preview pane's thumbnail and the map's tiles at the file's smallest zoom of
 the current versions the filters select (with ``--project`` also the
 project's own data), rendered at the lowest priority into the preview cache
-the server uses, without evicting previews used in the last week. It is a
-command of its own, not ``preview warm``: ``preview`` takes an object's ref.
+the server uses, without evicting previews used in the last week.
 It prints the job as it ended (``GET /jobs/{job_id}``, ``JobDetail``) and exits
 with its outcome: ``0`` succeeded, ``10`` partial (files that failed, or
 versions skipped when the cache had no more room), ``11`` failed, ``130``
@@ -27,7 +26,7 @@ from pydantic import ValidationError
 
 from archiwista.api.models_previews import WarmRequest
 from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands
 from archiwista.commands.jobs import foreground
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import open_settings
@@ -38,7 +37,7 @@ from archiwista.messages import message, with_detail
 from archiwista.services.warm import start
 from archiwista.sources.registry import PluginRegistry
 
-COMMANDS = frozenset({"preview-warm"})
+COMMANDS = frozenset({"preview build"})
 # The filters: option, field of ``WarmRequest``, placeholder (a catalog entry,
 # else the word itself, the same in both languages) and help.
 _FILTERS = (
@@ -59,14 +58,18 @@ _UNUSABLE = (
 
 
 def add_commands(commands: Commands) -> None:
-    """Add ``archiwista preview-warm`` (see the module).
+    """Add ``archiwista preview build`` (see the module).
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    parser = add_parser(commands, "preview-warm", "cli.preview_warm_help")
+    parser = commands.add(
+        "preview build",
+        "cli.preview_warm_help",
+        "preview build --store nogat --product nmt",
+    )
     for option, field, metavar, help_key in _FILTERS:
         parser.add_argument(
             option,

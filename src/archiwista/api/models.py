@@ -1150,7 +1150,7 @@ class Version(BaseModel):
     ref: str = Field(
         description=(
             "Reference of the version (`version:<store>:<path>`) for its"
-            " previews, `archiwista preview` and comparisons; copy it, never"
+            " previews, `archiwista preview show` and comparisons; copy it, never"
             " build it."
         )
     )

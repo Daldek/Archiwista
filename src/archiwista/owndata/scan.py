@@ -837,7 +837,7 @@ class _FolderScan:
 
         A snapshot (its file's path and label) present under both names is
         indexed once, the one under the project's names; ``archiwista
-        doctor`` and ``project-migrate --check`` name the other.
+        doctor`` and ``project migrate --check`` name the other.
         """
         key = self.project.directory
         known = self.writer.known_own_snapshots(key)

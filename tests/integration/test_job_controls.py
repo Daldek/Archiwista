@@ -482,20 +482,22 @@ def test_commands_print_the_models_of_the_routes(
     running = _slow_scan(served, monkeypatch)
 
     # Act
-    cancelled = _cli(capsys, paths, "cancel", running)
+    cancelled = _cli(capsys, paths, "cancel", "--job", running)
     ended = served.env.wait(running)
     monkeypatch.delenv(DELAY_ENV)
-    retried = _cli(capsys, paths, "retry", running)
-    refused = _cli(capsys, paths, "retry", retried["id"])
+    retried = _cli(capsys, paths, "retry", "--job", running)
+    refused = _cli(capsys, paths, "retry", "--job", retried["id"])
     route_refused = served.owner.request("POST", f"/jobs/{retried['id']}/retry")
     listed = _cli(capsys, paths, "list")
     route_listed = served.owner.request("GET", "/jobs").json()
-    shown = {job: _cli(capsys, paths, "show", job) for job in (scanned, running)}
+    shown = {
+        job: _cli(capsys, paths, "show", "--job", job) for job in (scanned, running)
+    }
     route_shown = {
         job: served.owner.request("GET", f"/jobs/{job}").json()
         for job in (scanned, running)
     }
-    log = _cli(capsys, paths, "log", scanned)
+    log = _cli(capsys, paths, "log", "--job", scanned)
     route_log = served.owner.request("GET", f"/jobs/{scanned}/log").json()
     route_retried = served.owner.request("GET", f"/jobs/{retried['id']}").json()
 
@@ -537,9 +539,9 @@ def test_reading_commands_answer_while_another_process_holds_the_index(
     # Act
     try:
         listed = _cli(capsys, paths, "list")
-        shown = _cli(capsys, paths, "show", scanned)
-        log = _cli(capsys, paths, "log", scanned)
-        plan = _cli(capsys, paths, "plan", scanned)
+        shown = _cli(capsys, paths, "show", "--job", scanned)
+        log = _cli(capsys, paths, "log", "--job", scanned)
+        plan = _cli(capsys, paths, "plan", "--job", scanned)
     finally:
         scan.execute("ROLLBACK")
         scan.close()

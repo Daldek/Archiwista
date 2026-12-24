@@ -688,7 +688,7 @@ def test_every_action_of_signing_in_has_its_entry(
     anna = signed_in(team.client, ADMIN, ADMIN_PASSWORD)
     anna.request("DELETE", f"/users/{PERSON}/sessions")
     anna.request("DELETE", "/session")
-    assert main(["token", "--revoke-all"], paths=team.api.paths) == 0
+    assert main(["token", "create", "--revoke-all"], paths=team.api.paths) == 0
     capsys.readouterr()
 
     # Assert

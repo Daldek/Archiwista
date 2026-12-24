@@ -1,11 +1,11 @@
 """The commands of the jobs over a project's groups (A-ADR-049 decision 11).
 
-``archiwista project-verify PROJEKT [ZESTAW ...]`` hashes the pinned files in
-their store without the network, ``project-check PROJEKT [ZESTAW ...]``
-compares the pins with the source, ``project-repin PROJEKT ZESTAW`` pins one
-group anew to the source's newer versions and ``project-restore PROJEKT
-[ZESTAW ...]`` downloads the missing pinned versions again; no group named is
-every group. ``--plan ZADANIE`` of the last two names the ``project-check``
+``archiwista project verify --project PROJEKT [--group ZESTAW …]`` hashes the pinned
+files in their store without the network, ``project compare`` with the same options
+compares the pins with the source, ``project repin --project PROJEKT --group ZESTAW``
+pins one group anew to the source's newer versions and ``project restore --project
+PROJEKT [--group ZESTAW …]`` downloads the missing pinned versions again; no group
+named is every group. ``--plan ZADANIE`` of the last two names the ``project compare``
 job whose plan was confirmed (``plan_job``, ADR-042 erratum 2). Each starts
 its job as ``POST /projects/{project}/jobs`` does, follows it to its end in
 the foreground (``archiwista.jobs.foreground``), prints the job as it ended
@@ -28,7 +28,7 @@ from pydantic import ValidationError
 from archiwista.api.models_project_jobs import ProjectJobRequest
 from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands, TextList
 from archiwista.commands.jobs import foreground
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import open_settings
@@ -43,10 +43,10 @@ from archiwista.state import StateStore
 
 # The kind of the job each command starts, and its help.
 _KINDS: dict[str, tuple[ProjectJobKind, str]] = {
-    "project-verify": ("verify", "cli.project_verify_help"),
-    "project-check": ("check", "cli.project_check_help"),
-    "project-repin": ("repin", "cli.project_repin_help"),
-    "project-restore": ("restore", "cli.project_restore_help"),
+    "project verify": ("verify", "cli.project_verify_help"),
+    "project compare": ("check", "cli.project_check_help"),
+    "project repin": ("repin", "cli.project_repin_help"),
+    "project restore": ("restore", "cli.project_restore_help"),
 }
 COMMANDS = frozenset(_KINDS)
 
@@ -65,26 +65,32 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
     for name, (kind, help_key) in _KINDS.items():
-        parser = add_parser(commands, name, help_key)
+        parser = commands.add(
+            name, help_key, f"{name} --project raba --group ortofotomapa"
+        )
         parser.add_argument(
-            "project",
+            "--project",
+            required=True,
             metavar=message("metavar.project"),
             help=message("cli.project_help"),
         )
         if kind == "repin":
             parser.add_argument(
-                "group",
+                "--group",
+                required=True,
                 metavar=message("metavar.group"),
                 help=message("cli.project_repin_group_help"),
             )
         else:
             parser.add_argument(
-                "groups",
-                nargs="*",
+                "--group",
+                dest="groups",
+                action=TextList,
+                default=[],
                 metavar=message("metavar.group"),
                 help=message("cli.project_job_groups_help"),
             )

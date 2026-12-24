@@ -58,11 +58,11 @@ MESSAGES = {
     "local_mode": Text(
         (
             "Local mode has no sign-in or passwords: open the address printed by"
-            ' "archiwista serve" or "archiwista token".'
+            ' "archiwista serve" or "archiwista token create".'
         ),
         (
             "Tryb lokalny nie ma logowania ani haseł: otwórz adres wypisany przez"
-            " „archiwista serve” albo „archiwista token”."
+            " „archiwista serve” albo „archiwista token create”."
         ),
     ),
     "proxy_session": Text(

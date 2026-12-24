@@ -197,7 +197,7 @@ keep their meaning.
 | **Release** | A version of a source publication without a campaign: the BDOT10k vintage, SoilGrids `2.0`, the entry date of the CUZK ATOM feed | ADR-036 D29, ADR-042 |
 | **Full / partial sheet** | The index record `TAK`/`NIE` (`czy_ark_wypelniony`, in the sidecar `extra.source.full_sheet`): whether the sheet is completely filled with content | ARCH 3.2 |
 | **Kartograf job (area)** | One call for an area; its files, also on both sides of the PL/CZ border, are linked by a common `extra.parent_request` | ARCH 3.4 |
-| **Project** | (Archiwista) A directory with `archiwista-project.json` (`archiwista-project/1`), written only by Archiwista: name, description, area (a geometry file in `areas/`), the store of each of its producers and groups of pins; its access is in the state database ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)), its own data in `data/` (4.7.1), its exports in `exports/` (8.4); a project written by 0.5.0 or older keeps `obszary/`, `dane/` and `eksport/` until `project-migrate` (4.7.2, [A-ADR-062](decisions/0062-english-project-folders.md)). Kartograf and Obserwator keep no projects (ECO-054) | section 4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md) |
+| **Project** | (Archiwista) A directory with `archiwista-project.json` (`archiwista-project/1`), written only by Archiwista: name, description, area (a geometry file in `areas/`), the store of each of its producers and groups of pins; its access is in the state database ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)), its own data in `data/` (4.7.1), its exports in `exports/` (8.4); a project written by 0.5.0 or older keeps `obszary/`, `dane/` and `eksport/` until `project migrate` (4.7.2, [A-ADR-062](decisions/0062-english-project-folders.md)). Kartograf and Obserwator keep no projects (ECO-054) | section 4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md) |
 | **Pin group** | (Archiwista) a named list of pins of a project, shown to people as a "zestaw" (set): the complete input data for one purpose, named by it (e.g. "2024"), with its origin: `plan` (the producer's calls that the plan window downloaded them with) or `local` (the selection in the store that chose them: "Stan lokalny", the "Katalog" (Catalog), a "Karta pliku" (File card)); and its state: `open`, a set in the making ("w budowie") whose content changes, or `closed`, a frozen set with the digest of its pins (`pins_sha256`) | section 4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md) (erratum 6) |
 | **Project job** | (Archiwista) a background job over the groups of a project: `project_verify` (the pinned files hashed, no network), `project_check` (the pins against the source), `project_repin` (one group anew, to the source's newer versions), `project_restore` (missing pinned versions downloaded again) | sections 4.7, 5.6, [A-ADR-049](decisions/0049-projects-in-archiwista.md) |
 | **Pin** | (Archiwista) an entry of a pin group: the version a project uses — producer, the version's path relative to the store (never a standard path), `sha256` (and `content_sha256` when the sidecar has one), size, unit, label, who pinned it and when; any number of projects pin the same version | section 4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md) |
@@ -627,7 +627,7 @@ configuration directory and in the "Ustawienia" (Settings) view (the schedule in
 `nogat.toml` at each start and are never written there (5.5, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)); a person's view
 preferences (the kind of years, 6.7, the base map in team mode, path aliases) are in the state
 database below from v0.4. The index can be deleted
-at any time — "Pełny skan" (Full scan) of the "Magazyn" (Store) view or `archiwista reindex` recreates it from the stores and the project files;
+at any time — "Pełny skan" (Full scan) of the "Magazyn" (Store) view or `archiwista index build` recreates it from the stores and the project files;
 the session tokens (everyone signs in again), the job history, the areas, the kept plans and
 the assistant conversations are lost.
 
@@ -746,7 +746,7 @@ Rules common to all producers and products:
 
 ### 4.4 Build and refresh
 
-- **Full scan** (first start, `archiwista reindex`): a pass of
+- **Full scan** (first start, `archiwista index build`): a pass of
   `iter_store` separately for each segment from `list_segments` (KA-1)
   in a bounded thread pool (SMB latency, not CPU); on a share, a
   segment is read in disjoint parts (`list_partitions`, KA-1),
@@ -877,7 +877,7 @@ Rules common to all producers and products:
   the table `skipped_series`, and `series_catalogs` rebuilt in place with its rows for its
   wider `time_unit` check (`day`, `week`, `month`, `half_year`, `hour`) and its new column
   `months`. Versions an older Archiwista indexed keep an empty tier and publication until
-  a full scan (`archiwista reindex`, "Pełny skan"), which reads every sidecar again. The
+  a full scan (`archiwista index build`, "Pełny skan"), which reads every sidecar again. The
   additions of 0.7.0 ([A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)): `versions.outline_pending` and `version_shapes.display`;
   an addition may carry a one-off data step run right after it, and that of
   `outline_pending` marks every footprint taken from a file's header or its unit's envelope
@@ -1016,7 +1016,7 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   (Archiwista never does). Members of a newer Archiwista's `/1` that this one does not
   know are kept; a file in a newer schema (`archiwista-project/2`) or an invalid one is
   shown with its problem and never written over.
-- **What is pinned** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista pinned-versions` lists every version
+- **What is pinned** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista version list-pinned` lists every version
   the projects pin, once, by store and dataset, for a copy of a store that keeps only the
   current and the pinned versions. It reads the project files, writes nothing and refuses the
   whole list when one project cannot be read.
@@ -1036,7 +1036,7 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   No match — "Magazyn projektu nieznany (…): …", whose fix adds the store in the settings
   or chooses a configured store for the producer (for an entry without `root` the problem
   says the file names no directory and this computer has no default store with one of the
-  producer). The first pin of a producer adds its store, and `project-store` (`PUT
+  producer). The first pin of a producer adds its store, and `project store` (`PUT
   /projects/{project}/stores/{producer}`) moves it: Archiwista writes the entry without
   `root` when the store is the default store, so the project opens on any computer whose
   `nogat.toml` names its storage, and with `root` for a store added by hand ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)).
@@ -1063,7 +1063,7 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   a run that did not wholly succeed pins nothing, and a set closed meanwhile takes nothing
   (the job ends `partial`, the files stay).
 - **Sets in the making and closed sets** ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 6): a set is built in the
-  making ("w budowie": "Nowy zestaw w budowie…" on the card, `archiwista project-draft`,
+  making ("w budowie": "Nowy zestaw w budowie…" on the card, `archiwista project draft`,
   or "Zostaw w budowie" in the plan window) from several plan windows and hand pins of one
   producer (another producer's are refused, `409 set_producer`), and "Usuń polecenie"
   removes one call with the pins only it pinned. "Zamknij zestaw" freezes it: refused for
@@ -1076,8 +1076,8 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   members), and closing it again records a new digest. A digest that no longer matches the
   pins (the file changed outside Archiwista) is shown on the card ("Skrót zestawu nie
   zgadza się z przypięciami: …"). Sets written before are closed without a digest. At the
-  terminal: `archiwista project-draft`, `project-pin … --open | --add`, `project-uncall`,
-  `project-close`, `project-reopen` and `jobs start download … --pin-open | --pin-add`
+  terminal: `archiwista project draft`, `project pin … --open | --add`, `project uncall`,
+  `project close`, `project reopen` and `jobs start --kind download … --pin-open | --pin-add`
   ([AGENT_API.md](AGENT_API.md)).
 - **Jobs of a project** (5.6): "Weryfikuj" (`project_verify`, no network: Archiwista
   hashes the pinned files; a pin whose bytes changed but whose `content_sha256` matches a
@@ -1208,7 +1208,7 @@ English, within `archiwista-project/1`, a bounded exception to ECO-085.
   project's names when it exists, else the other one. A new snapshot's label is free under
   both folders. Deleting a project removes its exports and area files under both names.
   Archiwista never overwrites, merges or deletes an entry because of its name.
-- **`project-migrate`** (`archiwista project-migrate PROJEKT [--check]`, `POST
+- **`project migrate`** (`archiwista project migrate --project PROJEKT [--check]`, `POST
   /projects/{project}/migration`; `project.write`, offline, logged as `project.migrate`)
   moves a project from the old names to the new ones:
   1. refused, nothing changed, while the project file cannot be read, a job of the project
@@ -1233,7 +1233,7 @@ English, within `archiwista-project/1`, a bounded exception to ECO-085.
      running it again completes it, and a finished one is `unchanged`;
   5. afterwards the card is indexed again and the data folder scanned (`own_scan`).
 - **`doctor`** names each project of the project directories: in the old names (which
-  `project-migrate` moves), in the new names (read only by Archiwista 0.5.1 or newer and
+  `project migrate` moves), in the new names (read only by Archiwista 0.5.1 or newer and
   Hydrograf 0.8.1 or newer), or, as a warning, mixed, with both paths (an interrupted
   migration, a folder moved by hand, or what an older Archiwista wrote into a migrated
   project).
@@ -1755,7 +1755,7 @@ Split of the modules (`src/archiwista/assistant/` is planned, section 7):
 | `src/archiwista/services/` | the operations the API and the CLI share, e.g. the series chart data (aggregation for display, `series_chart.py`) |
 | `src/archiwista/api/` | `/api/v1` routes (section 9) — thin, only calls to the service layer |
 | `src/archiwista/web/` | interface: ES modules (Preact + htm) and bundled libraries, served statically — no build step ([A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step)) |
-| `src/archiwista/cli.py` | `archiwista serve`, `archiwista reindex`, `archiwista doctor` (diagnostics: Kartograf, Obserwator, stores and producer directories, Archiwista's own folders and the copies of the state database, permissions, port), `archiwista token` (one-time agent session token), `archiwista users`, `groups`, `share` (permission administration), `archiwista state export`, `state import` and `state backup`; read commands `status`, `sources`, `search`, `entry`, `version`, `projects`, `project` with `--json` using the API response schema (`archiwista/reader.py`; [`docs/AGENT_API.md`](AGENT_API.md)); the other commands (previews, own data, comparison, layers, producer commands, availability, jobs, projects and their jobs, stations, log) in `src/archiwista/commands/`, one module each; the text for a person of a data answer (`search`, `version`, `compare`, `stations list`, `timeline`, `show`, `series`, `compare` and `datasets`) ends with the answer's `attribution` and `terms_notice` under „Źródła danych i warunki korzystania:”, one line each, indented two spaces; `--json` gives the fields (9.1, [A-ADR-055](decisions/0055-provider-attribution.md)) |
+| `src/archiwista/cli.py` | `archiwista serve`, `archiwista index build`, `archiwista doctor` (diagnostics: Kartograf, Obserwator, stores and producer directories, Archiwista's own folders and the copies of the state database, permissions, port), `archiwista token create` (one-time agent session token), `archiwista users`, `groups`, `share` (permission administration), `archiwista state export`, `state import` and `state backup`; read commands `status`, `sources`, `search`, `entry`, `version`, `projects`, `project` with `--json` using the API response schema (`archiwista/reader.py`; [`docs/AGENT_API.md`](AGENT_API.md)); the other commands (previews, own data, comparison, layers, producer commands, availability, jobs, projects and their jobs, stations, log) in `src/archiwista/commands/`, one module each; the text for a person of a data answer (`search`, `version`, `compare`, `stations list`, `timeline`, `show`, `series`, `compare` and `datasets`) ends with the answer's `attribution` and `terms_notice` under „Źródła danych i warunki korzystania:”, one line each, indented two spaces; `--json` gives the fields (9.1, [A-ADR-055](decisions/0055-provider-attribution.md)) |
 
 Interface (`src/archiwista/web/`, [A-ADR-028](DECISIONS.md#adr-028-ui-in-preact--htm-without-a-build-step)): routes
 with the whole state in the URL (area, product, filters, map view — the link
@@ -2229,7 +2229,7 @@ current versions, not all tiles: what a person's first look asks for, the
 preview pane's thumbnail and the map's tiles at the file's smallest zoom
 ([ADR-041](decisions/0041-preview-warm-up.md)). After an index refresh it covers the newly indexed versions if the
 administrator enables the setting `preview_warm_after_scan` (disabled by
-default). The manual `archiwista preview-warm` (a command of its own: `preview`
+default). The manual `archiwista preview build` (a command of its own: `preview`
 takes an object's ref) accepts the filters `--store`, `--product`,
 `--segment`, `--project` and `--area-id`, and `--json`; `POST /previews/warm`
 (9.2) is the equivalent action for the HTTP API and the agent token, open to
@@ -4656,12 +4656,12 @@ over TLS.
   does.
 - **Further sessions (external agent):** a single-use token valid for 5 min
   is issued by the owner's browser session (`POST /api/v1/session/tokens`)
-  or by the owner in the terminal (`archiwista token`); an agent session does not
+  or by the owner in the terminal (`archiwista token create`); an agent session does not
   issue tokens (`403 permission_denied`). The index holds only the SHA-256 hash
   of the token and who issued it (`id`, `kind`) — session roles and groups are
   read from the state database on every request, so revoking a role, disabling
   or deleting an account takes effect immediately (a disabled account ends its sessions).
-  An agent session ends at the latest 12 h after start; `archiwista token
+  An agent session ends at the latest 12 h after start; `archiwista token create
   --revoke-all` immediately ends all agent sessions and invalidates
   unused agent tokens. Each session has a label (`label`), which
   jobs (`actor_kind`, `session`) and the action log (the permissions log before v0.4) record next to the
@@ -4724,7 +4724,7 @@ over TLS.
   in `<data folder>/.versions/` (4.7.1, from v0.2), the area's geometry file
   in `<project directory>/areas/` (GeoJSON from an area of the index, so it moves with the
   project directory) and the exports in `exports/` (8.4), or the same under their old
-  names in a project not yet migrated, which only `project-migrate` renames (4.7.2);
+  names in a project not yet migrated, which only `project migrate` renames (4.7.2);
   and once, without a command, the `id` of a project file that has none, with the copy of
   the file before it (4.7).
 - **Geometry files from the user:** content ≤ 50 MB; an archive is rejected
@@ -4822,8 +4822,8 @@ over TLS.
   API shows it. A password is normalised to NFKC and has 12 to 1,024 characters of any
   composition, is not the account's id or name (ignoring case) and not one of the 3,000 most
   common passwords of at least 12 characters (a list in the package); nothing forces a
-  periodic change. The first administrator is created on the server: `archiwista users add ID
-  --role admin` and `archiwista users password ID` (no setup page on the network). An
+  periodic change. The first administrator is created on the server: `archiwista users add --id ID
+  --role admin` and `archiwista users password --id ID` (no setup page on the network). An
   administrator gives a person a temporary password generated by the server (`POST
   /users/{id}/password`; shown once, valid 72 h), which must be changed at the first sign-in:
   until then the session may only read itself, change the password and sign out (`403`,
@@ -4843,7 +4843,7 @@ over TLS.
   is disabled or removed, when its password changes (every other session and agent token of
   the account ends: `PUT /session/password`, with the current password) and when an
   administrator ends the account's sessions (`DELETE /users/{id}/sessions`, `archiwista users
-  end-sessions ID`); a restart of the server ends every session. A person sees their live
+  end-sessions --id ID`); a restart of the server ends every session. A person sees their live
   sessions and ends any of them (`GET /sessions`, `DELETE /sessions/{label}`). Sessions live in
   the server's memory; the command line ends them through the account's revocation time in
   the state database.
@@ -4866,7 +4866,7 @@ over TLS.
   already brings sign-in against AD.
 - **Agents:** an agent's token belongs to the account that issued it and acts with its roles
   (10.1); in team mode `POST /session/tokens` gives an address of `origin`, and `archiwista
-  token --user ID` issues one at the server's terminal (required in team mode, which has no
+  token create --user ID` issues one at the server's terminal (required in team mode, which has no
   local owner).
 - **Roles:** a regular "user" (without roles: browsing the store, previews, projects
   visible to them, creating projects (from v0.4: the creator owns the project), changes to and
@@ -5616,7 +5616,7 @@ pins of series and station catalogs are `not_checkable` ([A-ADR-056](decisions/0
 
 Criteria:
 
-1. A project created in the interface and by `archiwista project-init` gives the same
+1. A project created in the interface and by `archiwista project init` gives the same
    `archiwista-project.json` (apart from times and authors), and a rebuilt index reads it
    back; a file of `archiwista-project/2`, an invalid file and a directory holding only
    `kartograf-project.json` are shown as [A-ADR-049](decisions/0049-projects-in-archiwista.md) decisions 2 and 5 say, and none is written

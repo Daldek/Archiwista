@@ -1,8 +1,8 @@
 """``archiwista availability``: what the source has for an area.
 
-``availability show OBSZAR --product PRODUKT [--producer ID]`` prints the last
-report of an area and a product from the index (``GET /availability``)
-without the network. ``availability check OBSZAR --product PRODUKT
+``availability show --area-id OBSZAR --product PRODUKT [--producer ID]`` prints the
+last report of an area and a product from the index (``GET /availability``)
+without the network. ``availability fetch --area-id OBSZAR --product PRODUKT
 [--producer ID] [--force]`` asks the source (``POST /availability``): a
 report younger than seven days answers at once unless ``--force`` is given;
 otherwise the ``availability`` job runs in the foreground
@@ -34,7 +34,7 @@ from archiwista.api.models_availability import (
     other_variants_text,
 )
 from archiwista.auth import LOCAL_OWNER
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import CommandParser, Commands
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import load_settings, open_settings
 from archiwista.error_document import (
@@ -57,7 +57,7 @@ from archiwista.services.availability import (
 )
 from archiwista.sources.registry import PluginRegistry
 
-COMMANDS = frozenset({"availability"})
+COMMANDS = frozenset({"availability show", "availability fetch"})
 
 
 def add_commands(commands: Commands) -> None:
@@ -65,16 +65,20 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    text = message("cli.availability_help")
-    parser = commands.add_parser("availability", help=text, description=text)
-    actions = parser.add_subparsers(
-        dest="action", required=True, metavar=message("metavar.action")
+    shown = commands.add(
+        "availability show",
+        "cli.availability_show_help",
+        "availability show --area-id 3f6c1e0a --product nmt --store nogat",
     )
-    _request(add_parser(actions, "show", "cli.availability_show_help"))
-    asked = add_parser(actions, "check", "cli.availability_check_help")
+    _request(shown)
+    asked = commands.add(
+        "availability fetch",
+        "cli.availability_check_help",
+        "availability fetch --area-id 3f6c1e0a --product nmt",
+    )
     _request(asked)
     asked.add_argument(
         "--force", action="store_true", help=message("cli.availability_force_help")
@@ -112,7 +116,7 @@ def main(
     try:
         request = _validated(args)
     except ValidationError as error:
-        where = "body" if args.action == "check" else "query"
+        where = "body" if args.action == "fetch" else "query"
         located = ({**item, "loc": (where, *item["loc"])} for item in error.errors())
         return refuse(validation_problem(located), err)
     with ExitStack() as stack:
@@ -161,10 +165,11 @@ def main(
     return 0
 
 
-def _request(parser: argparse.ArgumentParser) -> None:
+def _request(parser: CommandParser) -> None:
     """Add the area, the product, the producer, the store and the fixed dimensions."""
     parser.add_argument(
-        "area_id",
+        "--area-id",
+        required=True,
         metavar=message("metavar.area"),
         help=message("cli.availability_area_help"),
     )
@@ -219,7 +224,7 @@ def _validated(args: argparse.Namespace) -> AvailabilityRequest | AvailabilityQu
         "resolution": args.resolution,
         "vertical_crs": args.vertical_crs,
     }
-    if args.action == "check":
+    if args.action == "fetch":
         return AvailabilityRequest.model_validate({**given, "force": args.force})
     return AvailabilityQuery.model_validate(given)
 

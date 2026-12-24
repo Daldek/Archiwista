@@ -232,8 +232,8 @@ def test_serve_team_needs_an_administrator_who_can_sign_in(
         "validation_error",
         "team_no_admin",
     )
-    assert "archiwista users add ID --role admin" in document["hint"]
-    assert "archiwista users password ID" in document["hint"]
+    assert "archiwista users add --id ID --role admin" in document["hint"]
+    assert "archiwista users password --id ID" in document["hint"]
 
 
 def test_serve_team_starts_through_the_proxy_without_a_password(

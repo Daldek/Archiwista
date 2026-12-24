@@ -1,6 +1,6 @@
-"""``archiwista preview``: the preview of an object for people and AI agents.
+"""``archiwista preview show``: the preview of an object for people and AI agents.
 
-``archiwista preview REF [--style STYL] [--size BOK] [--output PLIK.png]
+``archiwista preview show --ref REF [--style STYL] [--size BOK] [--output PLIK.png]
 [--build] [--json]`` prints the ``PreviewInfo`` of
 the object ``REF`` (the ``ref`` of an API answer) as ``GET …/preview``
 answers it. ``--output`` also writes its PNG thumbnail (``GET
@@ -32,7 +32,7 @@ from pydantic import ValidationError
 from archiwista.api.models_previews import PreviewInfo, ThumbnailQuery
 from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands
 from archiwista.config import AppPaths, AppSettings, SettingsValidationError
 from archiwista.default_store import open_settings
 from archiwista.error_document import (
@@ -59,7 +59,7 @@ from archiwista.refs import ObjectResolver, VisibleProjects, format_ref, parse_r
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore
 
-COMMANDS = frozenset({"preview"})
+COMMANDS = frozenset({"preview show"})
 # Side of the thumbnail ``--output`` writes.
 DEFAULT_SIZE = 512
 
@@ -124,15 +124,22 @@ def local_previews(
 
 
 def add_commands(commands: Commands) -> None:
-    """Add ``archiwista preview`` (see the module).
+    """Add ``archiwista preview show`` (see the module).
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    preview = add_parser(commands, "preview", "cli.preview_help")
-    preview.add_argument("ref", metavar="REF", help=message("cli.preview_ref_help"))
+    preview = commands.add(
+        "preview show",
+        "cli.preview_help",
+        "preview show --ref version:nogat:nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc"
+        " --output sheet.png",
+    )
+    preview.add_argument(
+        "--ref", required=True, metavar="REF", help=message("cli.preview_ref_help")
+    )
     preview.add_argument(
         "--style",
         metavar=message("metavar.style"),
@@ -163,12 +170,12 @@ def main(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    """Run ``archiwista preview``; return the exit status.
+    """Run ``archiwista preview show``; return the exit status.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed arguments of ``preview``.
+        Parsed arguments of ``preview show``.
     paths : AppPaths
         Configuration file, local index, preview cache and jobs.
     registry : PluginRegistry

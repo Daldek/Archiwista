@@ -44,8 +44,11 @@ from archiwista.messages import (
 from archiwista.sources.registry import install_requirement, source_fix
 
 ERROR_SCHEMA: Final = "archiwista-error/1"
-# A command as the catalog names it: ``<group> <verb>`` (commands-1).
-_COMMAND_NAME: Final = re.compile(r"^[a-z][a-z0-9-]* [a-z][a-z0-9-]*$")
+# A command as the schema of the document takes it (commands-1): ``<group> <verb>``. It
+# keeps ``jobs`` for a tool's server, so an error of ``jobs list`` names no command.
+_COMMAND_NAME: Final = re.compile(
+    r"^(?!(server|jobs) )[a-z][a-z0-9-]* [a-z][a-z0-9-]*$"
+)
 # The page of the registry; ``#<code>`` is the anchor of a code (ERR-4).
 REGISTRY_PAGE: Final = (
     "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md"
@@ -341,7 +344,13 @@ def error_document(
     return document
 
 
-def refuse(problem: Problem, err: TextIO, *, command: str | None = None) -> int:
+def refuse(
+    problem: Problem,
+    err: TextIO,
+    *,
+    command: str | None = None,
+    with_hint: bool = False,
+) -> int:
     """Report a refusal of a command and return its exit status (ERR-4).
 
     The ``detail`` in the person's language (``person_language``, Polish by
@@ -357,6 +366,8 @@ def refuse(problem: Problem, err: TextIO, *, command: str | None = None) -> int:
         Standard error.
     command : str or None, optional
         The command, for the document.
+    with_hint : bool, default False
+        Also write the ``hint`` for the person, after the ``detail``.
 
     Returns
     -------
@@ -364,6 +375,8 @@ def refuse(problem: Problem, err: TextIO, *, command: str | None = None) -> int:
         The registry's exit code; ``1`` for a REST-only code.
     """
     err.write(f"{localize(problem.detail, _PERSON_LANGUAGE.get())}\n")
+    if with_hint and problem.hint:
+        err.write(f"{localize(problem.hint, _PERSON_LANGUAGE.get())}\n")
     document = error_document(problem, command=command)
     err.write(json.dumps(document, ensure_ascii=False, separators=(",", ":")) + "\n")
     exit_code = problem.exit_code

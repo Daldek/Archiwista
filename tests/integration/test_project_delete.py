@@ -1,6 +1,6 @@
 """Deleting a project: Archiwista forgets it, its data stays (A-ADR-049 decision 16).
 
-``DELETE /projects/{project}`` and ``archiwista project-delete PROJEKT --yes``
+``DELETE /projects/{project}`` and ``archiwista project delete --project PROJEKT --yes``
 remove under the project's lock only what Archiwista wrote in the directory
 (``archiwista-project.json``, the area files of ``areas/``, ``exports/``),
 keep the own data (``data/`` with ``.versions/``) and any other file, remove
@@ -360,11 +360,15 @@ def test_the_command_needs_yes_and_then_does_what_the_route_does(
 
         # Act
         refused = main(
-            ["project-delete", made.key], registry=registry, paths=made.paths
+            ["project", "delete", "--project", made.key],
+            registry=registry,
+            paths=made.paths,
         )
         refusal = capsys.readouterr()
         status = main(
-            ["project-delete", made.key, "--yes"], registry=registry, paths=made.paths
+            ["project", "delete", "--project", made.key, "--yes"],
+            registry=registry,
+            paths=made.paths,
         )
         printed = capsys.readouterr()
 

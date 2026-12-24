@@ -515,7 +515,7 @@ def test_link_check_reports_mismatch(env: JobsEnv) -> None:
 
 @pytest.mark.usefixtures("polish")
 def test_reindex_runs_full_scan_in_foreground(env: JobsEnv) -> None:
-    """``archiwista reindex`` records a full scan by ``local`` and reports it."""
+    """``archiwista index build`` records a full scan by ``local`` and reports it."""
     # Arrange
     out = io.StringIO()
     err = io.StringIO()

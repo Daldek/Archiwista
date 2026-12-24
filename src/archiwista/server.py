@@ -1,4 +1,4 @@
-"""``archiwista serve`` and ``archiwista token``: the server and its tokens.
+"""``archiwista serve`` and ``archiwista token create``: the server and its tokens.
 
 ``serve`` first refuses SQLite files on an SMB mount where SQLite cannot write
 (``local_state.share_problems``, A-ADR-067), then checks where it may listen
@@ -750,9 +750,9 @@ def _serve_demo(
     """Run ``archiwista serve`` in demo mode (A-ADR-073); return its exit status.
 
     The index is read as the last scan left it, once, at the start: a changed copy is
-    shown after ``archiwista reindex`` and a restart. A project or set the demo cannot
-    show refuses to start (``DemoSetError``, exit 2), and so does a notice that cannot
-    be read (``DemoNoticeError``, exit 9).
+    shown after ``archiwista index build`` and a restart. A project or set the demo
+    cannot show refuses to start (``DemoSetError``, exit 2), and so does a notice that
+    cannot be read (``DemoNoticeError``, exit 9).
     """
     current = settings.get()
     demo = current.demo
@@ -856,7 +856,7 @@ def token_main(
     revoke_all: bool = False,
     user: str | None = None,
 ) -> int:
-    """Run ``archiwista token``: a one-time address of an agent's session.
+    """Run ``archiwista token create``: a one-time address of an agent's session.
 
     The agent acts for the owner of the computer, or with ``user`` for that
     account, with its roles read again for each request. Team mode has no

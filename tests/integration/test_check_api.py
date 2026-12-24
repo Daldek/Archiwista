@@ -120,7 +120,7 @@ def _cli(capsys: pytest.CaptureFixture[str], paths: AppPaths, *argv: str) -> Any
 
 def _start_argv(body: dict[str, Any]) -> list[str]:
     """Return the arguments of ``jobs start`` that ask what ``body`` asks."""
-    argv = ["start", body["kind"], body["producer"]]
+    argv = ["start", "--kind", body["kind"], "--producer", body["producer"]]
     for call in body["calls"]:
         argv += ["--call", json.dumps(call)]
     return [*argv, "--store", body["store"]] if "store" in body else argv
@@ -288,7 +288,7 @@ def test_the_plan_of_a_finished_check_is_read_back(
         record = jobs.wait(started.json()["id"], timeout=JOB_TIMEOUT_S)
         with no_network() as attempts:
             plan = owner.request("GET", f"/jobs/{record.id}/plan")
-            printed = _cli(capsys, paths, "plan", record.id)
+            printed = _cli(capsys, paths, "plan", "--job", record.id)
         detail = owner.request("GET", f"/jobs/{record.id}").json()
 
     # Assert
@@ -374,7 +374,7 @@ def test_a_job_without_a_plan_is_not_found(
         answers = [
             (
                 owner.request("GET", f"/jobs/{job}/plan"),
-                _cli(capsys, paths, "plan", job),
+                _cli(capsys, paths, "plan", "--job", job),
             )
             for job in (queued, UNKNOWN_JOB)
         ]

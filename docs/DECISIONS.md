@@ -101,6 +101,7 @@ ECO-057); the decisions keep the names of their time, and [ADR-032](decisions/00
 | [ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md) | The pinned versions are listed from the project files, whole or not at all | 2026-12-24 | accepted; applies [ADR-049](decisions/0049-projects-in-archiwista.md) |
 | [ADR-073](decisions/0073-the-demo-mode.md) | The demo mode shows one closed set through a closed list | 2026-12-24 | accepted; applies [ADR-029](#adr-029-store-write-role-and-project-sharing) and [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md), amends [ADR-047](decisions/0047-team-shared-work.md) (no action log in this mode) |
 | [ADR-074](decisions/0074-the-notice-of-the-demo.md) | The demo opens with a notice from the deployment's file; Archiwista has no terms page | 2026-12-24 | accepted; applies [ADR-073](decisions/0073-the-demo-mode.md), amends [ADR-054](decisions/0054-nogat-gui-kit.md) and [ADR-055](decisions/0055-provider-attribution.md) |
+| [ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md) | The command line follows Nogat's convention; the old names live for one minor release | 2026-12-24 | accepted; applies Nogat AGI §3, amends [ADR-041](decisions/0041-preview-warm-up.md), [ADR-047](decisions/0047-team-shared-work.md) and [ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md) |
 
 ---
 

@@ -51,7 +51,7 @@ in v0.1). The browser interface uses the same API.
 `/api/v1/slots`.
 
 **Session.** Exchange a one-time token (`archiwista serve` prints it in the
-address fragment; `archiwista token` issues one for an agent) with
+address fragment; `archiwista token create` issues one for an agent) with
 `POST /api/v1/session`; keep the `archiwista_session` cookie and the
 answer's `csrf_token`, which only this answer holds. Every other request,
 reads included, sends the header `X-Archiwista-CSRF` equal to `csrf_token`.

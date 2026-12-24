@@ -1,7 +1,7 @@
 """``archiwista jobs``: background jobs.
 
-``jobs start RODZAJ PRODUCENT --store ID --call JSON [--call JSON …] [--plan
-ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add | --pin-open]]``
+``jobs start --kind RODZAJ --producer PRODUCENT --store ID --call JSON [--call JSON …]
+[--plan ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add | --pin-open]]``
 starts a job of calls of commands of the producer's catalog on a
 configured store (``POST /jobs``; all the lines of a row in one job, ADR-044)
 and follows it to its end in the foreground (``archiwista.jobs.foreground``):
@@ -11,15 +11,15 @@ calls kept, and with ``--pin`` pins what it leaves into a new set of a
 project (``--pin-open``: left open) or an open one (``--pin-add``). It
 prints the job as it ended (``GET /jobs/{job_id}``,
 ``JobDetail``) and exits with its outcome: ``0`` succeeded, ``10`` partial,
-``11`` failed, ``130`` cancelled or interrupted (ERR §1). ``jobs retry
+``11`` failed, ``130`` cancelled or interrupted (ERR §1). ``jobs retry --job
 ZADANIE`` starts a job that did not succeed again (``POST
-/jobs/{job_id}/retry``) and follows the new job the same way. ``jobs plan
+/jobs/{job_id}/retry``) and follows the new job the same way. ``jobs plan --job
 ZADANIE`` prints the plans a ``check`` job kept (``GET /jobs/{job_id}/plan``,
 ``ActionPlanInfo``) without the network; ``jobs list`` the jobs (``GET
-/jobs``, ``JobList``, with its filters), ``jobs show ZADANIE`` one job
-(``JobDetail``), ``jobs cancel ZADANIE`` cancels a job that waits or runs,
+/jobs``, ``JobList``, with its filters), ``jobs show --job ZADANIE`` one job
+(``JobDetail``), ``jobs cancel --job ZADANIE`` cancels a job that waits or runs,
 also one a running server supervises (``POST /jobs/{job_id}/cancel``: the job as
-it is right after the request), and ``jobs log ZADANIE`` prints the end of its
+it is right after the request), and ``jobs log --job ZADANIE`` prints the end of its
 log (``GET /jobs/{job_id}/log``, ``JobLog``); these exit ``0``. All of them call
 ``archiwista.services`` without HTTP, as the owner of the installation
 (``LOCAL_OWNER``, who may write the stores and sees every job), with the
@@ -42,7 +42,7 @@ from archiwista.api.models_actions import ActionPlanInfo, JobRequest
 from archiwista.api.slots import checked_project
 from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands, TextList
 from archiwista.commands.producer_commands import json_object
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import open_settings
@@ -75,7 +75,15 @@ from archiwista.sources import (
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore
 
-COMMANDS = frozenset({"jobs"})
+# The commands on one job, with their help.
+_ON_A_JOB = {
+    "jobs plan": "cli.jobs_plan_help",
+    "jobs show": "cli.jobs_show_help",
+    "jobs cancel": "cli.jobs_cancel_help",
+    "jobs retry": "cli.jobs_retry_help",
+    "jobs log": "cli.jobs_log_help",
+}
+COMMANDS = frozenset({"jobs start", "jobs list", *_ON_A_JOB})
 
 
 def add_commands(commands: Commands) -> None:
@@ -83,20 +91,24 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    text = message("cli.jobs_help")
-    parser = commands.add_parser("jobs", help=text, description=text)
-    actions = parser.add_subparsers(
-        dest="action", required=True, metavar=message("metavar.action")
-    )
-    started = add_parser(actions, "start", "cli.jobs_start_help")
-    started.add_argument(
-        "kind", metavar=message("metavar.kind"), help=message("cli.jobs_kind_help")
+    call = '{"command": "elevation download", "options": {"sheet": "N-34-130-D-d-2-4"}}'
+    started = commands.add(
+        "jobs start",
+        "cli.jobs_start_help",
+        f"jobs start --kind check --producer kartograf --store nogat --call '{call}'",
     )
     started.add_argument(
-        "producer",
+        "--kind",
+        required=True,
+        metavar=message("metavar.kind"),
+        help=message("cli.jobs_kind_help"),
+    )
+    started.add_argument(
+        "--producer",
+        required=True,
         metavar=message("metavar.producer"),
         help=message("cli.commands_producer_help"),
     )
@@ -107,7 +119,7 @@ def add_commands(commands: Commands) -> None:
         "--call",
         dest="calls",
         type=json_object,
-        action="append",
+        action=TextList,
         metavar="JSON",
         help=message("cli.jobs_call_help"),
     )
@@ -135,7 +147,9 @@ def add_commands(commands: Commands) -> None:
     pin_mode.add_argument(
         "--pin-open", action="store_true", help=message("cli.jobs_pin_open_help")
     )
-    listed = add_parser(actions, "list", "cli.jobs_list_help")
+    listed = commands.add(
+        "jobs list", "cli.jobs_list_help", "jobs list --state failed --limit 20"
+    )
     listed.add_argument(
         "--kind",
         metavar=message("metavar.kind"),
@@ -166,16 +180,13 @@ def add_commands(commands: Commands) -> None:
         metavar=message("metavar.cursor"),
         help=message("cli.jobs_list_cursor_help"),
     )
-    for action, help_key in (
-        ("plan", "cli.jobs_plan_help"),
-        ("show", "cli.jobs_show_help"),
-        ("cancel", "cli.jobs_cancel_help"),
-        ("retry", "cli.jobs_retry_help"),
-        ("log", "cli.jobs_log_help"),
-    ):
-        one = add_parser(actions, action, help_key)
+    for name, help_key in _ON_A_JOB.items():
+        one = commands.add(name, help_key, f"{name} --job 5c0f7a9e21d4b386")
         one.add_argument(
-            "job", metavar=message("metavar.job"), help=message("cli.jobs_job_help")
+            "--job",
+            required=True,
+            metavar=message("metavar.job"),
+            help=message("cli.jobs_job_help"),
         )
 
 

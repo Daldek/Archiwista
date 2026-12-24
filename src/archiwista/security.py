@@ -244,7 +244,7 @@ def issue_one_time_token(
         Local index; ``initialize`` must have created it.
     kind : {"startup", "agent"}
         ``startup`` for ``archiwista serve`` (valid 10 min): the session
-        belongs to ``minted_by`` itself. ``agent`` for ``archiwista token``
+        belongs to ``minted_by`` itself. ``agent`` for ``archiwista token create``
         and ``POST /api/v1/session/tokens`` (valid 5 min): the session is an
         agent acting for ``minted_by``.
     minted_by : Principal
@@ -383,7 +383,7 @@ def revoke_agent_sessions(index_path: Path) -> int:
 
     The index's agent-session generation goes up by one; a running server
     compares it with each agent session's at every request, so this works
-    from another process (``archiwista token --revoke-all``).
+    from another process (``archiwista token create --revoke-all``).
 
     Parameters
     ----------

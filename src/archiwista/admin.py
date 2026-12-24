@@ -1,4 +1,4 @@
-"""``archiwista users``, ``groups``, ``share`` and ``state``: permission administration.
+"""``archiwista users``, ``groups``, ``state`` and ``project share``: permissions.
 
 The commands act as the owner of the local installation (``LOCAL_OWNER``,
 roles ``admin`` and ``store_writer``) through the same services as the HTTP
@@ -28,6 +28,7 @@ from pydantic import BaseModel
 from archiwista.api.admin import Group, GroupList, ProjectAccess, User, UserList
 from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
+from archiwista.command_line import CommandParser, Commands
 from archiwista.config import (
     AppPaths,
     ConfigStore,
@@ -60,10 +61,6 @@ from archiwista.state import (
 )
 from archiwista.state.backup import copy_name, write_copy
 
-ADMIN_COMMANDS = frozenset({"users", "groups", "share", "state"})
-
-type _Commands = argparse._SubParsersAction[argparse.ArgumentParser]
-
 
 @dataclass(frozen=True, slots=True)
 class _Output:
@@ -76,84 +73,25 @@ class _Output:
 type _Command = Callable[[argparse.Namespace, Authorizer], _Output]
 
 
-def add_admin_commands(commands: _Commands) -> None:
-    """Add ``users``, ``groups``, ``share`` and ``state`` to ``archiwista``.
+def add_admin_commands(commands: Commands) -> None:
+    """Add ``users``, ``groups``, ``state`` and ``project share`` to ``archiwista``.
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    users = _subcommands(commands, "users", message("cli.users_help"))
-    _parser(users, "list", message("cli.users_list_help"))
-    add = _parser(users, "add", message("cli.users_add_help"))
-    add.add_argument("id", metavar="ID", help=message("cli.user_id_help"))
-    add.add_argument("--name", help=message("cli.name_help"))
-    add.add_argument(
-        "--role",
-        dest="roles",
-        action="extend",
-        nargs="+",
-        choices=ROLES,
-        default=[],
-        help=message("cli.role_help"),
-    )
-    roles = _parser(users, "roles", message("cli.users_roles_help"))
-    roles.add_argument("id", metavar="ID", help=message("cli.user_id_help"))
-    roles.add_argument(
-        "roles",
-        metavar=message("metavar.role"),
-        nargs="*",
-        choices=ROLES,
-        help=message("cli.role_help"),
-    )
-    remove = _parser(users, "remove", message("cli.users_remove_help"))
-    remove.add_argument("id", metavar="ID", help=message("cli.user_id_help"))
-    password = _parser(users, "password", message("cli.users_password_help"))
-    password.add_argument("id", metavar="ID", help=message("cli.user_id_help"))
-    password.add_argument(
-        "--temporary", action="store_true", help=message("cli.password_temporary_help")
-    )
-    password.add_argument(
-        "--stdin", action="store_true", help=message("cli.password_stdin_help")
-    )
-    disable = _parser(users, "disable", message("cli.users_disable_help"))
-    disable.add_argument("id", metavar="ID", help=message("cli.user_id_help"))
-    enable = _parser(users, "enable", message("cli.users_enable_help"))
-    enable.add_argument("id", metavar="ID", help=message("cli.user_id_help"))
-    end_sessions = _parser(users, "end-sessions", message("cli.users_end_help"))
-    end_sessions.add_argument("id", metavar="ID", help=message("cli.user_id_help"))
-
-    groups = _subcommands(commands, "groups", message("cli.groups_help"))
-    _parser(groups, "list", message("cli.groups_list_help"))
-    add = _parser(groups, "add", message("cli.groups_add_help"))
-    add.add_argument("id", metavar="ID", help=message("cli.group_id_help"))
-    add.add_argument("--name", help=message("cli.name_help"))
-    add.add_argument(
-        "--member",
-        dest="members",
-        action="extend",
-        nargs="+",
-        default=[],
-        metavar=message("metavar.person"),
-        help=message("cli.member_help"),
-    )
-    members = _parser(groups, "members", message("cli.groups_members_help"))
-    members.add_argument("id", metavar="ID", help=message("cli.group_id_help"))
-    members.add_argument(
-        "members",
-        metavar=message("metavar.person"),
-        nargs="*",
-        help=message("cli.member_help"),
-    )
-    remove = _parser(groups, "remove", message("cli.groups_remove_help"))
-    remove.add_argument("id", metavar="ID", help=message("cli.group_id_help"))
-
-    share = commands.add_parser(
-        "share", help=message("cli.share_help"), description=message("cli.share_help")
+    share = commands.add(
+        "project share",
+        "cli.share_help",
+        "project share --project raba --visibility group --group hydro",
+        "project share --project raba --json",
     )
     share.add_argument(
-        "project", metavar=message("metavar.project"), help=message("cli.project_help")
+        "--project",
+        required=True,
+        metavar=message("metavar.project"),
+        help=message("cli.project_help"),
     )
     share.add_argument(
         "--visibility", choices=VISIBILITIES, help=message("cli.visibility_help")
@@ -161,8 +99,7 @@ def add_admin_commands(commands: _Commands) -> None:
     share.add_argument(
         "--user",
         dest="users",
-        action="extend",
-        nargs="+",
+        action="append",
         default=[],
         metavar="ID",
         help=message("cli.share_user_help"),
@@ -170,33 +107,105 @@ def add_admin_commands(commands: _Commands) -> None:
     share.add_argument(
         "--group",
         dest="groups",
-        action="extend",
-        nargs="+",
+        action="append",
         default=[],
         metavar="ID",
         help=message("cli.share_group_help"),
     )
     share.add_argument("--owner", metavar="ID", help=message("cli.owner_help"))
-    _json_option(share)
 
-    state = _subcommands(commands, "state", message("cli.state_help"))
-    export = _parser(state, "export", message("cli.state_export_help"), with_json=False)
+    commands.add("users list", "cli.users_list_help", "users list")
+    add = commands.add(
+        "users add",
+        "cli.users_add_help",
+        'users add --id anna.nowak --name "Anna Nowak" --role store_writer',
+    )
+    _id(add, "cli.user_id_help")
+    _name(add)
+    _roles(add)
+    roles = commands.add(
+        "users roles",
+        "cli.users_roles_help",
+        "users roles --id anna.nowak --role admin,store_writer",
+        "users roles --id anna.nowak",
+    )
+    _id(roles, "cli.user_id_help")
+    _roles(roles)
+    remove = commands.add(
+        "users remove", "cli.users_remove_help", "users remove --id anna.nowak"
+    )
+    _id(remove, "cli.user_id_help")
+    password = commands.add(
+        "users password",
+        "cli.users_password_help",
+        "users password --id anna.nowak",
+        "users password --id anna.nowak --temporary --stdin < password.txt",
+    )
+    _id(password, "cli.user_id_help")
+    password.add_argument(
+        "--temporary", action="store_true", help=message("cli.password_temporary_help")
+    )
+    password.add_argument(
+        "--stdin", action="store_true", help=message("cli.password_stdin_help")
+    )
+    disable = commands.add(
+        "users disable", "cli.users_disable_help", "users disable --id anna.nowak"
+    )
+    _id(disable, "cli.user_id_help")
+    enable = commands.add(
+        "users enable", "cli.users_enable_help", "users enable --id anna.nowak"
+    )
+    _id(enable, "cli.user_id_help")
+    end_sessions = commands.add(
+        "users end-sessions", "cli.users_end_help", "users end-sessions --id anna.nowak"
+    )
+    _id(end_sessions, "cli.user_id_help")
+
+    commands.add("groups list", "cli.groups_list_help", "groups list")
+    add = commands.add(
+        "groups add",
+        "cli.groups_add_help",
+        "groups add --id hydro --name Hydrologia --member anna.nowak,jan",
+    )
+    _id(add, "cli.group_id_help")
+    _name(add)
+    _members(add)
+    members = commands.add(
+        "groups members",
+        "cli.groups_members_help",
+        "groups members --id hydro --member anna.nowak,jan",
+    )
+    _id(members, "cli.group_id_help")
+    _members(members)
+    remove = commands.add(
+        "groups remove", "cli.groups_remove_help", "groups remove --id hydro"
+    )
+    _id(remove, "cli.group_id_help")
+
+    export = commands.add(
+        "state export",
+        "cli.state_export_help",
+        "state export --output archiwista-state.json",
+    )
     export.add_argument(
         "--output",
         type=Path,
         metavar=message("metavar.file"),
         help=message("cli.state_output_help"),
     )
-    restore = _parser(
-        state, "import", message("cli.state_import_help"), with_json=False
+    restore = commands.add(
+        "state import",
+        "cli.state_import_help",
+        "state import --input-file archiwista-state.json",
     )
     restore.add_argument(
-        "file",
+        "--input-file",
+        required=True,
         type=Path,
         metavar=message("metavar.file"),
         help=message("cli.state_file_help"),
     )
-    backup = _parser(state, "backup", message("cli.state_backup_help"), with_json=False)
+    backup = commands.add("state backup", "cli.state_backup_help", "state backup")
     backup.add_argument(
         "--output",
         type=Path,
@@ -225,13 +234,12 @@ def admin_main(
         ``0`` on success, ``1`` when the action is refused or fails, ``2``
         for options that do not go together.
     """
-    as_json = bool(getattr(args, "json", False))
     try:
-        if args.command == "state":
+        if args.command in _STATE:
             return _state(args, paths, out, err)
         settings = ConfigStore(paths.config_file).load()
         authorizer = Authorizer(StateStore(paths.state_file), lambda: settings)
-        if args.command == "share":
+        if args.command == "project share":
             if args.visibility is None and (args.users or args.groups or args.owner):
                 return fail(
                     err,
@@ -241,8 +249,7 @@ def admin_main(
                 )
             output = _share(args, authorizer, paths)
         else:
-            commands = _USERS if args.command == "users" else _GROUPS
-            output = commands[args.action](args, authorizer)
+            output = _ACCOUNTS[args.command](args, authorizer)
     except (SettingsValidationError, IndexUnsupportedError, StateError) as error:
         return refuse(
             exception_problem(
@@ -252,7 +259,7 @@ def admin_main(
         )
     except ArchiwistaError as error:
         return refuse(describe(error), err)
-    if as_json:
+    if args.json:
         if output.model is not None:
             out.write(output.model.model_dump_json() + "\n")
     else:
@@ -373,22 +380,22 @@ def _remove_group(args: argparse.Namespace, authorizer: Authorizer) -> _Output:
     return _Output(None, message("cli.group_removed", id=args.id))
 
 
-_USERS: dict[str, _Command] = {
-    "list": _list_users,
-    "add": _add_user,
-    "roles": _set_roles,
-    "remove": _remove_user,
-    "password": _set_password,
-    "disable": _disable_user,
-    "enable": _enable_user,
-    "end-sessions": _end_sessions,
+_ACCOUNTS: dict[str, _Command] = {
+    "users list": _list_users,
+    "users add": _add_user,
+    "users roles": _set_roles,
+    "users remove": _remove_user,
+    "users password": _set_password,
+    "users disable": _disable_user,
+    "users enable": _enable_user,
+    "users end-sessions": _end_sessions,
+    "groups list": _list_groups,
+    "groups add": _add_group,
+    "groups members": _set_members,
+    "groups remove": _remove_group,
 }
-_GROUPS: dict[str, _Command] = {
-    "list": _list_groups,
-    "add": _add_group,
-    "members": _set_members,
-    "remove": _remove_group,
-}
+_STATE = frozenset({"state export", "state import", "state backup"})
+ADMIN_COMMANDS = _ACCOUNTS.keys() | _STATE | {"project share"}
 
 
 # Project access and backups.
@@ -442,12 +449,12 @@ def _state(args: argparse.Namespace, paths: AppPaths, out: TextIO, err: TextIO) 
             err.write(message("cli.state_exported", path=args.output) + "\n")
         return 0
     try:
-        data = args.file.read_bytes()
+        data = args.input_file.read_bytes()
     except OSError as error:
         detail = error.strerror or str(error)
         missing = isinstance(error, FileNotFoundError)
         raise StateError(
-            message("cli.state_unreadable", path=args.file, detail=detail),
+            message("cli.state_unreadable", path=args.input_file, detail=detail),
             code="not_found" if missing else "io_error",
             reason="backup_missing" if missing else "backup_unreadable",
         ) from error
@@ -524,21 +531,33 @@ def _json_line(data: dict[str, object]) -> str:
 # Parsers.
 
 
-def _subcommands(commands: _Commands, name: str, text: str) -> _Commands:
-    parser = commands.add_parser(name, help=text, description=text)
-    return parser.add_subparsers(
-        dest="action", required=True, metavar=message("metavar.action")
+def _id(parser: CommandParser, help_key: str) -> None:
+    parser.add_argument("--id", required=True, metavar="ID", help=message(help_key))
+
+
+def _name(parser: CommandParser) -> None:
+    parser.add_argument(
+        "--name", metavar=message("metavar.name"), help=message("cli.name_help")
     )
 
 
-def _parser(
-    commands: _Commands, name: str, text: str, *, with_json: bool = True
-) -> argparse.ArgumentParser:
-    parser = commands.add_parser(name, help=text, description=text)
-    if with_json:
-        _json_option(parser)
-    return parser
+def _roles(parser: CommandParser) -> None:
+    parser.add_argument(
+        "--role",
+        dest="roles",
+        action="append",
+        choices=ROLES,
+        default=[],
+        help=message("cli.role_help"),
+    )
 
 
-def _json_option(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--json", action="store_true", help=message("cli.json_help"))
+def _members(parser: CommandParser) -> None:
+    parser.add_argument(
+        "--member",
+        dest="members",
+        action="append",
+        default=[],
+        metavar=message("metavar.person"),
+        help=message("cli.member_help"),
+    )

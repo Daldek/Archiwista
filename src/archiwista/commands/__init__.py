@@ -1,10 +1,10 @@
 """Commands of ``archiwista`` added per function.
 
-Each module here (``previews``, and from later steps ``owndata``,
-``compare``, ``layers``, ``producer_commands``, ``availability``, ``jobs``,
-``projects``, ``project_jobs``, ``preview_warm``, ``stations`` and ``log``)
-has ``COMMANDS`` (the names it adds), ``add_commands`` (adds them to the
-parser) and ``main`` (runs one of them),
+Each module here (``previews``, ``owndata``, ``compare``, ``layers``,
+``producer_commands``, ``availability``, ``jobs``, ``projects``, ``project_jobs``,
+``pinned_versions``, ``preview_warm``, ``stations``, ``log`` and ``schedule``)
+has ``COMMANDS`` (the full names it adds), ``add_commands`` (declares them,
+``archiwista.command_line.Commands``) and ``main`` (runs one of them),
 and is registered with one line in ``archiwista.cli.COMMAND_MODULES``. A
 command calls the functions behind the HTTP routes, without HTTP, as the
 owner of the installation (``LOCAL_OWNER``) and through the same
@@ -15,18 +15,16 @@ Polish detail goes to standard error, the ``archiwista-error/1`` document
 exit status is the registry's exit code of its code (ERR-4). A job that
 ends ``partial`` exits with 10, one that ends ``failed`` with 11, one that
 ends ``cancelled`` or ``interrupted`` with 130 (ERR §1). A wrong use of the
-command line exits with status 2
-(``argparse``, with the same document).
+command line exits with status 2 and the same document
+(``archiwista.command_line``).
 """
 
 import argparse
 from typing import Protocol, TextIO
 
+from archiwista.command_line import Commands
 from archiwista.config import AppPaths
-from archiwista.messages import message
 from archiwista.sources.registry import PluginRegistry
-
-type Commands = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 class CommandModule(Protocol):
@@ -35,7 +33,7 @@ class CommandModule(Protocol):
     COMMANDS: frozenset[str]
 
     def add_commands(self, commands: Commands) -> None:
-        """Add the module's commands to the subcommands of ``archiwista``."""
+        """Declare the module's commands."""
         ...
 
     def main(
@@ -48,11 +46,3 @@ class CommandModule(Protocol):
     ) -> int:
         """Run one of the module's commands; return the exit status."""
         ...
-
-
-def add_parser(commands: Commands, name: str, help_key: str) -> argparse.ArgumentParser:
-    """Add a command with its help text and ``--json``; return its parser."""
-    text = message(help_key)
-    parser = commands.add_parser(name, help=text, description=text)
-    parser.add_argument("--json", action="store_true", help=message("cli.json_help"))
-    return parser

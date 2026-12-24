@@ -32,11 +32,11 @@ MESSAGES = {
     "session_required": Text(
         (
             'No valid session. Open the address printed by "archiwista serve" or'
-            ' issue a new one with the "archiwista token" command.'
+            ' issue a new one with the "archiwista token create" command.'
         ),
         (
             "Brak ważnej sesji. Otwórz adres wypisany przez „archiwista serve” albo"
-            " wystaw nowy poleceniem „archiwista token”."
+            " wystaw nowy poleceniem „archiwista token create”."
         ),
     ),
     "hint_session_required": Text(
@@ -47,31 +47,32 @@ MESSAGES = {
         ),
         (
             "Zaloguj się (POST /api/v1/session/login, tryb zespołowy) albo wymień"
-            " jednorazowy token na sesję: POST /api/v1/session („archiwista token”"
-            " wypisuje adres z tokenem)."
+            " jednorazowy token na sesję: POST /api/v1/session („archiwista token"
+            " create” wypisuje adres z tokenem)."
         ),
     ),
     "token_rejected": Text(
         (
             "The token is unknown, has expired, or has already been used. Issue a new"
-            ' one with the "archiwista token" command.'
+            ' one with the "archiwista token create" command.'
         ),
         (
             "Token jest nieznany, wygasł albo został już użyty. Wystaw nowy poleceniem"
-            " „archiwista token”."
+            " „archiwista token create”."
         ),
     ),
     "session_ended": Text(
         (
             "The session has ended: the account is disabled or deleted, its"
             " sessions were ended (a password change, an administrator), or the"
-            ' owner ended the agent sessions ("archiwista token --revoke-all").'
+            ' owner ended the agent sessions ("archiwista token create --revoke-all").'
             " Open a new session."
         ),
         (
             "Sesja zakończyła się: konto jest wyłączone albo usunięte, jego sesje"
             " zakończono (zmiana hasła, administrator) albo właściciel zakończył"
-            " sesje agentów („archiwista token --revoke-all”). Otwórz nową sesję."
+            " sesje agentów („archiwista token create --revoke-all”). Otwórz nową"
+            " sesję."
         ),
     ),
     "cross_site": Text(

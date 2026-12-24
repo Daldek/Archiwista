@@ -352,7 +352,7 @@ def token_revoke_all(tmp_path: Path) -> Performed:
         issued = kasia.request("POST", "/session/tokens")
         assert issued.status_code == 201, issued.text
         since = last_entry(api.state)
-        assert main(["token", "--revoke-all"], paths=api.paths) == 0
+        assert main(["token", "create", "--revoke-all"], paths=api.paths) == 0
         expected = Logged("local", "local_owner", None, None, "*", details={"count": 1})
         return Performed(api.state, since, expected)
 

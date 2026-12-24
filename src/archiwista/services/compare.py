@@ -1,7 +1,7 @@
 """Metadata of two objects side by side (SPEC 8.5, level 1).
 
 ``compare`` answers ``GET /compare?a=<ref>&b=<ref>`` and ``archiwista
-compare REF REF`` from the local index alone: no data file is opened. For a
+version compare REF REF`` from the local index alone: no data file is opened. For a
 store version the rows are first its normalized index fields (data and
 download dates, label, campaign, survey work number, edition, full sheet and
 coverage, resolution, coordinate systems, ``nodata``, ``sha256``, size,

@@ -5,7 +5,7 @@ version of ``A``, a current one of ``B``), a version of ``C`` without
 metadata and a version of the store ``drugi``. ``POST
 /projects/{project}/groups`` and ``…/groups/{group}/pins`` pin them into
 Archiwista's project file from the index alone, ``…/unpin`` and ``DELETE
-…/groups/{group}`` remove them; ``archiwista project-pin`` and
+…/groups/{group}`` remove them; ``archiwista project pin`` and
 ``project-unpin`` do the same and refuse alike.
 """
 
@@ -561,17 +561,23 @@ def test_commands_pin_and_unpin_as_the_routes_do(
     cli_outcome = _cli(
         capsys,
         place,
-        "project-pin",
+        "project",
+        "pin",
+        "--project",
         place.project,
+        "--group",
         "Z CLI",
         "--open",
-        *[arg for path in versions for arg in ("--version", f"{STORE}:{path}")],
+        *[arg for path in versions for arg in ("--version-id", f"{STORE}:{path}")],
     )
     added = _cli(
         capsys,
         place,
-        "project-pin",
+        "project",
+        "pin",
+        "--project",
         place.project,
+        "--group",
         "z cli",
         "--add",
         "--query",
@@ -580,10 +586,13 @@ def test_commands_pin_and_unpin_as_the_routes_do(
     taken = _cli(
         capsys,
         place,
-        "project-pin",
+        "project",
+        "pin",
+        "--project",
         place.project,
+        "--group",
         "z api",
-        "--version",
+        "--version-id",
         f"{STORE}:{_path(A_OLDER)}",
     )
     api_taken = place.owner.request(
@@ -598,13 +607,25 @@ def test_commands_pin_and_unpin_as_the_routes_do(
     unpinned = _cli(
         capsys,
         place,
-        "project-unpin",
+        "project",
+        "unpin",
+        "--project",
         place.project,
+        "--group",
         "Z CLI",
         "--pin",
         f"{PRODUCER}:{_path(A_OLDER)}",
     )
-    removed = _cli(capsys, place, "project-unpin", place.project, "Z API")
+    removed = _cli(
+        capsys,
+        place,
+        "project",
+        "unpin",
+        "--project",
+        place.project,
+        "--group",
+        "Z API",
+    )
 
     # Assert
     keys = ("pinned", "already", "skipped")

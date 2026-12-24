@@ -1,7 +1,7 @@
 """Read-only commands over the local index for people, scripts and AI agents.
 
-``archiwista status``, ``sources``, ``search``, ``entry``, ``version``,
-``projects`` and ``project`` (SPEC 9) call the services of
+``archiwista status``, ``source list``, ``slot find``, ``slot show``,
+``version show``, ``project list`` and ``project show`` (SPEC 9) call the services of
 the HTTP routes (``read_health``, ``search_slots``, ``slot_card``,
 ``version_card``, ``read_projects``, ``project_card``) as the owner of the
 local installation (``LOCAL_OWNER``), whose project visibility comes from the same
@@ -9,9 +9,9 @@ local installation (``LOCAL_OWNER``), whose project visibility comes from the sa
 the same visibility filter (A-ADR-029). ``--json`` prints exactly the
 response model of the matching route on stdout; a failure prints the route's
 RFC 9457 problem there instead and exits with status 1, the Polish text
-always going to stderr. The options of ``search`` are generated from
+always going to stderr. The options of ``slot find`` are generated from
 ``CatalogFilters``, the query model of ``GET /slots``: one option per
-parameter, of the same name, validated by the same model.
+parameter, validated by the same model.
 """
 
 import argparse
@@ -43,6 +43,12 @@ from archiwista.api.projects import project_card, read_projects
 from archiwista.api.slots import search_slots, slot_card, version_card
 from archiwista.auth import LOCAL_OWNER, ProjectVisibility, WritableProjects
 from archiwista.auth.authorize import Authorizer
+from archiwista.command_line import (
+    CommandParser,
+    Commands,
+    option_name,
+    query_flag,
+)
 from archiwista.config import AppPaths, AppSettings, SettingsValidationError
 from archiwista.default_store import load_settings
 from archiwista.error_document import (
@@ -59,17 +65,9 @@ from archiwista.services.preferences import read_preferences
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore
 
-READ_COMMANDS = frozenset(
-    {"status", "sources", "search", "entry", "version", "projects", "project"}
-)
-# ``q`` is the positional QUERY of ``search``; every other parameter of
-# ``GET /slots`` is the option ``--<name with hyphens>``.
-_QUERY = "q"
 # The tiers and publication states a version's sidecar may record (A-ADR-059).
 _TIERS = frozenset({"telemetry", "operational"})
 _PUBLICATIONS = frozenset({"private", "public"})
-
-type _Commands = argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +95,7 @@ class _Output:
 
 
 class _InvalidQuery(Exception):
-    """Options of ``search`` the query model refuses (``400 validation_error``)."""
+    """Options of ``slot find`` the query model refuses (``400 validation_error``)."""
 
     def __init__(self, problem: Problem) -> None:
         super().__init__(problem.detail)
@@ -107,50 +105,67 @@ class _InvalidQuery(Exception):
 type _Command = Callable[[argparse.Namespace, _Reader], _Output]
 
 
-def add_read_commands(commands: _Commands) -> None:
+def add_read_commands(commands: Commands) -> None:
     """Add the read commands to ``archiwista`` (see the module).
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    _parser(commands, "status", "cli.status_help")
-    _parser(commands, "sources", "cli.sources_help")
-    search = _parser(commands, "search", "cli.search_help")
-    search.add_argument(
-        _QUERY,
-        nargs="?",
-        metavar=message("metavar.query"),
-        help=message("cli.search_q_help"),
+    commands.add("status", "cli.status_help", "status", "status --json")
+    projects = commands.add("project list", "cli.projects_help", "project list")
+    projects.add_argument(
+        "--store",
+        metavar=message("metavar.store"),
+        help=message("cli.projects_store_help"),
+    )
+    project = commands.add(
+        "project show", "cli.project_card_help", "project show --project raba"
+    )
+    project.add_argument(
+        "--project",
+        required=True,
+        metavar=message("metavar.project"),
+        help=message("cli.project_help"),
+    )
+    find = commands.add(
+        "slot find",
+        "cli.search_help",
+        "slot find --query N-34-130-D --product nmt",
+        "slot find --store nogat --years 2019-2023 --versions all --json",
     )
     for name in CatalogFilters.model_fields:
-        if name != _QUERY:
-            search.add_argument(
-                "--" + name.replace("_", "-"),
-                dest=name,
-                help=message(f"cli.search_{name}_help"),
-            )
-    entry = _parser(commands, "entry", "cli.entry_help")
-    entry.add_argument(
-        "store", metavar=message("metavar.store"), help=message("cli.store_id_help")
+        flag = query_flag(name)
+        find.add_argument(
+            flag,
+            dest=name,
+            metavar=option_name(flag).upper(),
+            help=message(f"cli.search_{name}_help"),
+        )
+    show = commands.add(
+        "slot show",
+        "cli.entry_help",
+        "slot show --store nogat --slot nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4",
     )
-    entry.add_argument("slot", metavar="SLOT", help=message("cli.slot_help"))
-    version = _parser(commands, "version", "cli.version_help")
-    version.add_argument(
-        "store", metavar=message("metavar.store"), help=message("cli.store_id_help")
+    _store(show)
+    show.add_argument(
+        "--slot", required=True, metavar="SLOT", help=message("cli.slot_help")
     )
+    version = commands.add(
+        "version show",
+        "cli.version_help",
+        "version show --store nogat --version-id"
+        " nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc",
+    )
+    _store(version)
     version.add_argument(
-        "version",
+        "--version-id",
+        required=True,
         metavar=message("metavar.version"),
         help=message("cli.version_path_help"),
     )
-    projects = _parser(commands, "projects", "cli.projects_help")
-    projects.add_argument("--store", help=message("cli.projects_store_help"))
-    project = _parser(commands, "project", "cli.project_card_help")
-    project.add_argument(
-        "project", metavar=message("metavar.project"), help=message("cli.project_help")
-    )
+    commands.add("source list", "cli.sources_help", "source list")
 
 
 def read_main(
@@ -206,7 +221,7 @@ def read_main(
 
 
 def search_filters(args: argparse.Namespace) -> CatalogFilters:
-    """Return the ``GET /slots`` query of the given ``search`` options.
+    """Return the ``GET /slots`` query of the given ``slot find`` options.
 
     Options left out keep the model's defaults, as parameters left out of
     the URL do; values are validated by the model as the route validates
@@ -286,7 +301,7 @@ def _version(args: argparse.Namespace, reader: _Reader) -> _Output:
         reader.preferences,
         reader.registry,
         args.store,
-        args.version,
+        args.version_id,
         visible=reader.visible,
     )
     return _Output(card, _version_text(card))
@@ -332,13 +347,14 @@ def _project(args: argparse.Namespace, reader: _Reader) -> _Output:
 
 _COMMANDS: dict[str, _Command] = {
     "status": _status,
-    "sources": _sources,
-    "search": _search,
-    "entry": _entry,
-    "version": _version,
-    "projects": _projects,
-    "project": _project,
+    "source list": _sources,
+    "slot find": _search,
+    "slot show": _entry,
+    "version show": _version,
+    "project list": _projects,
+    "project show": _project,
 }
+READ_COMMANDS = _COMMANDS.keys()
 
 
 # Text.
@@ -615,8 +631,10 @@ def _size(size: int | None) -> str:
 # Parsers.
 
 
-def _parser(commands: _Commands, name: str, help_key: str) -> argparse.ArgumentParser:
-    text = message(help_key)
-    parser = commands.add_parser(name, help=text, description=text)
-    parser.add_argument("--json", action="store_true", help=message("cli.json_help"))
-    return parser
+def _store(parser: CommandParser) -> None:
+    parser.add_argument(
+        "--store",
+        required=True,
+        metavar=message("metavar.store"),
+        help=message("cli.store_id_help"),
+    )

@@ -8,7 +8,7 @@ folders of ``exports/<name>/`` with ``README.txt`` and the sources' lines in
 than the project file, ``GET …/exports/{name}/zip`` sends the ZIP. The
 generated store's projects are in 0.5.0's names (no member ``layout``), so
 their exports lie in ``eksport/`` (A-ADR-062).
-``archiwista project-export`` and ``project-exports`` print the routes'
+``archiwista project export`` and ``project list-exports`` print the routes'
 models. Writing needs ``project.write``; reading, seeing the project.
 Offline.
 """
@@ -507,15 +507,38 @@ def test_the_commands_print_what_the_routes_answer(
 
         # Act
         by_cli = _cli(
-            capsys, paths, "project-export", YEARS, "cli", "--group", "2024", "--zip"
+            capsys,
+            paths,
+            "project",
+            "export",
+            "--project",
+            YEARS,
+            "--name",
+            "cli",
+            "--group",
+            "2024",
+            "--zip",
         )
-        listed_cli = _cli(capsys, paths, "project-exports", YEARS)
+        listed_cli = _cli(capsys, paths, "project", "list-exports", "--project", YEARS)
         listed_api = served.owner.request("GET", f"/projects/{YEARS}/exports").json()
-        unknown = _cli(capsys, paths, "project-export", YEARS, "x", "--group", "b")
+        unknown = _cli(
+            capsys,
+            paths,
+            "project",
+            "export",
+            "--project",
+            YEARS,
+            "--name",
+            "x",
+            "--group",
+            "b",
+        )
         refused = served.owner.request(
             "POST", f"/projects/{YEARS}/exports", json={"name": "x", "groups": ["b"]}
         )
-        invalid = _cli(capsys, paths, "project-export", YEARS, ".x")
+        invalid = _cli(
+            capsys, paths, "project", "export", "--project", YEARS, "--name", ".x"
+        )
 
     # Assert
     target = _directory(served, YEARS) / "eksport"

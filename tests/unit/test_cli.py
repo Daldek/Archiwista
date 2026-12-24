@@ -29,10 +29,9 @@ def test_cli_help_exits_successfully_in_polish(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Help is usable before any later command implementations are added."""
-    with pytest.raises(SystemExit) as exit_info:
-        main(["--help"])
+    status = main(["--help"])
 
-    assert exit_info.value.code == 0
+    assert status == 0
     assert "przeglądarka lokalnego magazynu" in capsys.readouterr().out
 
 
@@ -44,7 +43,7 @@ def test_cli_local_data_closed_to_other_accounts(
     os.umask(0o022)
     paths = local_paths(tmp_path)
 
-    status = main(["token", "--port", "8090"], paths=paths)
+    status = main(["token", "create", "--port", "8090"], paths=paths)
 
     capsys.readouterr()
     written = [paths.data_dir, *paths.data_dir.rglob("*")]
@@ -64,7 +63,7 @@ def _logged_by_a_command(
     before: tuple[str, ...] = (),
     after: tuple[str, ...] = (),
 ) -> tuple[int, str, str]:
-    """Run ``sources --json`` with options around it, then log at every level.
+    """Run ``source list --json`` with options around it, then log at every level.
 
     The four log calls come after the command, as the logs of a long run do.
 
@@ -75,7 +74,7 @@ def _logged_by_a_command(
         reached standard error during the whole run.
     """
     status = main(
-        [*before, "sources", "--json", *after],
+        [*before, "source", "list", "--json", *after],
         registry=NoSources(),
         paths=local_paths(tmp_path),
     )
@@ -159,7 +158,7 @@ def test_cli_refuses_a_log_level_variable_that_names_no_level(
     """A mistyped level is a ``validation_error`` that names the variable."""
     monkeypatch.setenv(ENV_LOG_LEVEL, "loud")
 
-    status = main(["sources"], registry=NoSources(), paths=local_paths(tmp_path))
+    status = main(["source", "list"], registry=NoSources(), paths=local_paths(tmp_path))
 
     captured = capsys.readouterr()
     document = refusal(captured.out, captured.err, status)
@@ -176,18 +175,20 @@ def test_cli_refuses_verbose_and_quiet_together_in_any_place(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The options exclude each other, also when one stands before the command."""
-    with pytest.raises(SystemExit) as refused:
-        main(
-            ["--verbose", "sources", "--quiet"],
-            registry=NoSources(),
-            paths=local_paths(tmp_path),
-        )
+    status = main(
+        ["--verbose", "source", "list", "--quiet"],
+        registry=NoSources(),
+        paths=local_paths(tmp_path),
+    )
 
     captured = capsys.readouterr()
-    assert refused.value.code == 2
+    assert status == 2
     document = refusal(captured.out, captured.err, 2)
     assert document["code"] == "validation_error"
-    assert document["details"] == {"reason": "usage"}
+    assert document["details"] == {
+        "reason": "exclusive_options",
+        "options": ["--verbose", "--quiet"],
+    }
 
 
 def test_cli_refuses_an_unusable_nogat_toml_that_only_doctor_reports(
@@ -203,7 +204,7 @@ def test_cli_refuses_an_unusable_nogat_toml_that_only_doctor_reports(
     paths = local_paths(tmp_path)
 
     # Act
-    status = main(["sources"], registry=NoSources(), paths=paths)
+    status = main(["source", "list"], registry=NoSources(), paths=paths)
     refused = capsys.readouterr()
     doctor = main(["doctor"], registry=NoSources(), paths=paths)
     report = capsys.readouterr().out
@@ -236,10 +237,9 @@ def test_cli_speaks_to_a_person_in_the_language_of_nogat_toml(
     monkeypatch.setenv(ENV_LOG_LEVEL, "loud")
 
     # Act
-    with pytest.raises(SystemExit):
-        main(["--help"])
+    main(["--help"])
     helped = capsys.readouterr().out
-    status = main(["sources"], registry=NoSources(), paths=local_paths(tmp_path))
+    status = main(["source", "list"], registry=NoSources(), paths=local_paths(tmp_path))
     refused = capsys.readouterr()
 
     # Assert
@@ -288,12 +288,11 @@ def test_cli_lang_renders_the_help_in_its_language_over_nogat_toml(
     _nogat_toml_in(OTHER[lang], tmp_path, monkeypatch)
 
     # Act
-    with pytest.raises(SystemExit) as helped:
-        main(_around(lang, where, "doctor", "--help"))
+    status = main(_around(lang, where, "doctor", "--help"))
     out = capsys.readouterr().out
 
     # Assert
-    assert helped.value.code == 0
+    assert status == 0
     assert message("cli.doctor_help", lang) in out
     assert message("cli.doctor_help", OTHER[lang]) not in out
 
@@ -311,21 +310,26 @@ def test_cli_lang_writes_a_usage_error_for_a_person_and_the_document_in_english(
     _nogat_toml_in(OTHER[lang], tmp_path, monkeypatch)
 
     # Act
-    with pytest.raises(SystemExit) as refused:
-        main(
-            _around(lang, where, "token", "--port", "0"),
-            paths=local_paths(tmp_path),
-        )
+    status = main(
+        _around(lang, where, "token", "create", "--port", "0"),
+        paths=local_paths(tmp_path),
+    )
     captured = capsys.readouterr()
 
     # Assert
     document = refusal(captured.out, captured.err, 2)
-    assert refused.value.code == 2
-    assert document["details"] == {"reason": "usage"}
+    assert status == 2
+    assert document["details"] == {
+        "reason": "out_of_range",
+        "option": "port",
+        "flag": "--port",
+        "value": "0",
+    }
     english = message("cli.port_invalid", "en", minimum=1)
-    assert document["message"] == f"archiwista token: argument --port: {english}"
-    line = captured.err.splitlines()[-2]
+    assert document["message"] == f"Option --port: {english}"
+    line, hint = captured.err.splitlines()[:2]
     assert line.endswith(message("cli.port_invalid", lang, minimum=1))
+    assert "archiwista token create --help" in hint
 
 
 @pytest.mark.parametrize(("lang", "where"), LANG_CASES)
@@ -345,7 +349,7 @@ def test_cli_lang_writes_the_line_of_a_refusal_and_keeps_the_document_english(
 
     # Act
     status = main(
-        _around(lang, where, "sources"),
+        _around(lang, where, "source", "list"),
         registry=NoSources(),
         paths=local_paths(tmp_path),
     )
@@ -375,13 +379,13 @@ def test_cli_lang_leaves_json_output_english(
 
     # Act
     before = main(
-        ["--lang", lang, "sources", "--json"],
+        ["--lang", lang, "source", "list", "--json"],
         registry=_MissingObserwator(),
         paths=local_paths(tmp_path),
     )
     first = capsys.readouterr().out
     after = main(
-        ["sources", "--json", "--lang", lang],
+        ["source", "list", "--json", "--lang", lang],
         registry=_MissingObserwator(),
         paths=local_paths(tmp_path),
     )

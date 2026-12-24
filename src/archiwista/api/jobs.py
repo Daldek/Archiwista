@@ -9,7 +9,7 @@ worker process runs it (``archiwista.jobs``). While another job writes the
 store's index (``scan``, ``footprints``) a second one answers ``409
 conflict`` naming that job in ``job``; unit outlines in offline mode answer
 ``409 offline_mode``. ``GET /jobs`` and ``GET /jobs/{job_id}`` read the jobs of
-every process, ``archiwista reindex`` too. ``GET /jobs/{job_id}/events`` streams a
+every process, ``archiwista index build`` too. ``GET /jobs/{job_id}/events`` streams a
 job's ``progress``, ``notice`` and ``state`` events as Server-Sent Events:
 the ``id`` of each is its number, a client resumes after ``Last-Event-ID``
 from the events kept in the index, and the stream ends after the final state
@@ -82,7 +82,7 @@ router = APIRouter(tags=["jobs"])
 
 EVENT_STREAM = "text/event-stream"
 # Seconds a stream waits for news of an event before it reads the index anyway
-# (another process's job, e.g. ``archiwista reindex``, sends none), and
+# (another process's job, e.g. ``archiwista index build``, sends none), and
 # seconds of silence after which it sends a comment keeping the connection.
 POLL_INTERVAL_S = 1.0
 KEEPALIVE_INTERVAL_S = 15.0

@@ -1,43 +1,48 @@
-"""The project commands: ``archiwista project-init`` … ``-activity``, ``-delete``.
+"""The project commands: ``archiwista project init`` … ``activity``, ``delete``.
 
-Projects are Archiwista's own file ``archiwista-project.json`` (A-ADR-049).
-``project-init KATALOG [--name NAZWA] [--description TEKST] [--area-id
-OBSZAR]`` writes a new project in a directory (``POST /projects``; a
-relative directory is taken from the current one), ``project-edit PROJEKT
-[--name NAZWA] [--description TEKST]`` changes its name or description
-(``PATCH /projects/{project}``), ``project-area PROJEKT (--area-id OBSZAR |
---clear)`` its area (``PUT /projects/{project}/area``) and ``project-store
-PROJEKT PRODUCENT --store MAGAZYN`` the store of a producer's pins (``PUT
-/projects/{project}/stores/{producer}``), ``project-pin PROJEKT ZESTAW
-(--version MAGAZYN:WERSJA … | --query JSON) [--from ŹRÓDŁO] [--add | --open]``
-pins versions the store holds into a new group (written closed; with
-``--open`` left open, a set in the making) or, with ``--add``, an open one
-the project has (``POST /projects/{project}/groups``,
-``…/groups/{group}/pins``, printing ``PinOutcome``), ``project-draft PROJEKT
-ZESTAW`` writes an empty set in the making (``POST …/groups`` with
-``open``), ``project-unpin PROJEKT ZESTAW [--pin PRODUCENT:WERSJA …]``
-removes pins of an open group or the whole group (``POST
-…/groups/{group}/unpin``, ``DELETE …/groups/{group}``), ``project-uncall
-PROJEKT ZESTAW --call N`` removes a call of an open group (``DELETE
-…/groups/{group}/calls/{call}``), ``project-close PROJEKT ZESTAW`` closes an
-open group (``POST …/groups/{group}/close``) and ``project-reopen PROJEKT
-ZESTAW`` opens a closed one for editing (``POST …/groups/{group}/reopen``,
-A-ADR-049 erratum 6): the others print the project's card as the index
-holds it right after the change (``ProjectCard``).
-``project-export PROJEKT NAZWA [--group ZESTAW …] [--zip]`` writes an
-export ``exports/NAZWA/`` (``eksport/`` in a project in 0.5.0's names; with
-``--zip`` also ``NAZWA.zip`` beside it) from
-the pins (``POST /projects/{project}/exports``, ``ProjectExport``) and
-``project-exports PROJEKT`` lists them (``GET …/exports``,
-``ProjectExports``); ``project-activity PROJEKT [--limit N]
-[--cursor ID]`` pages what was done to the project and its jobs (``GET
-…/activity``, ``ProjectActivity``); ``project-delete PROJEKT --yes``
-removes a project from Archiwista, never its data (``DELETE
-/projects/{project}``; without ``--yes`` it is refused, nothing asks), and
-``project-migrate PROJEKT [--check]`` moves a project written by 0.5.0 or
-older to 0.5.1's folder names (``POST /projects/{project}/migration``,
-``ProjectMigration``; ``--check`` prints the plan, DEV-19.10; a run follows
-the scan of the data folder it starts in the foreground). They
+Projects are Archiwista's own file ``archiwista-project.json`` (A-ADR-049). Each
+command calls the function behind a route; ``--project`` names the project and
+``--group`` one of its sets:
+
+- ``init --project-dir KATALOG [--name NAZWA] [--description TEKST] [--area-id
+  OBSZAR]`` writes a new project in a directory (``POST /projects``; a relative
+  directory is taken from the current one);
+- ``edit [--name NAZWA] [--description TEKST]`` changes its name or description
+  (``PATCH /projects/{project}``);
+- ``area (--area-id OBSZAR | --clear)`` sets its area (``PUT
+  /projects/{project}/area``);
+- ``store --producer PRODUCENT --store MAGAZYN`` sets the store of a producer's pins
+  (``PUT /projects/{project}/stores/{producer}``);
+- ``pin --group ZESTAW (--version-id MAGAZYN:WERSJA … | --query JSON) [--from ŹRÓDŁO]
+  [--add | --open]`` pins versions the store holds into a new group (written closed;
+  with ``--open`` left open, a set in the making) or, with ``--add``, an open one the
+  project has (``POST /projects/{project}/groups``, ``…/groups/{group}/pins``,
+  printing ``PinOutcome``);
+- ``draft --group ZESTAW`` writes an empty set in the making (``POST …/groups`` with
+  ``open``);
+- ``unpin --group ZESTAW [--pin PRODUCENT:WERSJA …]`` removes pins of an open group
+  or the whole group (``POST …/groups/{group}/unpin``, ``DELETE …/groups/{group}``);
+- ``uncall --group ZESTAW --call N`` removes a call of an open group (``DELETE
+  …/groups/{group}/calls/{call}``);
+- ``close --group ZESTAW`` closes an open group (``POST …/groups/{group}/close``);
+- ``reopen --group ZESTAW`` opens a closed one for editing (``POST
+  …/groups/{group}/reopen``, A-ADR-049 erratum 6);
+- ``export --name NAZWA [--group ZESTAW …] [--zip]`` writes an export
+  ``exports/NAZWA/`` (``eksport/`` in a project in 0.5.0's names; with ``--zip`` also
+  ``NAZWA.zip`` beside it) from the pins (``POST /projects/{project}/exports``,
+  ``ProjectExport``);
+- ``list-exports`` lists them (``GET …/exports``, ``ProjectExports``);
+- ``activity [--limit N] [--cursor ID]`` pages what was done to the project and its
+  jobs (``GET …/activity``, ``ProjectActivity``);
+- ``delete --yes`` removes a project from Archiwista, never its data (``DELETE
+  /projects/{project}``; without ``--yes`` it is refused, nothing asks);
+- ``migrate [--check]`` moves a project written by 0.5.0 or older to 0.5.1's folder
+  names (``POST /projects/{project}/migration``, ``ProjectMigration``; ``--check``
+  prints the plan, DEV-19.10; a run follows the scan of the data folder it starts in
+  the foreground).
+
+A command without another model named prints the project's card as the index holds it
+right after the change (``ProjectCard``). They
 call ``archiwista.services.projects`` and ``archiwista.api.projects`` without
 HTTP, as the owner of the installation (``LOCAL_OWNER``, an administrator,
 who may change every project) through the ``Authorizer`` over the state
@@ -81,7 +86,7 @@ from archiwista.api.projects import (
 )
 from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import CommandParser, Commands, TextList
 from archiwista.config import (
     AppPaths,
     AppSettings,
@@ -109,26 +114,6 @@ from archiwista.services import projects as project_service
 from archiwista.services.preferences import read_preferences
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore
-
-COMMANDS = frozenset(
-    {
-        "project-init",
-        "project-edit",
-        "project-area",
-        "project-store",
-        "project-export",
-        "project-exports",
-        "project-activity",
-        "project-delete",
-        "project-migrate",
-        "project-pin",
-        "project-draft",
-        "project-unpin",
-        "project-uncall",
-        "project-close",
-        "project-reopen",
-    }
-)
 
 # What an action prints: the route's model with ``--json`` (``None``: nothing),
 # else text for people.
@@ -182,31 +167,51 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    created = add_parser(commands, "project-init", "cli.project_init_help")
+    created = commands.add(
+        "project init",
+        "cli.project_init_help",
+        "project init --project-dir /srv/data/projects/raba --name Raba",
+    )
     created.add_argument(
-        "directory",
+        "--project-dir",
+        dest="path",
+        required=True,
         metavar=message("metavar.directory"),
         help=message("cli.project_directory_help"),
     )
     _texts(created)
     _area_id(created)
-    edited = add_parser(commands, "project-edit", "cli.project_edit_help")
+    edited = commands.add(
+        "project edit",
+        "cli.project_edit_help",
+        "project edit --project raba --name Raba",
+    )
     _project(edited)
     _texts(edited)
-    area = add_parser(commands, "project-area", "cli.project_area_help")
+    area = commands.add(
+        "project area",
+        "cli.project_area_help",
+        "project area --project raba --area-id 3f6c1e0a",
+        "project area --project raba --clear",
+    )
     _project(area)
     chosen = area.add_mutually_exclusive_group(required=True)
     _area_id(chosen)
     chosen.add_argument(
         "--clear", action="store_true", help=message("cli.project_clear_help")
     )
-    store = add_parser(commands, "project-store", "cli.project_store_cmd_help")
+    store = commands.add(
+        "project store",
+        "cli.project_store_cmd_help",
+        "project store --project raba --producer kartograf --store nogat",
+    )
     _project(store)
     store.add_argument(
-        "producer",
+        "--producer",
+        required=True,
         metavar=message("metavar.producer"),
         help=message("cli.commands_producer_help"),
     )
@@ -216,16 +221,21 @@ def add_commands(commands: Commands) -> None:
         metavar=message("metavar.store"),
         help=message("cli.project_store_help"),
     )
-    exported = add_parser(commands, "project-export", "cli.project_export_help")
+    exported = commands.add(
+        "project export",
+        "cli.project_export_help",
+        "project export --project raba --name model --zip",
+    )
     _project(exported)
     exported.add_argument(
-        "name",
+        "--name",
+        required=True,
         metavar=message("metavar.name"),
         help=message("cli.project_export_name_help"),
     )
     exported.add_argument(
         "--group",
-        action="append",
+        action=TextList,
         dest="groups",
         metavar=message("metavar.group"),
         help=message("cli.project_export_group_help"),
@@ -235,9 +245,17 @@ def add_commands(commands: Commands) -> None:
         action="store_true",
         help=message("cli.project_export_zip_help"),
     )
-    listed = add_parser(commands, "project-exports", "cli.project_exports_help")
+    listed = commands.add(
+        "project list-exports",
+        "cli.project_exports_help",
+        "project list-exports --project raba",
+    )
     _project(listed)
-    activity = add_parser(commands, "project-activity", "cli.project_activity_help")
+    activity = commands.add(
+        "project activity",
+        "cli.project_activity_help",
+        "project activity --project raba --limit 20",
+    )
     _project(activity)
     activity.add_argument(
         "--limit", metavar=message("metavar.number"), help=message("log.limit_help")
@@ -247,24 +265,39 @@ def add_commands(commands: Commands) -> None:
         metavar=message("metavar.cursor"),
         help=message("cli.project_activity_cursor_help"),
     )
-    deleted = add_parser(commands, "project-delete", "cli.project_delete_help")
+    deleted = commands.add(
+        "project delete",
+        "cli.project_delete_help",
+        "project delete --project raba --yes",
+    )
     _project(deleted)
     deleted.add_argument(
         "--yes", action="store_true", help=message("cli.project_delete_yes_help")
     )
-    migrated = add_parser(commands, "project-migrate", "cli.project_migrate_help")
+    migrated = commands.add(
+        "project migrate",
+        "cli.project_migrate_help",
+        "project migrate --project raba --check",
+    )
     _project(migrated)
     migrated.add_argument(
         "--check", action="store_true", help=message("cli.project_migrate_check_help")
     )
 
-    pin = add_parser(commands, "project-pin", "cli.project_pin_help")
+    pin = commands.add(
+        "project pin",
+        "cli.project_pin_help",
+        "project pin --project raba --group model --version-id"
+        " nogat:nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc",
+        "project pin --project raba --group model"
+        ' --query \'{"store": "nogat", "product": "nmt"}\'',
+    )
     _project(pin)
     _group(pin)
     chosen_versions = pin.add_mutually_exclusive_group(required=True)
     chosen_versions.add_argument(
-        "--version",
-        action="append",
+        "--version-id",
+        action=TextList,
         dest="versions",
         metavar=f"{message('metavar.store')}:{message('metavar.version')}",
         help=message("cli.project_version_help"),
@@ -287,20 +320,33 @@ def add_commands(commands: Commands) -> None:
     added.add_argument(
         "--open", action="store_true", help=message("cli.project_open_help")
     )
-    draft = add_parser(commands, "project-draft", "cli.project_draft_help")
+    draft = commands.add(
+        "project draft",
+        "cli.project_draft_help",
+        "project draft --project raba --group model",
+    )
     _project(draft)
     _group(draft)
-    unpinned = add_parser(commands, "project-unpin", "cli.project_unpin_help")
+    unpinned = commands.add(
+        "project unpin",
+        "cli.project_unpin_help",
+        "project unpin --project raba --group model --pin"
+        " kartograf:nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4.asc",
+    )
     _project(unpinned)
     _group(unpinned)
     unpinned.add_argument(
         "--pin",
-        action="append",
+        action=TextList,
         dest="pins",
         metavar=f"{message('metavar.producer')}:{message('metavar.version')}",
         help=message("cli.project_pin_opt_help"),
     )
-    uncalled = add_parser(commands, "project-uncall", "cli.project_uncall_help")
+    uncalled = commands.add(
+        "project uncall",
+        "cli.project_uncall_help",
+        "project uncall --project raba --group model --call 0",
+    )
     _project(uncalled)
     _group(uncalled)
     uncalled.add_argument(
@@ -310,10 +356,18 @@ def add_commands(commands: Commands) -> None:
         metavar=message("metavar.number"),
         help=message("cli.project_call_help"),
     )
-    closed = add_parser(commands, "project-close", "cli.project_close_help")
+    closed = commands.add(
+        "project close",
+        "cli.project_close_help",
+        "project close --project raba --group model",
+    )
     _project(closed)
     _group(closed)
-    reopened = add_parser(commands, "project-reopen", "cli.project_reopen_help")
+    reopened = commands.add(
+        "project reopen",
+        "cli.project_reopen_help",
+        "project reopen --project raba --group model",
+    )
     _project(reopened)
     _group(reopened)
 
@@ -378,7 +432,7 @@ def main(
 def _init(args: argparse.Namespace, place: _Place) -> _Output:
     """Create a project as ``POST /projects`` does; print its card."""
     given = _given(args, "name", "description", "area_id")
-    body = _body(ProjectRequest, {"path": os.path.abspath(args.directory), **given})
+    body = _body(ProjectRequest, {"path": os.path.abspath(args.path), **given})
     key = project_service.create_project(
         place.registry,
         place.settings,
@@ -488,7 +542,7 @@ def _exports(args: argparse.Namespace, place: _Place) -> _Output:
 
 
 def _export_text(project: str, answer: ProjectExport) -> str:
-    """Return what ``project-export`` prints for people."""
+    """Return what ``project export`` prints for people."""
     text: str = message(
         "cli.project_exported",
         name=answer.name,
@@ -506,7 +560,7 @@ def _export_text(project: str, answer: ProjectExport) -> str:
 
 
 def _exports_text(answer: ProjectExports) -> str:
-    """Return what ``project-exports`` prints for people."""
+    """Return what ``project list-exports`` prints for people."""
     if not answer.items:
         return message("cli.no_project_exports")
     lines = []
@@ -550,7 +604,7 @@ def _activity(args: argparse.Namespace, place: _Place) -> _Output:
 
 
 def _activity_text(answer: ProjectActivity) -> str:
-    """Return what ``project-activity`` prints for people: a line per entry."""
+    """Return what ``project activity`` prints for people: a line per entry."""
     lines = []
     for item in answer.items:
         actor = item.actor_name or item.actor
@@ -609,7 +663,7 @@ def _migrate(args: argparse.Namespace, place: _Place) -> _Output:
     """Migrate a project as ``POST /projects/{project}/migration`` does.
 
     ``--check`` prints the plan. A run follows the ``own_scan`` of the data
-    folder it started in the foreground, as ``own-scan`` does, and prints the
+    folder it started in the foreground, as ``file scan`` does, and prints the
     migration as it was done.
     """
     body = _body(MigrationRequest, {"check": args.check})
@@ -647,7 +701,7 @@ def _migrate(args: argparse.Namespace, place: _Place) -> _Output:
 
 
 def _migration_text(answer: ProjectMigration) -> str:
-    """Return what ``project-migrate`` prints for people."""
+    """Return what ``project migrate`` prints for people."""
     lines = [message(f"cli.project_migration_{answer.status}", project=answer.project)]
     for folder in answer.folders:
         if folder.action == "unchanged":
@@ -840,22 +894,23 @@ def _json(text: str) -> object:
 
 
 _ACTIONS: dict[str, _Action] = {
-    "project-init": _init,
-    "project-edit": _edit,
-    "project-area": _area,
-    "project-store": _store,
-    "project-export": _export,
-    "project-exports": _exports,
-    "project-activity": _activity,
-    "project-delete": _delete,
-    "project-migrate": _migrate,
-    "project-pin": _pin,
-    "project-draft": _draft,
-    "project-unpin": _unpin,
-    "project-uncall": _uncall,
-    "project-close": _close,
-    "project-reopen": _reopen,
+    "project init": _init,
+    "project edit": _edit,
+    "project area": _area,
+    "project store": _store,
+    "project export": _export,
+    "project list-exports": _exports,
+    "project activity": _activity,
+    "project delete": _delete,
+    "project migrate": _migrate,
+    "project pin": _pin,
+    "project draft": _draft,
+    "project unpin": _unpin,
+    "project uncall": _uncall,
+    "project close": _close,
+    "project reopen": _reopen,
 }
+COMMANDS = frozenset(_ACTIONS)
 
 # What keeps a command from opening the settings, the state or the index.
 _UNUSABLE = (
@@ -883,23 +938,27 @@ def _body[Body: BaseModel](model: type[Body], given: dict[str, Any]) -> Body:
         raise _InvalidBody(validation_problem(located)) from None
 
 
-def _project(parser: argparse.ArgumentParser) -> None:
-    """Add the project, the first argument of a command on a project."""
+def _project(parser: CommandParser) -> None:
+    """Add ``--project``, required."""
     parser.add_argument(
-        "project", metavar=message("metavar.project"), help=message("cli.project_help")
+        "--project",
+        required=True,
+        metavar=message("metavar.project"),
+        help=message("cli.project_help"),
     )
 
 
-def _group(parser: argparse.ArgumentParser) -> None:
-    """Add the group, the second argument of a command on a group."""
+def _group(parser: CommandParser) -> None:
+    """Add ``--group``, required."""
     parser.add_argument(
-        "group",
+        "--group",
+        required=True,
         metavar=message("metavar.group"),
         help=message("cli.project_group_help"),
     )
 
 
-def _texts(parser: argparse.ArgumentParser) -> None:
+def _texts(parser: CommandParser) -> None:
     """Add ``--name`` and ``--description``."""
     parser.add_argument(
         "--name", metavar=message("metavar.name"), help=message("cli.project_name_help")
@@ -912,7 +971,7 @@ def _texts(parser: argparse.ArgumentParser) -> None:
 
 
 def _area_id(
-    parser: argparse.ArgumentParser | argparse._MutuallyExclusiveGroup,
+    parser: CommandParser | argparse._MutuallyExclusiveGroup,
 ) -> None:
     """Add ``--area-id``."""
     parser.add_argument(

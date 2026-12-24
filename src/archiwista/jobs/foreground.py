@@ -3,7 +3,7 @@
 ``run_foreground`` submits a job to the command's own ``JobSupervisor`` and
 follows it to its end: what the command makes of each event (progress,
 notices) goes to standard error, and Ctrl+C cancels the job and waits until
-it ends (a scan abandons its pass). ``archiwista reindex`` and ``preview
+it ends (a scan abandons its pass). ``archiwista index build`` and ``preview
 --build`` run on it.
 
 A kind that joins active jobs (``preview``, ``own_scan``) may hand the
