@@ -158,6 +158,11 @@ command-line interface may change.
 
 ### Fixed
 
+- **What Kartograf or Obserwator refuses is said in both languages**: the error document of the command
+  line is English, as documented, also where the line for a person is Polish, and the text of a pinned
+  version whose call cannot be rebuilt (`command_refusal`, `version command`) follows the language of
+  each reader. The index gains the column `version_calls.refusal_pl` in place; a text kept before stays
+  as it is until the producer is asked again, which a new version of it causes.
 - **The first previews and map tiles come sooner**: a file is given to a render process that is already
   started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the

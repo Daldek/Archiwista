@@ -1367,9 +1367,7 @@ stream have `Content-Language` (`en` or `pl`) and `Vary: Accept-Language`;
 images, `/api/v1/openapi.json` (English always) and the files of the interface
 have neither. What is written when it happens, and not when it is read, stays
 Polish whatever the request says: the `detail` of a store that is not
-`available`, the `message` of the `notice` events of a job (section 9), and the
-producer's text of a version whose call it does not rebuild
-(`command_not_rebuildable`, `command_refusal`), which the index keeps.
+`available`, and the `message` of the `notice` events of a job (section 9).
 
 Base decisions on `status`, `code` and `details.reason`, never on the text of
 `detail`.
