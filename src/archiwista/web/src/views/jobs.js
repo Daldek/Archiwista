@@ -140,7 +140,7 @@ function QueueTab({ route }) {
     [limit],
   );
   const shown = queue.data ? queue.data.items.filter((job) => kept(filter, job, session)) : [];
-  const projectName = useProjectNames();
+  const { byAddress: projectName } = useProjectNames();
   let list;
   if (!queue.data) list = queue.problem ? null : html`<${Spinner} />`;
   else if (shown.length) {
