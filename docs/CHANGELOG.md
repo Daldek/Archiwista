@@ -172,6 +172,10 @@ command-line interface may change.
 - The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
 - `HEAD` of the start page and of the user guide (`/`, `/guide`) answers as `GET` does, without the
   page; it answered `405`, also for a link checker that followed `/instrukcja`.
+- A link followed while the page was still loading goes where it leads, in Firefox too: the page
+  loaded itself again and the person stayed on it.
+- A page whose modules do not come within 30 seconds says that it did not start, with
+  „Wczytaj ponownie”; it kept its spinner for good. When they come later, the interface starts.
 
 ## [0.10.0] - 2026-12-23
 
