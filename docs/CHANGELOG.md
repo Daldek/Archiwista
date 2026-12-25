@@ -5,6 +5,29 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.11.1] - 2026-12-25
+
+A patch with newer Kartograf and Obserwator: Archiwista's own code does not change. Downloads of Polish
+orthophoto sheets and of areas in PL-2000 sheets could be wrong or incomplete with 0.11.0 and earlier.
+
+**What to check after the upgrade:**
+
+- **Sheets of the Polish orthophoto,** above all PL-2000 sheets of cities, may be of an older flight than
+  the newest one. Kartograf's notes have one command that finds them
+  ([0.15.3](https://github.com/Daldek/Kartograf/releases/tag/v0.15.3)).
+- **An area in PL-2000 sheets** may lack those near the western border of a zone: run the same download
+  again ([0.15.2](https://github.com/Daldek/Kartograf/releases/tag/v0.15.2)).
+- **A download may now end with `broken_version`:** the stored file was damaged before, such as one cut
+  short by a full disk, and was reported as good. Run Kartograf's command with `--force`
+  ([0.15.1](https://github.com/Daldek/Kartograf/releases/tag/v0.15.1)).
+
+### Changed
+
+- **Kartograf is pinned at `v0.15.3`** (it was `v0.15.0`). The range stays `>=0.15.0,<0.16`.
+- **Obserwator is pinned at `v3.13.1`** (it was `v3.13.0`). The range stays `>=3.13.0,<4`. It downloads
+  station files of ČHMÚ also into a raw root that does not exist yet; the download ended with
+  `store_unavailable`.
+
 ## [0.11.0] - 2026-12-25
 
 A minor release: an anonymous read-only demo, projects that keep their history when their folder
