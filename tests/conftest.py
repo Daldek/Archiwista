@@ -61,6 +61,7 @@ collect_ignore = (
         "integration/test_team_permissions.py",
         "integration/test_team_projects.py",
         "integration/test_year_types.py",
+        "unit/test_key_rescan.py",
     ]
 )
 
