@@ -199,6 +199,10 @@ command-line interface may change.
 
 ### Fixed
 
+- **A scan that reads the series again takes less time**, as the first one after an update does and
+  every one after a new day of hourly data. The years of a variable with thousands of gaps were
+  counted by walking all its gaps once for each year; now once. On a share the monthly indexes of
+  an hourly series are read in parallel (`scan_threads`), as the rest of the store.
 - **A stop of the server has a bound**: it waits up to 35 s for the requests under way and then ends them.
   A long download held it for as long as it ran, or until the service manager killed the server. The
   download can be resumed. [USAGE](USAGE.md), "Stopping the server".
