@@ -58,7 +58,7 @@ wheels = [
 
 [[package]]
 name = "archiwista"
-version = "0.11.0"
+version = "0.11.1"
 source = { editable = "." }
 dependencies = [
     { name = "affine" },
@@ -102,7 +102,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.15.3" },
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.7,<3" },
-    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.13.0" },
+    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.13.1" },
     { name = "packaging", specifier = ">=24" },
     { name = "platformdirs", specifier = ">=4,<5" },
     { name = "pydantic", specifier = ">=2,<3" },
@@ -1246,8 +1246,8 @@ wheels = [
 
 [[package]]
 name = "obserwator"
-version = "3.13.0"
-source = { git = "https://github.com/Daldek/Obserwator?rev=v3.13.0#7bcabcb4c62aa5704a27683274e5b1be3126b761" }
+version = "3.13.1"
+source = { git = "https://github.com/Daldek/Obserwator?rev=v3.13.1#cf91ffb96acbc1e2b86a52050a5196312e9a51e0" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },
