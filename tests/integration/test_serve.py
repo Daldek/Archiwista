@@ -541,14 +541,11 @@ def _session(client: httpx.Client, token: str) -> dict[str, str]:
 
 @contextmanager
 def _owner(server: AppServer) -> Iterator[httpx.Client]:
-    """Yield a client of the owner's session, from the server's one-time address.
-
-    It waits as long as the server takes: the first look at a file starts a renderer,
-    whose own time limit is longer than the client's default.
-    """
+    """Yield a client of the owner's session, from the server's one-time address."""
     token = server.url.partition("#token=")[2]
-    base = f"http://127.0.0.1:{server.port}"
-    with httpx.Client(base_url=base, timeout=None) as client:
+    # httpx waits 5 s by itself; the first answer about a raster and its first tile load
+    # the readers, which took 16 s and 2 s on a computer busy with other tests
+    with httpx.Client(base_url=f"http://127.0.0.1:{server.port}", timeout=60) as client:
         exchanged = client.post("/api/v1/session", json={"token": token})
         assert exchanged.status_code == 200, exchanged.text
         client.headers[CSRF_HEADER] = exchanged.json()["csrf_token"]
