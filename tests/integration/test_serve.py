@@ -24,12 +24,14 @@ import pytest
 from archiwista import server as server_module
 from archiwista.api import health
 from archiwista.cli import main
+from archiwista.index import own_file_id
 from archiwista.security import CSRF_HEADER, LOOPBACK_HOST, SESSION_COOKIE, TOKEN_TTL
 from archiwista.server import AppServer, LaunchFile, open_in_browser
 from archiwista.sources.registry import load_registry
 from tests.fixtures.api_session import assert_problem
 from tests.fixtures.cli_errors import refusal
 from tests.fixtures.local_server import NoSources, local_paths, server_nodelay, serving
+from tests.fixtures.own_data_api import FIRST, scan_own
 from tests.fixtures.preview_api import (
     center_tile_url,
     entry_of,
@@ -288,6 +290,43 @@ def test_serve_leaves_tiles_and_interface_files_below_400_out_of_the_access_log(
         (urlsplit(str(beyond.url)).path, 404),
         ("/static/nothing.css", 404),
     ]
+
+
+def test_serve_a_stop_cuts_a_download_that_can_be_resumed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A client that reads slowly holds a stop for its bound and no longer.
+
+    The client sees a connection that ends early, not a whole file, and the next
+    server gives it the rest.
+    """
+    monkeypatch.setattr(server_module, "REQUEST_STOP_TIMEOUT_S", 1)
+    store, paths = scanned_store(tmp_path)
+    folder = store.base / store.project(FIRST).path / "dane"
+    folder.mkdir(exist_ok=True)
+    content = os.urandom(1024) * (32 * 1024)  # more than the sockets' buffers
+    (folder / "duzy.bin").write_bytes(content)
+    scan_own(paths)
+    url = f"/api/v1/projects/{FIRST}/files/{own_file_id('duzy.bin')}/file"
+    received = bytearray()
+
+    with (
+        serving(paths) as (server, _),
+        _owner(server) as owner,
+        owner.stream("GET", url) as answer,
+    ):
+        server.stop()
+        with pytest.raises(httpx.RemoteProtocolError):
+            for part in answer.iter_raw():  # the whole file would take 25 s
+                received += part
+                time.sleep(0.05)
+    with serving(paths) as (server, _), _owner(server) as owner:
+        rest = owner.get(url, headers={"Range": f"bytes={len(received)}-"})
+
+    assert answer.status_code == 200
+    assert 0 < len(received) < len(content)
+    assert rest.status_code == 206
+    assert bytes(received) + rest.content == content
 
 
 def test_serve_logs_an_unhandled_exception_as_an_app_record(
