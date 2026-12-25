@@ -1,4 +1,4 @@
-"""The command ``archiwista reindex``."""
+"""The command ``archiwista index build``."""
 
 from archiwista.messages import Text
 

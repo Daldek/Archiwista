@@ -172,7 +172,9 @@ def _succeeded(ran: subprocess.CompletedProcess[str]) -> None:
 
 def _options(capsys: pytest.CaptureFixture[str], place: Place, line: str) -> str:
     """Return the options of a pasted line, as Archiwista parses it, as JSON."""
-    parsed = _archiwista(capsys, place, "commands", "parse", "kartograf", line)
+    parsed = _archiwista(
+        capsys, place, "commands", "parse", "--producer", "kartograf", "--line", line
+    )
     assert parsed["command"] == COMMAND
     assert parsed["options"] == kartograf.parse_command(line).options
     return json.dumps(parsed["options"])
@@ -245,7 +247,16 @@ def _scan_problems(place: Place) -> tuple[IssueRef, ...]:
 
 def _badges(capsys: pytest.CaptureFixture[str], place: Place) -> list[str]:
     """Return the store's badge of each year of the kept report (no network)."""
-    argv = ["availability", "show", AREA.id, "--product", "nmt", "--store", STORE]
+    argv = [
+        "availability",
+        "show",
+        "--area-id",
+        AREA.id,
+        "--product",
+        "nmt",
+        "--store",
+        STORE,
+    ]
     shown = _archiwista(capsys, place, *argv, *VARIANT)
     return [row["local"]["state"] for row in shown["rows"] if row["local"] is not None]
 
@@ -258,14 +269,31 @@ def test_uc01_a_download_through_archiwista_equals_the_command_line(
     options = _options(capsys, place, LINE)
 
     # Act: UC-01 in Archiwista: the source's years, the plan, the download.
-    asked = ["availability", "check", AREA.id, "--product", "nmt", "--store", STORE]
+    asked = [
+        "availability",
+        "fetch",
+        "--area-id",
+        AREA.id,
+        "--product",
+        "nmt",
+        "--store",
+        STORE,
+    ]
     report = _archiwista(capsys, place, *asked, *VARIANT, "--force")
     given = json.dumps({"command": COMMAND, "options": json.loads(options)})
-    call = ["kartograf", "--store", STORE, "--call", given]
-    plan = _archiwista(capsys, place, "jobs", "start", "check", *call)
+    call = ["--producer", "kartograf", "--store", STORE, "--call", given]
+    plan = _archiwista(capsys, place, "jobs", "start", "--kind", "check", *call)
     after_plan = _entries(place.root)
     download = _archiwista(
-        capsys, place, "jobs", "start", "download", *call, "--plan", plan["id"]
+        capsys,
+        place,
+        "jobs",
+        "start",
+        "--kind",
+        "download",
+        *call,
+        "--plan",
+        plan["id"],
     )
     badges = _badges(capsys, place)
     # The same command through Kartograf's command line.

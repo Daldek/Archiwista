@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import re
 import tomllib
-from importlib.metadata import version
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -23,6 +23,8 @@ PROJECTS = (
     "archiwista|goniec|hydraulik|hydrograf|hydrolog|kartograf|koga|latarnik|meteorolog"
     "|nogat|obserwator|oceanolog|retman|statystyk|szkarpawa|tuga"
 )
+ADDRESS = "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista"
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
 HISTORY = ("docs/decisions/", "docs/DECISIONS.md", "docs/CHANGELOG.md")
 SUFFIXES = {".html", ".js", ".json", ".md", ".mjs", ".py", ".sh", ".toml", ".txt"}
 
@@ -107,21 +109,41 @@ def test_the_metadata_names_other_projects_by_address() -> None:
     assert [r for r in named if " @ git+" not in r or problems(r)] == []
 
 
-def test_the_fix_of_a_missing_source_names_the_running_release() -> None:
-    """The extra is installed at the tag of the version that runs."""
+@pytest.mark.parametrize(
+    ("version", "origin", "expected"),
+    [
+        ("1.2.0", None, f"{ADDRESS}@v1.2.0"),
+        (
+            "1.3.0.dev0",
+            f'{{"vcs_info": {{"commit_id": "{COMMIT}"}}}}',
+            f"{ADDRESS}@{COMMIT}",
+        ),
+        ("1.3.0.dev0", '{"dir_info": {"editable": true}}', ".[obserwator]"),
+        ("1.3.0.dev0", None, ".[obserwator]"),
+    ],
+)
+def test_the_fix_of_a_missing_source_names_the_running_version(
+    monkeypatch: pytest.MonkeyPatch, version: str, origin: str | None, expected: str
+) -> None:
+    """The tag of a release, the commit of a development version, or the checkout."""
+    app = SimpleNamespace(version=version, read_text=lambda name: origin)
+    monkeypatch.setattr("importlib.metadata.distribution", lambda name: app)
+    monkeypatch.setattr("importlib.metadata.requires", lambda name: [])
+
     requirement = install_requirement("obserwator")
 
-    assert requirement == (
-        "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista"
-        f"@v{version('archiwista')}"
-    )
+    assert requirement == expected
     assert problems(f'pip install "{requirement}"') == []
 
 
-def test_the_readme_clones_the_running_release() -> None:
-    """A release raises the tag here with the version of ``pyproject.toml``."""
+def test_the_readme_clones_the_last_release() -> None:
+    """A release raises the tag here with its section of the CHANGELOG."""
     tags = re.findall(
         r"--branch v([\d.]+) .*/Daldek/Archiwista", _text(ROOT / "README.md")
     )
 
-    assert set(tags) == {version("archiwista")}
+    changelog = _text(ROOT / "docs/CHANGELOG.md")
+    released = re.search(r"^## \[(\d[\d.]*)\]", changelog, re.MULTILINE)
+
+    assert released is not None
+    assert set(tags) == {released[1]}

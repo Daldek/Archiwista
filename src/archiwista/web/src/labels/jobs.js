@@ -36,7 +36,7 @@ export const jobs = {
   list: "Lista zadań",
   more: "Pokaż starsze",
   oldest:
-    "Widać {count} najnowszych zadań; starsze wypisuje „archiwista jobs list --cursor …” albo GET /api/v1/jobs.",
+    "Widać {count} najnowszych zadań; starsze wypisuje w terminalu polecenie „archiwista jobs list”.",
   /** Who started a job: the session's own person, an agent of a person, the scheduler. */
   who: {
     you: "Ty",

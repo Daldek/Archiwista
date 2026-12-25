@@ -6,7 +6,7 @@ order: of Obserwator's versions the lines of their data's origin, of a
 producer that names no origin (Kartograf) its sidecar's attribution, as the
 project's export writes them in ``ATTRIBUTION.txt``. ``GET /projects`` merges
 those of the listed projects; a project without such data has none. The
-command ``archiwista project`` ends its text with them. Offline, over the
+command ``archiwista project show`` ends its text with them. Offline, over the
 index of a scanned copy of ``complete_pl_cz`` and a generated Kartograf store.
 """
 
@@ -159,13 +159,17 @@ def test_the_list_merges_the_lines_of_its_projects(served: Served) -> None:
 def test_the_project_command_ends_its_text_with_the_lines(
     served: Served, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``archiwista project``: the card, then the lines, indented, last."""
+    """``archiwista project show``: the card, then the lines, indented, last."""
     # Arrange
     key = served.projects["czeskie"]
     capsys.readouterr()
 
     # Act
-    status = main(["project", key], registry=served.registry, paths=served.paths)
+    status = main(
+        ["project", "show", "--project", key],
+        registry=served.registry,
+        paths=served.paths,
+    )
 
     # Assert
     assert status == 0

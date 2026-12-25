@@ -41,7 +41,7 @@ and data (``POST …/scan`` refreshes it); a working file or a snapshot of a
 data folder that breaks the rules of its scan now (a symbolic link out of
 the project put in its place) is ``409 own_folder_invalid``, its card has
 no preview. Routes only translate: the
-functions here are what ``archiwista files``, ``file`` and ``snapshot``
+functions here are what ``archiwista file list``, ``file`` and ``snapshot``
 call too. The routes starting jobs (``…/scan``, ``…/snapshots``) are in
 ``job_router``, served with the job supervisor.
 """

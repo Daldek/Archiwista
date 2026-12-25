@@ -32,9 +32,14 @@ TYPED = "kajak-po-Rabie-o-swicie"
 # Each change that would leave the team without an administrator who can sign
 # in, at the terminal and over HTTP.
 LAST_ADMIN_CHANGES = [
-    (("users", "disable", ADMIN), "PATCH", f"/users/{ADMIN}", {"disabled": True}),
-    (("users", "roles", ADMIN), "PATCH", f"/users/{ADMIN}", {"roles": []}),
-    (("users", "remove", ADMIN), "DELETE", f"/users/{ADMIN}", None),
+    (
+        ("users", "disable", "--id", ADMIN),
+        "PATCH",
+        f"/users/{ADMIN}",
+        {"disabled": True},
+    ),
+    (("users", "roles", "--id", ADMIN), "PATCH", f"/users/{ADMIN}", {"roles": []}),
+    (("users", "remove", "--id", ADMIN, "--yes"), "DELETE", f"/users/{ADMIN}", None),
 ]
 
 
@@ -153,7 +158,7 @@ def test_cli_sets_a_password_read_from_standard_input(
 
     # Act
     status, out, err = command(
-        team, capsys, "users", "password", PERSON, "--stdin", *option
+        team, capsys, "users", "password", "--id", PERSON, "--stdin", *option
     )
 
     # Assert
@@ -197,14 +202,17 @@ def test_cli_refuses_a_password_the_policy_or_the_repetition_refuses(
         return next(answers)
 
     monkeypatch.setattr("getpass.getpass", type_unseen)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
     before = team.state.snapshot()
 
     # Act
     if len(typed) == 1:
         monkeypatch.setattr("sys.stdin", io.StringIO(f"{typed[0]}\n"))
-        status, out, err = command(team, capsys, "users", "password", PERSON, "--stdin")
+        status, out, err = command(
+            team, capsys, "users", "password", "--id", PERSON, "--stdin"
+        )
     else:
-        status, out, err = command(team, capsys, "users", "password", PERSON)
+        status, out, err = command(team, capsys, "users", "password", "--id", PERSON)
 
     # Assert
     document = refusal(out, err, status)
@@ -218,6 +226,29 @@ def test_cli_refuses_a_password_the_policy_or_the_repetition_refuses(
     assert team.state.snapshot() == before
 
 
+def test_a_password_without_a_terminal_needs_the_flag_that_reads_it(
+    team: Api,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A script is told of ``--stdin``, never asked (AGI-3.5)."""
+    # Arrange
+    monkeypatch.setattr("sys.stdin", io.StringIO(f"{TYPED}\n"))
+
+    # Act
+    status, out, err = command(team, capsys, "users", "password", "--id", PERSON)
+
+    # Assert
+    document = refusal(out, err, status)
+    assert document["code"] == "validation_error"
+    assert document["details"] == {
+        "reason": "missing_option",
+        "option": "stdin",
+        "flag": "--stdin",
+    }
+    assert team.state.password_record(PERSON) is None
+
+
 def test_unknown_account_is_refused_alike_at_the_terminal_and_over_http(
     team: Api,
     capsys: pytest.CaptureFixture[str],
@@ -229,7 +260,9 @@ def test_unknown_account_is_refused_alike_at_the_terminal_and_over_http(
     monkeypatch.setattr("sys.stdin", io.StringIO(f"{TYPED}\n"))
 
     # Act
-    status, out, err = command(team, capsys, "users", "password", "nikt", "--stdin")
+    status, out, err = command(
+        team, capsys, "users", "password", "--id", "nikt", "--stdin"
+    )
     answered = admin.request("POST", "/users/nikt/password")
 
     # Assert
@@ -288,8 +321,8 @@ def test_another_administrator_who_can_sign_in_lets_the_first_go(
         save_team(team.paths, trusted_proxies=["192.0.2.1"], proxy_user_header="X-User")
 
     # Act
-    disabled = command(team, capsys, "users", "disable", ADMIN)
-    refused = command(team, capsys, "users", "disable", "ada")
+    disabled = command(team, capsys, "users", "disable", "--id", ADMIN)
+    refused = command(team, capsys, "users", "disable", "--id", "ada")
 
     # Assert
     status, out, err = disabled

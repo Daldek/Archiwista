@@ -5,7 +5,7 @@ permission checks can be added without rewriting the layers. Local mode
 knows one person, the owner of the computer: the principal ``local`` with
 the roles ``admin`` and ``store_writer`` and no groups. A session opened with
 the startup address belongs to the owner (``local_owner``); one opened with a
-token from ``archiwista token`` or ``POST /api/v1/session/tokens`` is an
+token from ``archiwista token create`` or ``POST /api/v1/session/tokens`` is an
 ``agent`` acting for the principal that minted the token. Scheduled scans
 run as the ``scheduler``, for the owner. A session keeps only who acts and
 how (id and kind): roles and groups are read again for every request.

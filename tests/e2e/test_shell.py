@@ -207,9 +207,11 @@ def test_no_session_shows_instruction(serve: Serve, tab: Tab) -> None:
 
     tab.page.goto(served.base + "/")
     expect(tab.page.get_by_role("heading", name="Wymagana sesja")).to_be_visible()
-    expect(tab.page.get_by_text("Ta karta nie zna tokenu sesji")).to_be_visible()
+    expect(
+        tab.page.get_by_text("Ta karta przeglądarki nie ma jeszcze dostępu")
+    ).to_be_visible()
     expect(tab.page.get_by_text("Otwórz adres z terminala")).to_be_visible()
-    expect(tab.page.get_by_text("archiwista token", exact=True)).to_be_visible()
+    expect(tab.page.get_by_text("archiwista token create", exact=True)).to_be_visible()
     open_shell(tab.page, served.token_url())
     tab.page.context.clear_cookies()
     tab.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -542,6 +544,49 @@ def test_a_module_that_never_loads_leaves_a_message_not_a_reload_loop(
     assert page_loads(tab, served) == 3
     expect(tab.page.locator(".boot .spinner")).to_have_count(0)
     tab.assert_clean()
+
+
+def test_leaving_the_page_while_its_modules_load_goes_where_the_person_went(
+    serve: Serve, engine_tab: Tab
+) -> None:
+    """Firefox fails the imports of the page being left; it is not loaded again."""
+    served = serve()
+    page = engine_tab.page
+    waiting: list[Route] = []
+    page.route(START_MODULE, lambda route: waiting.append(route))
+    page.goto(f"{served.base}/", wait_until="commit")
+    while not waiting:
+        page.wait_for_timeout(20)
+
+    page.goto(f"{served.base}/guide")
+
+    assert urlsplit(page.url).path == "/guide"
+    page.wait_for_timeout(300)
+    assert urlsplit(page.url).path == "/guide"
+    assert page_loads(engine_tab, served) == 1
+
+
+def test_modules_that_never_come_leave_a_message_and_still_start_the_page(
+    serve: Serve, tab: Tab
+) -> None:
+    """A browser may leave a request pending for good: the spinner has an end."""
+    served = serve()
+    page = tab.page
+    waiting: list[Route] = []
+    page.route(START_MODULE, lambda route: waiting.append(route))
+    page.clock.install()
+    page.goto(served.token_url(), wait_until="commit")
+    while not waiting:
+        page.wait_for_timeout(20)
+    expect(page.locator(".boot .spinner")).to_be_visible()
+
+    page.clock.fast_forward(30_000)
+    expect(page.get_by_role("alert")).to_contain_text(START_FAILED)
+    waiting[0].continue_()
+
+    expect(page.get_by_role("alert")).to_have_count(0)
+    expect(page.get_by_role("navigation").first).to_be_visible()
+    assert page_loads(tab, served) == 1
 
 
 def test_loads_the_browser_stops_on_leaving_a_page_raise_no_error_of_the_page(

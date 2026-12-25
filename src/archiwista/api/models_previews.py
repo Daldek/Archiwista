@@ -1,4 +1,4 @@
-"""Models of the previews over HTTP and ``archiwista preview``.
+"""Models of the previews over HTTP and ``archiwista preview show``.
 
 ``PreviewInfo`` describes the preview of one object (``GET …/preview``):
 what it shows and in which state, why something is missing (a code with a

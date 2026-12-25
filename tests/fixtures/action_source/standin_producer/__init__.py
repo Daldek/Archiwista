@@ -215,6 +215,10 @@ class NotRebuildableError(Exception):
     reason = "command_not_rebuildable"
 
 
+# The names of an earlier version of the producer, each with the one it has now.
+OLD_NAMES = {"series get": "series fetch", "gauge": "station"}
+
+
 def list_commands() -> list[str]:
     """Return the names of the commands, in the order of the catalog."""
     return list(_COMMANDS)

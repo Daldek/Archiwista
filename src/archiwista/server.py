@@ -1,4 +1,4 @@
-"""``archiwista serve`` and ``archiwista token``: the server and its tokens.
+"""``archiwista serve`` and ``archiwista token create``: the server and its tokens.
 
 ``serve`` first refuses SQLite files on an SMB mount where SQLite cannot write
 (``local_state.share_problems``, A-ADR-067), then checks where it may listen
@@ -35,10 +35,12 @@ writes the daily copy of the state database (``StateBackups``, A-ADR-067), the
 runs the alert's command when one goes wrong (A-ADR-065), and the
 ``RenderPool`` renders previews into the preview cache (reconciled at the
 start); the job and render processes write their warnings and errors to the
-same logs. Stopping ends the open job event streams first (they would hold it
-until their jobs end), then interrupts running jobs and ends the render
-processes. ``token`` prints the one-time address of an agent's session, or
-ends every agent session (``--revoke-all``).
+same logs.
+Stopping ends the open job event streams first (they would hold it until their
+jobs end), waits at most ``REQUEST_STOP_TIMEOUT_S`` for the other requests,
+then interrupts running jobs and ends the render processes. ``token`` prints
+the one-time address of an agent's session, or ends every agent session
+(``--revoke-all``).
 
 With the table ``[demo]`` (A-ADR-073) ``serve`` shows one closed set to anyone
 instead (``_serve_demo``): it copies the set out of the index as the last scan left
@@ -50,6 +52,7 @@ import asyncio
 import contextlib
 import html
 import ipaddress
+import json
 import os
 import secrets
 import signal
@@ -98,6 +101,7 @@ from archiwista.index.schema import IndexUnsupportedError, initialize
 from archiwista.jobs import JobSupervisor, ScanScheduler
 from archiwista.jobs.alerts import ScheduleAlerts
 from archiwista.jobs.downloads import DownloadScheduler
+from archiwista.jobs.protocol import STOP_TIMEOUT_S
 from archiwista.local_state import share_problems
 from archiwista.logs import server_log, server_logging
 from archiwista.messages import message, with_detail
@@ -123,6 +127,13 @@ from archiwista.state.backup import StateBackups
 
 # Connections and tasks served at once; more are answered ``503``.
 LIMIT_CONCURRENCY = 100
+REQUEST_STOP_TIMEOUT_S = int(STOP_TIMEOUT_S) + 5
+"""How long a stop waits for the requests under way before it ends them.
+
+A download may take hours: it is cut, and ``Range`` resumes it. Longer than a job may
+take to stop, so a request that waits for one gets its answer. The running jobs are
+stopped after that, and both fit in the 90 s systemd gives a unit to stop.
+"""
 ACCESS_QUIET = r"^/static/|/tiles/\d+/\d+/\d+\.png$"
 """The requests the access log leaves out when answered below 400 (DEV-12.5).
 
@@ -288,9 +299,18 @@ class _Uvicorn(uvicorn.Server):
         await super().startup(sockets=sockets)
 
     async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
-        """Call ``on_stop``, then shut down as Uvicorn does."""
+        """Call ``on_stop``, then shut down as Uvicorn does.
+
+        A connection whose request Uvicorn ended at ``REQUEST_STOP_TIMEOUT_S`` is
+        closed here: its client learns at once that the answer is cut, not when the
+        process ends after the jobs have stopped.
+        """
         self._on_stop()
         await super().shutdown(sockets=sockets)
+        for connection in list(self.server_state.connections):
+            if connection.transport is not None:
+                connection.transport.abort()
+        await asyncio.sleep(0)  # ``abort`` closes the socket in the next turn
 
 
 def _sending_at_once(protocol: type[asyncio.Protocol]) -> type[asyncio.Protocol]:
@@ -431,6 +451,7 @@ class AppServer:
             proxy_headers=False,
             server_header=False,
             limit_concurrency=LIMIT_CONCURRENCY,
+            timeout_graceful_shutdown=REQUEST_STOP_TIMEOUT_S,
             ssl_context_factory=None if tls is None else _tls_factory(*tls),
         )
         self._server = _Uvicorn(config, on_stop)
@@ -750,9 +771,9 @@ def _serve_demo(
     """Run ``archiwista serve`` in demo mode (A-ADR-073); return its exit status.
 
     The index is read as the last scan left it, once, at the start: a changed copy is
-    shown after ``archiwista reindex`` and a restart. A project or set the demo cannot
-    show refuses to start (``DemoSetError``, exit 2), and so does a notice that cannot
-    be read (``DemoNoticeError``, exit 9).
+    shown after ``archiwista index build`` and a restart. A project or set the demo
+    cannot show refuses to start (``DemoSetError``, exit 2), and so does a notice that
+    cannot be read (``DemoNoticeError``, exit 9).
     """
     current = settings.get()
     demo = current.demo
@@ -856,7 +877,7 @@ def token_main(
     revoke_all: bool = False,
     user: str | None = None,
 ) -> int:
-    """Run ``archiwista token``: a one-time address of an agent's session.
+    """Run ``archiwista token create``: a one-time address of an agent's session.
 
     The agent acts for the owner of the computer, or with ``user`` for that
     account, with its roles read again for each request. Team mode has no
@@ -903,7 +924,8 @@ def token_main(
             return fail(err, "validation_error", text, reason="user_with_revoke_all")
         refused = revoke_agent_sessions(paths.index_file)
         state.record(LOCAL_OWNER, "token.revoke_all", "*", details={"count": refused})
-        out.write(message("token.revoked", count=refused) + "\n")
+        text = message("token.revoked", count=refused)
+        out.write((json.dumps({"revoked": refused}) if as_json else text) + "\n")
         return 0
     minter = LOCAL_OWNER
     if user is not None:

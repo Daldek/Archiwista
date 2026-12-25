@@ -1,21 +1,21 @@
-"""``archiwista files``, ``file``, ``snapshot``, ``own-scan``: own data of projects.
+"""``archiwista file list``, ``show``, ``snapshot``, ``scan``: own data of projects.
 
 The commands call the functions behind the routes
 of ``archiwista.api.owndata``, as the owner of the installation
 (``LOCAL_OWNER``) through the same ``Authorizer``:
 
-- ``files PROJEKT [--q TEKST] [--state STAN] [--limit N] [--cursor K]``:
-  ``OwnFileList`` (``GET /projects/{project}/files``);
-- ``file PROJEKT PLIK``: ``OwnFileCard`` (``GET …/files/{file_id}``), its
-  preview told by a render process of the command, as ``archiwista preview``
-  does;
-- ``snapshot PROJEKT PLIK --plan``: ``SnapshotPlan`` (``GET
+- ``file list --project PROJEKT [--query TEKST] [--state STAN] [--limit N] [--cursor
+  K]``: ``OwnFileList`` (``GET /projects/{project}/files``);
+- ``file show --project PROJEKT --file-id PLIK``: ``OwnFileCard`` (``GET
+  …/files/{file_id}``), its preview told by a render process of the command, as
+  ``archiwista preview show`` does;
+- ``file snapshot --project PROJEKT --file-id PLIK --check``: ``SnapshotPlan`` (``GET
   …/snapshot-plan``), nothing written;
-- ``snapshot PROJEKT PLIK [--note TEKST]``: the route's checks (``POST
-  …/snapshots``), then the ``snapshot`` job in the foreground
+- ``file snapshot --project PROJEKT --file-id PLIK [--note TEKST]``: the route's
+  checks (``POST …/snapshots``), then the ``snapshot`` job in the foreground
   (``archiwista.jobs.foreground``) and its ``JobDetail`` as ``GET
   /jobs/{job_id}`` answers it once it ended;
-- ``own-scan [--project PROJEKT]``: the ``own_scan`` of one project's folder
+- ``file scan [--project PROJEKT]``: the ``own_scan`` of one project's folder
   (``POST /projects/{project}/scan``) or of every project's, in the
   foreground, with its ``JobDetail``: an agent that changed a file sees its
   ``change`` afterwards.
@@ -56,7 +56,7 @@ from archiwista.api.owndata import (
 )
 from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import CommandParser, Commands
 from archiwista.commands.previews import local_previews
 from archiwista.config import AppPaths, SettingsService, SettingsValidationError
 from archiwista.default_store import open_settings
@@ -76,23 +76,28 @@ from archiwista.services.preferences import read_preferences
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore
 
-COMMANDS = frozenset({"files", "file", "snapshot", "own-scan"})
+COMMANDS = frozenset({"file list", "file show", "file snapshot", "file scan"})
 # A ``PLIK`` of this form is a ``file_id``, any other a path in the folder.
 _FILE_ID = re.compile(r"[0-9a-f]{16}")
 
 
 def add_commands(commands: Commands) -> None:
-    """Add ``files``, ``file``, ``snapshot`` and ``own-scan`` (see the module).
+    """Add the commands of ``archiwista file show`` (see the module).
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    files = add_parser(commands, "files", "cli.files_help")
+    files = commands.add(
+        "file list", "cli.files_help", "file list --project raba --state changed"
+    )
     _project(files)
     files.add_argument(
-        "--q", metavar=message("metavar.text"), help=message("cli.files_q_help")
+        "--query",
+        dest="q",
+        metavar=message("metavar.text"),
+        help=message("cli.files_q_help"),
     )
     files.add_argument(
         "--state",
@@ -109,10 +114,18 @@ def add_commands(commands: Commands) -> None:
         metavar=message("metavar.cursor"),
         help=message("cli.files_cursor_help"),
     )
-    card = add_parser(commands, "file", "cli.file_help")
+    card = commands.add(
+        "file show",
+        "cli.file_help",
+        "file show --project raba --file-id sieci/kanalizacja.gpkg",
+    )
     _project(card)
     _file(card)
-    snapshot = add_parser(commands, "snapshot", "cli.snapshot_help")
+    snapshot = commands.add(
+        "file snapshot",
+        "cli.snapshot_help",
+        "file snapshot --project raba --file-id sieci/kanalizacja.gpkg --check",
+    )
     _project(snapshot)
     _file(snapshot)
     what = snapshot.add_mutually_exclusive_group()
@@ -123,9 +136,9 @@ def add_commands(commands: Commands) -> None:
         help=message("cli.snapshot_note_help"),
     )
     what.add_argument(
-        "--plan", action="store_true", help=message("cli.snapshot_plan_help")
+        "--check", action="store_true", help=message("cli.snapshot_plan_help")
     )
-    scan = add_parser(commands, "own-scan", "cli.own_scan_help")
+    scan = commands.add("file scan", "cli.own_scan_help", "file scan --project raba")
     scan.add_argument(
         "--project",
         metavar=message("metavar.project"),
@@ -145,7 +158,7 @@ def main(
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed arguments of ``files``, ``file``, ``snapshot`` or ``own-scan``.
+        Parsed arguments of a command of ``COMMANDS``.
     paths : AppPaths
         Configuration file, local index, state database, preview cache and
         jobs.
@@ -166,7 +179,7 @@ def main(
     try:
         query, body = _requests(args)
     except ValidationError as error:
-        where = "query" if args.command == "files" else "body"
+        where = "query" if args.command == "file list" else "body"
         located = ({**item, "loc": (where, *item["loc"])} for item in error.errors())
         return refuse(validation_problem(located), err)
     with ExitStack() as stack:
@@ -174,7 +187,7 @@ def main(
             settings = open_settings(paths, registry)
             decisions = Authorizer(StateStore(paths.state_file), settings.get)
             previews = None
-            if args.command == "file":
+            if args.command == "file show":
                 local = stack.enter_context(
                     local_previews(
                         paths, settings.get(), visible=decisions.visible_projects
@@ -184,7 +197,7 @@ def main(
             else:
                 queries = stack.enter_context(IndexQueries(paths.index_file))
             jobs = None
-            if body is not None or args.command == "own-scan":
+            if body is not None or args.command == "file scan":
                 jobs = stack.enter_context(JobSupervisor(paths, settings))
         except (
             SettingsValidationError,
@@ -236,7 +249,7 @@ class _Local:
 def _requests(
     args: argparse.Namespace,
 ) -> tuple[OwnFilesQuery | None, SnapshotRequest | None]:
-    """Validate the query of ``files`` and the body of a snapshot, as the routes.
+    """Validate the query of ``file list`` and the body of a snapshot, as the routes.
 
     Options left out keep the model's defaults, as parameters left out of
     the URL do.
@@ -246,27 +259,31 @@ def _requests(
     pydantic.ValidationError
         A value the route refuses (``422 validation_error``).
     """
-    if args.command == "files":
+    if args.command == "file list":
         names = OwnFilesQuery.model_fields
         values = {name: getattr(args, name) for name in names}
         given = {name: value for name, value in values.items() if value is not None}
         return OwnFilesQuery.model_validate(given), None
-    if args.command == "snapshot" and not args.plan:
+    if args.command == "file snapshot" and not args.check:
         return None, SnapshotRequest(note=args.note)
     return None, None
 
 
-def _project(parser: argparse.ArgumentParser) -> None:
+def _project(parser: CommandParser) -> None:
     parser.add_argument(
-        "project",
+        "--project",
+        required=True,
         metavar=message("metavar.project"),
         help=message("cli.own_project_help"),
     )
 
 
-def _file(parser: argparse.ArgumentParser) -> None:
+def _file(parser: CommandParser) -> None:
     parser.add_argument(
-        "file", metavar=message("metavar.file"), help=message("cli.own_file_help")
+        "--file-id",
+        required=True,
+        metavar=message("metavar.file"),
+        help=message("cli.own_file_help"),
     )
 
 
@@ -307,7 +324,7 @@ def _card(
             local.preferences(),
             local.previews,
             local.args.project,
-            _file_id(local.args.file),
+            _file_id(local.args.file_id),
             principal=LOCAL_OWNER,
             visible=visible,
         )
@@ -319,7 +336,7 @@ def _card(
 def _snapshot(
     local: _Local, query: OwnFilesQuery | None, body: SnapshotRequest | None
 ) -> int:
-    args, file_id = local.args, _file_id(local.args.file)
+    args, file_id = local.args, _file_id(local.args.file_id)
     if body is None:
         visible = local.decisions.visible_projects(LOCAL_OWNER)
         plan = snapshot_plan(
@@ -381,7 +398,12 @@ def _own_scan(
 
 _RUN: dict[
     str, Callable[[_Local, OwnFilesQuery | None, SnapshotRequest | None], int]
-] = {"files": _files, "file": _card, "snapshot": _snapshot, "own-scan": _own_scan}
+] = {
+    "file list": _files,
+    "file show": _card,
+    "file snapshot": _snapshot,
+    "file scan": _own_scan,
+}
 
 
 def _job(local: _Local, record: JobRecord, done: Callable[[JobDetail], str]) -> int:

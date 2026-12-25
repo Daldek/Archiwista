@@ -32,11 +32,11 @@ MESSAGES = {
     "hint_scan": Text(
         (
             "Check project and set of the table [demo] in config.toml, and run"
-            ' "archiwista reindex" first: the demo mode does not scan.'
+            ' "archiwista index build" first: the demo mode does not scan.'
         ),
         (
             "Sprawdź project i set w tabeli [demo] pliku config.toml i uruchom"
-            " najpierw „archiwista reindex”: tryb demo nie skanuje."
+            " najpierw „archiwista index build”: tryb demo nie skanuje."
         ),
     ),
     "hint_set_open": Text(

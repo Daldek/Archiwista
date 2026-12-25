@@ -27,7 +27,7 @@ export const fan = {
   open_panel: "Otwórz panel „Wybór”",
   loading: "Wczytywanie warstw obszaru…",
   empty: "Magazyn nie ma w tym obszarze warstw tego produktu.",
-  no_frame: "Obszar leży poza układami płaskimi PL i CZ: warstwy bez miniatur.",
+  no_frame: "Obszar leży poza Polską i Czechami: warstwy bez miniatur.",
   no_thumbnail: "bez miniatury",
   preview_ready: "Miniatura z podglądów plików w magazynie: {ready} z {total}.",
   keys: "Strzałki: następna warstwa · Enter albo Spacja: wybór",

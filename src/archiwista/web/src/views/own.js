@@ -520,7 +520,9 @@ function Layers({ layers }) {
           <p class="own-layer-head">
             <b class="mono">${layer.name}</b>
             <span class="faint">${[
-              layer.geometry_type ?? L.meta.no_geometry,
+              layer.geometry_type
+                ? (P.layers.geometry[layer.geometry_type] ?? layer.geometry_type)
+                : L.meta.no_geometry,
               layer.feature_count === null ? null : count(layer.feature_count, L.features),
             ]
               .filter(Boolean)
@@ -530,7 +532,7 @@ function Layers({ layers }) {
             ? html`<p class="own-fields" aria-label=${t(L.meta.field_list, { name: layer.name })}>
                 ${layer.fields.map(
                   (field, index) => html`<span key=${field.name} class="own-field">${index ? ", " : ""}<span class="mono">${field.name}</span>
-                    ${" "}<span class="faint mono">${field.type}</span></span>`,
+                    ${" "}<span class="faint" title=${field.type}>${P.layers.field_type[field.type] ?? field.type}</span></span>`,
                 )}
               </p>`
             : html`<p class="faint own-fields">${L.meta.no_fields}</p>`}

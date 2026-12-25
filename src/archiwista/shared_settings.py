@@ -3,7 +3,7 @@
 The tools of the ecosystem keep their shared settings in one file, ``nogat.toml``
 (Nogat ECO-028, DEV-18.1): the path in ``NOGAT_CONFIG``, else the file in the user
 configuration directory of ``nogat`` (``platformdirs.user_config_path("nogat")``).
-Archiwista keeps its own settings in its ``config.toml`` and reads five keys of
+Archiwista keeps its own settings in its ``config.toml`` and reads six keys of
 that file, each from the table ``[archiwista]`` before the table ``[nogat]``. A
 value comes from the first of: Archiwista's own setting, ``nogat.toml``, the
 built-in default.
@@ -28,29 +28,34 @@ built-in default.
   ``en``; Polish by default. Archiwista's own settings come first: ``--json``
   output is English, and the API follows each request's ``Accept-Language``
   (English without it).
+- ``log_level``: the level of the command line's log (Nogat AGI-3.18), after the
+  options and the variables of ``archiwista.logs``.
 - ``gui``: the GUIs of the deployment, the table of their addresses by registry
   name (``[nogat.gui]``, Nogat DEV-15.4, A-ADR-054): an address is absolute
   (``https://hydrolog.example/``) or a path on this host (``/hydrolog/``). The
   server gives it to the interface (``GET /api/v1/session``), whose menu
   „Aplikacje” lists the GUIs; no default, so without it the menu is not drawn.
 
-The ``NOGAT_<KEY>`` variables are not read: the file is the one place every
-process of a person reads, while a variable left in one shell would start the
-server on another data directory, whose state database (accounts, sharing,
-the action log) cannot be rebuilt. The file is read with ``tomllib`` and
-Archiwista works without it. A file that cannot be used (unreadable, not UTF-8
-text, not TOML, a table that is not one, a value of these keys that is not
-valid, or a file ``NOGAT_CONFIG`` names that does not exist) gives no value:
-``archiwista doctor`` reports it and every other command refuses to run, so
-Archiwista never starts on another directory or with another menu than the file
-means.
+The ``NOGAT_<KEY>`` variables of these keys are not read, apart from
+``NOGAT_LOG_LEVEL``, which moves no data (``archiwista.logs``): the file is the
+one place every process of a person reads, while a variable left in one shell
+would start the server on another data directory, whose state database
+(accounts, sharing, the action log) cannot be rebuilt. The file is read with
+``tomllib`` and Archiwista works without it. A file that cannot be used
+(unreadable, not UTF-8 text, not TOML, a table that is not one, a value of
+these keys that is not valid, or a file ``NOGAT_CONFIG`` names that does not
+exist) gives no value: ``archiwista doctor`` reports it and every other command
+refuses to run, so Archiwista never starts on another directory or with another
+menu than the file means.
 """
 
+import logging
 import os
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Final, Literal, Self, cast
 
 import platformdirs
@@ -65,12 +70,23 @@ TABLES: Final = (TOOL, "nogat")
 PERSON_LANG: Final[Lang] = "pl"
 """The language of the text for a person when ``nogat.toml`` gives none."""
 
-type SharedKey = Literal["data_dir", "cache_dir", "state_dir", "lang"]
+LOG_LEVELS: Final[Mapping[str, int]] = MappingProxyType(
+    {
+        "debug": logging.DEBUG,
+        "info": logging.INFO,
+        "warning": logging.WARNING,
+        "error": logging.ERROR,
+    }
+)
+"""The levels of the log by the names a person writes."""
+
+type SharedKey = Literal["data_dir", "cache_dir", "state_dir", "lang", "log_level"]
 SHARED_KEYS: Final[tuple[SharedKey, ...]] = (
     "data_dir",
     "cache_dir",
     "state_dir",
     "lang",
+    "log_level",
 )
 GUI_KEY: Final = "gui"
 """The table of the GUIs' addresses (Nogat DEV-15.4, DEV-18.1)."""
@@ -82,10 +98,10 @@ class SharedValue:
 
     Attributes
     ----------
-    key : {"data_dir", "cache_dir", "state_dir", "lang"}
+    key : {"data_dir", "cache_dir", "state_dir", "lang", "log_level"}
         The key.
     value : str
-        The directory (absolute, ``~`` expanded) or the language.
+        The directory (absolute, ``~`` expanded), the language or the level.
     table : {"archiwista", "nogat"}
         The table of the file that gave it.
     """
@@ -288,6 +304,17 @@ def _checked(key: SharedKey, raw: object, table: str, path: Path) -> str:
             return text.lower()
         problem = message(
             "settings.shared_lang", path=path, table=table, value=_shown(raw)
+        )
+        raise _UnusableError(problem)
+    if key == "log_level":
+        if text.lower() in LOG_LEVELS:
+            return text.lower()
+        problem = message(
+            "settings.shared_log_level",
+            path=path,
+            table=table,
+            value=_shown(raw),
+            allowed=", ".join(LOG_LEVELS),
         )
         raise _UnusableError(problem)
     directory = Path(text).expanduser() if text else None

@@ -37,7 +37,9 @@ opens a data file.
   cached nor remembered, the next request renders again.
 - ``retry=True`` (an explicit request: ``POST …/preview``) passes over the
   request's cached answer and its remembered failure, and renders it again.
-- A process without work for 5 minutes ends; the next request starts one.
+- A process without work for 5 minutes ends; the next request starts one. A
+  request goes to a started process that has no work before another is started:
+  the start costs more than most renderings.
 """
 
 import asyncio
@@ -222,6 +224,8 @@ class _Slot:
     reader: threading.Thread | None = None
     thread: threading.Thread | None = None
     last_used: float = 0.0
+    warm: bool = False
+    """It has a process and no work (read and set under the pool's lock)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -592,7 +596,7 @@ class RenderPool:
                 call = _Call(prepared)
                 self._calls[prepared.key] = call
                 self._queue.append(call)
-                self._ready.notify()
+                self._ready.notify_all()  # the warm slots take it (``_next``)
             call.waiters += 1
             return call
 
@@ -628,11 +632,16 @@ class RenderPool:
             self._stop(slot)
 
     def _next(self, slot: _Slot) -> tuple[_Call | None, bool]:
-        """Take the next request, or say the slot's process is idle."""
+        """Take the next request, or say the slot's process is idle.
+
+        A slot without a process leaves the requests that the warm slots can take.
+        """
         with self._lock:
             while self._phase == "open":
-                if self._queue:
+                warm = sum(other.warm for other in self._slots)
+                if len(self._queue) > (warm if slot.process is None else 0):
                     call = self._queue.popleft()
+                    slot.warm = False
                     call.started = True
                     self._rendering += 1
                     self._rendered += 1
@@ -642,6 +651,7 @@ class RenderPool:
                     continue
                 remaining = slot.last_used + self._idle_s - time.monotonic()
                 if remaining <= 0:
+                    slot.warm = False
                     return None, True
                 self._ready.wait(remaining)
             return None, False
@@ -668,6 +678,7 @@ class RenderPool:
         slot.last_used = time.monotonic()
         with self._lock:
             self._rendering -= 1
+            slot.warm = slot.process is not None
             self._forget(call)
         _settle(call.future, outcome)
 

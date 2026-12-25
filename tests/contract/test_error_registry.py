@@ -200,6 +200,16 @@ def test_refuse_ends_standard_error_with_the_document_and_returns_the_exit_code(
     _nogat.validator("error-1").validate(document)
 
 
+def test_an_error_of_a_job_names_its_command() -> None:
+    """``jobs`` is a group of an app (Nogat AGI-6.1), so the schema takes it."""
+    error = PathOutsideRootError("Ścieżka wychodzi poza magazyn.")
+
+    document = error_document(describe(error), command="jobs start")
+
+    assert document["command"] == "jobs start"
+    _nogat.validator("error-1").validate(document)
+
+
 def test_a_rest_only_code_exits_with_one_and_a_null_exit_code() -> None:
     """A rest only code exits with one and a null exit code."""
     err = StringIO()

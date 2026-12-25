@@ -7,11 +7,19 @@ a leap year, the turn of the hydrological year, a gap over a year's end and a
 year without a known unit between two known ones.
 """
 
+import random
 from datetime import date
 
 import pytest
 
-from archiwista.index.series import SeriesYear, series_years
+from archiwista.index.series import (
+    SeriesYear,
+    intersect,
+    length,
+    lengths,
+    merge,
+    series_years,
+)
 from archiwista.sources import DateRange, TimeUnit, VariableCoverage
 
 
@@ -154,3 +162,23 @@ def test_a_variable_without_a_value_has_known_years_and_no_value(
 def test_without_known_periods_there_is_no_year() -> None:
     """A series index without periods knows no unit: every year is unknown."""
     assert series_years(_coverage(None, None), periods=(), time_unit="day") == ()
+
+
+def test_the_units_in_each_span_are_those_of_every_span_cut_alone() -> None:
+    """One sweep over the spans counts what a cut with each span counts."""
+    chance = random.Random(5)
+    for _ in range(300):
+        items = merge(
+            (start, start + chance.randrange(12))
+            for start in (chance.randrange(200) for _ in range(chance.randrange(20)))
+        )
+        spans = []
+        start = chance.randrange(30)
+        while start < 200:
+            end = start + chance.randrange(40)
+            spans.append((start, end))
+            start = end + 1 + chance.choice((0, 0, 5))
+
+        assert lengths(items, spans) == [
+            length(intersect(items, [span])) for span in spans
+        ]

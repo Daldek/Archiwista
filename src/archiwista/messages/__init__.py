@@ -19,8 +19,9 @@ stored (the status of a store, the notices and the error of a job) is written
 in `STORED_LANG`, and a job keeps the key and values of its error beside it.
 
 A template is ``str.format`` text with named placeholders; a brace that is text
-is written ``{{`` or ``}}``, and the spec ``:sentence`` of a field drops a
-closing full stop of its value (`with_detail`). A message among the values of
+is written ``{{`` or ``}}``, the spec ``:sentence`` of a field drops a closing
+full stop of its value (`with_detail`), and ``:other`` writes nothing: the text of
+the other language (`both`). A message among the values of
 another one is rendered in the language of its parent, so a text built from
 fragments stays translatable.
 
@@ -58,6 +59,7 @@ __all__ = [
     "Message",
     "STORED_LANG",
     "Text",
+    "both",
     "catalogs",
     "current_language",
     "dump",
@@ -91,9 +93,11 @@ _LANGUAGE: ContextVar[Lang] = ContextVar("archiwista_language", default=DEFAULT_
 
 
 class _Formatter(string.Formatter):
-    """``str.format`` with the spec ``sentence`` for the value of a field."""
+    """``str.format`` with the specs ``sentence`` and ``other`` of a field."""
 
     def format_field(self, value: object, format_spec: str) -> str:
+        if format_spec == "other":
+            return ""
         if format_spec == "sentence":
             return str(value).removesuffix(".")
         return str(super().format_field(value, format_spec))
@@ -350,6 +354,23 @@ def join(texts: Sequence[str]) -> str:
     for text in texts[1:]:
         joined = message("common.joined", head=joined, tail=text)
     return joined
+
+
+def both(en: str, pl: str) -> str:
+    """Return a text that another program gave in both languages.
+
+    Parameters
+    ----------
+    en, pl : str
+        The text in English and in Polish.
+
+    Returns
+    -------
+    str
+        A `Message` that renders as the one or the other, or the text itself
+        when it is the same in both.
+    """
+    return en if en == pl else message("common.both", en=en, pl=pl)
 
 
 def localize(text: str, lang: Lang) -> str:

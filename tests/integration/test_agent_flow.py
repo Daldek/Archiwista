@@ -1,6 +1,6 @@
 """An AI agent over real HTTP, as the agent guide describes it.
 
-The agent takes a one-time token from ``archiwista token --json``, opens a
+The agent takes a one-time token from ``archiwista token create --json``, opens a
 session with a cookie jar and no ``Origin``, pages the catalog with cursors,
 starts a scan with the CSRF header and follows it over SSE, and meets the
 documented problems. It also snapshots a project's own file: the plan, the
@@ -78,7 +78,10 @@ def test_agent_session_paging_and_errors(
     assert reindex_main(paths, registry, io.StringIO(), io.StringIO()) == 0
     with serving(paths) as (server, _):
         capsys.readouterr()
-        assert main(["token", "--port", str(server.port), "--json"], paths=paths) == 0
+        assert (
+            main(["token", "create", "--port", str(server.port), "--json"], paths=paths)
+            == 0
+        )
         issued = json.loads(capsys.readouterr().out)
         base = f"http://127.0.0.1:{server.port}/api/v1"
         with httpx.Client(base_url=base, timeout=None) as agent:
@@ -139,7 +142,10 @@ def test_agent_snapshot_flow(
     registry = load_registry(cache_dir=paths.cache_dir)
     with serving(paths, registry=registry) as (server, _):
         capsys.readouterr()
-        assert main(["token", "--port", str(server.port), "--json"], paths=paths) == 0
+        assert (
+            main(["token", "create", "--port", str(server.port), "--json"], paths=paths)
+            == 0
+        )
         issued = json.loads(capsys.readouterr().out)
         base = f"http://127.0.0.1:{server.port}/api/v1"
         with httpx.Client(base_url=base, timeout=None) as agent:
@@ -186,9 +192,9 @@ def test_agent_of_a_team_account_acts_with_its_roles(
             "kasia", roles=["store_writer"], actor=LOCAL_OWNER
         )
         capsys.readouterr()
-        without_account = main(["token", "--json"], paths=paths)
+        without_account = main(["token", "create", "--json"], paths=paths)
         refused = capsys.readouterr().err
-        assert main(["token", "--user", "kasia", "--json"], paths=paths) == 0
+        assert main(["token", "create", "--user", "kasia", "--json"], paths=paths) == 0
         issued = json.loads(capsys.readouterr().out)
         base = f"{site.origin}/api/v1"
         with httpx.Client(base_url=base, verify=trust, timeout=None) as agent:
@@ -267,9 +273,9 @@ def test_token_for_an_account_needs_an_enabled_one(
     statuses = [
         main(argv, paths=paths)
         for argv in (
-            ["token", "--user", "nikt"],
-            ["token", "--user", "ola"],
-            ["token", "--user", "ola", "--revoke-all"],
+            ["token", "create", "--user", "nikt"],
+            ["token", "create", "--user", "ola"],
+            ["token", "create", "--user", "ola", "--revoke-all"],
         )
     ]
     reasons = [

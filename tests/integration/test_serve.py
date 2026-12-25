@@ -1,4 +1,4 @@
-"""``archiwista serve`` and ``archiwista token`` with a real server in a thread."""
+"""``archiwista serve`` and ``archiwista token create`` with a server in a thread."""
 
 import io
 import json
@@ -24,12 +24,14 @@ import pytest
 from archiwista import server as server_module
 from archiwista.api import health
 from archiwista.cli import main
+from archiwista.index import own_file_id
 from archiwista.security import CSRF_HEADER, LOOPBACK_HOST, SESSION_COOKIE, TOKEN_TTL
 from archiwista.server import AppServer, LaunchFile, open_in_browser
 from archiwista.sources.registry import load_registry
 from tests.fixtures.api_session import assert_problem
 from tests.fixtures.cli_errors import refusal
 from tests.fixtures.local_server import NoSources, local_paths, server_nodelay, serving
+from tests.fixtures.own_data_api import FIRST, scan_own
 from tests.fixtures.preview_api import (
     center_tile_url,
     entry_of,
@@ -290,6 +292,43 @@ def test_serve_leaves_tiles_and_interface_files_below_400_out_of_the_access_log(
     ]
 
 
+def test_serve_a_stop_cuts_a_download_that_can_be_resumed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A client that reads slowly holds a stop for its bound and no longer.
+
+    The client sees a connection that ends early, not a whole file, and the next
+    server gives it the rest.
+    """
+    monkeypatch.setattr(server_module, "REQUEST_STOP_TIMEOUT_S", 1)
+    store, paths = scanned_store(tmp_path)
+    folder = store.base / store.project(FIRST).path / "dane"
+    folder.mkdir(exist_ok=True)
+    content = os.urandom(1024) * (32 * 1024)  # more than the sockets' buffers
+    (folder / "duzy.bin").write_bytes(content)
+    scan_own(paths)
+    url = f"/api/v1/projects/{FIRST}/files/{own_file_id('duzy.bin')}/file"
+    received = bytearray()
+
+    with (
+        serving(paths) as (server, _),
+        _owner(server) as owner,
+        owner.stream("GET", url) as answer,
+    ):
+        server.stop()
+        with pytest.raises(httpx.RemoteProtocolError):
+            for part in answer.iter_raw():  # the whole file would take 25 s
+                received += part
+                time.sleep(0.05)
+    with serving(paths) as (server, _), _owner(server) as owner:
+        rest = owner.get(url, headers={"Range": f"bytes={len(received)}-"})
+
+    assert answer.status_code == 200
+    assert 0 < len(received) < len(content)
+    assert rest.status_code == 206
+    assert bytes(received) + rest.content == content
+
+
 def test_serve_logs_an_unhandled_exception_as_an_app_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -389,12 +428,14 @@ def test_serve_connections_send_without_nagle_delay(tmp_path: Path) -> None:
 def test_token_command_issues_one_time_url(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``archiwista token`` gives an agent a one-time session of the server."""
+    """``archiwista token create`` gives an agent a one-time session of the server."""
     paths = local_paths(tmp_path)
     with serving(paths) as (server, _):
-        printed = main(["token", "--port", str(server.port)], paths=paths)
+        printed = main(["token", "create", "--port", str(server.port)], paths=paths)
         url = capsys.readouterr().out.strip()
-        listed = main(["token", "--port", str(server.port), "--json"], paths=paths)
+        listed = main(
+            ["token", "create", "--port", str(server.port), "--json"], paths=paths
+        )
         as_json = json.loads(capsys.readouterr().out)
         match = FRAGMENT_URL.fullmatch(url)
         assert match is not None
@@ -479,14 +520,14 @@ def test_serve_launch_file_removed_when_token_expires(
 def test_token_revoke_all_ends_agent_sessions_of_running_server(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``archiwista token --revoke-all`` ends agents' sessions, not the owner's."""
+    """``archiwista token create --revoke-all`` ends agents' sessions only."""
     paths = local_paths(tmp_path)
     with serving(paths) as (server, _):
         owner_token = FRAGMENT_URL.fullmatch(server.url)
         assert owner_token is not None
-        main(["token", "--port", str(server.port)], paths=paths)
+        main(["token", "create", "--port", str(server.port)], paths=paths)
         agent_url = FRAGMENT_URL.fullmatch(capsys.readouterr().out.strip())
-        main(["token", "--port", str(server.port)], paths=paths)
+        main(["token", "create", "--port", str(server.port)], paths=paths)
         unused_url = FRAGMENT_URL.fullmatch(capsys.readouterr().out.strip())
         assert agent_url is not None and unused_url is not None
         with httpx.Client(base_url=f"http://127.0.0.1:{server.port}") as client:
@@ -494,8 +535,10 @@ def test_token_revoke_all_ends_agent_sessions_of_running_server(
             agent = _session(client, agent_url[2])
             before = client.get("/api/v1/session", headers=agent)
 
-            status = main(["token", "--revoke-all"], paths=paths)
+            status = main(["token", "create", "--revoke-all"], paths=paths)
             printed = capsys.readouterr().out
+            main(["token", "create", "--revoke-all", "--json"], paths=paths)
+            document = json.loads(capsys.readouterr().out)
 
             ended = client.get("/api/v1/session", headers=agent)
             kept = client.get("/api/v1/session", headers=owner)
@@ -503,6 +546,7 @@ def test_token_revoke_all_ends_agent_sessions_of_running_server(
 
     assert status == 0
     assert "unieważnione niewykorzystane tokeny agentów: 1." in printed
+    assert document == {"revoked": 0}
     assert before.status_code == 200 and before.json()["kind"] == "agent"
     assert ended.status_code == 401
     assert ended.json()["code"] == "unauthorized"

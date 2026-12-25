@@ -1,4 +1,4 @@
-"""``archiwista compare REF REF`` (SPEC 8.5).
+"""``archiwista version compare --a REF --b REF`` (SPEC 8.5).
 
 Compares the metadata of two objects as ``GET /compare`` does, by calling
 ``services.compare.compare`` without HTTP as the owner of the installation:
@@ -15,7 +15,7 @@ from archiwista import attribution
 from archiwista.api.models_compare import CompareValue, Comparison, SchemaDiff
 from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import load_settings
 from archiwista.error_document import describe, exception_problem, refuse
@@ -26,14 +26,21 @@ from archiwista.services.compare import compare
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore
 
-COMMANDS = frozenset({"compare"})
+COMMANDS = frozenset({"version compare"})
 
 
 def add_commands(commands: Commands) -> None:
-    """Add ``compare`` to the subcommands of ``archiwista``."""
-    parser = add_parser(commands, "compare", "cli.compare_help")
-    parser.add_argument("a", metavar="REF", help=message("cli.compare_ref_help"))
-    parser.add_argument("b", metavar="REF", help=message("cli.compare_ref_help"))
+    """Add ``version compare`` to the commands of ``archiwista``."""
+    path = "version:nogat:nmt/pl_1992_1m_evrf2007/N-34-130-D-d-2-4"
+    parser = commands.add(
+        "version compare",
+        "cli.compare_help",
+        f"version compare --a {path}.asc --b {path}/2019.asc",
+    )
+    for flag in ("--a", "--b"):
+        parser.add_argument(
+            flag, required=True, metavar="REF", help=message("cli.compare_ref_help")
+        )
 
 
 def main(
@@ -43,7 +50,7 @@ def main(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    """Run ``compare``: ``0`` on success, ``1`` on a refusal or a failure."""
+    """Run ``version compare``: ``0`` on success, else the refusal's exit code."""
     try:
         settings = load_settings(paths, registry)
         visible = Authorizer(

@@ -324,11 +324,11 @@ def test_draw_rectangle_and_polygon_areas(
     for x, y in ((320, 180), (620, 210), (660, 480), (330, 500)):
         page.mouse.click(box["x"] + x, box["y"] + y)
     expect(
-        page.get_by_role("status").filter(has_text="Stawiaj wierzchołki (4)")
+        page.get_by_role("status").filter(has_text="stawiać wierzchołki (4)")
     ).to_be_visible()
     page.keyboard.press("Backspace")
     expect(
-        page.get_by_role("status").filter(has_text="Stawiaj wierzchołki (3)")
+        page.get_by_role("status").filter(has_text="stawiać wierzchołki (3)")
     ).to_be_visible()
     page.keyboard.press("Enter")
     expect(page.locator(".area-card .big")).to_have_text("Wielokąt")
@@ -833,7 +833,7 @@ def test_a_browser_without_webgl2_is_told_why_the_map_is_missing(
 
     note = page.get_by_role("alert")
     expect(note).to_have_text(
-        re.compile(r"^\s*Mapa potrzebuje WebGL2, .*nie udostępnia\.\s*Otwórz dane w")
+        re.compile(r"^\s*Ta przeglądarka nie może .* \(brak WebGL2\)\.\s*Otwórz dane w")
     )
     expect(page.get_by_role("complementary", name="Wybór")).to_be_visible()
     note.get_by_role("button", name="Pokaż wartość techniczną").click()

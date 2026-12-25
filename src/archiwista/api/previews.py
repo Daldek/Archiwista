@@ -25,7 +25,7 @@ served with the job supervisor) starts the ``preview_warm`` job that
 prepares the first look at current versions ahead (ADR-041); any session
 may ask, ``archiwista.services.warm`` refuses a filter naming nothing it may
 warm. Routes only translate: ``PreviewService`` does the work, ``archiwista
-preview`` and ``archiwista preview-warm`` call it too; the own-data routes
+preview show`` and ``archiwista preview build`` call it too; the own-data routes
 (``archiwista.api.owndata``) answer with the helpers here. This router comes
 before the catalog's, whose ``/stores/{store}/versions/{version}`` would
 otherwise take these addresses.

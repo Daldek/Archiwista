@@ -1,6 +1,7 @@
 """Command-line entry point for Archiwista.
 
-The text for a person (help, usage errors, the output of a command and the
+``build_parser`` declares the commands and ``archiwista.command_line`` reads a call
+(AGI §3). The text for a person (help, usage errors, the output of a command and the
 line before an error document) is in the language of ``--lang`` (``pl`` or
 ``en``, before or after the command), else ``lang`` of ``nogat.toml``, Polish
 by default (A-ADR-053); ``--json`` output and the error document on the last
@@ -11,8 +12,9 @@ menu „Aplikacje” (``gui``, A-ADR-054): every command but ``archiwista
 doctor``, which reports it, refuses a file that cannot be used, and first
 moves an index, job logs and caches that still lie in the data folder to the
 local state and the caches (``archiwista.local_state.move``, A-ADR-067). The
-level of the log (``--verbose``, ``--quiet``, ``ARCHIWISTA_LOG_LEVEL``) is that
-of the command's own log on standard error; ``archiwista serve`` follows it
+level of the log (``--verbose``, ``--quiet``, ``ARCHIWISTA_LOG_LEVEL``,
+``NOGAT_LOG_LEVEL``, ``log_level`` of ``nogat.toml``) is that of the command's own
+log on standard error; ``archiwista serve`` follows it
 until it serves, then keeps the server's logs
 (``archiwista.logs.server_logging``).
 """
@@ -22,13 +24,21 @@ import os
 import sys
 import traceback
 from collections.abc import Callable, Sequence
-from typing import Any, NoReturn, cast
 
 from archiwista import local_state
 from archiwista.admin import ADMIN_COMMANDS, add_admin_commands, admin_main
+from archiwista.command_line import (
+    LANG_OPTION,
+    LANGUAGES,
+    PROGRAM,
+    CommandParser,
+    Commands,
+    LineError,
+    LineReader,
+    RefusedValue,
+)
 from archiwista.commands import (
     CommandModule,
-    Commands,
     availability,
     compare,
     jobs,
@@ -46,12 +56,17 @@ from archiwista.commands import (
 )
 from archiwista.config import AppPaths
 from archiwista.doctor import doctor_main
-from archiwista.error_document import Problem, describe, person_language, refuse
+from archiwista.error_document import (
+    Problem,
+    RunningCommand,
+    describe,
+    person_language,
+    refuse,
+    running,
+)
 from archiwista.errors import LocalStateError
 from archiwista.jobs.reindex import reindex_main
 from archiwista.logs import (
-    ENV_LOG_LEVEL,
-    LOG_LEVELS,
     InvalidLogLevelError,
     configure_logging,
     resolve_log_level,
@@ -60,7 +75,7 @@ from archiwista.messages import Lang, Message, language, message
 from archiwista.reader import READ_COMMANDS, add_read_commands, read_main
 from archiwista.security import LOOPBACK_HOST
 from archiwista.server import open_in_browser, serve_main, token_main
-from archiwista.shared_settings import CONFIG_ENV, SharedSettings
+from archiwista.shared_settings import CONFIG_ENV, LOG_LEVELS, SharedSettings
 from archiwista.sources.registry import PluginRegistry, load_registry
 
 # Modules of commands per function: one line each.
@@ -80,89 +95,12 @@ COMMAND_MODULES: tuple[CommandModule, ...] = (
     log,
     schedule,
 )
-# The languages of ``--lang``, each its own value (A-ADR-053 erratum 2).
-LANGUAGES: dict[str, Lang] = {"pl": "pl", "en": "en"}
-LANG_OPTION = "--lang"
-
-
-class _Parser(argparse.ArgumentParser):
-    """An argument parser whose usage errors end like every refusal (ERR-4).
-
-    Every parser, the command's too, accepts ``--verbose`` and ``--quiet``
-    (DEV-12.2) and ``--lang``: they are in the namespace only when given.
-    """
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        levels = self.add_mutually_exclusive_group()
-        levels.add_argument(
-            "--verbose",
-            action="store_true",
-            default=argparse.SUPPRESS,
-            help=message("cli.verbose_help"),
-        )
-        levels.add_argument(
-            "--quiet",
-            action="store_true",
-            default=argparse.SUPPRESS,
-            help=message("cli.quiet_help"),
-        )
-        self.add_argument(
-            LANG_OPTION,
-            choices=tuple(LANGUAGES),
-            default=argparse.SUPPRESS,
-            help=message("cli.lang_help"),
-        )
-
-    def error(self, message: str) -> NoReturn:
-        """Raise the usage error, its text in the running language."""
-        raise _UsageError(self, message)
-
-
-class _UsageError(Exception):
-    """A usage error a parser found, ``text`` in the language it was built in."""
-
-    def __init__(self, parser: argparse.ArgumentParser, text: str) -> None:
-        super().__init__(text)
-        self.parser = parser
-        self.text = text
-
-
-def _refuse_usage(
-    parser: argparse.ArgumentParser, text: str, english: str | None = None
-) -> NoReturn:
-    """Print the usage and the refusal of a usage error, then exit with status 2.
-
-    ``text`` is for the person; ``english``, the text of the same error found
-    by a parser built in English, goes into the error document (AGI-9.2).
-    Without it ``text`` is a catalog message, or argparse's own English text,
-    and serves both.
-    """
-    parser.print_usage(sys.stderr)
-    detail = message("cli.usage_error", prog=parser.prog, text=text)
-    if english is not None and detail.lang != "en":
-        # The person's line as it is, rendered again in English for the
-        # document (``localize``) with the English parser's text.
-        detail = Message(
-            detail, detail.key, {"prog": parser.prog, "text": english}, detail.lang
-        )
-    problem = Problem("validation_error", detail, details={"reason": "usage"})
-    raise SystemExit(refuse(problem, sys.stderr))
-
-
-def _english_usage(argv: Sequence[str]) -> str | None:
-    """Return the text of the usage error of ``argv`` from a parser in English.
-
-    A parser's texts, the catalog's among them, are plain strings once
-    argparse has formatted them, so the error document takes the text the
-    same error has in English.
-    """
-    with language("en"):
-        try:
-            _parser().parse_args(argv)
-        except _UsageError as refused:
-            return refused.text
-    return None
+# Calls that end the help of the program.
+_EXAMPLES = (
+    "serve",
+    "slot find --query N-34-130-D --product nmt",
+    "project list --json",
+)
 
 
 def main(
@@ -197,29 +135,33 @@ def main(
     shared = SharedSettings.read()
     # Read before the parser exists, whose help is rendered in the language.
     person = _lang_option(argv) or shared.language
-    # The help and the usage errors are for a person.
+    # The help and what is wrong with the line are for a person.
     with person_language(person), language(person):
-        parser = _parser()
+        line = LineReader(build_parser())
+        refused = None
         try:
-            args = parser.parse_args(argv)
-        except _UsageError as refused:
-            english = None if person == "en" else _english_usage(argv)
-            _refuse_usage(refused.parser, refused.text, english)
-    person = LANGUAGES.get(getattr(args, "lang", ""), person)
-    if args.command is None:
-        parser.print_help()
+            args = line.read(argv)
+        except LineError as error:
+            refused = error.problem
+        if not line.quiet:
+            sys.stderr.writelines(f"{warning}\n" for warning in line.warnings)
+        if refused is not None:
+            return refuse(refused, sys.stderr, command=line.command, with_hint=True)
+    if isinstance(args, str):
+        sys.stdout.write(args)
         return 0
     # The model of a command is printed as JSON under --json: machine output.
-    output = "en" if getattr(args, "json", False) else person
-    with person_language(person), language(output):
-        return _run(parser, args, registry, paths, shared)
+    output = "en" if args.json else person
+    command = RunningCommand(args.command, line.parser.flags)
+    with person_language(person), language(output), running(command):
+        return _run(args, registry, paths, shared)
 
 
 def _lang_option(argv: Sequence[str]) -> Lang | None:
     """Return the language of the last valid ``--lang`` before any ``--``.
 
-    A value that names no language is left to the parser, which refuses it
-    in the language of ``nogat.toml``.
+    A value that names no language is left to the reader of the line, which refuses
+    it in the language of ``nogat.toml``.
     """
     found: Lang | None = None
     items = iter(argv)
@@ -236,76 +178,84 @@ def _lang_option(argv: Sequence[str]) -> Lang | None:
     return found
 
 
-def _parser() -> argparse.ArgumentParser:
-    """Return the parser of the command line, its texts in the running language."""
-    parser = _Parser(prog="archiwista", description=message("cli.description"))
-    commands = cast(Commands, parser.add_subparsers(dest="command"))
-    commands.add_parser(
-        "doctor",
-        help=message("cli.doctor_help"),
-        description=message("cli.doctor_help"),
-    )
-    serve = commands.add_parser(
-        "serve",
-        help=message("cli.serve_help"),
-        description=message("cli.serve_help"),
+def build_parser() -> CommandParser:
+    """Return the declaration of the command line, its texts in the running language.
+
+    Returns
+    -------
+    CommandParser
+        The program with its groups and commands.
+    """
+    text = message("cli.description")
+    parser = CommandParser(prog=PROGRAM, description=text, examples=_EXAMPLES)
+    commands = Commands(parser)
+    serve = commands.add("serve", "cli.serve_help", "serve", "serve --port 8765")
+    serve.add_argument(
+        "--host",
+        default=LOOPBACK_HOST,
+        metavar=message("metavar.address"),
+        help=message("cli.serve_host_help"),
     )
     serve.add_argument(
-        "--host", default=LOOPBACK_HOST, help=message("cli.serve_host_help")
+        "--port",
+        type=_port_type(0),
+        metavar=message("metavar.port"),
+        help=message("cli.serve_port_help"),
     )
     serve.add_argument(
-        "--port", type=_port_type(0), help=message("cli.serve_port_help")
+        "--browser",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=message("cli.serve_browser_help"),
     )
-    serve.add_argument(
-        "--no-browser",
-        action="store_true",
-        help=message("cli.serve_no_browser_help"),
-    )
-    token = commands.add_parser(
-        "token",
-        help=message("cli.token_help"),
-        description=message("cli.token_help"),
-    )
-    token.add_argument(
-        "--port", type=_port_type(1), help=message("cli.token_port_help")
-    )
-    token.add_argument("--user", metavar="ID", help=message("cli.token_user_help"))
-    token_output = token.add_mutually_exclusive_group()
-    token_output.add_argument(
-        "--json", action="store_true", help=message("cli.token_json_help")
-    )
-    token_output.add_argument(
-        "--revoke-all",
-        action="store_true",
-        help=message("cli.token_revoke_all_help"),
-    )
-    reindex = commands.add_parser(
-        "reindex",
-        help=message("cli.reindex_help"),
-        description=message("cli.reindex_help"),
-    )
-    reindex.add_argument("--store", help=message("cli.reindex_store_help"))
-    add_admin_commands(commands)
+    commands.add("doctor", "cli.doctor_help", "doctor")
     add_read_commands(commands)
     for module in COMMAND_MODULES:
         module.add_commands(commands)
+    reindex = commands.add(
+        "index build",
+        "cli.reindex_help",
+        "index build --store nogat",
+        "index build",
+    )
+    reindex.add_argument(
+        "--store",
+        metavar=message("metavar.store"),
+        help=message("cli.reindex_store_help"),
+    )
+    token = commands.add(
+        "token create",
+        "cli.token_help",
+        "token create",
+        "token create --user anna.nowak --json",
+        "token create --revoke-all",
+    )
+    token.add_argument(
+        "--port",
+        type=_port_type(1),
+        metavar=message("metavar.port"),
+        help=message("cli.token_port_help"),
+    )
+    token.add_argument("--user", metavar="ID", help=message("cli.token_user_help"))
+    token.add_argument(
+        "--revoke-all",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.token_revoke_all_help"),
+    )
+    add_admin_commands(commands)
     return parser
 
 
 def _run(
-    parser: argparse.ArgumentParser,
     args: argparse.Namespace,
     registry: PluginRegistry | None,
     paths: AppPaths | None,
     shared: SharedSettings,
 ) -> int:
     """Run the parsed command and return its exit status."""
-    # Given before and after the command, the options contradict each other.
-    verbose, quiet = hasattr(args, "verbose"), hasattr(args, "quiet")
-    if verbose and quiet:
-        _refuse_usage(parser, message("cli.log_options_exclusive"))
     try:
-        level = resolve_log_level(verbose=verbose, quiet=quiet)
+        level = resolve_log_level(verbose=args.verbose, quiet=args.quiet, shared=shared)
     except InvalidLogLevelError as error:
         return refuse(_invalid_log_level(error), sys.stderr)
     configure_logging(level)
@@ -328,16 +278,16 @@ def _run(
 
 
 def _invalid_log_level(error: InvalidLogLevelError) -> Problem:
-    """Return the refusal of an ``ARCHIWISTA_LOG_LEVEL`` that names no level."""
+    """Return the refusal of a variable of the log level that names no level."""
     text = message(
         "cli.log_level_invalid",
-        variable=ENV_LOG_LEVEL,
+        variable=error.variable,
         value=error.value,
         allowed=", ".join(LOG_LEVELS),
     )
     details = {
-        "reason": "invalid_log_level",
-        "option": ENV_LOG_LEVEL,
+        "reason": "not_allowed",
+        "option": error.variable,
         "value": error.value,
         "allowed": list(LOG_LEVELS),
     }
@@ -362,7 +312,7 @@ def _dispatch(
     """Run the command ``args`` names and return its exit status."""
     if args.command in ADMIN_COMMANDS:
         return admin_main(args, paths, sys.stdout, sys.stderr)
-    if args.command == "token":
+    if args.command == "token create":
         return token_main(
             paths,
             sys.stdout,
@@ -382,23 +332,35 @@ def _dispatch(
             sys.stderr,
             host=args.host,
             port=args.port,
-            on_ready=None if args.no_browser else open_in_browser,
+            on_ready=open_in_browser if args.browser else None,
             gui=None if shared.gui is None else shared.gui.addresses,
         )
     if args.command in READ_COMMANDS:
         return read_main(args, paths, registry, sys.stdout, sys.stderr)
-    if args.command == "reindex":
-        return reindex_main(paths, registry, sys.stdout, sys.stderr, store=args.store)
+    if args.command == "index build":
+        return reindex_main(
+            paths,
+            registry,
+            sys.stdout,
+            sys.stderr,
+            store=args.store,
+            as_json=args.json,
+        )
     for module in COMMAND_MODULES:
         if args.command in module.COMMANDS:
             return module.main(args, paths, registry, sys.stdout, sys.stderr)
     return doctor_main(
-        paths, registry, sys.stdout, shared=shared, lang=getattr(args, "lang", None)
+        paths,
+        registry,
+        sys.stdout,
+        shared=shared,
+        lang=args.lang,
+        as_json=args.json,
     )
 
 
 def _port_type(minimum: int) -> Callable[[str], int]:
-    """Return an argparse converter for ports from ``minimum`` to 65535."""
+    """Return a converter for ports from ``minimum`` to 65535."""
 
     def port(value: str) -> int:
         try:
@@ -407,7 +369,7 @@ def _port_type(minimum: int) -> Callable[[str], int]:
             number = -1
         if not minimum <= number <= 65535:
             text = message("cli.port_invalid", minimum=minimum)
-            raise argparse.ArgumentTypeError(text)
+            raise RefusedValue("out_of_range", text)
         return number
 
     return port

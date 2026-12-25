@@ -2,13 +2,14 @@
 
 ``stations list [options]`` pages the stations as ``GET /stations`` does; its
 options are generated from ``StationListFilters``, the route's query model:
-one option per parameter, of the same name, validated by the same model (a
-repeatable parameter is a repeatable option). ``stations timeline [options]``
+one option per parameter, validated by the same model (a repeatable parameter
+is a list, one of ``true`` or ``false`` the pair ``--x``, ``--no-x``).
+``stations timeline [options]``
 is a page of the stations of one dataset with each variable year by year, as
 ``GET /stations/timeline`` gives it (the options of
 ``StationTimelineListFilters``; a person reads a strip of year cells per
-variable). ``stations show CODE`` is the card of ``GET /stations/{code}``,
-with the options of ``StationLookup``, ``stations series CODE`` the chart of
+variable). ``stations show --station CODE`` is the card of ``GET /stations/{code}``,
+with the options of ``StationLookup``, ``stations series --station CODE`` the chart of
 ``GET /stations/{code}/series`` (the options of ``StationChartQuery``; a
 person reads the range, the points with a value, the gaps and the markers),
 ``stations compare`` the comparison of ``GET /stations/compare`` (the
@@ -69,7 +70,12 @@ from archiwista.api.stations import (
     station_timeline_page,
 )
 from archiwista.auth import LOCAL_OWNER
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import (
+    CommandParser,
+    Commands,
+    option_name,
+    query_flag,
+)
 from archiwista.config import AppPaths, AppSettings, SettingsValidationError
 from archiwista.default_store import load_settings
 from archiwista.error_document import (
@@ -91,8 +97,6 @@ from archiwista.messages import (
 from archiwista.services.preferences import read_preferences
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import StateStore
-
-COMMANDS = frozenset({"stations"})
 
 # What an action prints: the route's model with ``--json``, else text for people.
 type _Output = tuple[BaseModel, str]
@@ -140,36 +144,52 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    text = message("cli.stations_help")
-    parser = commands.add_parser("stations", help=text, description=text)
-    actions = parser.add_subparsers(
-        dest="action", required=True, metavar=message("metavar.action")
+    listing = commands.add(
+        "stations list",
+        "cli.stations_list_help",
+        "stations list --provider IMGW --kind hydro --variable Q",
     )
-    listing = add_parser(actions, "list", "cli.stations_list_help")
     _options(listing, StationListFilters)
-    timeline = add_parser(actions, "timeline", "cli.stations_timeline_help")
+    timeline = commands.add(
+        "stations timeline",
+        "cli.stations_timeline_help",
+        "stations timeline --dataset pl.imgw.hydro_daily --years 1991-2020",
+    )
     _options(timeline, StationTimelineListFilters)
-    shown = add_parser(actions, "show", "cli.stations_show_help")
-    shown.add_argument(
-        "code", metavar=message("metavar.code"), help=message("cli.stations_code_help")
+    shown = commands.add(
+        "stations show",
+        "cli.stations_show_help",
+        "stations show --station 150180060 --provider IMGW",
     )
+    _station(shown)
     _options(shown, StationLookup)
-    series = add_parser(actions, "series", "cli.stations_series_help")
-    series.add_argument(
-        "code", metavar=message("metavar.code"), help=message("cli.stations_code_help")
+    series = commands.add(
+        "stations series",
+        "cli.stations_series_help",
+        "stations series --station 150180060 --variable Q --resolution annual",
     )
+    _station(series)
     _options(series, StationChartQuery, _SERIES_HELP)
-    handoff = add_parser(actions, "handoff", "cli.stations_handoff_help")
-    handoff.add_argument(
-        "code", metavar=message("metavar.code"), help=message("cli.stations_code_help")
+    handoff = commands.add(
+        "stations handoff",
+        "cli.stations_handoff_help",
+        "stations handoff --station 150180060 --variable Q --json",
     )
+    _station(handoff)
     _options(handoff, StationHandoffQuery, _HANDOFF_HELP)
-    compare = add_parser(actions, "compare", "cli.stations_compare_help")
+    compare = commands.add(
+        "stations compare",
+        "cli.stations_compare_help",
+        "stations compare --dataset pl.imgw.hydro_daily --variable Q"
+        " --station nogat/IMGW/150180060,nogat/IMGW/150190340",
+    )
     _options(compare, StationCompareQuery, _COMPARE_HELP)
-    datasets = add_parser(actions, "datasets", "cli.stations_datasets_help")
+    datasets = commands.add(
+        "stations datasets", "cli.stations_datasets_help", "stations datasets"
+    )
     _options(datasets, StationDatasetsQuery)
 
 
@@ -213,7 +233,7 @@ def main(
         )
     with queries:
         try:
-            model, text = _ACTIONS[args.action](
+            model, text = _ACTIONS[args.command](
                 args, settings, preferences, registry, queries
             )
         except _InvalidOptions as error:
@@ -249,23 +269,41 @@ def query_of[Model: BaseModel](model: type[Model], args: argparse.Namespace) -> 
         raise _InvalidOptions(validation_problem(located)) from None
 
 
+def _station(parser: CommandParser) -> None:
+    """Add ``--station``, the code of one station."""
+    parser.add_argument(
+        "--station",
+        dest="code",
+        required=True,
+        metavar=message("metavar.code"),
+        help=message("cli.stations_code_help"),
+    )
+
+
 def _options(
-    parser: argparse.ArgumentParser,
+    parser: CommandParser,
     model: type[BaseModel],
     helps: Mapping[str, str] | None = None,
 ) -> None:
-    """Add an option for each parameter of a query model, of the same name.
+    """Add an option for each parameter of a query model.
 
-    A parameter read by an alias (``from``) is the option of the alias; its
+    Its flag is ``query_flag`` of the parameter (of its alias, ``from``); its
     help is ``cli.stations_<field>_help`` unless ``helps`` names another.
     """
     for name, field in model.model_fields.items():
-        option = "--" + (field.alias or name).replace("_", "-")
+        flag = query_flag(field.alias or name)
         help_text = message((helps or {}).get(name, f"cli.stations_{name}_help"))
-        if get_origin(field.annotation) is list:
-            parser.add_argument(option, dest=name, action="append", help=help_text)
-        else:
-            parser.add_argument(option, dest=name, help=help_text)
+        if field.annotation in (bool, bool | None):
+            switch = argparse.BooleanOptionalAction
+            parser.add_argument(flag, dest=name, action=switch, help=help_text)
+            continue
+        parser.add_argument(
+            flag,
+            dest=name,
+            action="append" if get_origin(field.annotation) is list else "store",
+            metavar=option_name(flag).upper(),
+            help=help_text,
+        )
 
 
 def _list(
@@ -402,14 +440,15 @@ def _datasets(
 
 
 _ACTIONS: dict[str, _Action] = {
-    "list": _list,
-    "timeline": _timeline,
-    "show": _show,
-    "series": _series,
-    "compare": _compare,
-    "datasets": _datasets,
-    "handoff": _handoff,
+    "stations list": _list,
+    "stations timeline": _timeline,
+    "stations show": _show,
+    "stations series": _series,
+    "stations compare": _compare,
+    "stations datasets": _datasets,
+    "stations handoff": _handoff,
 }
+COMMANDS = frozenset(_ACTIONS)
 
 
 # Text.

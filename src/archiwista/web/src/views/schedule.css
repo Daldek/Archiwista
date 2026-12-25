@@ -52,10 +52,6 @@
 .schedule-options { display: grid; gap: 10px; }
 .schedule-options .hint { margin: 0; }
 .schedule-option { display: grid; gap: 4px; }
-.schedule-option fieldset.field { border: 0; padding: 0; min-width: 0; }
-.schedule-option legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: var(--text-base); }
-.schedule-option label.check { display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: var(--text-base); }
-.schedule-option label.check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .schedule-preview { margin: -4px 0 0; min-height: 1.4em; font-size: var(--text-sm); color: var(--text-2); line-height: 1.45; }
 .schedule-preview b { color: var(--text); font-weight: 600; }
 .schedule-check { display: grid; gap: 4px; }

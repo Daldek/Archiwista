@@ -751,7 +751,7 @@ def test_doctor_names_each_project_by_the_names_of_its_folders(
     lines = out.splitlines()
     assert (
         f"[OK] Projekt h07 ({old}): foldery w nazwach Archiwisty 0.5.0 (obszary/,"
-        " eksport/, dane/); archiwista project-migrate przenosi je na nazwy"
+        " eksport/, dane/); archiwista project migrate przenosi je na nazwy"
         " angielskie"
     ) in lines
     assert (
@@ -765,7 +765,7 @@ def test_doctor_names_each_project_by_the_names_of_its_folders(
     )
     assert warning in lines
     assert lines[lines.index(warning) + 1].startswith(
-        "    Naprawa: Uruchom archiwista project-migrate z identyfikatorem projektu"
+        "    Naprawa: Uruchom archiwista project migrate z identyfikatorem projektu"
     )
     assert not any(str(broken) in line for line in lines)
     assert sum(line.startswith("[UWAGA] Projekt") for line in lines) == 1

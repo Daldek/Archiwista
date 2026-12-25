@@ -352,7 +352,7 @@ def token_revoke_all(tmp_path: Path) -> Performed:
         issued = kasia.request("POST", "/session/tokens")
         assert issued.status_code == 201, issued.text
         since = last_entry(api.state)
-        assert main(["token", "--revoke-all"], paths=api.paths) == 0
+        assert main(["token", "create", "--revoke-all"], paths=api.paths) == 0
         expected = Logged("local", "local_owner", None, None, "*", details={"count": 1})
         return Performed(api.state, since, expected)
 
@@ -1175,12 +1175,13 @@ def test_the_command_line_prints_what_the_routes_answer(
         ).content
         since = last_entry(made.api.state)
         listed = cli("list", "--json", "--actor", OTHER)
+        ever = cli("list", "--json", "--actor", OTHER, "--end", "9999-12-31T23:59:59Z")
         exported = cli("export", "--format", "csv", "--actor", OTHER)
         cli("export", "--format", "csv", "--actor", OTHER, "--output", str(saved))
         logged = log_entries(made.api.state, after=since)
 
     # Assert
-    assert json.loads(listed) == route_page
+    assert json.loads(listed) == json.loads(ever) == route_page
     assert exported.encode() == route_csv
     assert saved.read_bytes() == route_csv
     assert [

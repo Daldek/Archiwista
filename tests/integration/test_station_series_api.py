@@ -508,14 +508,14 @@ def test_the_current_version_may_be_named(served: Served) -> None:
     [
         ["--variable=H"],
         ["--variable=H", "--variable=Q", "--max-points=30", f"--dataset={DAILY}"],
-        ["--variable=T", "--from=2024-02-01", "--to=2024-02-29"],
+        ["--variable=T", "--start=2024-02-01", "--end=2024-02-29"],
         ["--variable=H", "--year-type=calendar"],
     ],
 )
 def test_the_route_and_the_command_line_give_the_same_chart(
     served: Served, capsys: pytest.CaptureFixture[str], argv: list[str]
 ) -> None:
-    """``archiwista stations series CODE --json`` prints the route's answer."""
+    """``archiwista stations series --station CODE --json`` answers as the route."""
     # Arrange
     params: dict[str, list[str]] = {}
     for option in argv:
@@ -524,7 +524,9 @@ def test_the_route_and_the_command_line_give_the_same_chart(
 
     # Act
     capsys.readouterr()
-    status = main(["stations", "series", RABA, *argv, "--json"], paths=served.paths)
+    status = main(
+        ["stations", "series", "--station", RABA, *argv, "--json"], paths=served.paths
+    )
     from_cli = json.loads(capsys.readouterr().out)
 
     # Assert
@@ -539,7 +541,9 @@ def test_the_command_line_refuses_as_the_route_does(
     # Act
     problem = served.get(f"/stations/{RABA}/series", {"variable": "P"}).json()
     capsys.readouterr()
-    status = main(["stations", "series", RABA, "--variable=P"], paths=served.paths)
+    status = main(
+        ["stations", "series", "--station", RABA, "--variable=P"], paths=served.paths
+    )
     captured = capsys.readouterr()
 
     # Assert
@@ -555,7 +559,7 @@ def test_the_command_line_writes_the_chart_for_a_person(
     # Act
     capsys.readouterr()
     status = main(
-        ["stations", "series", RABA, "--variable=H", "--max-points=30"],
+        ["stations", "series", "--station", RABA, "--variable=H", "--max-points=30"],
         paths=served.paths,
     )
     lines = capsys.readouterr().out.splitlines()

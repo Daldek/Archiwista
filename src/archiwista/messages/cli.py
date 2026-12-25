@@ -45,9 +45,9 @@ MESSAGES = {
         "port (default from settings; 0 — any free port)",
         "port (domyślnie z ustawień; 0 — dowolny wolny)",
     ),
-    "serve_no_browser_help": Text(
-        "do not open the browser, only print the address (on a terminal)",
-        "nie otwieraj przeglądarki, tylko wypisz adres (w terminalu)",
+    "serve_browser_help": Text(
+        "open the browser (the default), or only print the address (on a terminal)",
+        "otwórz przeglądarkę (domyślnie) albo tylko wypisz adres (w terminalu)",
     ),
     "token_help": Text(
         (
@@ -62,10 +62,6 @@ MESSAGES = {
     "token_port_help": Text(
         "server port in the URL (default from settings)",
         "port serwera w adresie (domyślnie z ustawień)",
-    ),
-    "token_json_help": Text(
-        "print JSON like the POST /api/v1/session/tokens response",
-        "wypisz JSON jak odpowiedź POST /api/v1/session/tokens",
     ),
     "token_revoke_all_help": Text(
         "end all agent sessions and invalidate unused tokens",
@@ -102,14 +98,6 @@ MESSAGES = {
             " zostają angielskie"
         ),
     ),
-    "log_options_exclusive": Text(
-        "the --verbose and --quiet options are mutually exclusive",
-        "opcje --verbose i --quiet wykluczają się",
-    ),
-    "usage_error": Text(
-        "{prog}: {text}",
-        "{prog}: {text}",
-    ),
     "log_level_invalid": Text(
         (
             'The variable {variable} has the value "{value}", which is not a log'
@@ -123,10 +111,6 @@ MESSAGES = {
     "log_level_hint": Text(
         "Set the variable to one of the allowed values or remove it.",
         "Ustaw zmienną na jedną z dozwolonych wartości albo ją usuń.",
-    ),
-    "users_help": Text(
-        "People's accounts, their roles and passwords (administrator only).",
-        "Konta osób, ich role i hasła (tylko administrator).",
     ),
     "users_list_help": Text(
         "Lists accounts with roles, groups and the state of the password.",
@@ -201,6 +185,16 @@ MESSAGES = {
         "Repeat the password: ",
         "Powtórz hasło: ",
     ),
+    "remove_yes_help": Text(
+        "Confirms the removal.",
+        "Potwierdza usunięcie.",
+    ),
+    "password_needs_terminal": Text(
+        "Nobody can type a password here: no terminal. Give it on standard input with"
+        " --stdin.",
+        "Nie ma terminala, więc nikt nie wpisze hasła. Podaj je na standardowym"
+        " wejściu z --stdin.",
+    ),
     "password_mismatch": Text(
         "The two passwords differ; the password stays as it was.",
         "Wpisane hasła się różnią; hasło pozostaje bez zmian.",
@@ -238,10 +232,6 @@ MESSAGES = {
     "role_help": Text(
         "role: admin (administrator) or store_writer (write access to the store)",
         "rola: admin (administrator) albo store_writer (zapis do magazynu)",
-    ),
-    "groups_help": Text(
-        "Groups of people, e.g. departments (administrator only).",
-        "Grupy osób, np. działy (tylko administrator).",
     ),
     "groups_list_help": Text(
         "Lists groups with their members.",
@@ -305,14 +295,6 @@ MESSAGES = {
     "share_needs_visibility": Text(
         "Specify --visibility to change the project's sharing.",
         "Podaj --visibility, aby zmienić udostępnienie projektu.",
-    ),
-    "json_help": Text(
-        "print JSON like the API response",
-        "wypisz JSON jak odpowiedź API",
-    ),
-    "state_help": Text(
-        "Backup of the state database (accounts, passwords, groups, sharing, log).",
-        "Kopia zapasowa bazy stanu (konta, hasła, grupy, udostępnienia, dziennik).",
     ),
     "state_export_help": Text(
         (
@@ -540,8 +522,8 @@ MESSAGES = {
         "identyfikator magazynu z ustawień, np. zespol",
     ),
     "slot_help": Text(
-        "slot path in the store, like the slot field of search results",
-        "ścieżka slotu w magazynie, jak pole slot wyników search",
+        'slot path in the store, like the slot field of the results of "slot find"',
+        "ścieżka slotu w magazynie, jak pole slot wyników „slot find”",
     ),
     "version_path_help": Text(
         "version path, like the version.path field",
@@ -600,8 +582,8 @@ MESSAGES = {
         "stan wiersza: ok, missing, no_sidecar, unreadable albo unrecognized",
     ),
     "search_project_help": Text(
-        "only versions pinned in this project (key from archiwista projects)",
-        "tylko wersje przypięte w tym projekcie (klucz z archiwista projects)",
+        "only versions pinned in this project (key from archiwista project list)",
+        "tylko wersje przypięte w tym projekcie (klucz z archiwista project list)",
     ),
     "search_location_help": Text(
         (
@@ -618,8 +600,8 @@ MESSAGES = {
         "obszar zapisany przez POST /api/v1/areas",
     ),
     "search_bbox_help": Text(
-        "rectangle min_x,min_y,max_x,max_y in the CRS from --bbox-crs",
-        "prostokąt min_x,min_y,max_x,max_y w układzie z --bbox-crs",
+        "rectangle min_x,min_y,max_x,max_y in the CRS from --crs",
+        "prostokąt min_x,min_y,max_x,max_y w układzie z --crs",
     ),
     "search_bbox_crs_help": Text(
         "CRS of --bbox, e.g. EPSG:2180 (default EPSG:4326)",
@@ -975,12 +957,12 @@ MESSAGES = {
         (
             "Snapshot of an own data file into .versions/ (.wersje/ in a project in"
             " 0.5.0's names) in the foreground (--json: JobDetail model with the"
-            " result); --plan: snapshot plan without writing (SnapshotPlan model)."
+            " result); --check: snapshot plan without writing (SnapshotPlan model)."
         ),
         (
             "Migawka pliku danych własnych do .versions/ (.wersje/ w projekcie w"
             " nazwach 0.5.0) na pierwszym planie (--json: model JobDetail z"
-            " wynikiem); --plan: plan migawki bez zapisu (model SnapshotPlan)."
+            " wynikiem); --check: plan migawki bez zapisu (model SnapshotPlan)."
         ),
     ),
     "own_scan_help": Text(
@@ -1402,8 +1384,8 @@ MESSAGES = {
         ),
     ),
     "layers_output_required": Text(
-        "--thumbnail requires --output FILE.png.",
-        "--thumbnail wymaga --output PLIK.png.",
+        "--thumbnail LAYER and --output FILE.png go together.",
+        "--thumbnail WARSTWA i --output PLIK.png idą w parze.",
     ),
     "layers_failed": Text(
         "Cannot read layers",
@@ -1444,18 +1426,6 @@ MESSAGES = {
     "layers_preview_job": Text(
         ", job {job}",
         ", zadanie {job}",
-    ),
-    "commands_help": Text(
-        (
-            "Producers' commands: their catalog, a pasted line read into a call, a"
-            " call checked without the network, its command line and a call given"
-            " an area of Archiwista (--json: the models of /api/v1/commands)."
-        ),
-        (
-            "Polecenia producentów: ich katalog, wklejona linia odczytana jako"
-            " wywołanie, wywołanie sprawdzone bez sieci, jego linia polecenia i"
-            " wywołanie z obszarem Archiwisty (--json: modele /api/v1/commands)."
-        ),
     ),
     "commands_list_help": Text(
         "Lists the commands of the producers' catalogs (--json: CommandList model).",
@@ -1536,7 +1506,7 @@ MESSAGES = {
     ),
     "commands_area_id_help": Text(
         (
-            "Area identifier, e.g. a project's (area.area_id of archiwista project"
+            "Area identifier, e.g. a project's (area.area_id of archiwista project show"
             " --json)."
         ),
         (
@@ -1630,18 +1600,6 @@ MESSAGES = {
     "commands_run": Text(
         "Beside the options: {run}",
         "Poza opcjami: {run}",
-    ),
-    "jobs_help": Text(
-        (
-            "Background jobs: start a job of a producer's command on a store, list"
-            " and show jobs, cancel or retry one, read its plan and its log (--json:"
-            " the models of /api/v1/jobs)."
-        ),
-        (
-            "Zadania w tle: uruchomienie zadania polecenia producenta na magazynie,"
-            " lista i podgląd zadań, anulowanie i ponowienie zadania, odczyt jego"
-            " planu i dziennika (--json: modele z /api/v1/jobs)."
-        ),
     ),
     "jobs_start_help": Text(
         (
@@ -1937,16 +1895,6 @@ MESSAGES = {
             "Wersje: {versions}, pliki własne: {files}; przygotowane teraz {warmed},"
             " gotowe wcześniej {cached}, czekające na budowę {needs_build}, z błędem"
             " {failed}, pominięte {skipped}."
-        ),
-    ),
-    "availability_help": Text(
-        (
-            "What the source has for an area: the last report and a check at the"
-            " source (--json: the AvailabilityInfo model of /api/v1/availability)."
-        ),
-        (
-            "Co źródło ma dla obszaru: ostatni raport i sprawdzenie u źródła (--json:"
-            " model AvailabilityInfo z /api/v1/availability)."
         ),
     ),
     "availability_show_help": Text(
@@ -2368,7 +2316,7 @@ MESSAGES = {
             "Pins versions the store holds into a new group of a project, written"
             " closed (--open: left open, a set in the making), or with --add into"
             " an open group it has (POST /api/v1/projects/{{project}}/groups,"
-            " …/groups/{{group}}/pins): named by --version, or the versions of the"
+            " …/groups/{{group}}/pins): named by --version-id, or the versions of the"
             " rows of a catalog query (--query, the parameters of GET /slots as a"
             " JSON object, every page). Their SHA-256, size, unit and label come"
             " from the index: no network. Prints what was pinned, already pinned"
@@ -2378,7 +2326,7 @@ MESSAGES = {
             "Przypina wersje z magazynu do nowego zestawu projektu, zapisanego jako"
             " zamknięty (--open: pozostawionego w budowie), albo, z --add, do jego"
             " zestawu w budowie (POST /api/v1/projects/{{project}}/groups,"
-            " …/groups/{{group}}/pins): wskazane przez --version albo wersje"
+            " …/groups/{{group}}/pins): wskazane przez --version-id albo wersje"
             " wierszy zapytania katalogu (--query, parametry GET /slots jako obiekt"
             " JSON, wszystkie strony). Ich SHA-256, rozmiar, jednostka i etykieta"
             " pochodzą z indeksu: bez sieci. Wypisuje, co przypięto, co już było"
@@ -2389,14 +2337,14 @@ MESSAGES = {
         (
             "Writes an empty set in the making, an open group of a project (POST"
             " /api/v1/projects/{{project}}/groups with open): a plan window's"
-            " download, jobs start … --pin-add or project-pin --add fill it, and"
-            " project-close closes it. Prints the outcome and the project's card."
+            " download, jobs start … --pin-add or project pin --add fill it, and"
+            " project close closes it. Prints the outcome and the project's card."
         ),
         (
             "Zapisuje pusty zestaw w budowie, otwarty zestaw projektu (POST"
             " /api/v1/projects/{{project}}/groups z open): wypełnia go pobranie z"
-            " okna planu, jobs start … --pin-add albo project-pin --add, a zamyka"
-            " project-close. Wypisuje wynik i kartę projektu."
+            " okna planu, jobs start … --pin-add albo project pin --add, a zamyka"
+            " project close. Wypisuje wynik i kartę projektu."
         ),
     ),
     "project_open_help": Text(
@@ -2430,7 +2378,7 @@ MESSAGES = {
             " /api/v1/projects/{{project}}/groups/{{group}}/close): writes"
             " closed_at, closed_by and pins_sha256, the digest of its pins. Refused"
             " while a job writes into it, without pins, or with a pin that is not"
-            " ok in the index (project-verify hashes them first). Prints the"
+            " ok in the index (project verify hashes them first). Prints the"
             " project's card."
         ),
         (
@@ -2439,7 +2387,7 @@ MESSAGES = {
             " closed_at, closed_by i pins_sha256, skrót jego przypięć. Odmawia,"
             " gdy do zestawu zapisuje zadanie, gdy nie ma przypięć albo gdy"
             " przypięcie nie jest w indeksie w stanie ok (najpierw sprawdza je"
-            " project-verify). Wypisuje kartę projektu."
+            " project verify). Wypisuje kartę projektu."
         ),
     ),
     "project_reopen_help": Text(
@@ -2482,12 +2430,12 @@ MESSAGES = {
     "project_from_help": Text(
         (
             "Where the versions were chosen, recorded in the group: file (the"
-            " default with --version), catalog (the default with --query) or"
+            " default with --version-id), catalog (the default with --query) or"
             " local_state."
         ),
         (
             "Skąd pochodzą wersje, zapisywane w zestawie: file (domyślnie z"
-            " --version), catalog (domyślnie z --query) albo local_state."
+            " --version-id), catalog (domyślnie z --query) albo local_state."
         ),
     ),
     "project_add_help": Text(
@@ -2573,10 +2521,6 @@ MESSAGES = {
     "preview_warm_area_id_help": Text(
         "Only the current versions within an area saved via POST /api/v1/areas.",
         "Tylko bieżące wersje w obszarze zapisanym przez POST /api/v1/areas.",
-    ),
-    "stations_help": Text(
-        "Stations of the station catalogs with the coverage of their series.",
-        "Stacje z katalogów stacji z pokryciem ich szeregów.",
     ),
     "stations_list_help": Text(
         (
@@ -2762,8 +2706,8 @@ MESSAGES = {
         ),
     ),
     "stations_active_help": Text(
-        "true: active stations only, false: historical ones only",
-        "true: tylko czynne stacje, false: tylko historyczne",
+        "active stations only, or historical ones only",
+        "tylko czynne stacje albo tylko historyczne",
     ),
     "stations_river_code_help": Text(
         "hydrographic code of a river, e.g. 2138",
@@ -2870,16 +2814,16 @@ MESSAGES = {
         "obszar zapisany przez POST /api/v1/areas",
     ),
     "stations_bbox_help": Text(
-        "area as a rectangle min_x,min_y,max_x,max_y in the CRS from --bbox-crs",
-        "obszar jako prostokąt min_x,min_y,max_x,max_y w układzie z --bbox-crs",
+        "area as a rectangle min_x,min_y,max_x,max_y in the CRS from --crs",
+        "obszar jako prostokąt min_x,min_y,max_x,max_y w układzie z --crs",
     ),
     "stations_bbox_crs_help": Text(
         "CRS of --bbox, e.g. EPSG:2180 (default EPSG:4326)",
         "układ współrzędnych --bbox, np. EPSG:2180 (domyślnie EPSG:4326)",
     ),
     "stations_boundary_help": Text(
-        "false: leave out the stations on the area's boundary (default true)",
-        "false: pomiń stacje na granicy obszaru (domyślnie true)",
+        "with the stations on the area's boundary (the default) or without them",
+        "ze stacjami na granicy obszaru (domyślnie) albo bez nich",
     ),
     "stations_location_help": Text(
         "location: any (default), with (a position) or none (no position)",
@@ -3204,11 +3148,11 @@ MESSAGES = {
     ),
     "project_plan_job_help": Text(
         (
-            "the project-check job of these groups whose plan you confirm; refused"
+            "the project compare job of these groups whose plan you confirm; refused"
             " when it has no plan or a group changed since; the job plans again"
         ),
         (
-            "zadanie project-check tych zestawów, którego plan potwierdzasz;"
+            "zadanie project compare tych zestawów, którego plan potwierdzasz;"
             " odmowa, gdy nie ma planu albo zestaw zmienił się od tego czasu;"
             " zadanie planuje ponownie"
         ),

@@ -201,6 +201,16 @@ MESSAGES = {
             " ani en: {value}"
         ),
     ),
+    "shared_log_level": Text(
+        (
+            "log_level of [{table}] in the settings file of the Nogat tools {path}"
+            " is not a log level: {value}; allowed: {allowed}"
+        ),
+        (
+            "log_level w [{table}] pliku ustawień narzędzi Nogat {path} nie jest"
+            " poziomem dziennika: {value}; dozwolone: {allowed}"
+        ),
+    ),
     "shared_gui": Text(
         (
             "gui of [{table}] in the settings file of the Nogat tools {path} is not"

@@ -120,10 +120,9 @@ def test_readme_serving_example_uses_options_the_command_has(
     options = [word.split("=")[0] for word in arguments if word.startswith("--")]
 
     # Act
-    with pytest.raises(SystemExit) as stop:
-        main([arguments[0], "--help"])
+    status = main([arguments[0], "--help"])
 
     # Assert
-    assert stop.value.code == 0
+    assert status == 0
     help_text = capsys.readouterr().out
     assert [option for option in options if option not in help_text] == []

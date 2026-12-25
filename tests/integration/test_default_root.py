@@ -151,9 +151,9 @@ def test_default_root_command_line_prints_what_the_route_answers(
     capsys.readouterr()
 
     # Act
-    assert main(["sources", "--json"], registry=registry, paths=paths) == 0
+    assert main(["source", "list", "--json"], registry=registry, paths=paths) == 0
     as_json = json.loads(capsys.readouterr().out)
-    assert main(["sources"], registry=registry, paths=paths) == 0
+    assert main(["source", "list"], registry=registry, paths=paths) == 0
     text = capsys.readouterr().out.splitlines()
 
     # Assert

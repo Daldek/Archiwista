@@ -3,7 +3,7 @@
 A download needs the network, so ``run_command`` is stood in for with
 Kartograf's own classes (``DataReport``, ``UnitFile``, ``VersionedFile``,
 ``CommandResult``): the call Archiwista makes (``root=``, its metadata cache,
-the kept plan as ``update="upgrade"``, never ``output_dir``) and the reading
+the kept plan in the mode ``upgrade``, never ``output_dir``) and the reading
 of ``kartograf-download/1``. The refusal of an invalid call and the scan
 scope of every standard path are Kartograf's own answers, without the
 network; so is the plan a narrowed document reads back as.
@@ -175,7 +175,6 @@ def test_a_run_writes_the_store_root_with_archiwistas_cache_and_no_plain_files(
         "command": "elevation download",
         "options": NMT,
         "root": root,
-        "update": None,
         "plan": None,
         "on_progress": call["on_progress"],
         "on_notice": call["on_notice"],
@@ -239,7 +238,7 @@ def test_a_run_writes_the_store_root_with_archiwistas_cache_and_no_plain_files(
 def test_a_kept_plan_runs_as_an_upgrade_of_that_very_plan(
     adapter: ActionAdapter, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The plan's document goes back as Kartograf's plan, ``update="upgrade"``."""
+    """The plan's document goes back as Kartograf's plan, in the mode ``upgrade``."""
     root = tmp_path / "store"
     with no_network():
         plan = adapter.check("store init", {}, root=root)
@@ -260,7 +259,9 @@ def test_a_kept_plan_runs_as_an_upgrade_of_that_very_plan(
     given = call["plan"]
     assert isinstance(given, kartograf.UpdatePlan)
     assert given == kartograf.UpdatePlan.from_dict(plan.document)
-    assert (call["update"], call["root"]) == ("upgrade", root)
+    # A flag of its own, in Kartograf 0.14 a value of ``update``.
+    assert call.get("upgrade") is True or call.get("update") == "upgrade"
+    assert call["root"] == root
     assert "output_dir" not in call
     assert attempts == []
     assert (result.status, result.files, result.items) == ("ok", (), ())

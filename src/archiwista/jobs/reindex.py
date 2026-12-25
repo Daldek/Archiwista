@@ -1,4 +1,4 @@
-"""``archiwista reindex``: full scans of stores, run in the foreground.
+"""``archiwista index build``: full scans of stores, run in the foreground.
 
 Each scan is a job like any other (``JobSupervisor``, table ``jobs``, actor
 ``local`` of kind ``local_owner``, without a session), run on
@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from typing import TextIO
 
 from archiwista._errors import OUTCOMES
+from archiwista.api.models import JobDetail, JobList
 from archiwista.auth import LOCAL_OWNER
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import open_settings
@@ -37,9 +38,10 @@ def reindex_main(
     err: TextIO,
     *,
     store: str | None = None,
+    as_json: bool = False,
     worker_command: Sequence[str] = WORKER_COMMAND,
 ) -> int:
-    """Run ``archiwista reindex [--store ID]``; return the exit status.
+    """Run ``archiwista index build [--store ID]``; return the exit status.
 
     Parameters
     ----------
@@ -51,6 +53,9 @@ def reindex_main(
         Summaries; progress, notices and errors.
     store : str or None, optional
         The store to scan; every configured store when omitted.
+    as_json : bool, optional
+        Print the finished scans as one document, the ``JobList`` of ``GET /jobs``,
+        in place of their summaries.
     worker_command : Sequence[str], optional
         Command of the worker processes.
 
@@ -82,9 +87,18 @@ def reindex_main(
     if not stores:
         return fail(err, "no_data", message("reindex.no_stores"), reason="no_stores")
     statuses: list[int] = []
+    ended: list[JobRecord] = []
     with JobSupervisor(paths, settings, worker_command=worker_command) as jobs:
         for store_id in stores:
-            statuses.append(_reindex(jobs, store_id, out, err))
+            record = _reindex(jobs, store_id, err)
+            if isinstance(record, int):
+                statuses.append(record)
+                continue
+            ended.append(record)
+            statuses.append(_report(record, store_id, None if as_json else out, err))
+    if as_json and ended:
+        found = JobList(items=[JobDetail.of(job) for job in ended], next_cursor=None)
+        out.write(found.model_dump_json() + "\n")
     return _overall(statuses)
 
 
@@ -97,8 +111,8 @@ def _overall(statuses: Sequence[int]) -> int:
     return OUTCOMES["partial"] if 0 in statuses else max(statuses)
 
 
-def _reindex(jobs: JobSupervisor, store: str, out: TextIO, err: TextIO) -> int:
-    """Fully scan one store and report it."""
+def _reindex(jobs: JobSupervisor, store: str, err: TextIO) -> JobRecord | int:
+    """Fully scan one store; return its job, or the exit status of a refusal."""
 
     def event(heard: JobEvent) -> str | None:
         if heard.type == "progress":
@@ -114,7 +128,7 @@ def _reindex(jobs: JobSupervisor, store: str, out: TextIO, err: TextIO) -> int:
         return None
 
     try:
-        record = run_foreground(
+        return run_foreground(
             jobs,
             lambda: jobs.submit(
                 "scan", store=store, params={"mode": "full"}, actor=LOCAL_OWNER
@@ -126,11 +140,13 @@ def _reindex(jobs: JobSupervisor, store: str, out: TextIO, err: TextIO) -> int:
         )
     except JobConflictError as error:
         return refuse(describe(error), err)
-    return _report(record, store, out, err)
 
 
-def _report(record: JobRecord, store: str, out: TextIO, err: TextIO) -> int:
+def _report(record: JobRecord, store: str, out: TextIO | None, err: TextIO) -> int:
+    """Return the exit status of a scan; its summary goes to ``out``."""
     if record.state == "succeeded" and record.result is not None:
+        if out is None:
+            return 0
         result = record.result
         out.write(
             message(
