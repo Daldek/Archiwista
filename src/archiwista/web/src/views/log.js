@@ -60,12 +60,12 @@ export default function LogView({ route }) {
     (signal) => getLog({ ...filters, limit: PAGE, cursor }, { signal }).then((data) => ({ ...data, depth })),
     [key, cursor],
   );
-  const projectName = useProjectNames();
+  const projectNames = useProjectNames();
   const refused = page.error?.problem?.status === 403;
   let body;
   if (page.error) body = html`<${ProblemView} problem=${page.error.problem} />`;
   else if (page.data) {
-    body = html`<${Entries} page=${page.data} busy=${page.loading} projectName=${projectName}
+    body = html`<${Entries} page=${page.data} busy=${page.loading} projectNames=${projectNames}
       retention=${settings?.action_log_retention_days ?? null}
       onOlder=${() => setPaging({ key, cursors: [...cursors, page.data.next_cursor] })}
       onNewer=${() => setPaging({ key, cursors: cursors.slice(0, -1) })} />`;
@@ -182,11 +182,11 @@ function Export({ filters, onExported }) {
  * · starsze niż 365 dni są usuwane” with „Wstecz” and „Dalej”.
  *
  * @param {{page: import("../types.js").ActionPage & {depth: number}, busy: boolean,
- *   projectName: (id: string) => string|null, retention: number|null,
+ *   projectNames: ReturnType<typeof useProjectNames>, retention: number|null,
  *   onOlder: () => void, onNewer: () => void}} props - `depth`: the pages before
  *   this one.
  */
-function Entries({ page, busy, projectName, retention, onOlder, onNewer }) {
+function Entries({ page, busy, projectNames, retention, onOlder, onNewer }) {
   const [open, setOpen] = useState(null);
   const first = page.depth * PAGE + 1;
   const line = [
@@ -207,7 +207,7 @@ function Entries({ page, busy, projectName, retention, onOlder, onNewer }) {
               <th scope="col">${L.table.client}</th>
             </tr></thead>
             <tbody>${page.items.map(
-              (entry) => html`<${Row} key=${entry.id} entry=${entry} projectName=${projectName} open=${open === entry.id}
+              (entry) => html`<${Row} key=${entry.id} entry=${entry} projectNames=${projectNames} open=${open === entry.id}
                 onToggle=${() => setOpen(open === entry.id ? null : entry.id)} />`,
             )}</tbody>
           </table>
@@ -232,10 +232,10 @@ function Entries({ page, busy, projectName, retention, onOlder, onNewer }) {
 /**
  * An entry of the log and, opened, what it changed.
  *
- * @param {{entry: import("../types.js").ActionEntry, projectName: (id: string) => string|null,
+ * @param {{entry: import("../types.js").ActionEntry, projectNames: ReturnType<typeof useProjectNames>,
  *   open: boolean, onToggle: () => void}} props
  */
-function Row({ entry, projectName, open, onToggle }) {
+function Row({ entry, projectNames, open, onToggle }) {
   const detailsId = `log-entry-${entry.id}`;
   const label = t(L.table.open, { id: entry.id });
   return html`<tr class=${open ? "log-row open" : "log-row"} data-entry=${entry.id}
@@ -251,7 +251,7 @@ function Row({ entry, projectName, open, onToggle }) {
       </td>
       <td>${who(entry)}</td>
       <td>${what(entry)}</td>
-      <td class="log-target"><${Target} entry=${entry} projectName=${projectName} /></td>
+      <td class="log-target"><${Target} entry=${entry} projectNames=${projectNames} /></td>
       <td><${Badge} level=${LEVELS[entry.outcome] ?? "plain"}>${L.outcomes[entry.outcome] ?? entry.outcome}</${Badge}></td>
       <td class="mono nw">${origin(entry)}</td>
     </tr>
@@ -264,13 +264,13 @@ function Row({ entry, projectName, open, onToggle }) {
  * What an action was about: a project by its name, with its directory one click away,
  * else the target as the log has it; of a job also the project it works on.
  */
-function Target({ entry, projectName }) {
+function Target({ entry, projectNames }) {
   const target = entry.target_path ?? entry.target;
-  const name = projectName(entry.target);
+  const name = projectNames.byId(entry.target);
   if (name) return html`<${Tech} value=${[["target", target]]}>${name}</${Tech}>`;
   const project = entry.details?.project;
   if (typeof project !== "string") return html`<span class="mono">${target}</span>`;
-  const about = t(L.table.project, { project: projectName(project) ?? project });
+  const about = t(L.table.project, { project: projectNames.byAddress(project) ?? project });
   return html`<span class="mono">${target}</span> <span class="faint">${about}</span>`;
 }
 

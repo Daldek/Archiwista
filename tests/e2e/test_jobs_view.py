@@ -463,6 +463,7 @@ def test_the_jobs_and_the_log_name_a_project_not_its_id(
     """The scan and the change of a project say „Zlewnia Raby”, not ``tajny``."""
     # Arrange
     paths, _, key = team_paths(tmp_path, "public")
+    StateStore(paths.state_file).add_group(key, name="Raba", actor=LOCAL_OWNER)
     page = engine_tab.page
     with serving(paths, registry=load_registry(cache_dir=paths.cache_dir)) as (
         server,
@@ -488,6 +489,9 @@ def test_the_jobs_and_the_log_name_a_project_not_its_id(
         expect(change.locator(".log-target")).to_contain_text(PROJECT_NAME)
         started = entries.filter(has_text=scan)
         expect(started).to_contain_text(f"projekt „{PROJECT_NAME}”")
+        # a group with the id of the project's address is no project
+        group = entries.filter(has_text="dodanie grupy").filter(has_text=key)
+        expect(group.locator(".log-target")).to_have_text(key)
     engine_tab.assert_clean()
 
 
