@@ -758,6 +758,42 @@ class AvailabilityArea:
 
 
 @dataclass(frozen=True, slots=True)
+class RasterValues:
+    """What a version's sidecar says of the numbers in its raster.
+
+    ``unit`` is that of the stored numbers (``g/kg``); divided by ``divisor`` they are
+    in ``conventional`` (``%``). ``zero_pixels``: how many of them are 0 for want of
+    data, not a measurement; ``None`` when the sidecar does not say.
+    """
+
+    unit: str
+    conventional: str | None = None
+    divisor: float | None = None
+    zero_pixels: int | None = None
+
+    @classmethod
+    def of_extra(cls, units: object, zero_pixels: object) -> "RasterValues | None":
+        """Read ``extra.units`` and ``extra.zero_pixels``; ``None`` without a unit."""
+        found = units if isinstance(units, dict) else {}
+        unit = found.get("mapped")
+        if not isinstance(unit, str) or not unit:
+            return None
+        other, divisor = found.get("conventional"), found.get("divisor")
+        known = (
+            isinstance(other, str)
+            and isinstance(divisor, int | float)
+            and not isinstance(divisor, bool)
+            and divisor > 0
+        )
+        return cls(
+            unit,
+            other if known else None,
+            divisor if known else None,
+            zero_pixels if isinstance(zero_pixels, int) else None,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class AvailabilitySheet:
     """A record of the source a download of a combination takes (SPEC 12.4 KD-1).
 
@@ -771,6 +807,9 @@ class AvailabilitySheet:
         Whether the record fills its sheet; ``None`` when the source does not say.
     acquisition_date, published : str or None
         Date of the survey and of the publication (ISO dates).
+    file_name : str or None
+        Name of the record's file at the source; ``None`` in a report kept before
+        Archiwista read it.
     """
 
     sheet: str
@@ -778,6 +817,7 @@ class AvailabilitySheet:
     full_sheet: bool | None
     acquisition_date: str | None = None
     published: str | None = None
+    file_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

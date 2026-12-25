@@ -156,6 +156,7 @@ from archiwista.sources import (
     CommandCall,
     DateRange,
     GeoJSONGeometry,
+    RasterValues,
     SourceEntry,
     VariableCoverage,
     YearType,
@@ -701,10 +702,13 @@ class IndexQueries:
                 " v.nodata AS nodata, v.native_crs AS native_crs,"
                 " v.has_meta AS has_meta, v.is_box AS is_box,"
                 " v.min_lon AS min_lon, v.min_lat AS min_lat,"
-                " v.max_lon AS max_lon, v.max_lat AS max_lat, sh.wgs84 AS wgs84"
+                " v.max_lon AS max_lon, v.max_lat AS max_lat, sh.wgs84 AS wgs84,"
+                " json_extract(sc.raw, '$.extra.units') AS value_units,"
+                " json_extract(sc.raw, '$.extra.zero_pixels') AS zero_pixels"
                 " FROM versions v JOIN slots s ON s.id = v.slot_id"
                 " JOIN segments g ON g.id = s.segment_id"
                 " LEFT JOIN version_shapes sh ON sh.version_id = v.id"
+                " LEFT JOIN version_sidecars sc ON sc.version_id = v.id"
                 " WHERE v.store_id = ? AND v.path = ?",
                 (_store_id(stores, store), path),
             ).fetchone()
@@ -714,6 +718,7 @@ class IndexQueries:
         footprint = None
         if row["location"] == "footprint":
             footprint = _outline(row)
+        units = row["value_units"]  # an object is given as JSON text
         return VersionDetail(
             store=store,
             slot=row["slot_path"],
@@ -737,6 +742,12 @@ class IndexQueries:
             native_crs=row["native_crs"],
             footprint=footprint,
             has_meta=bool(row["has_meta"]),
+            values=RasterValues.of_extra(
+                json.loads(units)
+                if isinstance(units, str) and units.startswith("{")
+                else None,
+                row["zero_pixels"],
+            ),
         )
 
     def sidecar(self, store: str, path: str) -> dict[str, object] | None:
@@ -2225,6 +2236,7 @@ class IndexQueries:
         year: int | None,
         survey_works: Sequence[str],
         vertical_crs: Sequence[str] = (),
+        file_names: Sequence[str] = (),
     ) -> frozenset[str]:
         """Return the units of which a store holds a version of a dataset.
 
@@ -2234,7 +2246,9 @@ class IndexQueries:
         one of ``survey_works``; ``None`` and an empty ``survey_works`` ask
         for any (the store badge of an availability combination, SPEC 6.4).
         ``vertical_crs``: the codes its height system may have, empty for any; a
-        version whose sidecar names none counts.
+        version whose sidecar names none counts. ``file_names``: the files of those
+        works at the source; a version whose sidecar names no survey work (LAZ tiles
+        written before Kartograf recorded it) counts when its file is one of them.
         A version's ``campaign`` is the producer's own id of its file and is
         never compared: a source's report does not know it.
         """
@@ -2250,7 +2264,10 @@ class IndexQueries:
                 where.add("v.data_year = ?", year)
             if survey_works:
                 where.add(
-                    f"v.survey_work_id IN ({_IDS})", json.dumps(list(survey_works))
+                    f"(v.survey_work_id IN ({_IDS})"
+                    f" OR v.survey_work_id IS NULL AND s.name IN ({_IDS}))",
+                    json.dumps(list(survey_works)),
+                    json.dumps(list(file_names)),
                 )
             if vertical_crs:
                 where.add(

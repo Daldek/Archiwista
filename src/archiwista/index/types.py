@@ -35,6 +35,7 @@ from archiwista.sources import (
     GeoJSONGeometry,
     LocationKind,
     PlanStatus,
+    RasterValues,
     SourceEntry,
     TimeUnit,
     YearType,
@@ -504,6 +505,7 @@ class VersionDetail:
     native_crs: str | None
     footprint: GeoJSONGeometry | None
     has_meta: bool
+    values: RasterValues | None = None
 
 
 @dataclass(frozen=True, slots=True)

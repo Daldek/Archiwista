@@ -393,7 +393,9 @@ def summary(
     combination without a year or campaigns asks for none. A report names a
     campaign by its survey work (Kartograf's ``nr_zglosz``), so a version
     counts by its ``survey_work_id``, never by its ``campaign`` (the id of
-    the producer's file, which no report names). A combination names its height
+    the producer's file, which no report names). A version whose sidecar names no survey
+    work, a LAZ tile written before Kartograf recorded it, counts by the name of its
+    file, which the report's records give. A combination names its height
     system as the source does (``EVRF2007``), a version's sidecar by its EPSG code
     (``_HEIGHT_CODES``): a version in another height system does not count.
     Without ``store`` no variant has a badge.
@@ -449,6 +451,11 @@ def _badge(
         year=combination.year,
         survey_works=combination.campaigns,
         vertical_crs=_HEIGHT_CODES.get(combination.vertical_crs, ()),
+        file_names=[
+            record.file_name
+            for record in combination.sheet_records
+            if record.file_name is not None
+        ],
     )
     return StoreBadge(store=store, units=len(held), of=len(units))
 

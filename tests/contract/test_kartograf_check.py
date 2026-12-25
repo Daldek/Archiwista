@@ -12,6 +12,7 @@ from pathlib import Path
 
 import kartograf
 import pytest
+from kartograf.download.plan import Fetch
 
 import archiwista.adapter.kartograf.actions as actions_module
 from archiwista.adapter.kartograf import load
@@ -117,8 +118,8 @@ def test_the_plan_of_a_download_comes_back_in_archiwistas_types(
     The cache reads, even refreshed as Kartograf's check refreshes it, an answer
     the source gave a moment ago (the availability report's, Kartograf ADR-056).
 
-    Every status and label comes back as Kartograf gave it; its plan names no
-    size, so none is known and the total says so.
+    Every status, label and size comes back as Kartograf gave it; one of the two
+    files to download has no size, so the total says that it is not whole.
     """
     received: list[dict[str, object]] = []
     root = tmp_path / "store"
@@ -132,7 +133,13 @@ def test_the_plan_of_a_download_comes_back_in_archiwistas_types(
         _item(
             "N-34-130-D-d-2-2.asc", "newer", local_label="2021", available_label="2023"
         ),
-        _item("N-34-130-D-d-2-3.asc", "missing", available_label="2023"),
+        _item(
+            "N-34-130-D-d-2-3.asc",
+            "missing",
+            available_label="2023",
+            source="pl.gugik.nmt_1m",
+            fetch=Fetch("https://opendata.geoportal.gov.pl/a.asc", 12_712_177),
+        ),
         _item("N-34-130-D-d-2-4.asc", "unverifiable", local_label="2022"),
         _item("N-34-130-D-d-2-5.asc", "check_failed", error="GUGiK did not answer"),
     )
@@ -199,14 +206,14 @@ def test_the_plan_of_a_download_comes_back_in_archiwistas_types(
             local_label=item.local_label,
             available_label=item.available_label,
             error=item.error,
+            size_bytes=12_712_177 if item.fetch is not None else None,
         )
         for item in items
     )
     assert (
         plan.entries[1].path == "nmt/pl_1992_1m_evrf2007/N-34/130/N-34-130-D-d-2-2.asc"
     )
-    assert [entry.size_bytes for entry in plan.entries] == [None] * 5
-    assert (plan.size_bytes, plan.size_complete, plan.ok) == (None, False, False)
+    assert (plan.size_bytes, plan.size_complete, plan.ok) == (12_712_177, False, False)
     assert plan.counts() == {
         "current": 1,
         "newer": 1,

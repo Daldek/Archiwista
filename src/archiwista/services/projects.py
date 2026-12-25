@@ -891,6 +891,7 @@ def _export_items(
                     origins.of(pin.producer, pin.version, detail.segment.segment),
                     detail.attribution,
                 ),
+                values=detail.values,
             )
         )
     return items, no_store, missing

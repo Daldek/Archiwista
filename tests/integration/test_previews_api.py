@@ -100,6 +100,16 @@ def test_routes_answer_each_kind_of_file(served: PreviewApi) -> None:
     assert built.status_code == 200 and built.json() == info
 
 
+def test_the_legend_of_a_soil_raster_names_the_unit_of_its_sidecar(
+    served: PreviewApi,
+) -> None:
+    """Its numbers are g/kg, which neither the file nor its product says."""
+    info = _info(served, entry_of(served.store, "tif_wgs84").path)
+
+    ramps = [item for item in info["legends"].values() if item["kind"] == "gradient"]
+    assert ramps and {item["unit"] for item in ramps} == {"g/kg"}
+
+
 @pytest.mark.parametrize(
     ("route", "pointer"),
     [
