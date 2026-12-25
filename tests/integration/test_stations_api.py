@@ -26,7 +26,11 @@ from archiwista.api import models_stations
 from archiwista.auth import LOCAL_OWNER
 from archiwista.config import AppPaths, AppSettings, ConfigStore, StoreConfig
 from archiwista.index import AreaRecord, IndexWriter, initialize, scan_store
-from archiwista.sources.registry import PluginRegistry, load_registry
+from archiwista.sources.registry import (
+    PluginRegistry,
+    install_requirement,
+    load_registry,
+)
 from tests.fixtures.api_session import Caller, assert_problem, running_api
 from tests.fixtures.local_server import NoSources, local_paths
 from tests.fixtures.missing_package import hide_packages
@@ -65,13 +69,13 @@ AREA = AreaRecord(
 )
 EAST_OF_RABA = "20.12,49.6,20.4,49.8"
 ROUTES = (
-    "/api/v1/stations",
-    "/api/v1/stations/timeline",
-    "/api/v1/stations/compare",
-    "/api/v1/stations/{code}",
-    "/api/v1/stations/{code}/coverage",
-    "/api/v1/stations/{code}/series",
-    "/api/v1/map/stations",
+    "/stations",
+    "/stations/timeline",
+    "/stations/compare",
+    "/stations/{code}",
+    "/stations/{code}/coverage",
+    "/stations/{code}/series",
+    "/map/stations",
 )
 # The lines of answers about IMGW-PIB stations; those with a position, which
 # the hydrological service gives, add its terms (RH); ČHMÚ asks no notice.
@@ -521,14 +525,15 @@ def test_station_routes_answer_503_while_the_source_is_not_available(
         polish = owner.request("GET", "/stations", accept_language="pl")
 
     # Assert
+    requirement = install_requirement("obserwator")
     for response in answers:
         assert_problem(response, 503, "missing_dependency", "source_unavailable")
         source = response.json()["details"]["source"]
         assert (source["id"], source["state"]) == ("obserwator", "not_installed")
-        assert source["requirement"] == "archiwista[obserwator]"
-        assert 'pip install "archiwista[obserwator]"' in response.json()["hint"]
+        assert source["requirement"] == requirement
+        assert f'pip install "{requirement}"' in response.json()["hint"]
     assert polish.headers["content-language"] == "pl"
-    assert 'pip install "archiwista[obserwator]"' in polish.json()["detail"]
+    assert f'pip install "{requirement}"' in polish.json()["detail"]
 
 
 def test_openapi_documents_the_station_routes(served: Served) -> None:
@@ -548,8 +553,7 @@ def test_openapi_documents_the_station_routes(served: Served) -> None:
         reference = responses["200"]["content"]["application/json"]["schema"]["$ref"]
         assert schemas[reference.rsplit("/", 1)[1]]["examples"]
     names = {
-        item["name"]
-        for item in document["paths"]["/api/v1/stations"]["get"]["parameters"]
+        item["name"] for item in document["paths"]["/stations"]["get"]["parameters"]
     }
     assert names == {
         "store", "provider", "dataset", "years", "year_type", "kind", "active",
@@ -557,18 +561,18 @@ def test_openapi_documents_the_station_routes(served: Served) -> None:
         "meteo_kind", "q", "sort",
         "area_id", "bbox", "bbox_crs", "boundary", "location", "limit", "cursor",
     }  # fmt: skip
-    timeline = document["paths"]["/api/v1/stations/timeline"]["get"]
+    timeline = document["paths"]["/stations/timeline"]["get"]
     required = {item["name"] for item in timeline["parameters"] if item["required"]}
     assert ({item["name"] for item in timeline["parameters"]}, required) == (
         names,
         {"dataset"},
     )
-    card = document["paths"]["/api/v1/stations/{code}"]["get"]
+    card = document["paths"]["/stations/{code}"]["get"]
     assert {item["name"] for item in card["parameters"]} == {
         "code", "store", "provider", "dataset", "years", "year_type",
     }  # fmt: skip
     assert "404" in card["responses"]
-    chart = document["paths"]["/api/v1/stations/{code}/series"]["get"]
+    chart = document["paths"]["/stations/{code}/series"]["get"]
     required = {item["name"] for item in chart["parameters"] if item["required"]}
     assert ({item["name"] for item in chart["parameters"]}, required) == (
         {"code", "store", "provider", "dataset", "resolution", "variable", "from",
@@ -576,14 +580,14 @@ def test_openapi_documents_the_station_routes(served: Served) -> None:
         {"code"},
     )  # fmt: skip
     assert {"404", "409"} <= set(chart["responses"])
-    compared = document["paths"]["/api/v1/stations/compare"]["get"]
+    compared = document["paths"]["/stations/compare"]["get"]
     required = {item["name"] for item in compared["parameters"] if item["required"]}
     assert ({item["name"] for item in compared["parameters"]}, required) == (
         {"station", "dataset", "variable", "from", "to", "year_type", "max_points"},
         {"station", "dataset", "variable"},
     )
     assert "404" in compared["responses"]
-    assert document["paths"]["/api/v1/map/stations"]["get"]["tags"] == [
+    assert document["paths"]["/map/stations"]["get"]["tags"] == [
         "stations",
         "map",
     ]

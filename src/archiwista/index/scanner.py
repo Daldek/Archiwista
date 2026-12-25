@@ -100,6 +100,7 @@ from archiwista.sources import (
 )
 from archiwista.sources.markers import directory_field
 from archiwista.sources.registry import probe_root
+from archiwista.state import StateStore
 
 type ScanMode = Literal["incremental", "full"]
 type NoticeLevel = Literal["info", "warning"]
@@ -233,6 +234,7 @@ def scan_store(
     segment: str | None = None,
     on_event: ScanListener | None = None,
     geo: GeoAdapter | None = None,
+    state: StateStore | None = None,
 ) -> ScanSummary:
     """Scan the adapter's directories of a configured store into the index.
 
@@ -281,6 +283,9 @@ def scan_store(
     geo : GeoAdapter or None, optional
         A producer's countries and pinned operations, to read the areas of
         the projects (``scan_projects``); ``None``: they are not read.
+    state : StateStore or None, optional
+        The state database, which learns the projects' stable ``id``
+        (``scan_projects``); ``None``: no project file is given one.
 
     Returns
     -------
@@ -383,6 +388,7 @@ def scan_store(
     if segment is None:
         projects = scan_projects(
             writer,
+            state=state,
             project_dirs=settings.project_dirs,
             stores=settings.stores,
             host_store=settings.derived.store,

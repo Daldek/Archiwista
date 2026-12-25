@@ -1062,6 +1062,7 @@ def test_config_validate_finds_a_directory_inside_a_store_by_its_marker(
     [
         (("segment",), "obserwator-store.json", True),
         (("product", "segment"), "obserwator-data.json", True),
+        (("segment",), "koga-store.json", True),
         (("product", "segment", "slot"), "obserwator-store.json", False),
     ],
 )

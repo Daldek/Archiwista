@@ -51,7 +51,12 @@ from archiwista.index.geometry import (
     require_wgs84_bbox,
     widen_bounds,
 )
-from archiwista.index.schema import SCHEMA_VERSION, ThreadReaders, initialize
+from archiwista.index.schema import (
+    PROJECT_ACCESS_KEY,
+    SCHEMA_VERSION,
+    ThreadReaders,
+    initialize,
+)
 from archiwista.index.series import (
     DEFAULT_YEAR_TYPES,
     VALUED_STATES,
@@ -235,7 +240,9 @@ _PIN_STATE = (
 # Paths of one query of ``version_calls`` (SQLite's limit of variables is 32766).
 _VERSION_CALLS_BATCH = 500
 _PROJECT_SELECT = f"""
-SELECT pr.id, pr.key, pr.name, pr.path, pr.access_key, pr.description, pr.state,
+SELECT pr.id, pr.key, pr.name, pr.path, {PROJECT_ACCESS_KEY} AS access_key,
+    pr.access_key AS directory,
+    pr.description, pr.state,
     pr.problem, pr.problem_detail, pr.created_at, pr.created_by, pr.area_path,
     pr.area_sha256, pr.area_id, pr.area_state, pr.scanned_at, pr.layout,
     (SELECT count(*) FROM pin_groups pg WHERE pg.project_id = pr.id) AS group_count,
@@ -1686,6 +1693,22 @@ class IndexQueries:
                 (_store_id(stores, store), json.dumps(sorted(set(paths)))),
             ).fetchall()
         return {row["path"]: _facts(store, row) for row in rows}
+
+    def version_datasets(self, store: str, paths: Collection[str]) -> dict[str, str]:
+        """Return the dataset of indexed versions, keyed by their path.
+
+        The dataset key of the version's segment, else the segment itself; a
+        path the index does not hold is left out of the answer.
+        """
+        with self._read() as connection:
+            stores = _stores(connection)
+            rows = connection.execute(
+                "SELECT v.path, coalesce(g.dataset_key, g.segment) AS dataset"
+                " FROM versions v JOIN segments g ON g.id = v.segment_id"
+                f" WHERE v.store_id = ? AND v.path IN ({_IDS})",
+                (_store_id(stores, store), json.dumps(sorted(set(paths)))),
+            ).fetchall()
+        return {str(row["path"]): str(row["dataset"]) for row in rows if row["dataset"]}
 
     def current_version_at(self, store: str, path: str) -> VersionFacts | None:
         """Return the current version of the slot at a standard path.
@@ -3627,6 +3650,7 @@ def _project_ref(row: sqlite3.Row, stores: tuple[ProjectStoreRef, ...]) -> Proje
         scanned_at=datetime.fromisoformat(row["scanned_at"]),
         open_groups=int(row["open_groups"]),
         layout=layout_of(row["layout"]),
+        directory=row["directory"],
     )
 
 
@@ -3696,10 +3720,10 @@ def _visible(visible: ProjectVisibility) -> tuple[str, tuple[object, ...]]:
         return "1", ()
     granted = json.dumps(sorted(visible.granted))
     if not visible.unlisted:
-        return f"pr.access_key IN ({_IDS})", (granted,)
+        return f"{PROJECT_ACCESS_KEY} IN ({_IDS})", (granted,)
     denied = json.dumps(sorted(visible.denied))
     return (
-        f"(pr.access_key IN ({_IDS}) OR pr.access_key NOT IN ({_IDS}))",
+        f"({PROJECT_ACCESS_KEY} IN ({_IDS}) OR {PROJECT_ACCESS_KEY} NOT IN ({_IDS}))",
         (granted, denied),
     )
 

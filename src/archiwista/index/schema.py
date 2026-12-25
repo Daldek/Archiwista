@@ -267,7 +267,9 @@ CREATE TABLE projects (
     id INTEGER PRIMARY KEY,
     key TEXT NOT NULL UNIQUE,
     path TEXT NOT NULL UNIQUE,
-    -- Key of the project's access entry in the state database (realpath).
+    -- The project directory after realpath: the key of its data folder
+    -- (own_folders.project), of its folder in the settings and, while its
+    -- file has no stable id, of its access entry in the state database.
     access_key TEXT NOT NULL,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
@@ -288,7 +290,15 @@ CREATE TABLE projects (
     -- 'pl' (none); NULL until the file is read again: a row written before
     -- the addition, read again at the next scan (``project_stamps``). An
     -- addition within version 1 (``_ADDITIONS``, A-ADR-062).
-    layout TEXT
+    layout TEXT,
+    -- The stable id of the project's file (A-ADR-071), then the key of its
+    -- access entry, and the ``scanned_at`` of the write that read it
+    -- (``PROJECT_ACCESS_KEY``); NULL while the file has none. Additions within
+    -- version 1: an older Archiwista reads ``access_key`` alone, so a private
+    -- project stays private when a person goes back to it, and a row it writes
+    -- has another ``scanned_at``, so its file is read again.
+    stable_id TEXT,
+    stable_id_at TEXT
 );
 CREATE INDEX projects_access ON projects (access_key);
 
@@ -730,11 +740,11 @@ class _Addition(NamedTuple):
 # (Obserwator ADR-030, ADR-032), the series slots of a unit the index does not
 # know, the units ``week`` and ``hour`` of ``series_catalogs`` with the months
 # of a series kept as one version per month (its ADR-031, ADR-032), a
-# project's layout with the folder of each snapshot (A-ADR-062), and the
+# project's layout with the folder of each snapshot (A-ADR-062), the
 # footprints a unit's boundary may outline with the map's simplified outlines
 # (A-ADR-064): a footprint taken from a file's header or its unit's envelope
 # before them is asked again once, so a file of one unit gets its unit's
-# boundary.
+# boundary; and a project's stable id (A-ADR-071).
 _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("versions", "tier TEXT"),
     _Addition("versions", "publication TEXT"),
@@ -752,7 +762,11 @@ _ADDITIONS: tuple[_Addition, ...] = (
         ),
     ),
     _Addition("version_shapes", "display TEXT"),
+    _Addition("projects", "stable_id TEXT"),
+    _Addition("projects", "stable_id_at TEXT"),
 )
+# The key of a project's access entry in the state database (``projects pr``).
+PROJECT_ACCESS_KEY = "iif(pr.stable_id_at = pr.scanned_at, pr.stable_id, pr.access_key)"
 # The name an old table takes while a rebuild copies its rows.
 _REBUILT_SUFFIX = "_before_completion"
 

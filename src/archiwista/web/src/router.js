@@ -21,6 +21,8 @@ import { html } from "./ui.js";
  * @typedef {{view: string|null, params: Object<string, string>}} Route
  */
 
+/** The user guide, a page of its own beside the interface (app.py `GUIDE_PATH`). */
+export const GUIDE = "/guide";
 const VIEW = "view";
 /** @type {Set<(route: Route) => void>} */
 const listeners = new Set();

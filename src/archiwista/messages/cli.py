@@ -493,6 +493,38 @@ MESSAGES = {
         "Projects you can see (like GET /api/v1/projects).",
         "Projekty, które widzisz (jak GET /api/v1/projects).",
     ),
+    "pinned_versions_help": Text(
+        (
+            "Every data version the projects pin, once, by store and dataset, read"
+            " from the project files; writes nothing."
+        ),
+        (
+            "Każda wersja danych przypięta w projektach, raz, według magazynu i zbioru,"
+            " odczytana z plików projektów; niczego nie zapisuje."
+        ),
+    ),
+    "pinned_versions_failed": Text(
+        "The pinned versions cannot be listed:",
+        "Nie można wypisać przypiętych wersji:",
+    ),
+    "pinned_versions_group": Text(
+        "{store} · {producer} · {dataset}",
+        "{store} · {producer} · {dataset}",
+    ),
+    "pinned_versions_line": Text(
+        "  {version}/{file} ({projects})",
+        "  {version}/{file} ({projects})",
+    ),
+    "pinned_versions_no_store": Text(
+        "no configured store", "bez magazynu w ustawieniach"
+    ),
+    "pinned_versions_no_dataset": Text(
+        "dataset not in the index", "zbioru nie ma w indeksie"
+    ),
+    "pinned_versions_count": Text(
+        "Pinned versions: {versions}; projects: {projects}",
+        "Przypięte wersje: {versions}; projekty: {projects}",
+    ),
     "project_card_help": Text(
         (
             "Project card: jobs, pins and problems (like GET"

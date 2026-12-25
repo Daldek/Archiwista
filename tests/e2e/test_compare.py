@@ -255,7 +255,7 @@ def shown_value(value: Any) -> str:
 
 def version_tiles(seen: list[Seen], served: Served, version: str) -> list[Seen]:
     """Return the requests of a version's tiles."""
-    prefix = f"{served.base}/api/v1/stores/{STORE}/versions/{version}/tiles/"
+    prefix = f"{served.base}/api/stores/{STORE}/versions/{version}/tiles/"
     return [request for request in seen if request.url.startswith(prefix)]
 
 
@@ -279,7 +279,7 @@ def awaited_layer_tiles(
     page: Page, seen: list[Seen], served: Served, key: str
 ) -> list[Seen]:
     """Wait for requests of a year layer's tiles; return them."""
-    prefix = f"{served.base}/api/v1/local-layers/tiles/"
+    prefix = f"{served.base}/api/local-layers/tiles/"
 
     def found() -> list[Seen]:
         return [

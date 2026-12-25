@@ -232,8 +232,8 @@ def test_the_supported_range_starts_at_obserwator_3_12_0() -> None:
     """Obserwator below 3.12.0 is outside the range, its 3.x from it on inside.
 
     An Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one below
-    3.11.1 spends hours on FMI's refusals; the range starts at the release
-    ``pyproject.toml`` pins, ``v3.12.0``, its development versions outside it (REL-5.6).
+    3.11.1 spends hours on FMI's refusals; the range starts at the minor release
+    ``pyproject.toml`` pins, its development versions outside it (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 

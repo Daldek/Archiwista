@@ -5,7 +5,7 @@ the kind of the job, the producer, the configured store, the calls of commands
 of the producer's catalog (``CallRequest``; all the lines of a report's row in
 one job, ADR-044) and, for a download, the ``check`` job whose plans it runs;
 the answer is the ``JobDetail`` of the job. ``ActionPlanInfo`` answers ``GET
-/jobs/{job}/plan`` and ``archiwista jobs plan``: the plans a ``check`` job
+/jobs/{job_id}/plan`` and ``archiwista jobs plan``: the plans a ``check`` job
 kept (ADR-036), their totals and one ``CallPlanItem`` per call planned, its
 positions as ``PlanEntryItem``. The store root is never an option: the
 store's id names it (ADR-034, decision 2). The request model refuses unknown
@@ -49,7 +49,7 @@ _REQUEST_EXAMPLE: dict[str, Any] = {
     "store": "zespol",
     "calls": [_CALL_EXAMPLE, {"command": _COMMAND, "options": _NEXT_OPTIONS}],
 }
-_ROOT = "/mnt/nas/kartograf"
+_ROOT = "/srv/data/kartograf"
 _SEGMENT = "nmt/pl_1992_1m_evrf2007"
 _ENTRY_EXAMPLE: dict[str, Any] = {
     "path": f"{_SEGMENT}/N-34-130-D-d-2-2.asc",
@@ -234,7 +234,7 @@ class JobRequest(BaseModel):
             "`check`: plan a run of each call in the store without its effects"
             " (what it would download, the labels, the size when the producer"
             " tells it), over the network; read the plans with `GET"
-            " /jobs/{job}/plan`. `download`: run the calls in the store, over"
+            " /jobs/{job_id}/plan`. `download`: run the calls in the store, over"
             " the network; it writes the store, so it needs the role"
             " `store_writer` or the setting `store_write_for_all`."
         )

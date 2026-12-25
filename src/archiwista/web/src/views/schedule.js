@@ -132,7 +132,7 @@ const PREVIEW_MS = 300;
  * schedule and, for an administrator, its changes.
  */
 export function ScheduleTab() {
-  const { session } = useApp();
+  const { session, settings } = useApp();
   const admin = session.roles.includes("admin");
   const schedule = usePolled(
     (signal) => listSchedule({ signal }),
@@ -167,6 +167,9 @@ export function ScheduleTab() {
         : null}
     </div>
     ${admin ? null : html`<p class="hint">${L.read_only}</p>`}
+    ${admin && (!session.store_write || settings?.offline)
+      ? html`<p class="hint">${L.run_needs}</p>`
+      : null}
     ${data && !data.running ? html`<p class="hint warn">${L.not_running}</p>` : null}
     ${data?.alerts ? html`<p class="hint">${L.alerts}</p>` : null}
     ${done ? html`<p class="hint" role="status">${done}</p>` : null}
@@ -199,7 +202,8 @@ export function ScheduleTab() {
  */
 function ScheduleTable({ items, admin, refresh, onEdit, onRemove }) {
   const columns = L.columns;
-  return html`<div class="table-wrap">
+  return html`<p class="hint schedule-scroll">${L.scroll}</p>
+  <div class="table-wrap schedule-wrap">
     <table class="schedule-table" aria-label=${L.table}>
       <thead><tr>
         <th scope="col">${columns.name}</th>
@@ -208,7 +212,7 @@ function ScheduleTable({ items, admin, refresh, onEdit, onRemove }) {
         <th scope="col">${columns.last}</th>
         <th scope="col">${columns.next}</th>
         <th scope="col">${columns.state}</th>
-        ${admin ? html`<th scope="col">${columns.actions}</th>` : null}
+        ${admin ? html`<th scope="col" class="schedule-actions-head">${columns.actions}</th>` : null}
       </tr></thead>
       <tbody>${items.map(
         (item) => html`<${EntryRow} key=${item.id} item=${item} items=${items} admin=${admin}

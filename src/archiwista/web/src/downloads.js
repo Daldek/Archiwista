@@ -105,6 +105,7 @@ const DownloadsContext = createContext(null);
 export function DownloadsProvider({ session, children }) {
   const store = useMemo(() => createDownloads(session.label), [session.label]);
   useEffect(() => {
+    if (session.demo) return undefined;
     store.start();
     return store.stop;
   }, [store]);
@@ -352,7 +353,7 @@ function createDownloads(label) {
     track: (job, options) => {
       if (job.kind === DOWNLOAD_KIND && !stopped) add(job, options);
     },
-    /** Ask the server to cancel a download (`POST /jobs/{job}/cancel`). */
+    /** Ask the server to cancel a download (`POST /jobs/{job_id}/cancel`). */
     cancel: async (id) => {
       patch(id, { cancelling: true, refused: null });
       try {

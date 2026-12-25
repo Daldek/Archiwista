@@ -14,7 +14,7 @@ of ``archiwista.api.owndata``, as the owner of the installation
 - ``snapshot PROJEKT PLIK [--note TEKST]``: the route's checks (``POST
   …/snapshots``), then the ``snapshot`` job in the foreground
   (``archiwista.jobs.foreground``) and its ``JobDetail`` as ``GET
-  /jobs/{job}`` answers it once it ended;
+  /jobs/{job_id}`` answers it once it ended;
 - ``own-scan [--project PROJEKT]``: the ``own_scan`` of one project's folder
   (``POST /projects/{project}/scan``) or of every project's, in the
   foreground, with its ``JobDetail``: an agent that changed a file sees its
@@ -385,7 +385,7 @@ _RUN: dict[
 
 
 def _job(local: _Local, record: JobRecord, done: Callable[[JobDetail], str]) -> int:
-    """Print a job as ``GET /jobs/{job}`` shows it; return its exit status.
+    """Print a job as ``GET /jobs/{job_id}`` shows it; return its exit status.
 
     A job of another process still active (Ctrl+C stopped the waiting, which
     said so already) is printed as it is now.

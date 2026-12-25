@@ -352,7 +352,7 @@ def test_previews_ortho_first_tile_and_thumbnail(served: _Served) -> None:
         z = zooms[number % len(zooms)]
         inside = list(TILES.tiles(west, south, east, north, zooms=[z]))
         tile = inside[(number * 7919) % len(inside)]
-        seconds, _ = served.timed(f"{version}/tiles/{tile.z}/{tile.x}/{tile.y}.png")
+        seconds, _ = served.timed(f"/api{version}/tiles/{tile.z}/{tile.x}/{tile.y}.png")
         tiles.append(seconds)
     print(
         f"\n[{served.target.name}] orthophoto 22 528 × 24 326 px"
@@ -663,7 +663,7 @@ def test_previews_description_and_cached_images_p95(served: _Served) -> None:
         (info["bounds"][1] + info["bounds"][3]) / 2,
         info["maxzoom"] - 2,
     )
-    address = f"{ortho}/tiles/{tile.z}/{tile.x}/{tile.y}.png"
+    address = f"/api{ortho}/tiles/{tile.z}/{tile.x}/{tile.y}.png"
     served.timed(address)
     tiles = [served.timed(address)[0] for _ in range(RUNS)]
     area = _area(served, store.map_year, "rok 2023 NMT, 200 arkuszy")

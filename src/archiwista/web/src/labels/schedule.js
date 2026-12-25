@@ -12,6 +12,10 @@ export const schedule = {
     "Pobrania, które serwer uruchamia sam o stałych porach, każde jako zadanie „pobranie”. " +
     "Harmonogram jest zapisany w pliku config.toml serwera i tylko tam.",
   read_only: "Zmieniać harmonogram może administrator (rola admin).",
+  /** An administrator who cannot run an entry now: what „Uruchom teraz” needs. */
+  run_needs:
+    "„Uruchom teraz” wymaga roli admin i uprawnienia „zapis do magazynu” (rola " +
+    "store_writer), a do tego wyłączonego trybu offline.",
   not_running:
     "Ten serwer nie uruchamia harmonogramu, bo działa bez zadań w tle: wpisy uruchomi " +
     "dopiero serwer z zadaniami.",
@@ -22,6 +26,7 @@ export const schedule = {
   add_title: "Dodaj pobranie do harmonogramu",
   empty: "Harmonogram nie ma wpisów.",
   table: "Harmonogram pobrań",
+  scroll: "Przesuń tabelę w bok, aby zobaczyć pozostałe kolumny.",
   columns: {
     name: "Nazwa",
     command: "Polecenie",
@@ -60,8 +65,8 @@ export const schedule = {
     run: "Uruchom teraz",
     run_title: "Uruchom ten wpis teraz jako twoje pobranie; liczy się jako jego uruchomienie.",
     run_no_store_write:
-      "Uruchomienie zapisuje magazyn, a ta sesja nie ma uprawnienia „zapis do magazynu” " +
-      "(rola store_writer).",
+      "Uruchomienie wymaga roli admin i uprawnienia „zapis do magazynu” (rola " +
+      "store_writer), a ta sesja nie ma uprawnienia „zapis do magazynu”.",
     run_active: "Uruchomienie tego wpisu jeszcze czeka w kolejce albo trwa.",
     pause: "Wstrzymaj",
     pause_title: "Wpis zostaje w harmonogramie, ale nie będzie uruchamiany.",

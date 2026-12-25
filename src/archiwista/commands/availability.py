@@ -267,7 +267,7 @@ def _unsuccessful(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    """Print a check that did not succeed as ``GET /jobs/{job}``; return its status.
+    """Print a check that did not succeed as ``GET /jobs/{job_id}``; return its status.
 
     A job of another process still active (Ctrl+C stopped the waiting, which
     said so already) is printed as it is now.

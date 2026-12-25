@@ -241,7 +241,7 @@ def scan_own_data(
     try:
         for position, project in enumerate(projects):
             others = [
-                folder for key, folder in folders.items() if key != project.access_key
+                folder for key, folder in folders.items() if key != project.directory
             ]
             _FolderScan(
                 writer=writer,
@@ -261,7 +261,7 @@ def scan_own_data(
             active.close()
     if prune:
         writer.remove_own_folders(
-            keep={project.access_key for project in known_projects}
+            keep={project.directory for project in known_projects}
         )
     summary.seconds = time.perf_counter() - started
     return summary
@@ -553,7 +553,7 @@ def folder_rules(
     a store a file names without ``root`` is the default store, configured.
     """
     folders = {
-        project.access_key: settings.own_data_dir(project.access_key, project.layout)[0]
+        project.directory: settings.own_data_dir(project.directory, project.layout)[0]
         for project in known_projects
     }
     stores = [
@@ -589,13 +589,13 @@ def folder_check(
     paths : AppPaths
         Archiwista's own directories, which no folder may overlap.
     project : str
-        The project's access key (``ProjectRef.access_key``).
+        The project's directory (``ProjectRef.directory``).
     """
     known = queries.projects(visible=ALL_PROJECTS)
     stores, folders = folder_rules(settings, known)
     others = [path for key, path in folders.items() if key != project]
     layout: Layout = next(
-        (item.layout for item in known if item.access_key == project), "pl"
+        (item.layout for item in known if item.directory == project), "pl"
     )
     return check_own_folder(
         settings,
@@ -624,7 +624,7 @@ class _FolderScan:
 
     def run(self, *, stores: Sequence[Path], others: Sequence[Path]) -> None:
         """Check the folder, then scan its files and snapshots when it is valid."""
-        key = self.project.access_key
+        key = self.project.directory
         check = check_own_folder(
             self.settings,
             key,
@@ -667,11 +667,11 @@ class _FolderScan:
 
     def _finish(self) -> None:
         self.summary.problems += self.writer.finish_own_folder(
-            self.project.access_key, problems=self.problems, now=self.now
+            self.project.directory, problems=self.problems, now=self.now
         )
 
     def _scan_files(self, root: Path, budget: _ScanBudget) -> None:
-        key = self.project.access_key
+        key = self.project.directory
         known = self.writer.known_own_files(key)
         listing = _walk(root, MAX_OWN_FILES, budget)
         if listing.too_large:
@@ -730,7 +730,7 @@ class _FolderScan:
         if not batch:
             return
         written = self.writer.write_own_files(
-            self.project.access_key, batch, now=self.now
+            self.project.directory, batch, now=self.now
         )
         self.summary.new += written.new
         self.summary.changed += written.changed
@@ -839,7 +839,7 @@ class _FolderScan:
         indexed once, the one under the project's names; ``archiwista
         doctor`` and ``project-migrate --check`` name the other.
         """
-        key = self.project.access_key
+        key = self.project.directory
         known = self.writer.known_own_snapshots(key)
         own = folder_names(self.project.layout).snapshots
         found: list[SnapshotWrite] = []

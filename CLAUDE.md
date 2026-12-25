@@ -38,6 +38,9 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   `archiwista-project.json` with its area files in `areas/` and the exports
   `exports/<name>/` with their ZIPs, A-ADR-049; own-data snapshots in
   `<data folder>/.versions/`, A-ADR-027): open formats, readable without Archiwista.
+  Without a command only one write happens there: a project file without the stable `id`,
+  which permissions and history go by, gets one when it is first loaded, with a copy of
+  the file kept (A-ADR-071).
   A project written by 0.5.0 or older keeps `obszary/`, `eksport/`, `dane/`, `.wersje/`
   and `migawka.json`: Archiwista reads both names, writes a project in its own (the
   manifest's `layout: "en"` marks the English ones) and moves it only by
@@ -48,8 +51,8 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   an explicit directory; documents write data paths as `<data-dir>`.
 - Python only from `.venv`, through `uv` (DEV-6.2). `uv.lock` is committed; install
   with `uv sync --locked --all-extras` (DEV-6.3; the extra `obserwator` is the Obserwator
-  source). Kartograf and Obserwator are pinned by tag in `pyproject.toml` (0.10.0: `v0.14.0`,
-  `v3.12.0`); while a producer's release is pending, by its commit (REL-5.3, REL-5.6).
+  source). Kartograf and Obserwator are pinned by tag in `pyproject.toml` (`v0.14.1`,
+  `v3.12.1`); while a producer's release is pending, by its commit (REL-5.3, REL-5.6).
 - Code, identifiers, comments, docstrings, logs, commit messages, ADRs, plans and
   documents are English (DEV-2.1). Every text for a person has an English and a Polish
   variant in the catalog `src/archiwista/messages/` (one module per area, key
@@ -65,6 +68,7 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
 ```bash
 uv sync --locked --all-extras          # environment in .venv (DEV-6.2, DEV-6.3)
 uv run playwright install chromium firefox  # once, for the interface tests
+uv run python -m scripts.guide_images  # refresh guide and USAGE WebPs; needs Chromium, ImageMagick and OpenFreeMap access
 scripts/gate.sh                        # ruff format, ruff check, mypy, pytest + coverage, commits
 uv run pytest tests/unit -q           # a part of the tests (coverage is measured by the gate)
 uv run archiwista doctor               # checks the installation
@@ -90,7 +94,7 @@ src/archiwista/
 ├── local_state.py  # the move of 0.8's local state to state_dir and cache_dir, SQLite on a share (A-ADR-067)
 ├── logs.py nogat_logging.py   # logs of the CLI and the server (Nogat's module, byte for byte, A-ADR-057)
 ├── basemaps.py     # Nogat's catalogue of base maps, origins, the old [[basemaps]] translated (A-ADR-061)
-├── api/            # HTTP routes /api/v1, models, problems (errors.py), OpenAPI (docs.py)
+├── api/            # HTTP routes /api/v1 and the page's own under /api, models, problems (errors.py), OpenAPI (docs.py)
 ├── adapter/kartograf/ adapter/obserwator/  # the source plugins: the only importers of kartograf and obserwator
 ├── sources/        # plugin protocol, registry, shared types (archiwista.sources entry points)
 ├── index/          # local SQLite index: schema, scanner, writer, queries
@@ -98,10 +102,11 @@ src/archiwista/
 ├── previews/       # render pool, renderers per file kind, content-addressed cache, tiles
 ├── owndata/        # own project data: scan, reader, snapshots
 ├── projects/       # the project file archiwista-project/1: document, lock and writes, exports
+├── demo/           # the demo mode: the closed list of what anyone may see (A-ADR-073; its index: index/demo.py)
 ├── services/ auth/ state/   # services shared by API and CLI, permissions, local state database
 ├── commands/ reader.py admin.py   # CLI commands
 ├── errors.py messages/   # exceptions, the message catalog (English and Polish texts)
-└── web/            # the build-free interface: Preact + htm modules, vendor/ libraries, nogat/ kit
+└── web/            # the build-free interface: Preact + htm modules, vendor/ libraries, nogat/ components (own code) and copies of Nogat's tokens and marks
 tests/{unit,integration,contract,e2e,perf,fixtures}
 ```
 
@@ -118,7 +123,9 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
   API `/api/v1` (SPEC 9), the `archiwista` command and the source interface for
   plugins (entry-point group `archiwista.sources`, A-ADR-024; `archiwista.sources`
   `__all__`). Plugins and the layers above import that interface; the adapter imports
-  `kartograf.__all__` and never an internal module of a producer (A-ADR-014).
+  `kartograf.__all__` and never an internal module of a producer (A-ADR-014); tests, scripts
+  and the mockup's tools import public names only too, `<producer>.testing` among them
+  (Nogat AGI-7.1).
 - **Errors** (DEV §11): every error is an `ArchiwistaError` of `errors.py` with a code
   of the Nogat registry, a reason, details and a hint; the API, the CLI and the jobs
   describe it through `error_document.describe`. Producer exceptions are caught only in
@@ -127,6 +134,10 @@ tests/{unit,integration,contract,e2e,perf,fixtures}
   `SourceUnavailableError` or `SourceIncompatibleError` with the state of the source.
   Validate at the boundary: a path from outside is resolved and must lie inside a
   configured root (`PathOutsideRootError`, SPEC 10.1).
+- **Demo mode** (A-ADR-073): strangers reach it, so a new route is decided in
+  `src/archiwista/demo/shown.py` or in `REFUSED` of `tests/unit/test_demo_mode.py`, and a new
+  field stays hidden there until it is listed; the page's controls of it ask `inDemo()`.
+  The notice it opens with is the deployment's file (A-ADR-074): no text of one here.
 - **Before a commit** run `scripts/gate.sh`; the change also updates the documents it
   makes untrue (SPEC, DECISIONS, CHANGELOG). Code, comments and docstrings
   are English (NumPy docstrings, enforced by ruff `D`); texts for people are in the
@@ -172,10 +183,9 @@ its commands, A-ADR-050).
 - DEV-7.7, REL-7.1: CI and support are Linux only until the Windows and macOS port of v1.0.
 - DEV-10.1: the gate also leaves out `perf` (a store of 50,000 slots) and `smb` (an SMB share).
 - DEV-15.1: about 1,100 JavaScript lines exceed 100 columns, with no formatter (A-ADR-028).
-- DEV-15.13: no `/admin/` page; „Zgłoszenia” is `<nogat-admin-feedback>` on `/api/v1/admin/feedback`
-  behind the session and `feedback.manage`, no `X-Admin-Key`, no statistics (A-ADR-054 erratum 3).
-- DEV-15.17: „Polecenia producenta” and the schedule's form build a producer's command with
-  Archiwista's own fields, not `<nogat-command-form>` (ECO-093).
+- DEV-15.22: no `/admin/` page; „Zgłoszenia” is the view `<nogat-admin-feedback>` on
+  `/api/admin/feedback` behind the session and `feedback.manage`, no `X-Admin-Key`, no
+  statistics (A-ADR-069).
 - DEV-16.5: the CLA is signed by a comment on the pull request (`docs/CLA.md`).
 - DEV-18, DEV-19 (profile `tool`): its own `config.toml`; of `nogat.toml` it reads `data_dir`,
   `cache_dir`, `state_dir`, `lang` and `gui` (`[archiwista]` before `[nogat]`), not the
@@ -189,11 +199,17 @@ its commands, A-ADR-050).
 - REL-2.3, REL-3.1: not on PyPI; the distribution is `archiwista`, and CI builds no wheel.
 - AGI-4.1, AGI-4.2: `--json` output and API responses are the routes' models, with no `schema`
   member and no result envelope; the error document alone is `archiwista-error/1`.
-- AGI-6.2, AGI-6.6: `/api/v1/openapi.json` is behind the session, has no `servers`, names an
-  operation by its route function and is tested route by route, not against OpenAPI 3.1.
+- AGI-6.2, AGI-6.6: `/api/v1/openapi.json` is behind the session, names an operation by its
+  route function and, with no catalog, is compared with none; the whole document is validated
+  against OpenAPI 3.1 (`tests/contract/test_openapi_contract.py`).
+- AGI-6.1, AGI-6.9: the map tiles of the previews are the page's own routes under `/api/`, behind
+  the session, not OGC API – Tiles under `/ogcapi/`: no public map service (A-ADR-070).
+- AGI-6.7: the demo mode serves no `/api/v1/server`, as it offers no API (A-ADR-073).
 - AGI-6.4, AGI-9.2: texts stored when they happen stay Polish (a store status's `detail`, a job
   notice's `message`, the texts in a job's `result` and `error.details`).
 - AGI-6.9: team mode listens on an address of the computer with TLS (A-ADR-046);
-  `trusted_proxies` is empty by default; `Location` is an absolute path (`/api/v1/jobs/<id>`).
+  `trusted_proxies` is empty by default; `Location` is an absolute path (`/api/v1/jobs/<id>`);
+  no request limit (every route but the sign-in needs a session), and a write of another site
+  has the reason `csrf_rejected` (`tests/contract/test_tuga_suite.py` names each case left out).
 - AGI-6.10: Archiwista's own jobs: 64-bit ids; `kind`, `params`, the result in the job, no
   `schema`, `tool`, `command`, `/result` or `job_expired`; two running network jobs a person.

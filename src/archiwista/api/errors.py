@@ -46,6 +46,7 @@ from starlette.exceptions import HTTPException
 from archiwista.api import API_PREFIX
 from archiwista.auth import Principal
 from archiwista.config import SettingsValidationError
+from archiwista.demo.notice import DemoNoticeError
 from archiwista.error_document import (
     REGISTRY_PAGE,
     Language,
@@ -92,6 +93,7 @@ DENIAL_LOG_INTERVAL = timedelta(minutes=1)
 # Service errors answered with a problem, each by its own code (the other
 # errors of ``archiwista.errors`` are not part of the API: 500).
 ANSWERED: tuple[type[ArchiwistaError], ...] = (
+    DemoNoticeError,
     PermissionDeniedError,
     PathOutsideRootError,
     NotFoundError,
@@ -415,7 +417,8 @@ class DenialLog:
             The refusal, with its action and target.
         route : str
             The method and the route's path below ``/api/v1``, e.g. ``POST
-            /jobs/{job}/cancel``.
+            /jobs/{job_id}/cancel``; a route of the page's own whole, e.g. ``GET
+            /api/admin/feedback``.
         path : str
             The request's path below ``/api/v1``: the target of a refusal
             that names none.

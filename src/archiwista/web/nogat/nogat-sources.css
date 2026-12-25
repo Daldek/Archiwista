@@ -1,7 +1,7 @@
 /*
  * Nogat GUI kit: the providers' lines on screen (DEV-20.5). Tokens of design/tokens.css
- * with fallbacks, so a GUI that has not adopted the tokens yet shows it too. Copy byte for
- * byte (DEV-15.6).
+ * with fallbacks, so a GUI that has not adopted the tokens yet shows it too. Archiwista's
+ * own code (A-ADR-069).
  */
 
 nogat-sources {
@@ -195,10 +195,6 @@ nogat-sources[hidden] {
 
 .nogat-sources-content li + li {
   margin-top: var(--space-2, 8px);
-}
-
-.nogat-sources-terms {
-  margin: var(--space-4, 16px) 0 0;
 }
 
 @media (pointer: coarse) {

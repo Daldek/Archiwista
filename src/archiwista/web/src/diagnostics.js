@@ -13,7 +13,7 @@
  * A successful call made again while nothing else happened (the shell's
  * polling) counts on its earlier event (`repeat`, `last`) instead of pushing
  * the person's own steps out of the 50; a snapshot drops the oldest events
- * until it fits the 100,000 characters of compact JSON `POST /feedback`
+ * until it fits the 100,000 characters of compact JSON `POST /api/feedback`
  * keeps.
  */
 

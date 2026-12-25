@@ -1,10 +1,12 @@
 """Which projects a principal sees and changes: ``ProjectVisibility``, access keys.
 
 A project's access entry in the state database (owner, visibility, people
-and groups) is keyed by the project directory after ``realpath``, not by an
-index identifier, so an index rebuild keeps it and every path that reaches
-the directory through symbolic links shares it (A-ADR-029). The index
-records the same key for each project it discovers (``access_key``), which
+and groups) is keyed by the stable ``id`` of its project file (A-ADR-071), not
+by an index identifier, so an index rebuild keeps it and so does a move of the
+directory. A project whose file has no ``id`` (a folder that is read only) is
+keyed by its directory after ``realpath`` (``access_key``), which every path
+that reaches it through symbolic links shares (A-ADR-029). The index
+gives the same key for each project it discovers (``ProjectRef.access_key``), which
 lets its queries filter projects and pins with one ``ProjectVisibility``.
 ``WritableProjects`` answers, by the same key, whether the principal may
 change a project (``project.write``), so a listing can say it per project.
@@ -20,7 +22,10 @@ type WritableProjects = Callable[[str], bool]
 
 
 def access_key(directory: str | os.PathLike[str]) -> str:
-    r"""Return a project's key in the state database.
+    r"""Return the key of a project directory.
+
+    It names a project's data folder in the settings and the index, and in the
+    state database the project itself while its file has no ``id``.
 
     Parameters
     ----------

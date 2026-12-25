@@ -455,7 +455,7 @@ def test_openapi_documents_the_warm_up(tmp_path: Path) -> None:
     with serve_previews(store, paths) as served:
         document = served.owner.request("GET", "/openapi.json").json()
 
-    operation = document["paths"]["/api/v1/previews/warm"]["post"]
+    operation = document["paths"]["/previews/warm"]["post"]
     responses = operation["responses"]
     assert operation["operationId"] == "warm_previews"
     assert responses["202"]["content"]["application/json"]["schema"] == {

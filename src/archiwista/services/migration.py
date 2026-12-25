@@ -121,7 +121,7 @@ def migrate_project(
             kind=running.kind,
             state=running.state,
         )
-    setting = settings.own_data_dirs.get(project.access_key)
+    setting = settings.own_data_dirs.get(project.directory)
     data_dir = None if setting is None else Path(setting)
     if check:
         data = read_project_json(directory)
@@ -133,7 +133,7 @@ def migrate_project(
     plan = migrate_project_folders(directory, data_dir=data_dir)
     if plan.unchanged:
         return ProjectMigrationDone(project, plan, "unchanged")
-    record_changed(registry, settings, index_path, directory)
+    record_changed(registry, settings, index_path, authorizer.state, directory)
     authorizer.state.record(
         actor,
         "project.migrate",

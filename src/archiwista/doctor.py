@@ -17,6 +17,7 @@ import sqlite3
 import stat
 import sys
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -42,6 +43,7 @@ from archiwista.config import (
     wants_default_store,
 )
 from archiwista.default_store import deriver
+from archiwista.demo.notice import DemoNoticeError, read_notice
 from archiwista.errors import ProjectFileError, StateError
 from archiwista.index.projects import project_directories
 from archiwista.local_state import former_paths, pending, share_problems
@@ -177,7 +179,8 @@ def run_doctor(
     DoctorReport
         Diagnostic lines; nothing is created in stores, project directories,
         or Archiwista's folders. Each project of the project directories
-        is named by the names of its folders (``project_layout_checks``), and
+        is named by the names of its folders (``project_layout_checks``),
+        those that share one ``id`` are named (``project_id_checks``), and
         each entry of the download schedule is checked against its producer
         (``schedule_checks``). The stores and project directories are those
         in effect, with the default store and project directory of
@@ -221,6 +224,7 @@ def run_doctor(
     )
     checks.extend(_store_checks(settings, registry))
     checks.extend(project_layout_checks(settings))
+    checks.extend(project_id_checks(settings))
     checks.extend(schedule_checks(settings, registry, paths))
     checks.extend(directory_checks(paths, shared, mountinfo=mountinfo))
     checks.append(_language_check(shared, lang))
@@ -230,7 +234,15 @@ def run_doctor(
         privacy.append(_privacy_check(paths.local_state, state=True))
     checks.extend(check for check in privacy if check is not None)
     checks.extend(team_checks(settings.team))
-    admins = team_admin_check(settings.team, paths.state_file)
+    demo = settings.demo
+    if demo.enabled:
+        text = message("demo.doctor", project=demo.project, set=demo.set)
+        checks.append(DoctorCheck("ok", text))
+        if demo.notice is not None:
+            checks.append(_notice_check(demo.notice))
+        admins = None  # Nobody signs in to a demo.
+    else:
+        admins = team_admin_check(settings.team, paths.state_file)
     if admins is not None:
         checks.append(admins)
     checks.append(_port_check(settings.port, port_available))
@@ -510,6 +522,29 @@ def project_layout_checks(settings: AppSettings) -> list[DoctorCheck]:
             continue
         checks.append(_layout_check(directory, name, report))
     return checks
+
+
+def project_id_checks(settings: AppSettings) -> list[DoctorCheck]:
+    """Warn of the project directories that share one stable ``id`` (A-ADR-071).
+
+    A project directory copied by hand has the ``id`` of its original, so both
+    are one project to the permissions and the history. Nothing is written.
+    """
+    places: dict[str, list[Path]] = {}
+    for directory in project_directories(settings.project_dirs, settings.stores):
+        with suppress(ProjectFileError):
+            project_id = parse_document(read_project_json(directory)).id
+            if project_id is not None:
+                places.setdefault(project_id, []).append(directory)
+    return [
+        DoctorCheck(
+            "warning",
+            message("doctor.project_id_shared", paths=", ".join(map(str, shared))),
+            message("fix.project_id_shared"),
+        )
+        for shared in places.values()
+        if len(shared) > 1
+    ]
 
 
 def _layout_check(directory: Path, name: str, report: LayoutReport) -> DoctorCheck:
@@ -871,6 +906,28 @@ def team_admin_check(team: TeamSettings, state_file: Path) -> DoctorCheck | None
     return DoctorCheck("ok", message("doctor.team_admins", ids=", ".join(admins)))
 
 
+def _notice_check(path: Path) -> DoctorCheck:
+    """Describe the file of the demo's notice, without which the demo does not start."""
+    try:
+        read_notice(path)
+    except DemoNoticeError as error:
+        return DoctorCheck("error", error.message, error.hint)
+    return DoctorCheck("ok", message("demo.doctor_notice", path=path))
+
+
+def _from_systemd(path: Path) -> bool:
+    """Whether a file is a credential systemd gives the unit (``LoadCredential=``).
+
+    One below the directory ``CREDENTIALS_DIRECTORY`` names, links resolved on both
+    sides. systemd may give it mode 0440 with an ACL for the unit's user, in a
+    directory only that user enters, so its mode says nothing of who reads it.
+    """
+    directory = os.environ.get("CREDENTIALS_DIRECTORY", "")
+    if not os.path.isabs(directory):
+        return False
+    return path.resolve().is_relative_to(Path(directory).resolve())
+
+
 def _tls_checks(cert: Path, key: Path) -> list[DoctorCheck]:
     problem = tls_problem(cert, key)
     if problem is not None:
@@ -879,7 +936,7 @@ def _tls_checks(cert: Path, key: Path) -> list[DoctorCheck]:
     checks = [DoctorCheck("ok", message("doctor.team_tls", cert=cert, key=key))]
     if os.name == "posix":
         mode = stat.S_IMODE(key.stat().st_mode)
-        if mode & 0o077:
+        if mode & 0o077 and not _from_systemd(key):
             text = message("doctor.team_key_open", path=key, mode=f"{mode:04o}")
             fix = message("fix.team_key_open", path=key)
             checks.append(DoctorCheck("warning", text, fix))

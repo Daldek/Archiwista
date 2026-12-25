@@ -76,7 +76,7 @@ def alert_document(
     reason : {"failed", "partial_again"}
         Why the alert is sent.
     job : Mapping[str, Any]
-        The run's summary as ``GET /api/v1/jobs/{job}`` answers it.
+        The run's summary as ``GET /api/v1/jobs/{job_id}`` answers it.
     entry : ScheduleEntry or None
         The run's schedule entry; ``None`` when the schedule no longer has it.
     previous : JobRecord or None

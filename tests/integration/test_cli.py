@@ -272,7 +272,7 @@ def test_search_options_match_slots_parameters(served: ServedStore) -> None:
     add_read_commands(commands)
     document = served.owner.request("GET", "/openapi.json").json()
     parameters = {
-        item["name"] for item in document["paths"]["/api/v1/slots"]["get"]["parameters"]
+        item["name"] for item in document["paths"]["/slots"]["get"]["parameters"]
     }
 
     # Act

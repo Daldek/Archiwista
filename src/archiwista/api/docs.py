@@ -1,10 +1,13 @@
 """The API's own documentation: the OpenAPI document and the kit's API page.
 
 ``/api/v1/openapi.json`` documents every route under ``/api/v1`` with the
-models' examples. Error responses are RFC 9457 problems
+models' examples; its paths are relative to that base, which ``servers`` names
+relative to the document (Nogat AGI-6.2). Error responses are RFC 9457 problems
 (``application/problem+json``, schema ``ProblemDetails``): each route lists
 the statuses it answers, every route of a session also ``401`` and ``403``
-(CSRF). The document needs a session, its cookie alone being enough (a read
+(CSRF). An operation of a session requires the cookie and the CSRF header
+together, one that is open without a session has an empty ``security``. The
+document needs a session, its cookie alone being enough (a read
 of no data of a person; the CSRF token keeps guarding the operations).
 
 ``/api/v1/docs/`` is the API page of Nogat's GUI kit (Nogat AGI-6.12): the
@@ -28,7 +31,7 @@ from archiwista.api import API_PREFIX, DOCS_PATH, FORMER_DOCS_PATH
 from archiwista.api.errors import PROBLEM_MEDIA_TYPE, problem_responses
 from archiwista.api.models import ProblemDetails
 
-SESSION_EXCHANGE = (f"{API_PREFIX}/session", "post")
+SESSION_EXCHANGE = ("/session", "post")
 # The API page's files: the path under DOCS_PATH -> the kit's file, its type.
 DOCS_FILES = {
     "/": ("nogat-api-docs.html", "text/html"),
@@ -36,9 +39,16 @@ DOCS_FILES = {
     "/nogat-api-docs.css": ("nogat-api-docs.css", "text/css"),
 }
 _KIT_DIR = "nogat"
+# The base of the document's paths, ``API_PREFIX``, relative to the address the
+# document is read at, so that they hold behind a proxy's prefix too (Nogat AGI-6.2).
+SERVER_URL = "../v1"
 _DESCRIPTION = """\
 HTTP API of Archiwista, a local browser of Kartograf data stores (read only
 in v0.1). The browser interface uses the same API.
+
+**Paths.** Every path of this document is relative to the base `/api/v1` that
+`servers` names, `../v1` from this document's address: `/slots` is served at
+`/api/v1/slots`.
 
 **Session.** Exchange a one-time token (`archiwista serve` prints it in the
 address fragment; `archiwista token` issues one for an agent) with
@@ -64,9 +74,9 @@ unknown parameters are refused. Answers from the index carry `stale` and
 its last complete pass, never as an empty result.
 
 **Background jobs.** `POST /stores/{store}/scan`, `…/footprints` and
-`…/link-check` answer `202` with the job and `Location: /api/v1/jobs/{job}`;
+`…/link-check` answer `202` with the job and `Location: /api/v1/jobs/{job_id}`;
 while another job writes the store's index they answer `409 conflict` naming
-it in `job`. `GET /jobs/{job}/events` streams the job's `progress`, `notice`
+it in `job`. `GET /jobs/{job_id}/events` streams the job's `progress`, `notice`
 and `state` events as Server-Sent Events (`id` = event number), resumes after
 `Last-Event-ID` and ends after the final state. The stream needs the CSRF
 header too, so read it with an HTTP client or `fetch`, not `EventSource`.
@@ -108,10 +118,6 @@ _TAGS = [
     {"name": "session", "description": "One-time tokens and the session."},
     {"name": "permissions", "description": "Accounts, groups, project access."},
     {"name": "log", "description": "The action log and its export (administrators)."},
-    {
-        "name": "feedback",
-        "description": "Feedback reports: sent by any session, read by administrators.",
-    },
 ]
 
 
@@ -185,7 +191,10 @@ def openapi_document(app: FastAPI) -> dict[str, Any]:
 
     Responses of ``4xx`` and ``5xx`` are ``application/problem+json``
     (``ProblemDetails``) instead of FastAPI's validation schema; each route
-    of a session documents ``401`` and ``403``.
+    of a session documents ``401`` and ``403``. ``servers`` holds one relative
+    address, ``SERVER_URL``, and the paths go on from it. FastAPI writes the
+    session's cookie and its CSRF header as two alternatives; the server asks
+    for both, so they are one requirement here.
     """
     document = get_openapi(
         title=app.title,
@@ -202,8 +211,15 @@ def openapi_document(app: FastAPI) -> dict[str, Any]:
     schemas["ProblemDetails"] = ProblemDetails.model_json_schema(
         ref_template="#/components/schemas/{model}"
     )
-    for path, operations in document.get("paths", {}).items():
+    document["servers"] = [{"url": SERVER_URL}]
+    document["paths"] = {
+        path.removeprefix(API_PREFIX): operations
+        for path, operations in document["paths"].items()
+    }
+    for path, operations in document["paths"].items():
         for method, operation in operations.items():
+            schemes = [name for one in operation.get("security", []) for name in one]
+            operation["security"] = [dict.fromkeys(schemes, [])] if schemes else []
             responses: dict[str, Any] = operation.setdefault("responses", {})
             # FastAPI documents invalid request data as 422; the API answers 400
             # (``validation_error``, ERR §2), documented below. A 422 a route

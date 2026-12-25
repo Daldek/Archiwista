@@ -17,6 +17,7 @@
  */
 
 import { addGroupPins, addProjectGroup, getProject, listProjects, listSlots } from "../api.js";
+import { inDemo } from "../demo.js";
 import { count, int } from "../format.js";
 import { useResource } from "../hooks.js";
 import { t } from "../labels/index.js";
@@ -134,6 +135,7 @@ export function useWritableProjects() {
  * @param {(outcome: import("../types.js").PinOutcome) => void} [props.onPinned]
  */
 export function PinButton({ source, query = null, versions = null, what, rows = null, onPinned }) {
+  if (inDemo()) return null;
   const id = useId();
   const projects = useWritableProjects();
   const [open, setOpen] = useState(false);

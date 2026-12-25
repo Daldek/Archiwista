@@ -1029,8 +1029,8 @@ def start_project_job(
     again. The job has no store (`store` `null`) and the parameters `project`
     and `groups`, a `repin` and a `restore` also `plan_job` (`null` when not
     given); its `result` is described in AGENT_API 9. The answer has
-    `Location: /api/v1/jobs/{job}`; follow the job with `GET
-    /jobs/{job}/events`. A project the session does not see is `404`, as is
+    `Location: /api/v1/jobs/{job_id}`; follow the job with `GET
+    /jobs/{job_id}/events`. A project the session does not see is `404`, as is
     a group it does not have; `repin` and `restore` need `project.write` and
     `store.write` (`403 permission_denied`). Refused before a job exists: a
     `repin` without exactly one group and a `plan_job` of a `verify` or a

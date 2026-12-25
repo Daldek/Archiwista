@@ -3,7 +3,7 @@
 ``POST /availability`` asks what the source has for an area and a product:
 a report the index keeps that is younger than seven days answers ``200`` at
 once unless the request sets ``force``; otherwise the answer is ``202`` with
-the ``availability`` job and ``Location: /api/v1/jobs/{job}``, and ``GET
+the ``availability`` job and ``Location: /api/v1/jobs/{job_id}``, and ``GET
 /availability`` returns its report once it succeeded. In offline mode a
 request that needs the source answers ``409 offline_mode`` and records
 nothing. ``GET /availability`` reads the index only and never uses the
@@ -143,8 +143,8 @@ def check_availability(
 
     A report younger than seven days answers `200` with `AvailabilityInfo`
     (its rows read as `GET` reads them) unless `force` is set. Otherwise `202`
-    with the `availability` job and `Location: /api/v1/jobs/{job}`; follow it
-    with `GET /jobs/{job}/events`. In offline mode that is `409 offline_mode`,
+    with the `availability` job and `Location: /api/v1/jobs/{job_id}`; follow it
+    with `GET /jobs/{job_id}/events`. In offline mode that is `409 offline_mode`,
     and nothing is recorded. An unknown area or a store that is not configured
     is `404`; a producer whose plugin is missing `503`; a product the producer
     does not check `422 unsupported`.

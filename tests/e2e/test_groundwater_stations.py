@@ -27,7 +27,7 @@ from tests.fixtures.station_browser import (
     WORLD,
     address,
     api,
-    hover_until,
+    expect_tooltip,
     open_session,
     query_of,
     screen_point,
@@ -180,7 +180,6 @@ def test_map_draws_the_bore_as_a_diamond_named_in_its_tooltip(
         address(served, view="map", product="groundwater", center=centre, zoom="11")
     )
     expect(page.locator(".map-count")).to_have_text("1 stacja w widoku")
-    hover_until(page, screen_point(page, bore["lon"], bore["lat"]), tooltip)
     rows = [
         text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()
     ]
@@ -190,8 +189,11 @@ def test_map_draws_the_bore_as_a_diamond_named_in_its_tooltip(
 
     # Assert
     assert bore["groundwater_kind"] == "bore"
-    expect(tooltip).to_have_text(
-        f"Rakousy{TYPES[BORE]}{BORE} · ČHMÚKliknij, aby otworzyć kartę stacji"
+    expect_tooltip(
+        page,
+        screen_point(page, bore["lon"], bore["lat"]),
+        tooltip,
+        f"Rakousy{TYPES[BORE]}{BORE} · ČHMÚKliknij, aby otworzyć kartę stacji",
     )
     assert "stacja wód podziemnych: otwór obserwacyjny albo źródło" in rows
     # The four type shapes, the five fills drawn as diamonds, then the cluster.

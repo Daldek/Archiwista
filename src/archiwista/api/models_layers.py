@@ -87,7 +87,7 @@ _EXAMPLE: dict[str, Any] = {
                     f"/api/v1/local-layers/thumbnail.png?{_QUERY}&v=0b1c2d3e4f5a6b7c"
                 ),
                 "tiles_url": (
-                    "/api/v1/local-layers/tiles/{z}/{x}/{y}.png"
+                    "/api/local-layers/tiles/{z}/{x}/{y}.png"
                     f"?{_QUERY}&v=0b1c2d3e4f5a6b7c"
                 ),
                 "minzoom": 11,
@@ -102,7 +102,7 @@ _EXAMPLE: dict[str, Any] = {
                     "preview": {
                         "state": "ready",
                         "tiles_url": (
-                            f"/api/v1/stores/{_STORE}/versions/{_VERSION}"
+                            f"/api/stores/{_STORE}/versions/{_VERSION}"
                             "/tiles/{z}/{x}/{y}.png"
                         ),
                     },
@@ -116,14 +116,14 @@ _EXAMPLE: dict[str, Any] = {
     "stale_reason": None,
 }
 _OWN_PATH = "sieci/kanalizacja.gpkg"
-_OWN_URL = "/api/v1/projects/raba/files/9c1e04b3f27a5d68"
+_OWN_URL = "/projects/raba/files/9c1e04b3f27a5d68"
 _OWN_SNAPSHOT = "2026-10-18_471d37c0"
 _IN_FRAME = "bbox=566470.0%2C241565.0%2C569430.0%2C245685.0&bbox_crs=EPSG%3A2180"
 
 
 def _own_layer(key: str, title: str, subtitle: str, ref: str, url: str) -> Any:
     """Return an example layer of an own file: its working file or a snapshot."""
-    tiles = f"{url}/tiles/{{z}}/{{x}}/{{y}}.png"
+    tiles = f"/api{url}/tiles/{{z}}/{{x}}/{{y}}.png"
     return {
         "key": key,
         "variant": {
@@ -149,7 +149,7 @@ def _own_layer(key: str, title: str, subtitle: str, ref: str, url: str) -> Any:
             "ready": 1,
             "total": 1,
             "job": None,
-            "thumbnail_url": f"{url}/preview.png?{_IN_FRAME}",
+            "thumbnail_url": f"/api/v1{url}/preview.png?{_IN_FRAME}",
             "tiles_url": tiles,
             "minzoom": 12,
         },
@@ -339,7 +339,8 @@ class LayerPreview(BaseModel):
     tiles_url: str | None = Field(
         description=(
             "Map tiles of the layer, one raster source (add `style`); an own"
-            " file's layer: its object's tiles, once `ready`."
+            " file's layer: its object's tiles, once `ready`. The page's own"
+            " route, outside `/api/v1`, with the same session and header."
         )
     )
     minzoom: int | None = Field(

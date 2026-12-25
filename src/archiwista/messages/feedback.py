@@ -1,4 +1,4 @@
-"""Feedback reports of "Zgłoś uwagę": ``POST /feedback`` and ``/admin/feedback``."""
+"""Feedback reports of "Zgłoś uwagę": ``/api/feedback``, ``/api/admin/feedback``."""
 
 from archiwista.messages import Text
 

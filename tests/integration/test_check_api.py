@@ -1,4 +1,4 @@
-"""``POST /jobs``, ``GET /jobs/{job}/plan``, ``archiwista jobs``.
+"""``POST /jobs``, ``GET /jobs/{job_id}/plan``, ``archiwista jobs``.
 
 The routes and the commands run over the stand-in producer
 (``tests/fixtures/actions.py``), which records the options each of its calls
@@ -438,7 +438,7 @@ def test_jobs_start_runs_the_check_in_the_foreground(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The job as it ended, `GET /jobs/{job}` alike; a partial plan exits 10."""
+    """The job as it ended, `GET /jobs/{job_id}` alike; a partial plan exits 10."""
     # Arrange: the command's own supervisor starts the stand-in's workers.
     defaults = JobSupervisor.__init__.__kwdefaults__
     assert defaults is not None
@@ -488,8 +488,8 @@ def test_openapi_documents_the_job_and_the_plan(
     with _api(paths) as (owner, _):
         document = owner.request("GET", "/openapi.json").json()
 
-    started = document["paths"]["/api/v1/jobs"]["post"]["responses"]
-    plan = document["paths"]["/api/v1/jobs/{job}/plan"]["get"]["responses"]
+    started = document["paths"]["/jobs"]["post"]["responses"]
+    plan = document["paths"]["/jobs/{job_id}/plan"]["get"]["responses"]
     schemas = document["components"]["schemas"]
     assert started["202"]["content"]["application/json"]["schema"]["$ref"] == (
         "#/components/schemas/JobDetail"

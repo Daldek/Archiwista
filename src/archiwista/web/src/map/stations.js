@@ -33,6 +33,7 @@
  * on an area's boundary count (`boundary=false` leaves them out).
  */
 
+import { inDemo } from "../demo.js";
 import { count, int } from "../format.js";
 import { providerName, t } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
@@ -78,6 +79,8 @@ const EMPTY = { type: "FeatureCollection", features: [] };
  * @returns {boolean}
  */
 export function isStationProduct(product) {
+  // A demo shows the files of its set, never the stations read out of them.
+  if (inDemo()) return false;
   return Boolean(product?.product) && product.segments.some((item) => item.segment.producer === STATION_PRODUCER);
 }
 

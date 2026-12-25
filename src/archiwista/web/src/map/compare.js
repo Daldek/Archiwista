@@ -31,6 +31,7 @@ import { map as M } from "../labels/map.js";
 import { loadMapLibre } from "../maplibre.js";
 import { html, useEffect, useRef, useState } from "../ui.js";
 import { useMapCorners } from "./corners.js";
+import { MapFailure } from "./failure.js";
 import { HOME_BOUNDS, positionParams, viewBounds } from "./geo.js";
 import { MapLegend } from "./legend.js";
 import { versionTiles } from "./previews.js";
@@ -236,8 +237,7 @@ export function CompareMaps({ choice, legend, start, mode, sides, onReady, onMov
     <div class="maplibregl-ctrl-bottom-left"></div>
     <${MapLegend} home=${legendHome}>${legend}</${MapLegend}>
     ${failure
-      ? html`<p class="map-failure float-card" role="alert">
-          ${t(L.map.failed, { message: failure.message ?? String(failure) })}</p>`
+      ? html`<${MapFailure} failure=${failure} text=${L.map.failed} />`
       : null}
     ${notes.basemap || notes.tiles
       ? html`<p class="map-note float-card" role="status">

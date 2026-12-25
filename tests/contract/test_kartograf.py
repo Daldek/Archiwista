@@ -300,8 +300,8 @@ def test_the_supported_range_is_kartograf_0_14() -> None:
     """Kartograf 0.14.x is inside the range; 0.13.x and 0.14's dev versions are not.
 
     Kartograf 0.10 has no ``UnitExtent`` and no footprint ``unit`` and ``outline``
-    (A-ADR-064); ``pyproject.toml`` pins the tag ``v0.14.0``, so the range starts
-    at the release (REL-5.6).
+    (A-ADR-064); ``pyproject.toml`` pins a tag of 0.14, so the range starts at
+    0.14.0 (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
@@ -781,6 +781,25 @@ def test_sheet_grid_outlines_each_zone_on_its_own_side(
         shapely.area(shape) < 0.9 * shapely.area(shapely.box(*extent))
         for extent, shape in zip(grid.extents, shapes, strict=True)
     )
+
+
+def test_every_product_of_several_countries_has_a_name(
+    adapter: KartografAdapter,
+) -> None:
+    """Kartograf's own list of sources: none is left to be named after a dataset."""
+    listing = " list-sources"
+    commands = [command.name for command in kartograf.list_commands().commands]
+    groups = [name.removesuffix(listing) for name in commands if name.endswith(listing)]
+    countries: dict[str, set[str]] = {}
+    for group in groups:
+        for source in kartograf.list_sources(group=group).sources:
+            countries.setdefault(source.product, set()).add(source.country)
+    shared = {product for product, held in countries.items() if len(held) > 1}
+
+    named = {product for product in countries if adapter.product_name(product)}
+
+    assert "nmt" in shared
+    assert named == shared
 
 
 def test_countries_of_a_border_area(adapter: KartografAdapter) -> None:

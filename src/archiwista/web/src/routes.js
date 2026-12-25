@@ -25,6 +25,7 @@
  *   { param: "file", load: () => import("./views/file.js") },
  */
 
+import { inDemo } from "./demo.js";
 import { useRunningJobs } from "./queue.js";
 
 /**
@@ -79,6 +80,23 @@ export const OVERLAYS = [
   { param: "station", load: () => import("./views/station.js") },
 ];
 
+/** The views and overlays of a demo (demo.js); every other address is unknown there. */
+const DEMO_VIEWS = [
+  ...VIEWS.filter((view) => view.id === "map" || view.id === "catalog"),
+  { id: "projects", icon: "folder", load: () => import("./views/demo-set.js") },
+];
+const DEMO_OVERLAYS = OVERLAYS.filter((overlay) => overlay.param === "file");
+
+/** The views of this page. */
+export function views() {
+  return inDemo() ? DEMO_VIEWS : VIEWS;
+}
+
+/** The overlays of this page. */
+export function overlays() {
+  return inDemo() ? DEMO_OVERLAYS : OVERLAYS;
+}
+
 /** The view opened without `view=`: the one marked `start`, else the first. */
 export function startView() {
   return VIEWS.find((view) => view.start) ?? VIEWS[0];
@@ -91,5 +109,5 @@ export function startView() {
  * @returns {ViewRoute|undefined}
  */
 export function findView(id) {
-  return VIEWS.find((view) => view.id === id);
+  return views().find((view) => view.id === id);
 }

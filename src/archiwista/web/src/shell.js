@@ -4,7 +4,8 @@
  * (feedback.js), the link to the user guide, „Aplikacje” (the menu of the
  * ecosystem's GUIs from Nogat's kit, `AppMenu`), „Motyw” (`ThemeButton`) and
  * the session — on a team server the account menu (`AccountMenu`) —, the
- * navigation (a rail on a computer, a bar at the bottom of a phone), the index
+ * navigation (a rail on a computer; on a phone a bar at the bottom, an
+ * administrator's further views under „Więcej”, `MoreViews`), the index
  * state banner, the current view of the address and the overlays opened over
  * it, and over all of them the plan windows, the list of downloads and their
  * toasts (downloads.js). Views and overlays come from `routes.js`; the first
@@ -24,12 +25,14 @@ import {
   PlanWindows,
 } from "./downloads.js";
 import { FeedbackButton } from "./feedback.js";
+import { inDemo } from "./demo.js";
 import { stamp } from "./format.js";
 import { account as A } from "./labels/account.js";
+import { demo as D } from "./labels/demo.js";
 import { T, t } from "./labels/index.js";
 import { SourcesScope } from "./provider-lines.js";
-import { Link, navigate, readRoute, setParams, useRoute } from "./router.js";
-import { findView, OVERLAYS, startView, VIEWS } from "./routes.js";
+import { GUIDE, Link, navigate, readRoute, setParams, useRoute } from "./router.js";
+import { findView, overlays as pageOverlays, startView, views as pageViews } from "./routes.js";
 import { SearchButton } from "./search.js";
 import { nextTheme, onThemeChange, setTheme, shownTheme } from "./theme.js";
 import {
@@ -47,13 +50,13 @@ import {
   useRef,
   useState,
 } from "./ui.js";
+import { DemoButton } from "./views/demo-notice.js";
 import { PasswordChange } from "./views/login.js";
 
 const L = T.shell;
 const loaded = new Map();
 const ACCOUNT_PANEL = "account-panel";
-/** The user guide, a page of its own beside the interface (app.py `GUIDE_PATH`). */
-const GUIDE = "/guide";
+const MORE_VIEWS = "more-views";
 /** The marks of the GUIs the kit's menu shows (web/nogat/marks/, Nogat design/marks/). */
 const MARKS = "/static/nogat/marks/";
 /** Most path aliases a person keeps (the server's `MAX_PATH_ALIASES`). */
@@ -83,7 +86,7 @@ export function Shell({ session, onSessionChange, onSignOut }) {
     document.title = name ? `${name} · ${L.brand}` : L.brand;
   }, [name]);
 
-  const overlays = OVERLAYS.filter((overlay) => route.params[overlay.param]);
+  const overlays = pageOverlays().filter((overlay) => route.params[overlay.param]);
   // Esc closes the top overlay of the address as it is when the key comes: one
   // listener from the start, so an Esc right after a card's address is set
   // (before the overlay renders and an effect could listen) is not lost.
@@ -91,7 +94,7 @@ export function Shell({ session, onSessionChange, onSignOut }) {
     const key = (event) => {
       if (event.key !== "Escape") return;
       const { params } = readRoute();
-      const open = OVERLAYS.filter((overlay) => params[overlay.param]);
+      const open = pageOverlays().filter((overlay) => params[overlay.param]);
       if (open.length) setParams({ [open[open.length - 1].param]: null });
     };
     window.addEventListener("keydown", key);
@@ -161,7 +164,7 @@ function currentView(route, settings, settingsError) {
 }
 
 function viewName(id) {
-  return L.nav[id] ?? id;
+  return inDemo() && id === "projects" ? D.nav : (L.nav[id] ?? id);
 }
 
 function TopBar({ onSessionChange, onSignOut }) {
@@ -190,13 +193,16 @@ function TopBar({ onSessionChange, onSignOut }) {
         </div>`
       : null}
     <div class="top-actions">
-      <${DownloadsIndicator} />
+      ${inDemo() ? null : html`<${DownloadsIndicator} />`}
       <${SearchButton} />
-      <${FeedbackButton} />
+      ${inDemo() ? null : html`<${FeedbackButton} />`}
       <${GuideLink} />
       <${AppMenu} gui=${session.gui} />
       <${ThemeButton} />
-      ${session.team
+      ${session.demo ? html`<${DemoButton} />` : null}
+      ${session.demo
+        ? null
+        : session.team
         ? html`<${AccountMenu} session=${session} onSessionChange=${onSessionChange} onSignOut=${onSignOut} />`
         : html`<span class="session-chip" title=${t(L.session_expires, { expires_at: stamp(session.expires_at) })}>
             <${Tech} value=${session.actor}>${t(L.session_label, { actor })}</${Tech}>
@@ -247,33 +253,53 @@ function ThemeButton() {
 }
 
 /**
+ * A menu under or over its button: opened, its first item takes the focus; a
+ * click outside closes it, and so does `Esc`, which gives the focus back to
+ * the button and reaches no overlay under the menu (Shell).
+ *
+ * @returns {{open: boolean, setOpen: (open: boolean) => void, panel: object,
+ *   toggle: object, onKeyDown: (event: KeyboardEvent) => void}} `panel` and
+ *   `toggle`: the refs of the menu and of its button; `onKeyDown`: the menu's.
+ */
+function useMenu() {
+  const [open, setOpen] = useState(false);
+  const panel = useRef(null);
+  const toggle = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    panel.current.querySelector("a, button")?.focus();
+    const away = (event) => {
+      if (!panel.current?.contains(event.target) && !toggle.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const onKeyDown = (event) => {
+    if (!open || event.key !== "Escape") return;
+    event.stopPropagation();
+    setOpen(false);
+    toggle.current?.focus();
+  };
+  return { open, setOpen, panel, toggle, onKeyDown };
+}
+
+/**
  * The account of a team session (SPEC 6.5 o): its name, roles and groups —
  * the session is read again whenever the menu opens — with „Zmień hasło…”,
  * „Sesje…”, „Token dla agenta…”, „Moje ścieżki…” and „Wyloguj”. The server
  * refuses a password change to a session of the company's proxy and to an
- * agent, and tokens to an agent: those items are left out. `Esc` and a click
- * outside close it.
+ * agent, and tokens to an agent: those items are left out.
  */
 function AccountMenu({ session, onSessionChange, onSignOut }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, panel, toggle, onKeyDown } = useMenu();
   const [dialog, setDialog] = useState(null);
   const [count, setCount] = useState(null);
-  const panel = useRef(null);
-  const toggle = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
     const reading = new AbortController();
     readSession({ signal: reading.signal }).then(onSessionChange, ignore);
     listSessions({ signal: reading.signal }).then((list) => setCount(list.items.length), ignore);
-    panel.current.querySelector("button")?.focus();
-    const away = (event) => {
-      if (!panel.current?.contains(event.target) && !toggle.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => {
-      reading.abort();
-      document.removeEventListener("pointerdown", away);
-    };
+    return () => reading.abort();
   }, [open]);
   const choose = (name) => {
     setOpen(false);
@@ -293,14 +319,7 @@ function AccountMenu({ session, onSessionChange, onSignOut }) {
       <span>${session.name}</span><${Icon} name="down" size=${12} />
     </button>
     ${open
-      ? html`<div id=${ACCOUNT_PANEL} class="account-panel" ref=${panel}
-          onKeyDown=${(event) => {
-            if (event.key !== "Escape") return;
-            // Esc closes the menu only, not an overlay under it (Shell).
-            event.stopPropagation();
-            setOpen(false);
-            toggle.current?.focus();
-          }}>
+      ? html`<div id=${ACCOUNT_PANEL} class="account-panel" ref=${panel} onKeyDown=${onKeyDown}>
           <div class="account-who">
             <b>${session.name} · ${session.actor}</b>
             <span class="muted">${accountFacts(session)}</span>
@@ -576,8 +595,8 @@ function Navigation({ current }) {
   const { session } = useApp();
   const admin = session.roles.includes("admin");
   const shown = (view, bottom) => view.nav !== false && Boolean(view.bottom) === bottom && (admin || !view.admin);
-  const items = (bottom) =>
-    VIEWS.filter((view) => shown(view, bottom)).map(
+  const items = (views) =>
+    views.map(
       (view) => html`<${Link} key=${view.id} view=${view.id}
         class=${view.id === current ? "rail-item active" : "rail-item"}
         aria-current=${view.id === current ? "page" : null}>
@@ -585,11 +604,33 @@ function Navigation({ current }) {
         ${view.count ? html`<${RailCount} use=${view.count} />` : null}
       </${Link}>`,
     );
+  const last = pageViews().filter((view) => shown(view, true));
   return html`<nav class="rail" aria-label=${L.nav_label}>
-    ${items(false)}
+    ${items(pageViews().filter((view) => shown(view, false)))}
     <span class="rail-spacer"></span>
-    ${items(true)}
+    ${last.length > 1
+      ? html`<${MoreViews} active=${last.some((view) => view.id === current)}>${items(last)}</${MoreViews}>`
+      : items(last)}
   </nav>`;
+}
+
+/**
+ * The views at the bottom of the rail; on a phone, where all of an
+ * administrator's views would leave no room for their names, a menu under the
+ * button „Więcej” (styles.css).
+ *
+ * @param {{active: boolean, children: *}} props - `active`: one of them is
+ *   the current view.
+ */
+function MoreViews({ active, children }) {
+  const { open, setOpen, panel, toggle, onKeyDown } = useMenu();
+  return html`<div class="rail-more">
+    <button type="button" ref=${toggle} class=${`rail-item rail-more-toggle${active ? " active" : ""}`}
+      aria-expanded=${open ? "true" : "false"} aria-controls=${MORE_VIEWS} onClick=${() => setOpen(!open)}>
+      <${Icon} name="menu" size=${19} /><span>${L.nav_more}</span></button>
+    <div id=${MORE_VIEWS} class=${open ? "rail-more-views open" : "rail-more-views"} ref=${panel}
+      onKeyDown=${onKeyDown} onClick=${() => setOpen(false)}>${children}</div>
+  </div>`;
 }
 
 /** A view's number next to its name (`ViewRoute.count`), e.g. the running jobs; none at 0. */

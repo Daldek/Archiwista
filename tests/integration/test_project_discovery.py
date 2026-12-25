@@ -37,6 +37,7 @@ from archiwista.projects import (
 )
 from archiwista.sources import GeoAdapter
 from archiwista.sources.registry import load_registry
+from archiwista.state import StateStore
 
 STORE = "zespol"
 CREATED = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
@@ -72,6 +73,7 @@ class Place:
         config = StoreConfig(id=STORE, name=STORE, kartograf=self.root, kind="local")
         return scan_projects(
             self.writer,
+            state=StateStore(self.projects.parent / "state.sqlite"),
             project_dirs=[self.projects],
             stores=[config],
             host_store=None,

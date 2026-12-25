@@ -410,7 +410,7 @@ class ObjectResolver:
         record = self._queries.project(key, visible=visible)
         if record is None:  # it left the index meanwhile
             raise NotFoundError(message("project.not_found", project=key))
-        access = record.project.access_key
+        access = record.project.directory
         folder = folder_check(self._settings(), self._queries, paths, access)
         if folder.state == "invalid":
             reason = lookup(f"own.folder_reason_{folder.reason}", str(folder.reason))

@@ -90,9 +90,9 @@ _DATA = frozenset(
     {
         ("api/admin.py", "Dział hydrologii"),
         ("api/directory.py", "Dział hydrologii"),
-        ("api/jobs.py", "/mnt/nas/projekty/archiwum"),
-        ("api/models.py", "/mnt/nas/projekty"),
-        ("api/models_migration.py", "/mnt/nas/projekty/raba"),
+        ("api/jobs.py", "/srv/data/projekty/archiwum"),
+        ("api/models.py", "/srv/data/projekty"),
+        ("api/models_migration.py", "/srv/data/projekty/raba"),
         ("api/models.py", "© Gmina Przykładowa"),
         ("api/models.py", "Główny Urząd Geodezji i Kartografii"),
         ("api/models_compare.py", "Główny Urząd Geodezji i Kartografii"),

@@ -104,13 +104,13 @@ class OwnDataApi:
         return self.api.session(principal(self.api.state, who))
 
     def get(self, caller: Caller, url: str, *, etag: str | None = None) -> Any:
-        """``GET`` an address as ``caller`` (from an answer: ``/api/v1…``)."""
-        path = url.removeprefix("/api/v1")
+        """``GET`` an address as ``caller``, from an answer or below ``/api/v1``."""
+        address = url if url.startswith("/api/") else f"/api/v1{url}"
         headers = {"cookie": f"archiwista_session={caller.session_id}"}
         headers["x-archiwista-csrf"] = caller.csrf
         if etag is not None:
             headers["if-none-match"] = etag
-        response: httpx.Response = caller.client.get(f"/api/v1{path}", headers=headers)
+        response: httpx.Response = caller.client.get(address, headers=headers)
         return response
 
     def scan(self) -> OwnScanSummary:

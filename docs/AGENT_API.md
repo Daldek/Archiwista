@@ -1,7 +1,7 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.8.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+a browser: release 0.10.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
 series; [A-ADR-059](decisions/0059-obserwator-3.2.0.md)), Nogat's shared base maps (0.5.0: `basemaps` as ids,
@@ -20,7 +20,8 @@ no chat tool and no MCP server. The v0.4 LAN scenario ran with three people on
 two computers of a LAN; a third computer remains untested.
 
 Until v1.0 the API may change. The full schema with examples is at
-`/api/v1/openapi.json` (requires a session, its cookie alone being enough); the page
+`/api/v1/openapi.json` (requires a session, its cookie alone being enough; its paths are
+relative to `/api/v1`, which `servers` names as `../v1`); the page
 `/api/v1/docs/` shows it to a person in local and team mode (Nogat AGI-6.12). Field names,
 parameter names and codes are English; texts for people (`title`, `detail`,
 `hint`, `message`) are English, and Polish for the request header
@@ -28,7 +29,7 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 
 ## 1. Two ways: the CLI or HTTP
 
-| Need | CLI (`--json`) | HTTP (`/api/v1`) |
+| Need | CLI | HTTP (`/api/v1`) |
 |---|---|---|
 | state of the server, sources, index and stores | `archiwista status` | `GET /health` |
 | producer plugins | `archiwista sources` | `GET /sources` |
@@ -37,6 +38,7 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | card of one version | `archiwista version MAGAZYN WERSJA` | `GET /stores/{store}/versions/{version}` |
 | projects | `archiwista projects [--store MAGAZYN]` | `GET /projects` |
 | card of a project | `archiwista project PROJEKT` | `GET /projects/{project}` |
+| every data version the projects pin, once, by store and dataset, from the project files ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) | `archiwista pinned-versions` | — |
 | stations of the station catalogs (IMGW-PIB, ČHMÚ) with the coverage of each variable of their series, a page of them year by year (the Timeline), a station's card, a station's series as a chart, a comparison of 2 to 5 stations, and the datasets with station series (the Obserwator source) | `archiwista stations list [options]` (the parameters of `GET /stations` as options of the same names, a repeatable one repeated), `stations timeline --dataset … [options]` (the same options, `--dataset` required), `stations show KOD [--store …] [--provider …] [--dataset …] [--years …] [--year-type …]`, `stations series KOD --variable … [options]`, `stations compare --station MAGAZYN/DOSTAWCA/KOD --station … --dataset … --variable … [options]`, `stations datasets [--store …]` | `GET /stations`, `GET /stations/timeline`, `GET /stations/{code}`, `GET /stations/{code}/series`, `GET /stations/compare`, `GET /stations/datasets`; `GET /stations/{code}/coverage` and `GET /map/stations` over HTTP only |
 | a variable of a station's series as a hand-off to Hydrolog's statistics (`nogat-handoff/1` with `hydrolog-series/1`, [A-ADR-052](decisions/0052-station-series-to-hydrolog.md)): every day of a daily series, or the annual maxima of complete hydrological years | `archiwista stations handoff KOD --variable … [--dataset …] [--resolution annual] [--from …] [--to …]` (the document itself on standard output; save it as `archiwista_handoff_NAZWA.json`) | `GET /stations/{code}/handoff` |
 | a new project; its name and description, its area, the store of a producer's pins ([A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `archiwista project-init KATALOG [--name NAZWA] [--description TEKST] [--area-id OBSZAR]`, `project-edit PROJEKT [--name NAZWA] [--description TEKST]`, `project-area PROJEKT (--area-id OBSZAR \| --clear)`, `project-store PROJEKT PRODUCENT --store MAGAZYN` | `POST /projects`, `PATCH /projects/{project}`, `PUT /projects/{project}/area`, `PUT /projects/{project}/stores/{producer}` |
@@ -49,8 +51,8 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | session token for an agent (for an account: `--user`, required in team mode, v0.4) | `archiwista token [--user ID] --json` | `POST /session/tokens` |
 | team mode (v0.4): how a session starts, signing in (with a password or through the company's reverse proxy), changing one's password, a person's sessions, ending all of an account's sessions | `archiwista users end-sessions ID` (the last only) | `GET /session/methods`, `POST /session/login`, `POST /session/proxy`, `PUT /session/password`, `GET /sessions`, `DELETE /sessions/{label}`, `DELETE /users/{user_id}/sessions` |
 | area and local state of a product | — (HTTP creates an area; its rows: `search --area-id`) | `POST /areas`, `GET /local-coverage` |
-| store scan, SSE | — (HTTP only; an administrator's from v0.4) | `POST /stores/{store}/scan`, `GET /jobs/{job}/events` |
-| background jobs: the list, one job, cancel, retry, the end of its log (v0.3) | `archiwista jobs list [--kind …] [--store …] [--state …] [--project …] [--limit N] [--cursor …]`, `jobs show ZADANIE`, `jobs cancel ZADANIE`, `jobs retry ZADANIE` (the new job in the foreground, printed as it ended), `jobs log ZADANIE` | `GET /jobs`, `GET /jobs/{job}`, `POST /jobs/{job}/cancel`, `POST /jobs/{job}/retry`, `GET /jobs/{job}/log` |
+| store scan, SSE | — (HTTP only; an administrator's from v0.4) | `POST /stores/{store}/scan`, `GET /jobs/{job_id}/events` |
+| background jobs: the list, one job, cancel, retry, the end of its log (v0.3) | `archiwista jobs list [--kind …] [--store …] [--state …] [--project …] [--limit N] [--cursor …]`, `jobs show ZADANIE`, `jobs cancel ZADANIE`, `jobs retry ZADANIE` (the new job in the foreground, printed as it ended), `jobs log ZADANIE` | `GET /jobs`, `GET /jobs/{job_id}`, `POST /jobs/{job_id}/cancel`, `POST /jobs/{job_id}/retry`, `GET /jobs/{job_id}/log` |
 | preview and build, optional PNG | `archiwista preview REF [--build] [--output FILE.png]` | `GET`/`POST /stores/{store}/versions/{version}/preview`, `GET …/preview.png` |
 | the first look at current versions prepared ahead in the preview cache (pane thumbnail, map tiles at the smallest zoom), optionally of a store, product, segment, project (with its own data) or area (v0.3) | `archiwista preview-warm [--store MAGAZYN] [--product PRODUKT] [--segment SEGMENT] [--project PROJEKT] [--area-id OBSZAR]` (the job in the foreground, printed as it ended) | `POST /previews/warm` |
 | comparison of the metadata of two objects | `archiwista compare REF REF` | `GET /compare?a=REF&b=REF` |
@@ -60,7 +62,7 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | scan of the own-data folder | `archiwista own-scan [--project PROJEKT]` | `POST /projects/{project}/scan` |
 | producers' commands: the catalog, a pasted line read into a call, a call checked without the network, the line of a call (v0.3), the call that selects a stored version again, a call given an area of Archiwista, e.g. a project's ([A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `archiwista commands list [--producer ID]`, `commands parse PRODUCENT LINIA`, `commands validate PRODUCENT POLECENIE [--options JSON] [--store MAGAZYN]`, `commands format PRODUCENT POLECENIE [--options JSON] [--run JSON]`, `commands area PRODUCENT POLECENIE [--options JSON] --area-id OBSZAR`, `version-command MAGAZYN WERSJA` | `GET /commands`, `POST /commands/parse`, `/commands/validate`, `/commands/format`, `/commands/area`, `GET /stores/{store}/versions/{version}/command` |
 | what the source has for an area and a product: the last report kept with its rows (labels, ranked variants, store badges), a check at the source (v0.3) | `archiwista availability show OBSZAR --product PRODUKT [--producer ID] [--store ID] [--horizontal …] [--resolution …] [--vertical-crs …]`, `availability check OBSZAR --product PRODUKT [--producer ID] [--force]` and the same options | `GET /availability`, `POST /availability` |
-| a job of a producer's calls on a configured store (all the lines of a row in one job, [ADR-044](decisions/0044-one-job-per-row.md)), kind `check` (the plan of a run of each call without its effects) or `download` (the run of each call, with the plans of a `check` job of the same calls if named; it writes the store; optionally pinning what it leaves into a new set of a project, closed or left in the making, or adding it to a set in the making), and the plans a `check` job kept (v0.3) | `archiwista jobs start check PRODUCENT --store MAGAZYN --call JSON [--call JSON …]`, `jobs start download PRODUCENT --store MAGAZYN --call JSON [--call JSON …] [--plan ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add \| --pin-open]]` (each `--call` a `{"command": "…", "options": {…}}`; the job in the foreground, printed as it ended), `jobs plan ZADANIE` | `POST /jobs`, `GET /jobs/{job}/plan` |
+| a job of a producer's calls on a configured store (all the lines of a row in one job, [ADR-044](decisions/0044-one-job-per-row.md)), kind `check` (the plan of a run of each call without its effects) or `download` (the run of each call, with the plans of a `check` job of the same calls if named; it writes the store; optionally pinning what it leaves into a new set of a project, closed or left in the making, or adding it to a set in the making), and the plans a `check` job kept (v0.3) | `archiwista jobs start check PRODUCENT --store MAGAZYN --call JSON [--call JSON …]`, `jobs start download PRODUCENT --store MAGAZYN --call JSON [--call JSON …] [--plan ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add \| --pin-open]]` (each `--call` a `{"command": "…", "options": {…}}`; the job in the foreground, printed as it ended), `jobs plan ZADANIE` | `POST /jobs`, `GET /jobs/{job_id}/plan` |
 | the download schedule ([A-ADR-065](decisions/0065-download-schedule.md)): its entries with their next and last runs and state, an expression of `when` read, an entry added, replaced (paused, resumed) or removed, run now or checked (administrators), the file's schedule read again by a running server | `archiwista schedule list`, `schedule reload` | `GET /schedule`, `GET /schedule/{entry}`, `POST /schedule/when`, `POST /schedule`, `PUT`/`DELETE /schedule/{entry}`, `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` |
 | a file itself: a version's, an own file's or one file of its set, a snapshot's (v0.4) | — (HTTP only) | `GET /stores/{store}/versions/{version}/file`, `GET /projects/{project}/files/{file_id}/file`, `GET …/files/{file_id}/snapshots/{label}/file` (each also `HEAD`, a set's file by `?member=`) |
 | the action log: a page newest first, an export of every entry the filters select (v0.4, administrators) | `archiwista log list [filters] [--limit N] [--cursor ID]`, `log export [filters] [--format jsonl\|csv] [--output FILE]` (section 10) | `GET /log`, `GET /log/export` |
@@ -100,7 +102,8 @@ services as the HTTP routes, as the owner of the local installation
   when that is a terminal;
 
 Without `--json` the commands print a short text for people in that language; an
-agent should always pass `--json`. The text of an answer that carries the lines of
+agent should always pass `--json` where the command has it (`doctor`, `reindex`,
+`serve`, `log export` and the `state` commands do not). The text of an answer that carries the lines of
 the data providers' terms (section 5) ends with „Źródła danych i warunki
 korzystania:” (`Data sources and terms of use:` in English) and the lines, each
 indented two spaces.
@@ -133,9 +136,9 @@ The server listens on `127.0.0.1` only (port `8090` by default, the setting
 
 Before a session, `GET /server` (also `HEAD`, from 0.9.0) tells a client what this
 server serves, as Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`):
-one service, `{"tool": "archiwista", "version": "0.9.0", "api": {"1": "/api/v1"},
+one service, `{"tool": "archiwista", "version": "0.9.0", "api": {"1": "../v1"},
 "capabilities": [...], "gui": "/"}`. `version` is the one of `GET /health`, `api` is
-relative to the server's address, `gui` is Archiwista's entry of `[nogat.gui]` of
+relative to the document's address, `gui` is Archiwista's entry of `[nogat.gui]` of
 `nogat.toml` (else `/`), and `capabilities` name only what this server serves:
 `stores`, `map`, `previews`, `projects`, `jobs`, `schedule`, `commands`, and
 `stations` while the Obserwator plugin is available. It names no provider and no
@@ -461,6 +464,13 @@ cursor is safe in a URL).
   the same routes, and a pin's `command` (`not_rebuildable` with
   `command_refusal`) tells beforehand which pins a check, a restore or a re-pin
   cannot reach (D5).
+- `archiwista pinned-versions --json` ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) prints `projects`, the count of the
+  projects read, and `items` (`store`, `root`, `producer`, `dataset`, `version`, the version's
+  directory relative to `root`, `file`, `sha256`, `size_bytes`, `projects` with `id`, `name` and
+  `path`) of every project, whoever sees it. `store` and `root` are `null` for a store that is
+  not configured, `dataset` for a version the index does not hold. A project that cannot be read
+  refuses the list: `data_error`, reason `projects_unreadable`, `details.places` (`path`,
+  `message`). Nothing is written.
 - `archiwista projects` / `GET /projects` and `archiwista project PROJEKT` /
   `GET /projects/{project}`: the projects visible to the actor; a hidden project
   answers like a missing one (`404`). A project is its directory, which holds
@@ -612,7 +622,8 @@ cursor is safe in a URL).
   holds (`409 project_locked`) and an entry that cannot be removed (`500
   io_error`). Without `--yes` the command removes nothing: `validation_error`,
   reason `confirmation_required`, `details.option` `--yes` (nothing asks
-  interactively). Logged as `project.delete` (target the project's access key;
+  interactively). Logged as `project.delete` (target the project's `id`, the member of its
+  file, [A-ADR-071](decisions/0071-a-stable-id-of-a-project.md);
   `before` its access entry; `details`: `name`, `path`, `kept`, the entries
   left in the directory); the project's earlier entries stay in the log.
 - `archiwista project-migrate PROJEKT [--check]` / `POST
@@ -798,7 +809,7 @@ cursor is safe in a URL).
   opens on in team mode: the id of one `basemap_entries` of `GET /settings`
   offers, `""` for none, `null` for the default; outside team mode the browser
   keeps the map's choice) and `path_aliases` (at most 20
-  `{"server": "/mnt/nas/", "personal": "Y:\\"}`, the server prefix absolute,
+  `{"server": "/srv/data/", "personal": "Y:\\"}`, the server prefix absolute,
   each at most 400 characters). `PUT` replaces them all (an omitted field
   takes its default) and answers them; a `basemap` that is no id of the
   settings' base maps (an allowed catalogue entry or an own base map, offline
@@ -1073,7 +1084,8 @@ call `POST …/preview`: `202` returns a job, `200` means the preview is ready.
 `unreadable` with its signal or exit status in `detail`; that is not kept, so a
 later request reads the file again.
 Fetch the image with `GET …/preview.png?size=512` (`--style` in the CLI, the
-parameter `style` over HTTP). The tiles `…/tiles/{z}/{x}/{y}.png`, the vectors
+parameter `style` over HTTP). The tiles of `tiles_url` (the page's own route, outside
+`/api/v1`: take the address from the answer), the vectors
 `…/features?bbox=…&zoom=…` and the ZIP listing `…/members` have the same
 session and CSRF header protection, **images too**. Requests for a disconnected
 store may use the cache and give the reason when it has nothing.
@@ -1130,7 +1142,7 @@ as its real path, and a folder inside the project's directory that a symbolic
 link later leads out of is not read, problem `own_folder_invalid`) is
 indexed apart from the store: `GET /projects/{project}/files?q=…&state=changed`
 with `limit`/`cursor`, `GET …/files/{file_id}` and `GET …/files/{file_id}/layers`
-(the working file and its snapshots in the fan). Images, tiles, features and the
+(the working file and its snapshots in the fan). Images, features and the
 listing of an archive have counterparts of the version routes under
 `…/files/{file_id}/preview`, `…/files/{file_id}/snapshots/{label}/preview` and
 so on. A file changed since the last scan has to be scanned again instead of
@@ -1159,7 +1171,7 @@ curl -sf -b "$JAR" -H "$H" -X POST -H 'Content-Type: application/json' \
 ```
 
 `GET /jobs?project=projekt-01` filters the jobs of a project. The details
-`/jobs/{job}`, the SSE `/jobs/{job}/events` and the log do not reveal jobs with
+`/jobs/{job_id}`, the SSE `/jobs/{job_id}/events` and the log do not reveal jobs with
 data of an invisible project (`404` for a direct address); the list holds every
 job of the queue, such a job with `hidden: true` and nothing but its kind,
 store, who, state, times and progress counts (v0.4, [ADR-047](decisions/0047-team-shared-work.md)). An ordinary store
@@ -1703,7 +1715,7 @@ run a person started sends none.
   `store.write`) and counts as the entry's run, so the scheduler starts none
   beside it; a run of the entry still waiting or running is `409` with
   `details.job`. The check is a `check` job of the entry's call, read with `GET
-  /jobs/{job}/plan`. Both are otherwise refused as `POST /jobs` refuses.
+  /jobs/{job_id}/plan`. Both are otherwise refused as `POST /jobs` refuses.
 - `archiwista schedule reload`: after editing the file by hand, checks its
   schedule as `archiwista doctor` does and asks a running server to read it
   again (the file `schedule.reload` in Archiwista's data directory, taken within
@@ -1749,7 +1761,9 @@ server restart. This is a sampled audit, not a count of all failed requests.
   (exclusive), ISO 8601 with a zone; a time without a zone is `400`.
 - **A page** (`ActionPage`, newest first): `items` (`ActionEntryModel`: `id`, `at`
   in UTC, `actor`, `actor_kind`, `session`, `client`, `action`, `target`,
-  `outcome`, `before`, `after`, `details`), `total` (the entries of all pages of
+  `outcome`, `before`, `after`, `details`, `target_path`, the directory of the project
+  whose `id` is the `target` (of a deleted one where it was deleted), else `null`; the
+  filter `target` takes that directory too), `total` (the entries of all pages of
   the filters) and `next_cursor`, paged as in section 4 (`limit` 1–200, 50 by
   default). Reading is not logged.
 - **An export** is logged first (`log.export` with its `filters`, `format` and

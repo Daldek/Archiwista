@@ -43,6 +43,7 @@ from archiwista.projects import (
 )
 from archiwista.services import project_detail
 from archiwista.sources.registry import PluginRegistry, load_registry
+from archiwista.state import StateStore
 from tests.fixtures.api_session import Caller, running_api
 from tests.fixtures.index_data import NMT, PRODUCER, slot_path, version, write_pass
 from tests.fixtures.local_server import local_paths
@@ -329,6 +330,7 @@ def index_projects(paths: AppPaths, settings: AppSettings) -> dict[str, Any]:
         writer.sync_stores({s.id: s.directory_paths() for s in settings.stores})
         scan_projects(
             writer,
+            state=StateStore(paths.state_file),
             project_dirs=settings.project_dirs,
             stores=settings.stores,
             host_store=settings.derived.store,

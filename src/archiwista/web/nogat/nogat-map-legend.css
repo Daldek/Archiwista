@@ -3,7 +3,8 @@
  * Nogat's mockup of Hydrograf draws it: the heading „Legenda” with its fold, then the GUI's
  * parts, each under its subheading, with the kit's rows: a swatch and its text, a colour ramp
  * over its ticks, a note. Tokens of design/tokens.css with fallbacks, so a GUI that has not
- * adopted the tokens yet shows it too. Copy byte for byte (DEV-15.6).
+ * adopted the tokens yet shows it too. Archiwista's own
+ * code (A-ADR-069).
  */
 
 nogat-map-legend {
