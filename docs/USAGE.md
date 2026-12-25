@@ -1112,7 +1112,8 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   the old ones, the new ones, or, as a warning, both mixed.
 - **What the projects pin, for a copy of a store** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista version list-pinned`
   lists every version any project pins, once, by store and dataset, with the names of the
-  projects; `--json` gives `projects`, how many were read, and `items`, each with `store`, `root`
+  projects; `--json` gives `listed_at`, the time (UTC) at which the reading began, `projects`, how
+  many were read, and `items`, each with `store`, `root`
   (the producer's directory on this computer), `producer`, `dataset`, `version` (the version's
   directory relative to `root`), `file`, `sha256`, `size_bytes` and `projects`. A copy that keeps
   only the current and the pinned versions takes the directories of both lists, e.g. of
@@ -1128,7 +1129,8 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
 
   It reads the project files as they are now and writes nothing. A project or a project
   directory that cannot be read refuses the whole list, exit code 7, and is named, because a
-  shorter list would lose versions from the copy: stop there. A version whose store is not in
+  shorter list would lose versions from the copy: stop there. So does an installation whose settings
+  name no project directory. A version whose store is not in
   the settings has `store` and `root` `null`.
 - **Pinning what the store holds** (the owner or an administrator): `archiwista
   project pin --project PROJEKT --group ZESTAW --version-id MAGAZYN:WERSJA` pins a version, an older one

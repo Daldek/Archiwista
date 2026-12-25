@@ -7,12 +7,14 @@ It is read from the project files at that moment, as the owner of the
 installation, so every project counts whoever may see it; there is no route for
 it, because a list of the projects one account sees would be short. A project
 that cannot be read refuses the whole list (``data_error``,
-``projects_unreadable``). ``--json`` prints ``PinnedVersions``, without it the
+``projects_unreadable``), and so do settings without a project directory
+(``no_project_dirs``). ``--json`` prints ``PinnedVersions``, without it the
 versions stand under their store and dataset. Nothing uses the network, and no
 project file, store or state database is opened for writing.
 """
 
 import argparse
+from datetime import datetime
 from itertools import groupby
 from pathlib import PurePosixPath
 from typing import Self, TextIO
@@ -90,6 +92,10 @@ class PinnedVersionItem(BaseModel):
 class PinnedVersions(BaseModel):
     """Every version the projects pin, by store, producer, dataset and path."""
 
+    listed_at: datetime = Field(
+        description="When the project files began to be read, UTC, whole seconds.",
+        examples=["2026-12-25T06:30:00Z"],
+    )
     projects: int = Field(
         description="The projects read, those that pin nothing included."
     )
@@ -99,6 +105,7 @@ class PinnedVersions(BaseModel):
     def of(cls, found: PinnedVersionList) -> Self:
         """Return the model of the list."""
         return cls(
+            listed_at=found.listed_at,
             projects=found.projects,
             items=[PinnedVersionItem.of(item) for item in found.versions],
         )

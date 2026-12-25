@@ -541,6 +541,12 @@ MESSAGES = {
             " ponowne project migrate dokończy przeniesienie."
         ),
     ),
+    "no_project_dirs": Text(
+        "Name the project directories in the settings (project_dirs), then run the"
+        " command again.",
+        "Podaj katalogi projektów w ustawieniach (project_dirs) i uruchom polecenie"
+        " ponownie.",
+    ),
     "projects_unreadable": Text(
         "Mount the directory, repair the project file or remove the project"
         " directory from the settings, then run the command again.",
