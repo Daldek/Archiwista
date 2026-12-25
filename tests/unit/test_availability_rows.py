@@ -7,6 +7,7 @@ never asks the code under test what to expect.
 
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
@@ -596,7 +597,7 @@ def test_rows_of_a_border_area_measure_each_country_on_its_own_land() -> None:
 
 
 def _units(
-    year: int | None, file_format: str, full: int, missing: int, **fields: object
+    year: int | None, file_format: str, full: int, missing: int, **fields: Any
 ) -> AvailabilityCombination:
     """Return a combination of packages: ``full`` counties have one, others none."""
     codes = tuple(f"12{number:02d}" for number in range(1, full + missing + 1))
