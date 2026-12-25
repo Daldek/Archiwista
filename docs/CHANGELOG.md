@@ -69,6 +69,9 @@ command-line interface may change.
   in Polish, as a preview does.
 - „Polecenia producenta” of the Store view sets each data set beside its checkbox, as the
   schedule does; the boxes stood in the middle, above the names.
+- Archiwista reads Kartograf `>=0.16.0.dev0,<0.17` and Obserwator `>=3.14.0.dev0,<4`: the releases it
+  is written for and, until they are out, their development versions. An older or a newer one is
+  `incompatible`, as before.
 
 ### Fixed
 

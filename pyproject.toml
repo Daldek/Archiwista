@@ -27,8 +27,9 @@ dependencies = [
     # memory of `file_footprint` (Kartograf ADR-065; A-ADR-064); 0.12.0 adds the group `sea`
     # and the state territories of five countries and changes nothing the adapter calls
     # (A-ADR-024 erratum 11). The versions the adapter reads are `SUPPORTED_VERSIONS` in
-    # `archiwista.adapter.kartograf` (REL-5.6), `>=0.15.0,<0.16`, from the minor pinned.
-    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.15.0",
+    # `archiwista.adapter.kartograf` (REL-5.6), `>=0.16.0.dev0,<0.17`, from the minor pinned.
+    # While its release is pending: its commit in Nogat's candidate-33 (REL-5.3).
+    "kartograf @ git+https://github.com/Daldek/Kartograf@171b63020fbf20711d7a092aa56278fb876b3a73",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.
@@ -81,7 +82,7 @@ dependencies = [
 # adapter's actions, A-ADR-065), and 3.10.1 changes nothing the adapter calls. `[store]`
 # brings `pyarrow` for the
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
-# `archiwista.adapter.obserwator` (REL-5.6), `>=3.13.0,<4`, from the minor pinned (0.9.0 read
+# `archiwista.adapter.obserwator` (REL-5.6), `>=3.14.0.dev0,<4`, from the minor pinned (0.9.0 read
 # `>=3.11.1,<4`: an Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one
 # below 3.11.1 spends hours on FMI's refusals).
 obserwator = [
