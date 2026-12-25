@@ -57,6 +57,7 @@ export const log = {
     outcome: "Wynik",
     client: "Adres",
     open: "Szczegóły wpisu {id}",
+    project: "projekt „{project}”",
   },
   /** Who acted, for people: an agent of a person, the scheduler, nobody signed in. */
   actor: {

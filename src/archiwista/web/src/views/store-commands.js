@@ -125,13 +125,14 @@ function CommandForm({ item, commands }) {
 }
 
 /**
- * One option as a field: its name, the producer's description, its default.
+ * One option as a field: the producer's label of it, else its name, the producer's
+ * description and its default.
  *
  * @param {{id: string, option: object, value: *, invalid: boolean,
  *   onChange: (value: *) => void}} props
  */
 export function OptionField({ id, option, value, invalid, onChange }) {
-  const label = html`<${Tech} value=${[["option", option.name]]}>${option.name}</${Tech}>
+  const label = html`<${Tech} value=${[["option", option.name]]}>${option.label ?? option.name}</${Tech}>
     ${option.required ? html` <span class="faint">${L.required}</span>` : null}`;
   const hint = html`<span class="field-hint" id=${`${id}-hint`}>${option.description}${
     option.default !== null && option.default !== undefined

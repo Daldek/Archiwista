@@ -1123,12 +1123,16 @@ def test_an_entry_of_a_project_says_where_the_project_lies(tmp_path: Path) -> No
         # Act
         by_place = made.owner.request("GET", f"/log?target={quote(place)}").json()
         by_id = made.owner.request("GET", f"/log?target={project_id(made.directory)}")
+        listed = made.owner.request("GET", "/projects").json()["items"]
 
     # Assert
     assert by_place["items"][0]["action"] == "project.update"
     assert {
         (item["target"], item["target_path"]) for item in by_id.json()["items"]
     } == {(project_id(made.directory), place)}
+    assert {item["project"]: item["id"] for item in listed}[made.project] == (
+        project_id(made.directory)
+    )
 
 
 def test_only_administrators_read_and_export_the_log(tmp_path: Path) -> None:

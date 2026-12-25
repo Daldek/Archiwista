@@ -613,6 +613,9 @@ class CommandOption:
     path_role : {"input", "output"} or None
         Its value is a path the command reads (``input``) or writes (``output``).
         Archiwista accepts no such path from a request (SPEC 10.1).
+    label : str or None
+        Its name for a person, in the language of ``description``; ``None`` when the
+        producer gives none.
     """
 
     name: str
@@ -626,6 +629,7 @@ class CommandOption:
     items: OptionType | None = None
     group: str | None = None
     path_role: PathRole | None = None
+    label: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

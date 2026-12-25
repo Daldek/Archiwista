@@ -481,7 +481,8 @@ cursor is safe in a URL).
   `GET /projects/{project}`: the projects visible to the actor; a hidden project
   answers like a missing one (`404`). A project is its directory, which holds
   `archiwista-project.json` (schema `archiwista-project/1`); a directory with
-  only a producer's manifest is no project. An item has `name`, `description`,
+  only a producer's manifest is no project. An item has `name`, `id` (the stable id of
+  its file, the `target` of the action log; `null` while the file has none), `description`,
   `state` (`ok`, `invalid`: the file breaks a rule, `unsupported_schema`: a
   newer format) with its `problem` code, `stores` (each producer's `root` as the
   file writes it, `null` when the file names none, and the configured `store` it
@@ -1194,7 +1195,8 @@ of every producer whose plugin offers them (Kartograf's catalog, Obserwator's
 `store sync`, [A-ADR-050](decisions/0050-obserwator-commands.md) and [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md); `?producer=`
 keeps one producer): each with its options (JSON type, whether required, the
 allowed values and their meanings, the default, bounds, the `group` of mutually
-exclusive options and the `path_role` of a file path), what a run does
+exclusive options, the `path_role` of a file path and the `label`, its name for a
+person, `null` when the producer gives none), what a run does
 (`read_only`, `writes`, `network`, `check`, `store`) and complete example lines;
 the summary and the description follow `Accept-Language`. `POST /commands/parse`
 reads a pasted line into a call (`command`, `options`, and `run`: the store root

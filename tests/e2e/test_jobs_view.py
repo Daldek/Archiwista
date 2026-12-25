@@ -62,6 +62,8 @@ from tests.fixtures.permissions import (
 )
 
 STORE = "pomiary"
+# Olga's project in the directory ``tajny``.
+PROJECT_NAME = "Zlewnia Raby"
 WAIT_S = 60.0
 FINISHED = ("succeeded", "partial", "failed", "interrupted", "cancelled")
 # Stations: Olga's and Igor's planned downloads share the first; the second is
@@ -118,7 +120,7 @@ def team_paths(
     change_project_file(
         directory,
         create=ProjectDocument(
-            name="tajny",
+            name=PROJECT_NAME,
             description="",
             created_at=datetime(2026, 10, 1, 9, 0, tzinfo=UTC),
             created_by=OWNER,
@@ -452,6 +454,40 @@ def test_an_open_log_of_a_running_job_shows_its_new_lines(
         # Assert: its worker's last line shows, the log still open.
         expect(running.locator(".state-badge").first).to_have_text("zakończone")
         expect(log).to_contain_text(f"Job {job} succeeded")
+    engine_tab.assert_clean()
+
+
+def test_the_jobs_and_the_log_name_a_project_not_its_id(
+    engine_tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """The scan and the change of a project say „Zlewnia Raby”, not ``tajny``."""
+    # Arrange
+    paths, _, key = team_paths(tmp_path, "public")
+    page = engine_tab.page
+    with serving(paths, registry=load_registry(cache_dir=paths.cache_dir)) as (
+        server,
+        _,
+    ):
+        served = Served(server, paths)
+        open_jobs(page, served, served.token_url())
+        call(page, "PATCH", f"/projects/{key}", {"description": "do Dobczyc"})
+        scan = call(page, "POST", f"/projects/{key}/scan")["id"]
+        ended(page, scan)
+
+        # Assert
+        expect(row(page, scan)).to_contain_text(f"projekt „{PROJECT_NAME}”")
+
+        # Act
+        page.get_by_role("navigation", name="Widoki").get_by_role(
+            "link", name="Dziennik"
+        ).click()
+
+        # Assert
+        entries = page.get_by_role("table", name="Wpisy dziennika").get_by_role("row")
+        change = entries.filter(has_text="zmiana nazwy lub opisu projektu")
+        expect(change.locator(".log-target")).to_contain_text(PROJECT_NAME)
+        started = entries.filter(has_text=scan)
+        expect(started).to_contain_text(f"projekt „{PROJECT_NAME}”")
     engine_tab.assert_clean()
 
 

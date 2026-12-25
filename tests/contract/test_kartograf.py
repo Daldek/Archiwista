@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import fields, replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import kartograf
@@ -277,6 +278,34 @@ def test_kartograf_exports_store_records_with_fields(name: str) -> None:
     names = {field.name for field in fields(getattr(kartograf, name))}
 
     assert STORE_RECORDS[name] <= names
+
+
+@pytest.mark.parametrize(
+    ("polish", "name"),
+    [
+        ({"name_pl": "BDOT10k - baza danych"}, "BDOT10k - baza danych"),
+        ({}, "BDOT10k - database"),
+    ],
+)
+def test_a_segment_has_the_polish_name_of_a_kartograf_that_gives_one(
+    adapter: KartografAdapter,
+    monkeypatch: pytest.MonkeyPatch,
+    polish: dict[str, str],
+    name: str,
+) -> None:
+    """An older Kartograf names a segment in English alone."""
+    info = SimpleNamespace(
+        segment="landcover/pl_bdot10k_gpkg",
+        product="bdot10k",
+        country="PL",
+        dataset_key="pl.gugik.bdot10k",
+        name="BDOT10k - database",
+        known=True,
+        **polish,
+    )
+    monkeypatch.setattr(adapter_module, "describe_segment", lambda _: info)
+
+    assert adapter.describe_segment(info.segment).name == name
 
 
 def test_kartograf_bbox_and_pinned_transform_shape() -> None:
