@@ -218,6 +218,27 @@ export function DownloadLink({ address, reason = null, member = null }) {
 }
 
 /**
+ * „Pliki zestawu”: each file of a set (a Shapefile, a MapInfo TAB) to download;
+ * nothing for a single file.
+ *
+ * @param {{members: string[], reason: string|null, address: (member: string) =>
+ *   string}} props - `members`: the names, the main file first; `reason`: as of
+ *   `DownloadLink`.
+ */
+export function SetFiles({ members, reason, address }) {
+  if (members.length < 2) return null;
+  return html`<div class="fc-block">
+    <h4 class="section-title">${L.download.set_files}</h4>
+    <p class="fc-set-files">
+      ${members.map(
+        (name) => html`<${DownloadLink} key=${name} address=${address(name)} reason=${reason}
+          member=${name} />`,
+      )}
+    </p>
+  </div>`;
+}
+
+/**
  * A note that an answer comes from the index of an unavailable store.
  *
  * @param {{stores: import("../types.js").StaleStore[]}} props

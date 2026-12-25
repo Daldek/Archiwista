@@ -103,6 +103,7 @@ ECO-057); the decisions keep the names of their time, and [ADR-032](decisions/00
 | [ADR-074](decisions/0074-the-notice-of-the-demo.md) | The demo opens with a notice from the deployment's file; Archiwista has no terms page | 2026-12-24 | accepted; applies [ADR-073](decisions/0073-the-demo-mode.md), amends [ADR-054](decisions/0054-nogat-gui-kit.md) and [ADR-055](decisions/0055-provider-attribution.md) |
 | [ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md) | The command line follows Nogat's convention; the old names live for one minor release | 2026-12-24 | accepted; applies Nogat AGI §3, amends [ADR-041](decisions/0041-preview-warm-up.md), [ADR-047](decisions/0047-team-shared-work.md) and [ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md) |
 | [ADR-076](decisions/0076-a-renamed-key-and-one-reading-again.md) | A renamed dataset key is read from the files again; the old one still finds its data | 2026-12-24 | accepted; applies Nogat DAT-1, DAT-2 and DAT-5.2 to the index, extends [ADR-059](decisions/0059-obserwator-3.2.0.md) |
+| [ADR-077](decisions/0077-a-version-of-several-files.md) | A version of several files: one entry, each file by its name | 2026-12-25 | accepted; extends [ADR-047](decisions/0047-team-shared-work.md) (decision 5) |
 
 ---
 

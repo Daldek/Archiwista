@@ -90,6 +90,7 @@ import {
   pathToCopy,
   seconds,
   ServerPath,
+  SetFiles,
   useJob,
 } from "./cards.js";
 
@@ -579,20 +580,6 @@ function Paths({ title, paths, copy }) {
         </p>`,
       )}
     </div>
-  </div>`;
-}
-
-/** „Pliki zestawu”: each file of a set (a Shapefile, a MapInfo TAB) to download. */
-function SetFiles({ members, reason, address }) {
-  if (members.length < 2) return null;
-  return html`<div class="fc-block">
-    <h4 class="section-title">${L.meta.set_files}</h4>
-    <p class="own-set-files">
-      ${members.map(
-        (name) => html`<${DownloadLink} key=${name} address=${address(name)} reason=${reason}
-          member=${name} />`,
-      )}
-    </p>
   </div>`;
 }
 

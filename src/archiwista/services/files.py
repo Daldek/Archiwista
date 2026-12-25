@@ -33,7 +33,7 @@ import mimetypes
 import threading
 import unicodedata
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -95,15 +95,55 @@ def media_type(name: str) -> str:
     return found or OCTET_STREAM
 
 
+def version_members(version: str, sidecar: Mapping[str, object] | None) -> list[str]:
+    """Return the names of the files of a store version, the main one first.
+
+    A producer may keep a version of several files (the ``.shp`` of a Shapefile with
+    its ``.shx``, ``.dbf``, ``.prj`` and ``.cpg``, A-ADR-077): they stand in one
+    directory, and the sidecar of the main one names the others in
+    ``extra.companions``. A name that is no file name is left out.
+    """
+    main = PurePosixPath(version).name
+    extra = (sidecar or {}).get("extra")
+    rows = extra.get("companions") if isinstance(extra, Mapping) else None
+    names = [
+        row.get("name")
+        for row in (rows if isinstance(rows, list) else ())
+        if isinstance(row, Mapping)
+    ]
+    return [
+        main,
+        *(
+            name
+            for name in names
+            if isinstance(name, str) and name and PurePosixPath(name).name == name
+        ),
+    ]
+
+
 def version_file(
-    resolver: ObjectResolver, store: str, version: str, *, principal: Principal
+    resolver: ObjectResolver,
+    store: str,
+    version: str,
+    *,
+    principal: Principal,
+    members: Sequence[str] = (),
+    member: str | None = None,
 ) -> FileDownload:
-    """Return the file of a store version.
+    """Return the file of a store version, or its file ``member``.
+
+    Parameters
+    ----------
+    members : sequence of str, optional
+        The names of its files (`version_members`).
+    member : str or None, optional
+        One of them; the main file when omitted.
 
     Raises
     ------
     NotFoundError
-        A version the index does not know, or its file gone from the store.
+        A version the index does not know, a ``member`` its sidecar does not name, or
+        the file gone from the store.
     PathOutsideRootError
         Its file resolves outside the store.
     SourceUnavailableError
@@ -111,8 +151,14 @@ def version_file(
     """
     ref = version_ref(store, version)
     source = _resolved(resolver, ref, principal)
-    name = PurePosixPath(version).name
-    return FileDownload(source.paths[0], name, media_type(name), ref)
+    main = source.paths[0]
+    if member is None:
+        name = PurePosixPath(version).name
+        return FileDownload(main, name, media_type(name), ref)
+    if member not in members:
+        raise _no_member(ref, member)
+    # Opened without following a link (``open_download``), beside the resolved file.
+    return FileDownload(main.with_name(member), member, media_type(member), ref)
 
 
 def own_file(

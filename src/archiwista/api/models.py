@@ -116,6 +116,7 @@ from archiwista.projects import (
 )
 from archiwista.refs import version_ref
 from archiwista.services import Problem, ProjectDetail, StoreSummary
+from archiwista.services.files import version_members
 from archiwista.services.log import ExportFormat, LogPage, entry_document
 from archiwista.services.pins import PinResult, SkipReason
 from archiwista.sources import (
@@ -1495,6 +1496,7 @@ class VersionCard(IndexAnswer):
             "attribution": ["Główny Urząd Geodezji i Kartografii"],
             "terms_notice": [],
             "source_files": [],
+            "members": ["N-34-130-D-d-2-4.asc"],
             "resolution": "1m",
             "nodata": -9999.0,
             "native_crs": "EPSG:2180",
@@ -1538,6 +1540,12 @@ class VersionCard(IndexAnswer):
     source_files: list[str] = Field(
         description="Store paths of the input versions of a derived file."
     )
+    members: list[str] = Field(
+        description=(
+            "Names of the version's files, the main one first: the `member` of"
+            " its download. More than one for a file kept as several (a Shapefile)."
+        )
+    )
     resolution: str | None
     nodata: float | None
     native_crs: str | None = Field(description="CRS of the native outline.")
@@ -1579,6 +1587,7 @@ class VersionCard(IndexAnswer):
             license=detail.license,
             **lines.fields(),
             source_files=list(detail.source_files),
+            members=version_members(detail.summary.path, sidecar),
             resolution=detail.resolution,
             nodata=detail.nodata,
             native_crs=detail.native_crs,

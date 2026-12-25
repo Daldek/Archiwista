@@ -92,6 +92,8 @@ export const cards = {
     action: "Pobierz plik",
     title: "Zapisz plik na tym komputerze",
     member_title: "Zapisz plik „{name}” na tym komputerze",
+    /** The files of a set (a Shapefile, a MapInfo TAB), each its own download. */
+    set_files: "Pliki zestawu",
     /** Why a file cannot be downloaded now (the disabled action's description). */
     why: {
       store_unavailable: "Magazyn jest niedostępny, więc pliku nie można teraz pobrać.",
