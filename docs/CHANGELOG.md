@@ -5,7 +5,17 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-25
+
+A minor release: an anonymous read-only demo, projects that keep their history when their folder
+moves, and new addresses of two things. **Before the upgrade run `archiwista state backup`**: the
+first start changes `state.sqlite` and writes an `id` into every project file. Breaking changes:
+
+- The feedback reports and the map tiles of the previews left `/api/v1/` for `/api/`; the former
+  addresses answer 404.
+- The OpenAPI document names its paths relative to the API's base and a job's parameter `job_id`
+  (it was `job`): generate a client again. No address of the API itself changes by this.
+- Kartograf 0.15 and Obserwator 3.13 are required.
 
 ### Added
 
@@ -42,8 +52,9 @@ command-line interface may change.
 - **`GET /api/v1/server` gives the API's base relative to the document**: `api` is
   `{"1": "../v1"}` (Nogat AGI-6.7), where `/api/v1` lost the prefix of a proxy or a mount.
   Resolve it against the address of the document; without a prefix it names the same address.
-- Kartograf is pinned at `v0.14.1` and Obserwator at `v3.12.1` (they were `v0.14.0` and
-  `v3.12.0`); the versions the adapters read stay `>=0.14.0,<0.15` and `>=3.12.0,<4`.
+- Pinned at the release tags: Kartograf `v0.15.0` and Obserwator `v3.13.0` (Nogat REL-5.3; they
+  were `v0.14.0` and `v3.12.0`). The adapters read `>=0.15.0,<0.16` and `>=3.13.0,<4` (REL-5.6),
+  so `archiwista doctor` and `GET /sources` report an older one as incompatible.
 - **The state database `state.sqlite` has schema 2.** The first start or command brings it up to
   date and leaves the database as it was as `state-schema-1.sqlite` beside it (mode `0600`; a
   second upgrade after a way back keeps a second copy, named with its time). An older Archiwista
