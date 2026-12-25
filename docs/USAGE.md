@@ -39,8 +39,8 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. For the 0.11.0 release,
-`uv sync --locked --all-extras` installs Kartograf `v0.15.0` (`>=0.15.0,<0.16`)
+downloads it; no other system package is needed. `uv sync --locked --all-extras`
+installs Kartograf `v0.15.3` (`>=0.15.0,<0.16`; release 0.11.0 pinned `v0.15.0`)
 and Obserwator `v3.13.0` (`>=3.13.0,<4`). Obserwator is included by the optional
 extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 

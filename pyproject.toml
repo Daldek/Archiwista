@@ -11,7 +11,7 @@ requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Piotr de Bever", email = "git@debever.pl" }]
 dependencies = [
-    # Kartograf is pinned by tag: 0.11.0 pins v0.15.0, 0.10.0 pinned v0.14.0 (0.9.0 pinned tag v0.13.0, 0.8.0 to
+    # Kartograf is pinned by tag: 0.11.0 pinned v0.15.0, 0.10.0 pinned v0.14.0 (0.9.0 pinned tag v0.13.0, 0.8.0 to
     # 0.8.3 v0.12.0, 0.7.0 and 0.7.1 v0.11.0, 0.6.0 v0.10.1, 0.5.0 v0.10.0,
     # 0.4.1 to 0.4.4 v0.9.0): the store root `root`, the marker `kartograf-store.json`, the
     # default root (`store_root()`), `kartograf.testing` (ADR-054),
@@ -28,7 +28,7 @@ dependencies = [
     # and the state territories of five countries and changes nothing the adapter calls
     # (A-ADR-024 erratum 11). The versions the adapter reads are `SUPPORTED_VERSIONS` in
     # `archiwista.adapter.kartograf` (REL-5.6), `>=0.15.0,<0.16`, from the minor pinned.
-    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.15.0",
+    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.15.3",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.

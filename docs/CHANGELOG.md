@@ -5,6 +5,16 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Fixed
+
+- **Kartograf is pinned at `v0.15.3`** (it was `v0.15.0`), with four of its repairs. An area in PL-2000 sheets is downloaded with
+  the sheets near the western border of a zone, and a sheet of the Polish orthophoto comes from its newest flight. A stored file
+  that was cut short is found, and two downloads of one file do not stop each other. Which files to download again and how to
+  find them is in [Kartograf's CHANGELOG](https://github.com/Daldek/Kartograf/blob/v0.15.3/docs/CHANGELOG.md). A Kartograf from
+  0.15.0 on is read as before.
+
 ## [0.11.0] - 2026-12-25
 
 A minor release: an anonymous read-only demo, projects that keep their history when their folder

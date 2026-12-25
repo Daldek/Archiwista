@@ -100,7 +100,7 @@ requires-dist = [
     { name = "affine", specifier = ">=3,<4" },
     { name = "argon2-cffi", specifier = ">=23.1,<26" },
     { name = "fastapi", specifier = ">=0.115,<1" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.15.0" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.15.3" },
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.7,<3" },
     { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.13.0" },
     { name = "packaging", specifier = ">=24" },
@@ -836,8 +836,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.15.0"
-source = { git = "https://github.com/Daldek/Kartograf?rev=v0.15.0#80e87a4ef9a450dee8b99493cdcecc519f1ddf10" }
+version = "0.15.3"
+source = { git = "https://github.com/Daldek/Kartograf?rev=v0.15.3#e9a0daf60c04c5570cc97d6101dccfc79a5295c1" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
