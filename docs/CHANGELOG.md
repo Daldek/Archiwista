@@ -15,7 +15,7 @@ command-line interface may change.
 - **A station can be named with its provider**: `--station IMGW:149190310` and
   `/stations/IMGW:149190310`, where the code alone means stations of several providers.
 - **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.
-  The alert command runs when the second try fails too.
+  The alert command runs when the second try fails too, cannot start or falls away.
 - **A gauge's zero and a station's elevation name their height system** where the catalog gives it:
   `gauge_zero_vertical_crs` and `vertical_crs` in the API, and beside the height on the station card.
 - The JSON Schema of the project file, `src/archiwista/schemas/archiwista-project-1.schema.json`, is part of

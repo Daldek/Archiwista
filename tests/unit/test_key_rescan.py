@@ -20,6 +20,7 @@ import obserwator
 import pytest
 
 from archiwista.adapter.obserwator import adapter as reader
+from archiwista.auth import LOCAL_OWNER
 from archiwista.config import AppSettings, StoreConfig
 from archiwista.index import (
     IndexQueries,
@@ -29,6 +30,7 @@ from archiwista.index import (
     initialize,
     scan_store,
 )
+from archiwista.jobs import JobRecord
 from archiwista.projects import (
     PROJECT_FILE,
     PlanOrigin,
@@ -40,6 +42,8 @@ from archiwista.services.commands import current_call
 from archiwista.sources import ActionAdapter, CommandCall, SourceAdapter
 from archiwista.sources.registry import load_registry
 from archiwista.vocabulary import height_system
+from tests.fixtures.jobs import STORE as JOBS_STORE
+from tests.fixtures.jobs import jobs_env
 from tests.fixtures.obserwator_roots import store_fields
 
 STORE = "dane"
@@ -57,9 +61,11 @@ class Scanned:
     writer: IndexWriter
     settings: AppSettings
 
-    def scan(self, mode: ScanMode = "incremental") -> None:
-        """Scan the store as the interface does."""
-        scan_store(self.adapter, self.writer, self.settings, STORE, mode=mode)
+    def scan(self, mode: ScanMode = "incremental") -> ScanMode:
+        """Scan the store as the interface does; return how its files were read."""
+        return scan_store(
+            self.adapter, self.writer, self.settings, STORE, mode=mode
+        ).mode
 
     def column(self, statement: str) -> set[Any]:
         """Return the values of a statement's first column."""
@@ -152,14 +158,40 @@ def test_a_store_read_by_an_earlier_archiwista_is_read_again_once(
     monkeypatch.setattr(type(store.adapter), "iter_entries", spy)
 
     # Act
-    store.scan()
+    modes = [store.scan()]
     first, asked[:] = list(asked), []
-    store.scan()
+    modes.append(store.scan())
 
     # Assert
+    assert modes == ["full", "incremental"]
     assert first and not any(first)
     assert any(asked)
     assert "stara" not in store.column("SELECT name FROM stations")
+
+
+@pytest.mark.filterwarnings("ignore:Dataset has no geotransform")
+def test_the_scan_that_read_everything_again_is_the_full_scan_of_the_day(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The scheduler counts it, so no second one follows; a routine scan it does not."""
+    with jobs_env(tmp_path, monkeypatch) as env:
+
+        def scanned() -> JobRecord:
+            params = {"mode": "incremental"}
+            job = env.jobs.submit(
+                "scan", store=JOBS_STORE, params=params, actor=LOCAL_OWNER
+            )
+            return env.wait(job.id)
+
+        # Act: an index with no reading, as an earlier Archiwista left it
+        again, routine = scanned(), scanned()
+        history = env.jobs.scan_history(JOBS_STORE)
+
+    # Assert
+    assert again.result is not None and again.result["mode"] == "full"
+    assert routine.result is not None and routine.result["mode"] == "incremental"
+    assert history.full_at == again.finished_at
+    assert history.finished_at == routine.finished_at
 
 
 def test_a_query_with_the_old_key_finds_the_same(store: Scanned) -> None:
@@ -272,5 +304,7 @@ def test_the_height_system_of_a_gauges_zero_is_read_under_both_names(
 
     assert old.gauge_zero_vertical_crs == new.gauge_zero_vertical_crs == "EPSG:5717"
     assert station(gauge_zero_datum=None).gauge_zero_vertical_crs is None
+    page = station(gauge_zero_datum="Kronsztad86")  # as IMGW-PIB's page has it
+    assert page.gauge_zero_vertical_crs == "EPSG:9650"
     assert station(vertical_crs="EPSG:9651").vertical_crs == "EPSG:9651"
     assert height_system("Kronsztadt") == "Kronsztadt"
