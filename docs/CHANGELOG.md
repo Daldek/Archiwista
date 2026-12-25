@@ -26,7 +26,7 @@ command-line interface may change.
   member only, keeps the file's time and leaves the file as it was beside it as
   `.archiwista-project.before-id.json`. A folder that is read only works as before, by its place.
   `archiwista doctor` names folders that share one `id` (a copy made by hand).
-- **`archiwista pinned-versions [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
+- **`archiwista version list-pinned [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
   pin, once, by store and dataset, with the projects that pin it: what a copy of a store or a
   removal of old versions must keep beside the producers' current versions. It reads the project
   files and writes nothing; when one project cannot be read it lists none and names it
@@ -161,6 +161,11 @@ command-line interface may change.
 - **A stop of the server has a bound**: it waits up to 35 s for the requests under way and then ends them.
   A long download held it for as long as it ran, or until the service manager killed the server. The
   download can be resumed. [USAGE](USAGE.md), "Stopping the server".
+- **What Kartograf or Obserwator refuses is said in both languages**: the error document of the command
+  line is English, as documented, also where the line for a person is Polish, and the text of a pinned
+  version whose call cannot be rebuilt (`command_refusal`, `version command`) follows the language of
+  each reader. The index gains the column `version_calls.refusal_pl` in place; a text kept before stays
+  as it is until the producer is asked again, which a new version of it causes.
 - **The first previews and map tiles come sooner**: a file is given to a render process that is already
   started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the

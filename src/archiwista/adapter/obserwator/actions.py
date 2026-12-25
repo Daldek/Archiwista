@@ -67,7 +67,7 @@ from obserwator import (
 
 from archiwista.adapter.obserwator import PACKAGE, PRODUCER
 from archiwista.errors import BrokenContractError, ProducerError, UnsupportedError
-from archiwista.messages import current_language, message
+from archiwista.messages import both, current_language, message
 from archiwista.sources import (
     FILE_STATUSES,
     PLAN_TODO,
@@ -471,17 +471,17 @@ def with_area(call: CommandCall) -> AreaCommand:
 def call_error(error: ObserwatorError) -> ProducerError:
     """Return Obserwator's description of an error as the error of Archiwista.
 
-    Its registry code, its text and hint in the call's language when they are
-    texts of Obserwator's catalog, and its details: what it names
+    Its registry code, its text and hint in both languages when they are texts of
+    Obserwator's catalog, and its details: what it names
     (``option``, ``value``, ``allowed``) and its own ``reason``.
     """
     hint = getattr(error, "hint", None)
     return ProducerError(
         PACKAGE,
         type(error).__name__,
-        _text(error.args[0] if error.args else str(error)),
+        error_text(error.args[0] if error.args else str(error)),
         code=error.code,
-        hint=None if hint is None else _text(hint),
+        hint=None if hint is None else error_text(hint),
         details=_jsonable(dict(getattr(error, "details", {}) or {})),
     )
 
@@ -809,6 +809,14 @@ def _progress(on_progress: Callable[[ActionProgress], None]) -> Callable[[Any], 
 def _notice(notice: Any) -> AvailabilityNotice:
     """Convert a ``Notice``; a text of Obserwator's catalog in the call's language."""
     return AvailabilityNotice(notice.level, notice.code, _text(notice.message))
+
+
+def error_text(value: object) -> str:
+    """Return a text of Obserwator's catalog in both languages, else as it is."""
+    localized = getattr(value, "localized", None)
+    if callable(localized):
+        return both(str(localized("en")), str(localized("pl")))
+    return str(value)
 
 
 def _text(value: object) -> str:
