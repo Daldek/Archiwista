@@ -158,6 +158,10 @@ command-line interface may change.
 
 ### Fixed
 
+- **A scan that reads the series again takes less time**, as the first one after an update does and
+  every one after a new day of hourly data. The years of a variable with thousands of gaps were
+  counted by walking all its gaps once for each year; now once. On a share the monthly indexes of
+  an hourly series are read in parallel (`scan_threads`), as the rest of the store.
 - **The first previews and map tiles come sooner**: a file is given to a render process that is already
   started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
