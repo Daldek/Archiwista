@@ -146,7 +146,7 @@ from archiwista.index.types import (
     WarmQuery,
     WarmSelection,
 )
-from archiwista.messages import message
+from archiwista.messages import both, message
 from archiwista.owndata.reader import FieldInfo, LayerInfo, RasterInfo
 from archiwista.project_layout import POLISH, SNAPSHOT_FOLDERS, layout_of
 from archiwista.projects import Selection
@@ -1921,6 +1921,7 @@ class IndexQueries:
                 f" p.pinned_at, p.pinned_by, {_PIN_STATE} AS state, s.path AS slot,"
                 " coalesce(v.id = s.current_version_id, 0) AS is_current,"
                 " vc.call AS known_call, vc.refusal AS command_refusal,"
+                " vc.refusal_pl AS command_refusal_pl,"
                 " p.calls AS pin_calls"
                 f" FROM {_PIN_SOURCE} LEFT JOIN slots s ON s.id = v.slot_id"
                 " LEFT JOIN stores st ON st.id = p.store_id"
@@ -1947,7 +1948,9 @@ class IndexQueries:
                     slot=pin["slot"],
                     is_current=bool(pin["is_current"]),
                     command=_pin_command(pin["known_call"], pin["command_refusal"]),
-                    command_refusal=pin["command_refusal"],
+                    command_refusal=_refusal(
+                        pin["command_refusal"], pin["command_refusal_pl"]
+                    ),
                     calls=(
                         None
                         if pin["pin_calls"] is None
@@ -2198,7 +2201,8 @@ class IndexQueries:
             for start in range(0, len(wanted), _VERSION_CALLS_BATCH):
                 part = wanted[start : start + _VERSION_CALLS_BATCH]
                 rows = connection.execute(
-                    "SELECT version_path, call, refusal FROM version_calls"
+                    "SELECT version_path, call, refusal, refusal_pl"
+                    " FROM version_calls"
                     " WHERE store_id = ? AND producer_version = ?"
                     f" AND version_path IN ({', '.join('?' * len(part))})",
                     (store_id, producer_version, *part),
@@ -2208,7 +2212,7 @@ class IndexQueries:
                         version_path=row["version_path"],
                         producer_version=producer_version,
                         call=None if row["call"] is None else _call(row["call"]),
-                        refusal=row["refusal"],
+                        refusal=_refusal(row["refusal"], row["refusal_pl"]),
                     )
         return found
 
@@ -2593,6 +2597,11 @@ def _filters(query: SlotQuery | MapQuery) -> _Filters:
         project=query.project,
         segment=query.segment if isinstance(query, SlotQuery) else None,
     )
+
+
+def _refusal(text: str | None, polish: str | None) -> str | None:
+    """Return the producer's text as ``version_calls`` keeps it, in both languages."""
+    return text if text is None or polish is None else both(text, polish)
 
 
 def _pin_command(call: str | None, refusal: str | None) -> PinCommand:

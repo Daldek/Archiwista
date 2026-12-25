@@ -39,7 +39,7 @@ command-line interface may change.
   member only, keeps the file's time and leaves the file as it was beside it as
   `.archiwista-project.before-id.json`. A folder that is read only works as before, by its place.
   `archiwista doctor` names folders that share one `id` (a copy made by hand).
-- **`archiwista pinned-versions [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
+- **`archiwista version list-pinned [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
   pin, once, by store and dataset, with the projects that pin it: what a copy of a store or a
   removal of old versions must keep beside the producers' current versions. It reads the project
   files and writes nothing; when one project cannot be read it lists none and names it
@@ -172,6 +172,8 @@ command-line interface may change.
   the README clones the tag of the current release. `tests/contract/test_install_commands.py` reads
   every install command.
 - The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
+- The code between two releases carries the development version `0.12.0.dev0` (Nogat REL-1.1); it
+  called itself 0.10.0, a release it is not.
 
 ### Removed
 
@@ -187,6 +189,11 @@ command-line interface may change.
 - **A stop of the server has a bound**: it waits up to 35 s for the requests under way and then ends them.
   A long download held it for as long as it ran, or until the service manager killed the server. The
   download can be resumed. [USAGE](USAGE.md), "Stopping the server".
+- **What Kartograf or Obserwator refuses is said in both languages**: the error document of the command
+  line is English, as documented, also where the line for a person is Polish, and the text of a pinned
+  version whose call cannot be rebuilt (`command_refusal`, `version command`) follows the language of
+  each reader. The index gains the column `version_calls.refusal_pl` in place; a text kept before stays
+  as it is until the producer is asked again, which a new version of it causes.
 - **The first previews and map tiles come sooner**: a file is given to a render process that is already
   started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
@@ -196,9 +203,20 @@ command-line interface may change.
   holds one, as with the stores of Kartograf and Obserwator (Nogat DEV-19.12).
 - The account menu and „Aplikacje” open over a file card, a phone's bottom sheet and the plan
   window; an open project sheet covered their lower items.
+- The comparison of two versions no longer marks a number as different when only its writing differs, such as the NoData value
+  `-9999` and `-9999.0`, or `NaN` in both.
 - The product filter of the Catalog names a product as the map does; it named a family of
   stations after its largest dataset.
 - The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
+- `HEAD` of the start page and of the user guide (`/`, `/guide`) answers as `GET` does, without the
+  page; it answered `405`, also for a link checker that followed `/instrukcja`.
+- A link followed while the page was still loading goes where it leads, in Firefox too: the page
+  loaded itself again and the person stayed on it.
+- A page whose modules do not come within 30 seconds says that it did not start, with
+  „Wczytaj ponownie”; it kept its spinner for good. When they come later, the interface starts.
+- The log of a job stopped just before or after its work says „Job … interrupted”, not a traceback.
+- The command that installs a missing producer (`obserwator`) is right in a development version too: it
+  names the commit that is installed, or the checkout; it named the tag of a release that did not exist.
 
 ## [0.10.0] - 2026-12-23
 

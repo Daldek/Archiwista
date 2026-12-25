@@ -74,7 +74,7 @@ from shapely.geometry import shape
 
 from archiwista.adapter.kartograf import PACKAGE, PRODUCER
 from archiwista.errors import BrokenContractError, ProducerError, UnsupportedError
-from archiwista.messages import current_language, message
+from archiwista.messages import both, current_language, message
 from archiwista.sources import (
     FILE_STATUSES,
     PLAN_TODO,
@@ -698,18 +698,19 @@ def call_error(
 ) -> ProducerError:
     """Return Kartograf's description of an error as the error of Archiwista.
 
-    ``error_report`` gives Kartograf's registry code, its text and hint in the
-    language of the call (the hint's example follows the command and the
-    options given), and its details: what it names (``option``, ``options``,
-    ``allowed``) and its own ``reason``.
+    ``error_report`` gives Kartograf's registry code, its text and hint in both
+    languages (the hint's example follows the command and the options given), and
+    its details: what it names (``option``, ``options``, ``allowed``) and its own
+    ``reason``.
     """
-    report = error_report(error, command=command, given=given, lang=current_language())
+    report = error_report(error, command=command, given=given, lang="en")
+    polish = error_report(error, command=command, given=given, lang="pl")
     return ProducerError(
         PACKAGE,
         type(error).__name__,
-        report.message,
+        both(report.message, polish.message),
         code=report.code,
-        hint=report.hint,
+        hint=None if report.hint is None else both(report.hint, polish.hint or ""),
         details=report.details,
     )
 

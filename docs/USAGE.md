@@ -1100,7 +1100,7 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   in the project file — and writes nothing; `archiwista project migrate --project PROJEKT` (the
   owner or an administrator) moves it: each folder is renamed in place, nothing is
   copied, the project file is written last and keeps its time, so the exports are not
-  „zmienione po eksporcie”, and the data folder is scanned again. A data folder set on
+  „projekt zmieniony po eksporcie”, and the data folder is scanned again. A data folder set on
   the sharing screen keeps its name (to keep `dane/`, set it there first). It is refused,
   nothing moved, while a job of the project waits or runs, a snapshot is being made, or
   one entry (an area file, an export, a snapshot) or the data folder stands under both
@@ -2059,7 +2059,7 @@ above). The copy holds the password hashes too: keep it as secret as the export 
   the status bar gives the repair command, and `archiwista doctor` prints the
   same.
 
-## What version 0.3 does not do
+## What Archiwista does not do
 
 - It checks availability at the source only through Kartograf, in the step "U
   źródła" of the map; it downloads from that step, from „Polecenia producenta” of

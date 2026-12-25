@@ -24,7 +24,13 @@ from kartograf import BBox, UnitExtent
 
 from archiwista.adapter.kartograf.unit_cache import UNIT_CACHE_FILE, UnitExtentCache
 from archiwista.auth import ALL_PROJECTS, LOCAL_OWNER, SCHEDULER, Principal
-from archiwista.config import AppPaths, ConfigStore, SettingsService, StoreConfig
+from archiwista.config import (
+    AppPaths,
+    AppSettings,
+    ConfigStore,
+    SettingsService,
+    StoreConfig,
+)
 from archiwista.errors import (
     IndexQueryError,
     JobConflictError,
@@ -34,7 +40,12 @@ from archiwista.errors import (
 from archiwista.index import IndexQueries, own_file_id
 from archiwista.jobs import JobEvent, JobRecord, JobSupervisor, ScanScheduler
 from archiwista.jobs.foreground import run_foreground
-from archiwista.jobs.protocol import decode_message
+from archiwista.jobs.protocol import (
+    INTERRUPTED_EXIT,
+    JobSpec,
+    decode_message,
+    encode_spec,
+)
 from archiwista.jobs.reindex import reindex_main
 from archiwista.messages import label, message
 from archiwista.previews.cache import COG_NAME, INFO_NAME, PreviewCache, cache_key
@@ -127,7 +138,8 @@ def test_second_index_job_for_store_conflicts(
     """While a scan writes the index, another scan or footprints job conflicts."""
     # Arrange
     env.scan("full")
-    monkeypatch.setenv(DELAY_ENV, str(SLOW_ENTRY_S))
+    # The scan outlasts the start and the work of another process (about 20 s).
+    monkeypatch.setenv(DELAY_ENV, str(5 * SLOW_ENTRY_S))
     running = env.jobs.submit("scan", store=STORE, actor=LOCAL_OWNER)
     env.follow(running.id, _after_first_segment)
     link = env.store.by_kind("link")[0].path
@@ -982,6 +994,53 @@ def test_worker_rejects_unreadable_job() -> None:
     assert finished.returncode == 2
     assert (message.type, message.data["code"]) == ("error", "internal_error")
     assert message.data["details"] == {"reason": "protocol_error"}
+
+
+# A worker interrupted when its runner has ended and its result is on the way.
+LATE_INTERRUPT = """
+import os, signal, sys
+from archiwista.jobs import worker
+
+worker.RUNNERS = {"scan": lambda spec, emit: {}}
+worker.Emitter.send = lambda self, message: os.kill(os.getpid(), signal.SIGINT)
+sys.exit(worker.main())
+"""
+
+
+def test_a_worker_interrupted_after_its_runner_says_so(tmp_path: Path) -> None:
+    """An interrupt at any moment of the job ends it as one during its work."""
+    spec = JobSpec(
+        job_id="late",
+        kind="scan",
+        store=STORE,
+        params={"mode": "full"},
+        actor=LOCAL_OWNER.id,
+        actor_kind=LOCAL_OWNER.kind,
+        session=None,
+        index_path=tmp_path / "index.sqlite",
+        cache_dir=tmp_path / "cache",
+        previews_dir=tmp_path / "previews",
+        work_dir=tmp_path / "work",
+        areas_dir=tmp_path / "areas",
+        log_dir=tmp_path / "logs",
+        settings=AppSettings(),
+    )
+
+    # Its standard input stays open, or the worker would take the supervisor for gone.
+    with subprocess.Popen(
+        [sys.executable, "-c", LATE_INTERRUPT],
+        stdin=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    ) as running:
+        assert running.stdin is not None and running.stderr is not None
+        running.stdin.write(encode_spec(spec).encode() + b"\n")
+        running.stdin.flush()
+        log = running.stderr.read().decode("utf-8", "replace")
+        status = running.wait(WAIT_S)
+
+    assert status == INTERRUPTED_EXIT
+    assert "Job late interrupted" in log
+    assert "Traceback" not in log
 
 
 # A process that is interrupted and then waits in an exit handler for good, as

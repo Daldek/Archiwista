@@ -367,12 +367,15 @@ CREATE INDEX pins_project ON pins (project_id, group_position);
 -- (producer_version) answered: a version never changes, so its answer changes
 -- only with the producer (A-ADR-049 D-10). A row whose producer_version is
 -- not the installed one is asked again. call is the JSON of the CommandCall.
+-- refusal is the English text and refusal_pl the Polish one, an addition within
+-- version 1: NULL for a text that is the same in both or was kept in one only.
 CREATE TABLE version_calls (
     store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
     version_path TEXT NOT NULL,
     producer_version TEXT NOT NULL,
     call TEXT,
     refusal TEXT,
+    refusal_pl TEXT,
     PRIMARY KEY (store_id, version_path)
 ) WITHOUT ROWID;
 
@@ -758,8 +761,9 @@ class _Addition(NamedTuple):
 # footprints a unit's boundary may outline with the map's simplified outlines
 # (A-ADR-064): a footprint taken from a file's header or its unit's envelope
 # before them is asked again once, so a file of one unit gets its unit's
-# boundary; a project's stable id (A-ADR-071); and the systems of a station's
-# heights with the reading each producer's store was last read with (A-ADR-076).
+# boundary; a project's stable id (A-ADR-071); the Polish text of a refusal; and the
+# systems of a station's heights with the reading each producer's store was last read
+# with (A-ADR-076).
 _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("versions", "tier TEXT"),
     _Addition("versions", "publication TEXT"),
@@ -779,6 +783,7 @@ _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("version_shapes", "display TEXT"),
     _Addition("projects", "stable_id TEXT"),
     _Addition("projects", "stable_id_at TEXT"),
+    _Addition("version_calls", "refusal_pl TEXT"),
     _Addition("stations", "gauge_zero_vertical_crs TEXT"),
     _Addition("stations", "vertical_crs TEXT"),
     _Addition("producer_readings"),
