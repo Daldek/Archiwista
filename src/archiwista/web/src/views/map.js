@@ -57,7 +57,7 @@ import { useApp } from "../context.js";
 import { inDemo } from "../demo.js";
 import { useDownloadEnd } from "../downloads.js";
 import { Fan } from "../fan/fan.js";
-import { count, stamp } from "../format.js";
+import { count, stamp, unitText } from "../format.js";
 import { NARROW, useMedia, useResource, useSize } from "../hooks.js";
 import { T, t, variableName } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
@@ -722,7 +722,7 @@ function ColorChips({ dataset, color, onChoose }) {
     ${variables.map((item) => {
       const on = item.key === color;
       const variable = variableName(item.key);
-      const title = t(L.stations.color_title, { variable, unit: item.unit });
+      const title = t(L.stations.color_title, { variable, unit: unitText(item.unit) });
       return html`<button type="button" key=${item.key} class=${`chip${on ? " on" : ""}`}
         aria-pressed=${on ? "true" : "false"} title=${title}
         onClick=${() => onChoose(item.key)}>${item.key}</button>`;

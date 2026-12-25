@@ -92,7 +92,7 @@ export const projects = {
     open: "Usuń projekt…",
     open_title: "Usuń projekt z Archiwisty; dane w jego katalogu zostają",
     title: "Usuń projekt „{name}”",
-    intro: "Archiwista przestanie znać ten projekt. W katalogu {path} usunie tylko to, co sama zapisała:",
+    intro: "Archiwista przestanie znać ten projekt. W katalogu {path} usunie tylko to, co sam zapisał:",
     removed: [
       "plik projektu archiwista-project.json (zestawy i przypięcia),",
       "pliki obszarów w katalogu {areas}/,",

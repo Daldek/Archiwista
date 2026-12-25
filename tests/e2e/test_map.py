@@ -833,7 +833,7 @@ def test_a_browser_without_webgl2_is_told_why_the_map_is_missing(
 
     note = page.get_by_role("alert")
     expect(note).to_have_text(
-        re.compile(r"^\s*Mapa potrzebuje WebGL2, .*nie udostępnia\.\s*Otwórz dane w")
+        re.compile(r"^\s*Ta przeglądarka nie może .* \(brak WebGL2\)\.\s*Otwórz dane w")
     )
     expect(page.get_by_role("complementary", name="Wybór")).to_be_visible()
     note.get_by_role("button", name="Pokaż wartość techniczną").click()

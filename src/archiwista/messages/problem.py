@@ -5,11 +5,11 @@ from archiwista.messages import Text
 MESSAGES = {
     "missing_sidecar": Text(
         "File without a sidecar: {path}",
-        "Plik bez sidecara: {path}",
+        "Plik danych bez pliku metadanych: {path}",
     ),
     "invalid_sidecar": Text(
         "Unreadable file sidecar: {path}",
-        "Nieczytelny sidecar pliku: {path}",
+        "Nieczytelny plik metadanych: {path}",
     ),
     "obserwator_missing_sidecar": Text(
         (
@@ -17,7 +17,7 @@ MESSAGES = {
             " interrupted one (it is not a version): {path}"
         ),
         (
-            "Katalog wersji bez sidecara, pobieranie w toku albo przerwane (to nie"
+            "Katalog bez pliku metadanych, pobieranie w toku albo przerwane (to nie"
             " jest wersja): {path}"
         ),
     ),
@@ -45,11 +45,11 @@ MESSAGES = {
     ),
     "link_mismatch": Text(
         "The link has different content than its sidecar states: {path}",
-        "Dowiązanie ma inną treść, niż podaje jego sidecar: {path}",
+        "Dowiązanie ma inną treść, niż podaje jego plik metadanych: {path}",
     ),
     "orphan_sidecar": Text(
         "The link sidecar points to a missing version {version}: {path}",
-        "Sidecar dowiązania wskazuje brakującą wersję {version}: {path}",
+        "Plik metadanych dowiązania wskazuje brakującą wersję {version}: {path}",
     ),
     "missing_pin": Text(
         (

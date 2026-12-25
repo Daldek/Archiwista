@@ -52,12 +52,12 @@ export const projectJobs = {
     /** Why „Zamknij zestaw” cannot close a set now. */
     set_job_active: "Zadanie „{kind}” zapisuje do zestawu.",
     set_pins_not_ok: [
-      "{count} przypięcie nie jest w stanie ok: " +
-        "brak {missing}, inna suma {mismatch}, nieznany magazyn {unknown}.",
-      "{count} przypięcia nie są w stanie ok: " +
-        "brak {missing}, inna suma {mismatch}, nieznany magazyn {unknown}.",
-      "{count} przypięć nie jest w stanie ok: " +
-        "brak {missing}, inna suma {mismatch}, nieznany magazyn {unknown}.",
+      "{count} przypięta wersja się nie zgadza: " +
+        "brak w magazynie {missing}, inna treść {mismatch}, nieznany magazyn {unknown}.",
+      "{count} przypięte wersje się nie zgadzają: " +
+        "brak w magazynie {missing}, inna treść {mismatch}, nieznany magazyn {unknown}.",
+      "{count} przypiętych wersji się nie zgadza: " +
+        "brak w magazynie {missing}, inna treść {mismatch}, nieznany magazyn {unknown}.",
     ],
     set_empty: "Zestaw jest pusty.",
   },

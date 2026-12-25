@@ -67,11 +67,11 @@ export const previews = {
       "Kafle mapy tego pliku wymagają lokalnej kopii w pamięci podglądów; Archiwista buduje " +
       "ją sam przy pierwszym podglądzie.",
     large:
-      "Plik przekracza progi budowy automatycznej (2 GB pliku, 1 Gpx i 8 GB po " +
-      "rozpakowaniu), więc Archiwista nie buduje jego podglądu sam. Budowa lokalnej kopii " +
+      "Plik jest za duży, aby Archiwista sam zbudował jego podgląd (najwyżej 2 GB pliku, " +
+      "miliard pikseli i 8 GB po rozpakowaniu). Budowa lokalnej kopii " +
       "może potrwać kilka minut i zajmie miejsce w pamięci podglądów.",
     again:
-      "Budowa automatyczna się nie udała. Możesz zbudować podgląd ponownie — także ponad progi budowy automatycznej.",
+      "Budowa automatyczna się nie udała. Możesz zbudować podgląd ponownie, także dla bardzo dużego pliku.",
     action: "Zbuduj podgląd",
     starting: "Zlecanie budowy podglądu…",
     done: "Zbudowane: {built}, z pamięci podglądów: {cached}, nieudane: {failed} ({seconds} s).",
@@ -125,7 +125,7 @@ export const previews = {
     sampled: {
       all: "Klasy policzone z całej chmury ({points} pkt).",
       spread: "Klasy policzone z próby {points} pkt rozłożonej po całym pliku.",
-      start: "Klasy policzone z {points} pkt z początku pliku — plik nie ma tablicy kawałków.",
+      start: "Klasy policzone z {points} pkt z początku pliku: z tego pliku nie da się wybrać punktów z całości.",
     },
   },
   members: {

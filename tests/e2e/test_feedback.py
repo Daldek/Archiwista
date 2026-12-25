@@ -65,7 +65,7 @@ def test_a_report_is_sent_with_its_diagnostics_and_read_by_the_administrator(
     description.fill(MESSAGE)
     expect(window.get_by_text(f"{len(MESSAGE)}/5000")).to_be_visible()
     window.get_by_label("Imię lub e-mail").fill("ola@example.com")
-    window.get_by_text("Pokaż co zostanie wysłane").click()
+    window.get_by_text("Pokaż, co zostanie wysłane").click()
     preview = json.loads(window.locator("pre").inner_text())
     window.get_by_role("button", name="Wyślij").click()
     expect(window.get_by_text(THANKS)).to_be_visible()

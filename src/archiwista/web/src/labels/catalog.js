@@ -42,7 +42,7 @@ export const catalog = {
     years_hint: "Rok nalotu albo wydania, nigdy rok pobrania; pliki bez roku danych nie pasują.",
     unit: "Jednostka (dokładny kod)",
     unit_placeholder: "np. N-34-130-D-d-2-4, 1465, 773921",
-    unit_hint: "Godło arkusza, TERYT albo KU — dokładnie jak w indeksie; wyszukiwanie znajduje też kody o tym samym początku.",
+    unit_hint: "Godło arkusza, TERYT (polska gmina albo powiat) lub KU (czeski kataster), cały kod; wyszukiwanie znajduje też kody o tym samym początku.",
     versions: "Wersje",
     versions_hint: "bieżąca = najnowsza w swoim wariancie (rozdzielczość, układ wysokości)",
     status: "Stan",
@@ -51,11 +51,11 @@ export const catalog = {
     area_none: "Obszar zaznaczysz na mapie; tu możesz podać prostokąt.",
     area_remove: "Usuń obszar",
     area_km2: "{area} km²",
-    bbox: "Prostokąt (bbox)",
+    bbox: "Prostokąt (współrzędne)",
     bbox_placeholder: "min_x,min_y,max_x,max_y",
     bbox_hint:
-      "Cztery liczby w układzie poniżej; inny układ niż WGS84 jest przeliczany do WGS84 " +
-      "stałą transformacją.",
+      "Cztery liczby oddzielone przecinkami, w układzie poniżej: zachód, południe, wschód, północ. " +
+      "Archiwista przelicza je do WGS84.",
     bbox_crs: "Układ prostokąta",
     bbox_crs_placeholder: "EPSG:4326",
     bbox_with_area: "Prostokąt zastępuje obszar — usuń najpierw obszar.",
@@ -71,8 +71,8 @@ export const catalog = {
   status: {
     ok: "w porządku",
     missing: "brak pliku",
-    no_sidecar: "bez sidecara",
-    unreadable: "nieczytelny sidecar",
+    no_sidecar: "bez pliku metadanych",
+    unreadable: "nieczytelny plik metadanych",
     unrecognized: "nierozpoznany segment",
   },
   countries: {
@@ -124,7 +124,7 @@ export const catalog = {
     location: "Położenie",
     store: "Magazyn",
     actions: "Działania",
-    sorted: "Kolejność: nazwa pliku, ścieżka slotu, magazyn",
+    sorted: "Kolejność: nazwa pliku, jego ścieżka, magazyn",
     current: "bieżąca",
     noncurrent: "niebieżąca",
     full_sheet: "pełny arkusz",
@@ -327,7 +327,7 @@ export const catalog = {
       variable_hint: "Stacje z wartością tej zmiennej; nie ogranicza wierszy pokrycia.",
       coverage: "Filtry pokrycia",
       coverage_need_dataset: "Wybierz zbiór danych, aby filtrować po pokryciu zmiennych.",
-      coverage_hint: "Stany jednej zmiennej to alternatywy; różne zmienne muszą pasować wszystkie.",
+      coverage_hint: "Wystarczy jeden z zaznaczonych stanów zmiennej; gdy filtrujesz kilka zmiennych, pasować muszą wszystkie.",
       coverage_variable: "Pokrycie {variable}",
       min_years: "pełne lata ≥",
       min_years_label: "Najmniej pełnych lat {variable}",
