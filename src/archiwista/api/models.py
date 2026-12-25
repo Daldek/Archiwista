@@ -317,12 +317,12 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.14.0",
-    "supported_versions": ">=0.14.0,<0.15",
+    "package_version": "0.15.0",
+    "supported_versions": ">=0.15.0,<0.16",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.14.0 (wspierane >=0.14.0,<0.15;"
+        "Wtyczka kartograf: wersja 0.15.0 (wspierane >=0.15.0,<0.16;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
