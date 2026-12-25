@@ -177,6 +177,8 @@ command-line interface may change.
 - A page whose modules do not come within 30 seconds says that it did not start, with
   „Wczytaj ponownie”; it kept its spinner for good. When they come later, the interface starts.
 - The log of a job stopped just before or after its work says „Job … interrupted”, not a traceback.
+- The command that installs a missing producer (`obserwator`) is right in a development version too: it
+  names the commit that is installed, or the checkout; it named the tag of a release that did not exist.
 
 ## [0.10.0] - 2026-12-23
 

@@ -10,7 +10,9 @@ process and the other plugins keep working.
 """
 
 import importlib.metadata
+import json
 import logging
+import re
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
@@ -49,6 +51,7 @@ logger = logging.getLogger(__name__)
 ENTRY_POINT_GROUP = "archiwista.sources"
 APP_DISTRIBUTION = "archiwista"
 REPOSITORY = "https://github.com/Daldek/Archiwista"
+_RELEASE = re.compile(r"\d+\.\d+\.\d+")
 
 
 class PluginRegistry(Protocol):
@@ -126,13 +129,22 @@ def install_requirement(producer: str) -> str:
         ``"kartograf@ git+https://github.com/Daldek/Kartograf@<commit>"``;
         otherwise the Archiwista extra named after the producer at the release
         tag of the running version (REL-5.1), e.g. ``"archiwista[obserwator] @
-        git+https://github.com/Daldek/Archiwista@v<version>"``.
+        git+https://github.com/Daldek/Archiwista@v<version>"``. A development
+        version has no tag: its commit, as the installer recorded it (PEP
+        610), or ``".[obserwator]"`` in a checkout.
     """
     requirement = app_requirement(producer)
     if requirement is not None:
         return str(requirement)
-    version = importlib.metadata.version(APP_DISTRIBUTION)
-    return f"{APP_DISTRIBUTION}[{producer}] @ git+{REPOSITORY}@v{version}"
+    app = importlib.metadata.distribution(APP_DISTRIBUTION)
+    if _RELEASE.fullmatch(app.version):
+        reference = f"v{app.version}"
+    else:
+        origin = json.loads(app.read_text("direct_url.json") or "{}")
+        reference = origin.get("vcs_info", {}).get("commit_id")
+        if reference is None:
+            return f".[{producer}]"
+    return f"{APP_DISTRIBUTION}[{producer}] @ git+{REPOSITORY}@{reference}"
 
 
 def source_fix(state: SourceState) -> str:
