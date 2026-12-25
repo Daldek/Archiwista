@@ -11,11 +11,16 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 from archiwista.messages import language
+from tests import user_directories
 from tests.fixtures.isolation import Canary, isolated_producers
 from tests.fixtures.obserwator_roots import data_root, raw_root
 
 if TYPE_CHECKING:
     from obserwator.testing import FixtureVariant
+
+# The directories of this machine's user, whose server may run beside the tests, are out
+# of the reach of the tests and of the programs they start.
+user_directories.isolate("ARCHIWISTA")
 
 # The tests of the Obserwator adapter, of the index of its stores, of its stations
 # and commands, and of the team projects (their share holds an Obserwator store)
@@ -78,6 +83,15 @@ def interruptible_session() -> Iterator[None]:
     yield
     if ignored:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
+
+
+@pytest.fixture(autouse=True)
+def user_directories_untouched() -> Iterator[None]:
+    """Fail the test that reached for the user's own directories, even caught."""
+    yield
+    found = user_directories.touched[:]
+    user_directories.touched.clear()
+    assert found == []
 
 
 @pytest.fixture(autouse=True)
