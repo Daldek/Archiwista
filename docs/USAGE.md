@@ -676,8 +676,10 @@ The panel "Wybór" (selection) leads through four steps:
    With a Kartograf newer than 0.15 the products also include the Polish
    orthophoto and the packages of counties and voivodeships (BDOT10k, BDOO, 3D
    buildings and trees); a row of packages counts units ("częściowe · 3/4 jedn.").
-   A report asks about at most 100 packages, so for BDOT10k with its archive the
-   area may reach at most three counties; a larger one is refused with the reason.
+   A report asks about at most 100 packages. BDOT10k is therefore asked of its
+   current edition and the last three years, which is enough for at least twelve
+   counties; "Wszystkie lata" (`--all-years`) asks of the older releases too, for at
+   most three counties. A larger area is refused with the reason.
    A row is a year: its coverage label ("pełne", "częściowe · 58% · 1 ark.
    niepełny"), its best variant with the formats, the size (or "rozmiar
    nieznany") and the store badge ("niepobrane", "pobrane 5/12"); "+1 wariant"

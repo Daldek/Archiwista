@@ -68,6 +68,7 @@ def check(
     product: str,
     producer: str,
     force: bool,
+    all_years: bool = False,
     actor: Principal,
 ) -> AreaAvailability | JobRecord:
     """Return the area's fresh report of a product, else the job that asks the source.
@@ -88,6 +89,8 @@ def check(
         Producer id.
     force : bool
         Ask the source even when a report younger than ``REPORT_TTL`` is kept.
+    all_years : bool
+        Ask of every year: a kept report of the last years does not answer.
     actor : Principal
         Who asks: the job's actor.
 
@@ -125,15 +128,26 @@ def check(
         )
     if not force:
         found = queries.availability(area_id, product, producer=producer)
-        if found is not None and datetime.now(UTC) - found.checked_at < REPORT_TTL:
+        if (
+            found is not None
+            and datetime.now(UTC) - found.checked_at < REPORT_TTL
+            and not (all_years and since_year(found.report) is not None)
+        ):
             return AreaAvailability(record, found)
     params = {
         "area_id": area_id,
         "producer": producer,
         "product": product,
         "force": force,
+        "all_years": all_years,
     }
     return jobs.submit("availability", params=params, actor=actor)
+
+
+def since_year(report: AvailabilityReport) -> int | None:
+    """Return the first year a report was asked of; ``None`` for every year."""
+    year = report.request.get("min_year")
+    return year if isinstance(year, int) else None
 
 
 def stored(

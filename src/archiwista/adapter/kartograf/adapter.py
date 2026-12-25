@@ -540,13 +540,15 @@ class KartografAdapter:
         area_file: Path,
         countries: tuple[str, ...],
         force: bool = False,
+        all_years: bool = False,
         on_notice: Callable[[AvailabilityNotice], None] | None = None,
     ) -> AvailabilityReport:
         """Ask GUGiK and CUZK what they have for an area (``check_availability``).
 
         The area's GeoJSON goes as ``geometry``, with Archiwista's own
         metadata cache in ``cache_dir``, never Kartograf's default one;
-        ``force`` asks the services again.
+        ``force`` asks the services again. BDOT10k is asked of its last years
+        (``actions.RECENT_YEARS``) unless ``all_years``.
         """
         return actions.availability(
             product,
@@ -554,6 +556,7 @@ class KartografAdapter:
             countries=countries,
             cache_dir=self._cache_dir,
             force=force,
+            all_years=all_years,
             on_notice=on_notice,
         )
 

@@ -195,6 +195,7 @@ class StandinAdapter:
         area_file: Path,
         countries: tuple[str, ...],
         force: bool = False,
+        all_years: bool = False,
         on_notice: Callable[[AvailabilityNotice], None] | None = None,
     ) -> AvailabilityReport:
         """Ask the fake source; the area's file, countries and ``force`` are options."""

@@ -669,6 +669,7 @@ def run_availability(spec: JobSpec, emit: Emitter) -> JsonObject:
         area_file=area_file,
         countries=area.countries,
         force=bool(spec.params["force"]),
+        all_years=bool(spec.params.get("all_years")),
         on_notice=lambda notice: emit.notice(notice.level, notice.code, notice.message),
     )
     with IndexWriter(spec.index_path) as writer:

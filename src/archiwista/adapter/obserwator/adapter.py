@@ -914,6 +914,7 @@ class ObserwatorAdapter:
         area_file: Path,
         countries: tuple[str, ...],
         force: bool = False,
+        all_years: bool = False,
         on_notice: Callable[[AvailabilityNotice], None] | None = None,
     ) -> AvailabilityReport:
         """Refuse a report of an area (``no_availability``)."""

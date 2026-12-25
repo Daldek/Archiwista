@@ -17,6 +17,9 @@ command-line interface may change.
   as before). An orthophoto row has its pixel and colour. A row of packages says how many units have one ("częściowe · 3/4 jedn.") and its
   size; the store badge counts the format and the release that are shown. A variant without a download command is shown after those
   that have one.
+- **BDOT10k is asked of its current edition and the last three years**, because a report takes at most 100 packages and all the
+  releases of four counties are more. "Wszystkie lata", `archiwista availability fetch --all-years` and `all_years` of `POST
+  /availability` ask of the older ones too; `since_year` of the answer says from which year a report is.
 - **`archiwista availability` and `GET /availability` have `color` and `lod`**, as filters and in the rows; `vertical_crs` is null
   for data without heights, `coverage` has `units` and `of_units`.
 - **A station has `station_code`, `longitude` and `latitude`** in the API and in `--json`, the names every

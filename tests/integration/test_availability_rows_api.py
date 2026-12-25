@@ -182,6 +182,8 @@ def test_a_fixed_sheet_system_ranks_only_its_variants(paths: AppPaths) -> None:
         "horizontal": "PL-2000",
         "resolution": None,
         "vertical_crs": None,
+        "color": None,
+        "lod": None,
     }
 
 

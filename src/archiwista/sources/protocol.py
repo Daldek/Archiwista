@@ -466,6 +466,7 @@ class ActionAdapter(Protocol):
         area_file: Path,
         countries: tuple[str, ...],
         force: bool = False,
+        all_years: bool = False,
         on_notice: Callable[[AvailabilityNotice], None] | None = None,
     ) -> AvailabilityReport:
         """Ask the source what it has for an area: years, variants, sheets.
@@ -477,7 +478,10 @@ class ActionAdapter(Protocol):
         adapter gives its producer that file, so the command lines of the
         report may name it. The producer's
         metadata cache stands for its answers of the last days; ``force`` asks
-        the source again. ``on_notice`` receives each notice when it is said.
+        the source again. A product whose releases cost a request each may be asked
+        of its last years only (the report's ``request`` then has ``min_year``);
+        ``all_years`` asks of every year. ``on_notice`` receives each notice when it
+        is said.
 
         Raises
         ------

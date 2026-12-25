@@ -142,7 +142,8 @@ def check_availability(
     """Ask what the source has for an area and a product.
 
     A report younger than seven days answers `200` with `AvailabilityInfo`
-    (its rows read as `GET` reads them) unless `force` is set. Otherwise `202`
+    (its rows read as `GET` reads them) unless `force` is set, or `all_years` is and
+    the report has only the last years (`since_year`). Otherwise `202`
     with the `availability` job and `Location: /api/v1/jobs/{job_id}`; follow it
     with `GET /jobs/{job_id}/events`. In offline mode that is `409 offline_mode`,
     and nothing is recorded. An unknown area or a store that is not configured
@@ -158,6 +159,7 @@ def check_availability(
         product=body.product,
         producer=body.producer,
         force=body.force,
+        all_years=body.all_years,
         actor=principal,
     )
     if isinstance(found, AreaAvailability):

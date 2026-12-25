@@ -46,7 +46,7 @@ import os
 from collections.abc import Callable, Collection, Mapping
 from contextlib import suppress
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
@@ -140,6 +140,10 @@ PLAN_REFRESH_TTL_S = 3600
 # Kartograf without them offers the first alone.
 _SHEET_COMMANDS = ("elevation availability", "imagery availability")
 _UNIT_COMMANDS = ("landcover availability", "models3d availability")
+# The products asked of their last years by default, with the number of years. Kartograf
+# asks about at most 100 packages in a report, and the current BDOT10k with its archive
+# has 26 for each county: four counties would be refused.
+RECENT_YEARS: Mapping[str, int] = {"bdot10k": 3}
 # A public name of Kartograf after 0.15, so it cannot be imported by name yet.
 _check_units: Callable[..., Any] | None = getattr(
     import_module(PACKAGE), "check_unit_availability", None
@@ -342,6 +346,7 @@ def availability(
     countries: tuple[str, ...],
     cache_dir: Path,
     force: bool,
+    all_years: bool = False,
     on_notice: Callable[[AvailabilityNotice], None] | None,
 ) -> AvailabilityReport:
     """Ask GUGiK and CUZK what they have for an area.
@@ -351,7 +356,8 @@ def availability(
     of ``area_country``; an area of two countries goes as the one its product
     has (the orthophoto: Poland). ``cache_dir`` holds Archiwista's own metadata cache
     of Kartograf (``METADATA_CACHE_FILE``); ``force`` asks the services again
-    and writes the answers over the cached ones.
+    and writes the answers over the cached ones. ``all_years`` lifts the bound of
+    ``RECENT_YEARS``.
 
     Raises
     ------
@@ -365,6 +371,10 @@ def availability(
     ask: Callable[..., Any] = check_availability
     if command in _UNIT_COMMANDS and _check_units is not None:
         ask = _check_units
+        if not all_years and product in RECENT_YEARS:
+            # without an end, so that the current edition, which has no year, is in
+            first = datetime.now(UTC).year - RECENT_YEARS[product] + 1
+            choice["years"] = f"{first}-"
     else:
         country = area_country(countries)
         allowed = _option_values(command, "country")

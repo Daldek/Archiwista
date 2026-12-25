@@ -84,6 +84,11 @@ def add_commands(commands: Commands) -> None:
     asked.add_argument(
         "--force", action="store_true", help=message("cli.availability_force_help")
     )
+    asked.add_argument(
+        "--all-years",
+        action="store_true",
+        help=message("cli.availability_all_years_help"),
+    )
 
 
 def main(
@@ -238,7 +243,9 @@ def _validated(args: argparse.Namespace) -> AvailabilityRequest | AvailabilityQu
         "lod": args.lod,
     }
     if args.action == "fetch":
-        return AvailabilityRequest.model_validate({**given, "force": args.force})
+        return AvailabilityRequest.model_validate(
+            {**given, "force": args.force, "all_years": args.all_years}
+        )
     return AvailabilityQuery.model_validate(given)
 
 
@@ -264,6 +271,7 @@ def _check(
             product=request.product,
             producer=request.producer,
             force=request.force,
+            all_years=request.all_years,
             actor=LOCAL_OWNER,
         )
         return None if isinstance(found, AreaAvailability) else found
@@ -350,6 +358,8 @@ def _report_text(info: AvailabilityInfo) -> str:
         lines.append(line)
     if not info.rows:
         lines.append(message("cli.availability_nothing"))
+    if info.since_year is not None:
+        lines.append(message("cli.availability_since_year", year=info.since_year))
     lines.extend(
         message("cli.availability_not_checked", part=item.part, detail=item.detail)
         for item in info.report.failed

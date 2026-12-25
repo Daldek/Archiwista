@@ -22,6 +22,7 @@ step shows the banner and points to the store's local share, which the step
 
 import os
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -249,7 +250,9 @@ def stand_in_report(checked_at: datetime) -> AvailabilityReport:
     )
 
 
-def kept_store(tmp_path: Path, *, offline: bool, report: bool) -> AppSettings:
+def kept_store(
+    tmp_path: Path, *, offline: bool, report: bool, since: int | None = None
+) -> AppSettings:
     """Write the store and the index (area, scan, report); return the settings."""
     root = tmp_path / STORE
     root.mkdir()
@@ -268,6 +271,8 @@ def kept_store(tmp_path: Path, *, offline: bool, report: bool) -> AppSettings:
         scan_store(registry.adapter("kartograf"), writer, settings, STORE, mode="full")
         if report:
             kept = stand_in_report(datetime.now(UTC) - timedelta(days=2))
+            if since is not None:
+                kept = replace(kept, request={**kept.request, "min_year": since})
             writer.write_availability(AREA.id, kept, product="dem", job_id=None)
     return settings
 
@@ -485,4 +490,23 @@ def test_offline_without_a_report_shows_the_banner_and_the_local_share(
     assert call(page, "/jobs?kind=availability")["items"] == []
     assert tab.foreign_requests(served.base) == []
     shot(page, step, "08-offline-lokalnie")
+    tab.assert_clean()
+
+
+@pytest.mark.usefixtures("standin")
+def test_a_report_of_the_last_years_says_so_and_asks_of_all(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """„Wszystkie lata” starts a check of every year; its report has no bound."""
+    served = serve(kept_store(tmp_path, offline=False, report=True, since=2018))
+    page = tab.page
+    step = open_area(page, served, PRODUCT)
+    expect(step).to_contain_text("Wydania od roku 2018.")
+
+    step.get_by_role("button", name="Wszystkie lata").click()
+
+    expect(step.get_by_role("button", name="Wszystkie lata")).to_have_count(0)
+    expect(step).not_to_contain_text("Wydania od roku")
+    (job,) = call(page, "/jobs?kind=availability")["items"]
+    assert (job["state"], job["params"]["all_years"]) == ("succeeded", True)
     tab.assert_clean()
