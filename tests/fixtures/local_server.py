@@ -25,10 +25,12 @@ from archiwista.sources import SourceAdapter, SourceState
 from archiwista.sources.registry import PluginRegistry, source_error
 
 START_TIMEOUT_S = 10.0
-# What a stop may take: ``serve_main`` waits for the scans' scheduler, then for the
-# running jobs, then for the render processes, each for as long as it says itself.
+# What a stop may take: ``serve_main`` waits for the requests under way, then for the
+# scans' scheduler, the running jobs and the render processes, each for as long as it
+# says itself.
 STOP_TIMEOUT_S = (
-    (scheduler.PROBE_TIMEOUT_S + 5)
+    archiwista.server.REQUEST_STOP_TIMEOUT_S
+    + (scheduler.PROBE_TIMEOUT_S + 5)
     + (protocol.STOP_TIMEOUT_S + 10)
     + 2 * pool.STOP_WAIT_S
 )

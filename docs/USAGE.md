@@ -67,7 +67,7 @@ below) a wizard asks for the Kartograf store root (the directory that holds
 Obserwator plugin installed, Obserwator's raw root and data root ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)), optionally the
 project directories, the offline mode with the base maps the map offers and the limit of the
 preview cache; after saving, the server indexes the store in the background and a bar above
-the views shows the progress. `Ctrl+C` stops the server. A browser session ends after 24
+the views shows the progress. `Ctrl+C` stops the server ("Stopping the server" below). A browser session ends after 24
 hours without use and with the server; `archiwista token create` issues the one-time address of an
 agent's session (valid for 5 minutes). The views are described below; "Instrukcja" in the
 top bar opens a short guide in Polish with pictures, `/guide` of the running server (the old
@@ -2107,6 +2107,13 @@ The data folder, the state folder and the folder of the copies have mode `0700`,
 ```sh
 jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' <state_dir>/archiwista/logs/*.jsonl
 ```
+
+**Stopping the server.** At `Ctrl+C` or SIGTERM (`systemctl stop`) the server takes no new
+connection and waits up to 35 s for the requests under way; then it ends them. A download of a file
+that is still running is cut, and the browser or `curl -C -` resumes it once the server runs again.
+After that the running jobs get up to 30 s to stop; they end as „przerwane” and can be started again.
+Keep `TimeoutStopSec` of a systemd unit at its default of 90 s: a server killed earlier leaves the
+jobs without their end, which the next start repairs.
 
 **Uptime** (Nogat AGI-6.11, standard 1.11). A monitor checks `GET` or `HEAD /health` at the
 server's root (`http://127.0.0.1:8090/health`, on a team server the team's address with

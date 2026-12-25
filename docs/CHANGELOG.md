@@ -158,6 +158,9 @@ command-line interface may change.
 
 ### Fixed
 
+- **A stop of the server has a bound**: it waits up to 35 s for the requests under way and then ends them.
+  A long download held it for as long as it ran, or until the service manager killed the server. The
+  download can be resumed. [USAGE](USAGE.md), "Stopping the server".
 - **The first previews and map tiles come sooner**: a file is given to a render process that is already
   started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
