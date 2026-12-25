@@ -138,7 +138,8 @@ def test_second_index_job_for_store_conflicts(
     """While a scan writes the index, another scan or footprints job conflicts."""
     # Arrange
     env.scan("full")
-    monkeypatch.setenv(DELAY_ENV, str(SLOW_ENTRY_S))
+    # The scan outlasts the start and the work of another process (about 20 s).
+    monkeypatch.setenv(DELAY_ENV, str(5 * SLOW_ENTRY_S))
     running = env.jobs.submit("scan", store=STORE, actor=LOCAL_OWNER)
     env.follow(running.id, _after_first_segment)
     link = env.store.by_kind("link")[0].path
