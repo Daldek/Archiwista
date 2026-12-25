@@ -140,6 +140,37 @@ def test_single_flight_same_key(
     assert stats.rendered == 1
 
 
+def test_a_started_process_without_work_is_asked_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Requests one after another use one process; two at once use two."""
+    # Arrange
+    data = tmp_path / "data"
+    log = tmp_path / "render.log"
+    turns = [_source(data, f"t{index}.tif", log=str(log)) for index in range(4)]
+    pair = [
+        _source(data, f"p{index}.tif", sleep_s={"thumbnail": 1.0}) for index in range(2)
+    ]
+
+    with _pool(tmp_path, monkeypatch, workers=4) as pool:
+        # Act
+        for source in turns:
+            pool.request("thumbnail", source, THUMBNAIL)
+        alone = pool.stats().alive
+        asked = [
+            _in_thread(functools.partial(pool.request, "thumbnail", source, THUMBNAIL))
+            for source in pair
+        ]
+        _await(lambda: pool.stats().rendering == 2)
+        together = pool.stats().alive
+        for thread, _ in asked:
+            thread.join()
+
+    # Assert
+    assert len({pid for pid, _ in _log(log)}) == 1
+    assert (alone, together) == (1, 2)
+
+
 def test_timeout_kills_and_respawns_worker(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
