@@ -158,6 +158,8 @@ command-line interface may change.
 
 ### Fixed
 
+- **The first previews and map tiles come sooner**: a file is given to a render process that is already
+  started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
   server as a credential (`LoadCredential=`, a file below `$CREDENTIALS_DIRECTORY`); any other
   key readable by other accounts is still a warning.
