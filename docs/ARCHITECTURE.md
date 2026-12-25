@@ -1,7 +1,7 @@
 # Archiwista Architecture
 
-**Version described:** release 0.11.0 (with Kartograf `v0.15.0` and
-Obserwator `v3.13.0`) and the changes after it under "Unreleased" of the changelog; the releases
+**Version described:** release 0.11.1 (with Kartograf `v0.15.3` and
+Obserwator `v3.13.1`) and the changes after it under "Unreleased" of the changelog; the releases
 before it, back to 0.2.0 "Podglądy" (Previews), are in the changelog.
 History: [`CHANGELOG.md`](CHANGELOG.md), instructions:
 [`USAGE.md`](USAGE.md), [`AGENT_API.md`](AGENT_API.md);
@@ -59,8 +59,8 @@ commands, `list_commands`, `command_schema`, `parse_command`, `validate_command`
 (section 2.2). The rest of the application knows only the source interface
 `src/archiwista/sources/`. A missing Kartograf function is a requirement on
 Kartograf ([SPEC 12](SPEC.md#12-requirements-for-kartograf-and-obserwator)), not a workaround in Archiwista. The adapter reads Kartograf
-`>=0.15.0,<0.16` with KA-1..KA-6 and, from Kartograf 0.11.0, its `UnitExtent` (`SUPPORTED_VERSIONS`; release 0.11.0 pins the tag `v0.15.0`; release 0.10.0 reads `>=0.14.0,<0.15` pinning `v0.14.0`; release 0.9.0 reads `>=0.13.0,<0.14` pinning `v0.13.0`; releases 0.7.2 to 0.8.3 read `>=0.12.0,<0.13` pinning `v0.12.0`, [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 11; releases 0.7.0 and 0.7.1 read `>=0.11.0,<0.12` pinning `v0.11.0`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md); releases 0.5.0 to 0.6.0 read `>=0.10.0,<0.11`, 0.5.0 pinning `v0.10.0`, 0.5.1 and 0.6.0 `v0.10.1`; while a
-commit is pinned the range starts at the development version, REL-5.6; releases 0.4.1 to 0.4.4 read `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`), and the Obserwator adapter Obserwator `>=3.13.0,<4` (release 0.11.0 pins the tag `v3.13.0`; release 0.10.0 reads `>=3.12.0,<4` pinning `v3.12.0`; release 0.9.0 reads `>=3.11.1,<4` pinning `v3.11.1`; release 0.8.3 pins `v3.10.1`, 0.8.0 to 0.8.2 `v3.10.0`, A-ADR-024 erratum 13, 0.7.3 `v3.9.8`, 0.7.2 `v3.9.7`, 0.7.1 `v3.9.0`, all reading `>=3.9.0,<4`; 0.7.0 `v3.7.0`, 0.5.1 and 0.6.0 `v3.5.1`, all reading `>=3.2.0,<4`).
+`>=0.16.0.dev0,<0.17` with KA-1..KA-6 and, from Kartograf 0.11.0, its `UnitExtent` (`SUPPORTED_VERSIONS`; releases 0.11.0 and 0.11.1 read `>=0.15.0,<0.16` pinning `v0.15.0` and `v0.15.3`; release 0.10.0 reads `>=0.14.0,<0.15` pinning `v0.14.0`; release 0.9.0 reads `>=0.13.0,<0.14` pinning `v0.13.0`; releases 0.7.2 to 0.8.3 read `>=0.12.0,<0.13` pinning `v0.12.0`, [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) erratum 11; releases 0.7.0 and 0.7.1 read `>=0.11.0,<0.12` pinning `v0.11.0`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md); releases 0.5.0 to 0.6.0 read `>=0.10.0,<0.11`, 0.5.0 pinning `v0.10.0`, 0.5.1 and 0.6.0 `v0.10.1`; while a
+commit is pinned the range starts at the development version, REL-5.6; releases 0.4.1 to 0.4.4 read `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`), and the Obserwator adapter Obserwator `>=3.14.0.dev0,<4` (releases 0.11.0 and 0.11.1 read `>=3.13.0,<4` pinning `v3.13.0` and `v3.13.1`; release 0.10.0 reads `>=3.12.0,<4` pinning `v3.12.0`; release 0.9.0 reads `>=3.11.1,<4` pinning `v3.11.1`; release 0.8.3 pins `v3.10.1`, 0.8.0 to 0.8.2 `v3.10.0`, A-ADR-024 erratum 13, 0.7.3 `v3.9.8`, 0.7.2 `v3.9.7`, 0.7.1 `v3.9.0`, all reading `>=3.9.0,<4`; 0.7.0 `v3.7.0`, 0.5.1 and 0.6.0 `v3.5.1`, all reading `>=3.2.0,<4`).
 
 **Release boundaries:** Archiwista does not download data itself: a download is the
 producer's command run by its adapter in a `download` job (v0.3, [ADR-037](decisions/0037-the-run-of-a-command.md)), started by a person

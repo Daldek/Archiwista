@@ -180,8 +180,7 @@ def calls(openapi: dict[str, Any]) -> dict[str, Any]:
         {
             "producer": "kartograf",
             "line": " ".join(
-                ["kartograf", command]
-                + [f"--{option}" for option in options]
+                ["kartograf", command] + [f"--{option}" for option in options]
             ),
         }
         for command, options in availability_calls()
