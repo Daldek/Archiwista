@@ -1948,6 +1948,14 @@ MESSAGES = {
         "Only variants of this resolution (e.g. 1m).",
         "Tylko warianty tej rozdzielczości (np. 1m).",
     ),
+    "availability_color_help": Text(
+        "Only images of this colour (RGB, CIR, B/W).",
+        "Tylko zdjęcia w tej barwie (RGB, CIR, B/W).",
+    ),
+    "availability_lod_help": Text(
+        "Only 3D models of this level of detail (1, 2).",
+        "Tylko modele 3D o tym poziomie szczegółowości (1, 2).",
+    ),
     "availability_vertical_crs_help": Text(
         "Only variants of this height system (e.g. EVRF2007).",
         "Tylko warianty tego układu wysokości (np. EVRF2007).",

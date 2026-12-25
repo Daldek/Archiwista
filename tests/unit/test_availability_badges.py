@@ -221,3 +221,49 @@ def test_summary_counts_no_version_in_another_height_system(
 
     assert row.local is not None
     assert row.local.units == held
+
+
+def test_summary_counts_a_package_in_the_segment_of_its_format(
+    index: tuple[IndexWriter, IndexQueries],
+) -> None:
+    """The GPKG and the SHP of a county are one dataset, so the segment decides.
+
+    1261 has the GeoPackage, 1206 only the SHP, 1219 nothing: 1 of 3 units.
+    """
+    writer, queries = index
+    dataset = "pl.gugik.bdot10k"
+    write_pass(
+        writer,
+        [
+            version(
+                f"landcover/pl_bdot10k_{kind}/teryt/{unit}.{ext}",
+                f"2026-05-01_{seed}",
+                seed,
+                dataset=dataset,
+                data_year=2026,
+            )
+            for seed, (kind, unit, ext) in enumerate(
+                (("gpkg", "1261", "gpkg"), ("shp", "1206", "zip")), start=1
+            )
+        ],
+        full=True,
+    )
+    current = replace(
+        _combination(2022, "D"),
+        product="bdot10k",
+        source=dataset,
+        year=None,
+        vertical_crs=None,
+        format="GPKG",
+        campaigns=(),
+        sheets_full=("1261", "1206", "1219"),
+        sheets_partial=(),
+        sheet_records=(),
+        segment="landcover/pl_bdot10k_gpkg",
+        units=True,
+    )
+
+    (row,) = summary(queries, _report(current), store=STORE)
+
+    assert row.local is not None
+    assert (row.local.units, row.local.of) == (1, 3)

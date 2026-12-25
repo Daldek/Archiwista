@@ -165,28 +165,27 @@ def calls(openapi: dict[str, Any]) -> dict[str, Any]:
     written by a person, so no fixed list of them exists; Archiwista's API shows
     their forms as the examples of its OpenAPI document (a set's calls, an action, a
     schedule entry), which are taken here. Beside them are the commands
-    Archiwista's adapters name in their code: Kartograf's availability report with
+    Archiwista's adapters name in their code: Kartograf's availability reports with
     the options it passes, and Obserwator's download into a raw root with the options
     Archiwista sets beside a person's.
     """
-    from archiwista.adapter.kartograf.actions import AVAILABILITY_COMMAND
+    from archiwista.adapter.kartograf.actions import availability_calls
     from archiwista.adapter.obserwator.actions import BESIDE_OPTIONS, STORE_COMMANDS
 
     commands = [
         {"producer": line.split(" ", 1)[0], "line": line}
         for line in _example_lines(openapi)
     ]
-    # The options of ``check_availability`` (``adapter/kartograf/actions.py``).
-    availability = ("product", "country", "geometry")
-    commands.append(
+    commands += [
         {
             "producer": "kartograf",
             "line": " ".join(
-                ["kartograf", AVAILABILITY_COMMAND]
-                + [f"--{name.replace('_', '-')}" for name in availability]
+                ["kartograf", command]
+                + [f"--{option}" for option in options]
             ),
         }
-    )
+        for command, options in availability_calls()
+    ]
     for command in STORE_COMMANDS:
         options = [f"--{name.replace('_', '-')}" for name in sorted(BESIDE_OPTIONS)]
         commands.append(
