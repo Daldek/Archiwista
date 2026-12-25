@@ -176,6 +176,7 @@ command-line interface may change.
   loaded itself again and the person stayed on it.
 - A page whose modules do not come within 30 seconds says that it did not start, with
   „Wczytaj ponownie”; it kept its spinner for good. When they come later, the interface starts.
+- The log of a job stopped just before or after its work says „Job … interrupted”, not a traceback.
 
 ## [0.10.0] - 2026-12-23
 
