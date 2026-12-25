@@ -15,6 +15,16 @@ MESSAGES = {
         "No permission to read the project directory: {path}",
         "Brak uprawnień do odczytu katalogu projektów: {path}",
     ),
+    "dir_out_of_reach": Text(
+        "the directory is missing or cannot be read",
+        "katalogu nie ma lub nie można go odczytać",
+    ),
+    "not_all_readable": Text(
+        "Not every project can be read, so the pinned versions are not listed:"
+        " {places}",
+        "Nie można odczytać wszystkich projektów, więc przypiętych wersji nie"
+        " wypisano: {places}",
+    ),
     "not_discoverable": Text(
         (
             "A scan finds a project at most {depth} levels below a project"
@@ -133,6 +143,10 @@ MESSAGES = {
     "rule_schema": Text(
         "archiwista-project/1, or a newer archiwista-project/<n>",
         "archiwista-project/1 albo nowszy archiwista-project/<n>",
+    ),
+    "rule_project_id": Text(
+        "a UUID in lower-case hexadecimal digits",
+        "UUID zapisany małymi cyframi szesnastkowymi",
     ),
     "rule_name": Text(
         "1 to 200 characters without control characters",

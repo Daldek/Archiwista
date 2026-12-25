@@ -21,14 +21,24 @@ operations: without a producer that has them the area is not read). A
 project directory that cannot be read keeps the projects indexed under it,
 so a disconnected share does not empty the list. ``record_project`` reads
 one project again the same way after Archiwista changed it.
+
+A project read without a stable ``id`` gets one in its file at once
+(A-ADR-071, ``projects.give_project_id``), and the state database learns where
+each ``id`` lies before the index names the project by it: so the access entry
+applies at every moment. A project whose directory was moved is known by its
+``id``: it keeps its access, its history and, when the old directory is gone,
+its key. A file that cannot be written leaves its project under its directory,
+as before, and is tried again on the next pass.
 """
 
+import logging
 import os
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from archiwista.auth import access_key
 from archiwista.config import StoreConfig
 from archiwista.errors import (
     AreaTooComplexError,
@@ -37,6 +47,9 @@ from archiwista.errors import (
     ProducerError,
     ProjectAreaError,
     ProjectFileError,
+    ProjectFileWriteError,
+    ProjectLockedError,
+    ProjectsUnreadableError,
 )
 from archiwista.index.types import (
     ProjectAreaState,
@@ -44,16 +57,22 @@ from archiwista.index.types import (
     ProjectWrite,
 )
 from archiwista.index.writer import IndexWriter
+from archiwista.messages import message
 from archiwista.paths import resolve_indexed_path
 from archiwista.projects import (
     PROJECT_FILE,
     ProjectDocument,
+    give_project_id,
+    invalid_file,
     parse_document,
     read_name,
     read_project_area,
     read_project_json,
 )
 from archiwista.sources import GeoAdapter
+from archiwista.state import StateStore
+
+logger = logging.getLogger(__name__)
 
 # Directory levels searched below a configured project directory.
 MAX_PROJECT_DEPTH = 4
@@ -95,6 +114,7 @@ class ProjectScanSummary:
 def scan_projects(
     writer: IndexWriter,
     *,
+    state: StateStore | None,
     project_dirs: Sequence[Path],
     stores: Sequence[StoreConfig],
     host_store: StoreConfig | None,
@@ -106,6 +126,9 @@ def scan_projects(
     ----------
     writer : IndexWriter
         Writer of the local index, already synchronised with ``stores``.
+    state : StateStore or None
+        The state database, which learns the projects' ``id``; ``None``: no
+        file is given one and none is learnt.
     project_dirs : Sequence[Path]
         Configured project directories (``AppSettings.project_dirs``).
     stores : Sequence[StoreConfig]
@@ -133,6 +156,16 @@ def scan_projects(
         for path, stamp in _discover(Path(directory), skipped, unreadable, outside):
             found.setdefault(path, stamp)
     known = writer.project_stamps()
+    keep = set(found)
+    keep.update(
+        path for path in known if any(_inside(path, gone) for gone in unreadable)
+    )
+    places = writer.project_places()
+    if state is not None:
+        learn_projects(state, ((key, place) for _, key, place in places))
+    gone = {
+        key: path for path, key, place in places if key != place and path not in keep
+    }
     read = invalid = unknown_store = 0
     for path, stamp in sorted(found.items()):
         if path in known and known[path] == stamp:
@@ -144,20 +177,21 @@ def scan_projects(
         else:
             project = _read(
                 writer,
+                state,
                 Path(path),
                 stamp,
                 stores=stores,
                 host_store=host_store,
                 geo=geo,
             )
-        writer.write_project(project)
+        document = project.document
+        moved_from = None
+        if document is not None and document.id is not None and path not in known:
+            moved_from = gone.pop(document.id, None)
+        writer.write_project(project, moved_from=moved_from)
         read += 1
         invalid += project.state != "ok"
         unknown_store += None in project.stores.values()
-    keep = set(found)
-    keep.update(
-        path for path in known if any(_inside(path, gone) for gone in unreadable)
-    )
     removed = writer.remove_projects(keep=keep)
     return ProjectScanSummary(
         found=len(found),
@@ -168,6 +202,41 @@ def scan_projects(
         removed=removed,
         unreadable_dirs=tuple(unreadable),
     )
+
+
+def learn_projects(state: StateStore, places: Iterable[tuple[str, str]]) -> None:
+    """Tell the state database where the indexed projects' ``id`` lie.
+
+    What it knows already costs one query. An ``id`` it does not know (a copy
+    of the state database from before the project had one was put back) or one
+    whose known directory holds the project no more is learnt from the index,
+    so its access entry applies at once (A-ADR-071).
+
+    Parameters
+    ----------
+    state : StateStore
+        The state database.
+    places : Iterable[tuple[str, str]]
+        The access key and the directory of each project
+        (``ProjectRef.access_key``, ``ProjectRef.directory``).
+    """
+    known = {item.id: item.directory for item in state.project_ids()}
+    for project_id, directory in places:
+        if project_id == directory or known.get(project_id) == directory:
+            continue
+        if project_id not in known or not _holds(known[project_id], project_id):
+            state.adopt_project(project_id, directory)
+            known[project_id] = directory
+
+
+def _holds(directory: str | None, project_id: str) -> bool:
+    """Whether the project file in ``directory`` has the ``id`` ``project_id``."""
+    if directory is None:
+        return False
+    try:
+        return read_project_json(Path(directory)).get("id") == project_id
+    except ProjectFileError:
+        return False
 
 
 def project_directories(
@@ -191,6 +260,62 @@ def project_directories(
     return tuple(Path(path) for path in sorted(found))
 
 
+def read_every_project(
+    project_dirs: Sequence[Path], stores: Sequence[StoreConfig]
+) -> tuple[tuple[Path, ProjectDocument], ...]:
+    """Read every project file discovery finds now, or refuse to answer.
+
+    For an answer that must miss no project (A-ADR-072): unlike
+    ``scan_projects``, which lists an unreadable project with its problem and
+    keeps what it knew of a directory out of reach, one of either refuses the
+    whole answer. Nothing is written and the index is not read.
+
+    Returns
+    -------
+    tuple of (Path, ProjectDocument)
+        Each project directory with what its file holds, ordered by path.
+
+    Raises
+    ------
+    ProjectsUnreadableError
+        A project directory is missing or cannot be listed, or a project file
+        is invalid, of a newer format or a link out of its project directory:
+        every such place is named.
+    """
+    skipped = _store_directories(stores)
+    unreadable: list[str] = []
+    outside: set[str] = set()
+    found: set[str] = set()
+    for directory in project_dirs:
+        for path, _ in _discover(Path(directory), skipped, unreadable, outside):
+            found.add(path)
+    places: dict[str, str] = {
+        path: message("project.dir_out_of_reach") for path in unreadable
+    }
+    read: list[tuple[Path, ProjectDocument]] = []
+    for path in sorted(found):
+        try:
+            if path in outside:
+                raise invalid_file("", "path_outside_root")
+            read.append((Path(path), parse_document(read_project_json(Path(path)))))
+        except ProjectFileError as error:
+            places[path] = error.message
+    if places:
+        raise ProjectsUnreadableError(
+            message(
+                "project.not_all_readable",
+                places="; ".join(f"{path}: {why}" for path, why in places.items()),
+            ),
+            details={
+                "places": [
+                    {"path": path, "message": why} for path, why in places.items()
+                ]
+            },
+            hint=message("fix.projects_unreadable"),
+        )
+    return tuple(read)
+
+
 def _store_directories(stores: Sequence[StoreConfig]) -> set[str]:
     """Return the stores' directories (roots and data roots): never searched."""
     return {
@@ -202,6 +327,7 @@ def _store_directories(stores: Sequence[StoreConfig]) -> set[str]:
 
 def record_project(
     writer: IndexWriter,
+    state: StateStore | None,
     directory: Path,
     *,
     stores: Sequence[StoreConfig],
@@ -218,6 +344,9 @@ def record_project(
     ----------
     writer : IndexWriter
         Writer of the local index.
+    state : StateStore or None
+        The state database, which learns the project's ``id``
+        (``scan_projects``).
     directory : Path
         The project directory as discovery names it: below a configured
         project directory, without resolving symbolic links.
@@ -240,7 +369,7 @@ def record_project(
     except OSError:
         stamp = ProjectStamp(0, 0)
     project = _read(
-        writer, directory, stamp, stores=stores, host_store=host_store, geo=geo
+        writer, state, directory, stamp, stores=stores, host_store=host_store, geo=geo
     )
     return writer.write_project(project)
 
@@ -290,6 +419,7 @@ def match_store(
 
 def _read(
     writer: IndexWriter,
+    state: StateStore | None,
     directory: Path,
     stamp: ProjectStamp,
     *,
@@ -316,6 +446,8 @@ def _read(
                 problem_detail=detail,
             )
         return _invalid(directory, stamp, detail)
+    if state is not None:
+        document, stamp = _identified(state, directory, document, stamp)
     area_id, area_state = _area(writer, directory, document, geo)
     return ProjectWrite(
         path=directory,
@@ -331,6 +463,27 @@ def _read(
         area_id=area_id,
         area_state=area_state,
     )
+
+
+def _identified(
+    state: StateStore, directory: Path, document: ProjectDocument, stamp: ProjectStamp
+) -> tuple[ProjectDocument, ProjectStamp]:
+    """Return a project with its stable ``id``, given now when its file has none.
+
+    The state database learns the ``id`` first (``learn_projects``). A file
+    that cannot be written now (a folder that is read only, another writer's
+    lock) stays as it is, and so does the project: its key is its directory.
+    """
+    if document.id is None:
+        try:
+            document, status = give_project_id(directory)
+        except (ProjectFileError, ProjectFileWriteError, ProjectLockedError) as error:
+            logger.info("No id for the project in %s yet: %s", directory, error)
+            return document, stamp
+        stamp = ProjectStamp(status.st_mtime_ns, status.st_size)
+    assert document.id is not None
+    learn_projects(state, ((document.id, access_key(directory)),))
+    return document, stamp
 
 
 def _invalid(

@@ -1414,7 +1414,7 @@ class StationCard(IndexAnswer):
             "paths": {
                 "pl.imgw.hydro_daily": {
                     "local": (
-                        f"/mnt/nas/obserwator/{_SERIES_DIR}/stations/149190310.parquet"
+                        f"/srv/data/obserwator/{_SERIES_DIR}/stations/149190310.parquet"
                     ),
                     "aliases": [
                         "Z:\\obserwator\\series\\versions\\imgw_hydro_daily\\2026-08-31_ab12cd34"

@@ -54,6 +54,7 @@ import {
   uploadArea,
 } from "../api.js";
 import { useApp } from "../context.js";
+import { inDemo } from "../demo.js";
 import { useDownloadEnd } from "../downloads.js";
 import { Fan } from "../fan/fan.js";
 import { count, stamp } from "../format.js";
@@ -219,7 +220,7 @@ export default function MapScreen({ route, embedded = false }) {
   const projectAreas = useProjectAreas();
   const dataKey = `${indexKey}|${round}`;
   // The project in context: its own files' extents (map/own.js), also after a scan of them.
-  const own = useOwnLayer(filters.project ?? null, `${dataKey}|${health?.own_data?.finished_at ?? ""}`);
+  const own = useOwnLayer(inDemo() ? null : (filters.project ?? null), `${dataKey}|${health?.own_data?.finished_at ?? ""}`);
 
   // Year layers of the chosen product in the area: of the chosen store, else
   // of the first store holding the product.

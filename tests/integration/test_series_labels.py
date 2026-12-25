@@ -4,7 +4,7 @@ The table of edge cases worked out by hand from the series of the producer's
 own fixture store (``obserwator.testing``): continuous, with gaps, without a
 value, a year unknown because a ČHMÚ station has no file for it (not a gap),
 a variable with an accumulated sum, hydro and meteo in both year types. Every
-test makes Obserwator refuse to read a series, so a label that needed one would
+test makes the adapter refuse to read a series, so a label that needed one would
 fail: they come from ``station_series`` and ``series_years`` only.
 """
 
@@ -13,8 +13,6 @@ from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
 
-import obserwator
-import obserwator.store.reader
 import pytest
 
 from archiwista.api.models_stations import series_label_text
@@ -61,8 +59,7 @@ def coverage(index: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Coverage]
     def refuse(*args: object, **kwargs: object) -> None:
         raise AssertionError("a label must not read a series")
 
-    monkeypatch.setattr(obserwator, "read_series", refuse)
-    monkeypatch.setattr(obserwator.store.reader, "read_series", refuse)
+    monkeypatch.setattr("archiwista.adapter.obserwator.adapter.read_series", refuse)
     with IndexQueries(index) as queries:
 
         def coverage_(

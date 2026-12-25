@@ -1,5 +1,6 @@
 /**
- * Client of the Archiwista HTTP API (`/api/v1`): the only way the interface
+ * Client of the Archiwista HTTP API (`/api/v1`) and of the page's own routes
+ * (`/api/`, Nogat DEV-15.22): the only way the interface
  * talks to the server. One function per
  * route, named after its OpenAPI `operationId` in camelCase (`list_slots` →
  * `listSlots`); answers are typed in `types.js`. Addresses the API gives in
@@ -127,6 +128,8 @@ import { T, t } from "./labels/index.js";
  */
 
 export const API_PREFIX = "/api/v1";
+/** The page's own routes: outside the API and its OpenAPI document. */
+export const PAGE_PREFIX = "/api";
 const CSRF_HEADER = "X-Archiwista-CSRF";
 // The language of the texts the server makes for a request (AGI-6.4, AGI-9.2):
 // the interface is Polish; the server answers in English without the header.
@@ -211,7 +214,20 @@ export async function startSession() {
 }
 
 /**
- * The session started by `startSession`, or `null` before it and after a 401.
+ * Open a server in demo mode (`sessionMethods` says `demo`): every visitor has the same
+ * session, without a cookie or a token (A-ADR-073).
+ *
+ * @returns {Promise<SessionState>} With `demo`: the project and the set shown.
+ * @throws {ApiError}
+ */
+export async function visitDemo() {
+  current = await readSession();
+  return current;
+}
+
+/**
+ * The session started by `startSession` or `visitDemo`, or `null` before it and after
+ * a 401.
  *
  * @returns {SessionState|null}
  */
@@ -243,9 +259,10 @@ export function csrfToken() {
  * Send a request to the API.
  *
  * @param {"GET"|"POST"|"PUT"|"PATCH"|"DELETE"} method
- * @param {string} path - Path below `/api/v1`, e.g. `/health`; segments already
+ * @param {string} path - Path below `prefix`, e.g. `/health`; segments already
  *   encoded.
  * @param {object} [options]
+ * @param {string} [options.prefix] - `API_PREFIX`, or `PAGE_PREFIX` for a route of the page's own.
  * @param {Object<string, *>} [options.query] - Query parameters; `null`,
  *   `undefined` and `""` are left out, arrays repeat the name.
  * @param {*} [options.json] - Body sent as JSON.
@@ -255,7 +272,11 @@ export function csrfToken() {
  * @returns {Promise<*>} The JSON answer, `null` for `204`.
  * @throws {ApiError} The server's problem; aborting rejects with `AbortError`.
  */
-export async function request(method, path, { query, json, body, type, signal } = {}) {
+export async function request(
+  method,
+  path,
+  { prefix = API_PREFIX, query, json, body, type, signal } = {},
+) {
   const headers = { Accept: JSON_ANSWERS };
   if (json !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -263,7 +284,7 @@ export async function request(method, path, { query, json, body, type, signal } 
   } else if (body !== undefined) {
     headers["Content-Type"] = type ?? "application/octet-stream";
   }
-  const response = await send(method, API_PREFIX + path + search(query), { headers, body, signal });
+  const response = await send(method, prefix + path + search(query), { headers, body, signal });
   return response.status === 204 ? null : readBody(response, "json", signal);
 }
 
@@ -303,7 +324,7 @@ export async function requestEach(items, send) {
  * with documented query parameters added: the client never composes the
  * addresses of objects itself (`PreviewInfo`).
  *
- * @param {string} address - The address from the answer, under `/api/v1/` of
+ * @param {string} address - The address from the answer, under `/api/` of
  *   this server.
  * @param {Object<string, string|number|null|undefined>} [query] - E.g.
  *   `{style: "hillshade", size: 512}`; `null`, `undefined` and `""` are left out.
@@ -324,7 +345,7 @@ export function apiAddress(address, query = {}) {
  * `features_url` with `{bbox}` and `{zoom}`) with documented query
  * parameters added; its placeholders stay as they are for the map to fill.
  *
- * @param {string} template - From the answer, under `/api/v1/` of this server.
+ * @param {string} template - From the answer, under `/api/` of this server.
  * @param {Object<string, string|number|null|undefined>} [query] - E.g.
  *   `{style: "hypsometry"}`; `null`, `undefined` and `""` are left out.
  * @returns {string} The absolute address, e.g.
@@ -2007,7 +2028,7 @@ export function putProjectAccess(project, change) {
 }
 
 /**
- * Send a report of „Zgłoś uwagę” (`POST /feedback`; any session).
+ * Send a report of „Zgłoś uwagę” (`POST /api/feedback`; any session).
  *
  * @param {FeedbackRequest} report
  * @returns {Promise<FeedbackCreated>}
@@ -2015,18 +2036,18 @@ export function putProjectAccess(project, change) {
  *   characters, a contact over 200, diagnostics over 100,000 as JSON.
  */
 export function submitFeedback(report) {
-  return request("POST", "/feedback", { json: report });
+  return request("POST", "/feedback", { prefix: PAGE_PREFIX, json: report });
 }
 
 /**
- * The `fetch` of the kit's admin views (`element.adminFetch` of
- * `<nogat-admin-feedback>`, nogat/nogat-admin.js): a request to this server's
- * API with the session's CSRF header, kept among the diagnostics like every
+ * The `fetch` of the admin views (`element.adminFetch` of
+ * `<nogat-admin-feedback>`, nogat/nogat-admin.js): a request to this
+ * server with the session's CSRF header, kept among the diagnostics like every
  * other, a lost session told to the `onSessionLost` listeners; the view reads
  * the `Response` itself, a refusal included.
  *
- * @param {string} address - An address under `/api/v1/` of this server, e.g.
- *   `/api/v1/admin/feedback?limit=50&offset=0`.
+ * @param {string} address - An address under `/api/` of this server, e.g.
+ *   `/api/admin/feedback?limit=50&offset=0`.
  * @param {RequestInit} [init] - The view's `method`, `headers`, `body`, `signal`.
  * @returns {Promise<Response>} The answer, whatever its status.
  * @throws {ApiError} No answer came (`network_error`); aborting rejects with `AbortError`.
@@ -2057,9 +2078,9 @@ function keepSession(started) {
   return started;
 }
 
-/** Whether a parsed address is under `/api/v1/` of this origin. */
+/** Whether a parsed address is under `/api/` of this origin: the API or the page's own routes. */
 function isApiUrl(url) {
-  return url.origin === location.origin && url.pathname.startsWith(`${API_PREFIX}/`);
+  return url.origin === location.origin && url.pathname.startsWith(`${PAGE_PREFIX}/`);
 }
 
 /** An address of this server's API as a URL; any other address throws. */

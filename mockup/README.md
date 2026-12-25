@@ -106,7 +106,7 @@ remembered in `localStorage` (`archiwista-mockup:panel-widths`).
 - Assembled by the mockup script on Kartograf libraries (Kartograf does not yet have
   such a report): orthophotomap (WMS index) and BDOT10k
   (county packages); the fields `full_m2`, `sheet_records`,
-  `campaigns_selected` are proposals for Kartograf.
+  `campaigns_selected` of the elevation products come from Kartograf's report.
 - Generated (sample data): a sewer network in the project's data folder
   and its snapshots (`data/own/kanalizacja.json`) — this is not
   real data.

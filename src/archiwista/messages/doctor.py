@@ -247,6 +247,11 @@ MESSAGES = {
         "Project {name} ({path}): its folders cannot be read",
         "Projekt {name} ({path}): nie można odczytać jego folderów",
     ),
+    "project_id_shared": Text(
+        "Project folders with one id, so with one sharing and one history: {paths}",
+        "Foldery projektów o jednym id, a więc o wspólnym udostępnieniu"
+        " i wspólnej historii: {paths}",
+    ),
     "data_dir_ok": Text(
         "Data folder (state database, areas): {path} ({origin})",
         "Folder danych (baza stanu, obszary): {path} ({origin})",

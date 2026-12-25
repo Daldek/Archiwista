@@ -8,6 +8,7 @@ at an empty tree) and pin the report to what Kartograf's own writers leave.
 """
 
 import json
+import os
 from pathlib import Path
 
 import kartograf
@@ -69,7 +70,7 @@ def test_default_root_reads_no_store(
     def sized(*args: object, **kwargs: object) -> int:
         raise AssertionError("the default root must not size the store")
 
-    monkeypatch.setattr("kartograf.config._tree_size", sized)
+    monkeypatch.setattr(os, "scandir", sized)
 
     # Act
     root = adapter.default_root()

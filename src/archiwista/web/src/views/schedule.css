@@ -6,8 +6,24 @@
 .schedule-head .hint { margin: 0; }
 .schedule-head .btn { flex: none; }
 
+/* Columns keep a readable width; a narrower page scrolls the table, with a shade at each
+   edge that hides more of it: the surface's cover moves with the content, the shade under
+   it stays with the box. */
+.schedule-wrap {
+  --cover: var(--surface) 40%, transparent;
+  --shade: color-mix(in srgb, var(--text) 28%, transparent), transparent;
+  background:
+    linear-gradient(to right, var(--cover)) left / 48px 100% no-repeat local,
+    linear-gradient(to left, var(--cover)) right / 48px 100% no-repeat local,
+    linear-gradient(to right, var(--shade)) left / 14px 100% no-repeat scroll,
+    linear-gradient(to left, var(--shade)) right / 14px 100% no-repeat scroll,
+    var(--surface);
+}
+.schedule-scroll { display: none; }
 .schedule-table td { vertical-align: top; overflow-wrap: anywhere; }
-.schedule-table th:last-child { width: 1%; }
+.schedule-table th { min-width: 136px; }
+.schedule-table th:nth-child(2) { min-width: 260px; }
+.schedule-table th.schedule-actions-head { width: 1%; }
 .schedule-cell { display: grid; gap: 4px; justify-items: start; min-width: 0; }
 .schedule-line { font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
 .schedule-sub { font-size: var(--text-sm); line-height: 1.4; color: var(--text-2); }
@@ -18,6 +34,10 @@
 .schedule-more > td { padding-top: 0; }
 .schedule-more .problem, .schedule-more .job-status { max-width: 960px; }
 .table-wrap tbody tr.schedule-more:hover td { background: transparent; }
+
+@media (max-width: 860px) {
+  .schedule-scroll { display: block; }
+}
 
 /* the form of an entry, in a modal window */
 .schedule-form { display: grid; gap: 12px; }

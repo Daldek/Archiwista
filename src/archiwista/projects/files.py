@@ -19,6 +19,9 @@ validates the result, writes it beside the file under a name of its own,
 directory where the platform allows: a failed write leaves the file whole.
 The area files are written the same way, without the lock: a file of
 another area has another name, and one of the same name and content is kept.
+One write is not a person's command: ``give_project_id`` writes the member ``id``
+into a file that has none when the project is loaded, once, and keeps the file as
+it was beside it (``ID_COPY_NAME``, A-ADR-071).
 ``remove_project_files`` removes, under the lock, only what Archiwista wrote
 in a project's directory (the file, the area files and the exports, under
 both names) and the directory itself when nothing else is left in it.
@@ -76,6 +79,7 @@ from archiwista.projects.document import (
     document_json,
     format_time,
     invalid_file,
+    new_project_id,
     parse_document,
 )
 from archiwista.sandbox import owner_alive, process_owner
@@ -87,9 +91,14 @@ if TYPE_CHECKING:
 # How long a change waits for a lock another writer holds, and how often it
 # looks again.
 LOCK_WAIT_S = 5.0
+# A scan reads many projects: it waits less for the lock of one that has no id
+# yet, which the next scan gives it.
+ID_LOCK_WAIT_S = 1.0
 LOCK_POLL_S = 0.1
 # The file inside a lock naming who holds it.
 LOCK_OWNER = "owner"
+# The project file as it was before it got its ``id``, kept beside it.
+ID_COPY_NAME = ".archiwista-project.before-id.json"
 # An area file Archiwista writes: ``<area id>.geojson``, the id 16 hexadecimal
 # digits (``archiwista.areas.AREA_ID_CHARS``; that module imports the index).
 _AREA_FILE = re.compile(r"[0-9a-f]{16}\.geojson")
@@ -125,11 +134,20 @@ def read_project_json(directory: Path) -> dict[str, Any]:
         permission), ``too_large`` (over ``MAX_PROJECT_FILE_BYTES``),
         ``invalid_json`` (no UTF-8 JSON) or ``object`` (no JSON object).
     """
+    return _json_object(_read_content(directory))
+
+
+def _read_content(directory: Path) -> bytes:
+    """Return the bytes of a project file, one over the limit at most."""
     try:
         with open(directory / PROJECT_FILE, "rb") as file:
-            content = file.read(MAX_PROJECT_FILE_BYTES + 1)
+            return file.read(MAX_PROJECT_FILE_BYTES + 1)
     except OSError as error:
         raise invalid_file("", "unreadable", error.strerror or str(error)) from None
+
+
+def _json_object(content: bytes) -> dict[str, Any]:
+    """Return the JSON object of a project file's bytes."""
     if len(content) > MAX_PROJECT_FILE_BYTES:
         raise invalid_file("", "too_large")
     try:
@@ -280,11 +298,82 @@ def _apply_change(
     if change is not None:
         change(data)
     document = parse_document(data)
+    _write_atomic(path, _file_content(data))
+    return document
+
+
+def _file_content(data: dict[str, Any]) -> bytes:
+    """Return a project file's bytes, refused over the limit."""
     content = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
     if len(content) > MAX_PROJECT_FILE_BYTES:
         raise invalid_file("", "too_large")
-    _write_atomic(path, content)
-    return document
+    return content
+
+
+def give_project_id(
+    directory: Path, *, wait_s: float = ID_LOCK_WAIT_S
+) -> tuple[ProjectDocument, os.stat_result]:
+    """Write a stable ``id`` into a project file that has none (A-ADR-071).
+
+    Under the project's lock the file is read again, so of several processes that
+    load one project at once a single one writes and the others return the ``id``
+    it wrote. The file as it was is kept first (``ID_COPY_NAME``; a copy kept
+    before stays). Then the file is written whole or not at all, every other
+    member as it was, with its earlier modification time: the project itself did
+    not change. Without ``id`` again, or with the copy put back, the file is what
+    it was.
+
+    Parameters
+    ----------
+    directory : Path
+        The project directory.
+    wait_s : float, optional
+        How long a lock held by another writer is waited for.
+
+    Returns
+    -------
+    tuple of ProjectDocument and os.stat_result
+        The project as the file now holds it and the file's stamp, taken while
+        the lock is held.
+
+    Raises
+    ------
+    ProjectFileError
+        The file is invalid, of a newer format, or a symbolic link
+        (``unreadable``): a link's target may belong to several projects.
+    ProjectLockedError
+        Another writer held the lock past ``wait_s``.
+    ProjectFileWriteError
+        The lock, the copy or the file could not be written (a directory that is
+        read only); the file stays as it was.
+    """
+    path = directory / PROJECT_FILE
+    with project_lock(directory, wait_s=wait_s):
+        try:
+            status = os.lstat(path)
+        except OSError as error:
+            raise invalid_file("", "unreadable", error.strerror or str(error)) from None
+        if stat.S_ISLNK(status.st_mode):
+            raise invalid_file("", "unreadable", "symbolic link")
+        content = _read_content(directory)
+        data = _json_object(content)
+        document = parse_document(data)
+        if document.id is not None:
+            return document, status
+        data = {
+            "schema": data["schema"],
+            "id": new_project_id(),
+            **{name: value for name, value in data.items() if name != "id"},
+        }
+        document = parse_document(data)
+        written = _file_content(data)
+        copy = directory / ID_COPY_NAME
+        if not os.path.lexists(copy):
+            _write_atomic(copy, content)
+        _write_atomic(path, written)
+        with suppress(OSError):  # a file system that keeps no times
+            os.utime(path, ns=(status.st_atime_ns, status.st_mtime_ns))
+        return document, os.stat(path)
 
 
 def remove_project_files(
@@ -296,7 +385,8 @@ def remove_project_files(
     cannot read, as it writes over none. Then the exports go whole
     (``exports/`` and ``eksport/``), the area files (``<area id>.geojson``)
     of ``areas/`` and ``obszary/`` go and each folder with them when nothing
-    else is in it, and the project file goes last. Any other entry stays: the
+    else is in it, and the project file goes last, after the copy kept when it
+    got its ``id``. Any other entry stays: the
     own data (``data/`` or ``dane/`` with its snapshots) and any file a person
     put there. A symbolic link of one of those names is left as it is. After
     the lock is released, the directory itself is removed when it is empty.
@@ -337,6 +427,7 @@ def remove_project_files(
             _remove_area_files(directory / names.areas)
         path = directory / PROJECT_FILE
         try:
+            (directory / ID_COPY_NAME).unlink(missing_ok=True)
             path.unlink()
         except OSError as error:
             raise _removal_failed(path, error) from error

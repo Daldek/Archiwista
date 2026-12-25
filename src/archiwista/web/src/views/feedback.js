@@ -1,7 +1,7 @@
 /**
  * „Zgłoszenia” (docs/SPEC.md 6.5 and 9.2; administrators): the reports people
- * sent with „Zgłoś uwagę” (feedback.js), shown by Nogat's kit view
- * `<nogat-admin-feedback>` (nogat/nogat-admin.js, DEV-15.13) alone in this
+ * sent with „Zgłoś uwagę” (feedback.js), shown by the component
+ * `<nogat-admin-feedback>` (nogat/nogat-admin.js, A-ADR-069) alone in this
  * view: 50 a page, newest first, the unread count, „Tylko nieprzeczytane”,
  * marking read and unread, „Usuń” after a confirmation, and each report's
  * `context` (the account, the contact, the page, the browser and the attached
@@ -13,7 +13,7 @@
  */
 
 import "../../nogat/nogat-admin.js";
-import { adminFetch, API_PREFIX } from "../api.js";
+import { adminFetch, PAGE_PREFIX } from "../api.js";
 import { html, loadStylesheet } from "../ui.js";
 
 await Promise.all([
@@ -21,10 +21,10 @@ await Promise.all([
   loadStylesheet(new URL("./admin.css", import.meta.url)),
 ]);
 
-/** The core feedback route of DEV-15.13 under Archiwista's API prefix. */
-const ENDPOINT = `${API_PREFIX}/admin/feedback`;
+/** The administrators' reports, a route of the page's own (Nogat DEV-15.22). */
+const ENDPOINT = `${PAGE_PREFIX}/admin/feedback`;
 
-/** Give the kit's view Archiwista's requests before its first one. */
+/** Give the view Archiwista's requests before its first one. */
 function attach(element) {
   if (element) element.adminFetch = adminFetch;
 }

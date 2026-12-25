@@ -39,7 +39,7 @@ feedback reports, ``schedule.manage`` with the download schedule):
   it may do exactly what they may now.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import datetime
 from typing import Literal
@@ -223,8 +223,8 @@ class Authorizer:
             ``store.scan``, ``job.cancel``, ``log.read`` or ``feedback.manage``.
         resource : str or None, optional
             For ``project.view``, ``project.share`` and ``project.write``: the
-            project's access key (``access_key`` of its directory,
-            ``ProjectRef.access_key``); for ``job.cancel``: the job's
+            project's access key (``ProjectRef.access_key``: its stable
+            ``id``, or its directory); for ``job.cancel``: the job's
             ``actor``; unused otherwise.
 
         Raises
@@ -297,13 +297,10 @@ class Authorizer:
         """
         if ADMIN in principal.roles:
             return ALL_PROJECTS
-        granted: set[str] = set()
-        denied: set[str] = set()
-        for access in self.state.project_accesses():
-            (granted if _admits(principal, access) else denied).add(access.project)
+        admitted = _by_key(self.state.project_accesses(), principal, _admits)
         return ProjectVisibility(
-            granted=frozenset(granted),
-            denied=frozenset(denied),
+            granted=frozenset(key for key, admits in admitted.items() if admits),
+            denied=frozenset(key for key, admits in admitted.items() if not admits),
             unlisted=self.default_project_visibility == "public",
         )
 
@@ -318,12 +315,29 @@ class Authorizer:
         """
         if ADMIN in principal.roles:
             return _any_project
-        owned = frozenset(
-            access.project
-            for access in self.state.project_accesses()
-            if _owns(principal, access)
-        )
-        return owned.__contains__
+        owned = _by_key(self.state.project_accesses(), principal, _owns)
+        return lambda key: owned.get(key, False)
+
+
+def _by_key(
+    accesses: Iterable[ProjectAccessRecord],
+    principal: Principal,
+    allows: Callable[[Principal, ProjectAccessRecord], bool],
+) -> dict[str, bool]:
+    """Return what each access entry says to ``principal``, by project key.
+
+    An entry answers for its project and for the directory the project of that
+    ``id`` lies in, before any entry left under the directory itself, as
+    ``StateStore.project_access`` reads it.
+    """
+    entries = [(access, allows(principal, access)) for access in accesses]
+    found = {access.project: allowed for access, allowed in entries}
+    found.update(
+        (access.directory, allowed)
+        for access, allowed in entries
+        if access.directory is not None
+    )
+    return found
 
 
 def _any_project(key: str) -> bool:

@@ -222,7 +222,7 @@ def _entry_line(item: ActionEntryModel) -> str:
         at=item.at.isoformat(timespec="seconds"),
         actor=actor,
         action=lookup(f"log.action_{item.action.replace('.', '_')}", item.action),
-        target=item.target,
+        target=item.target_path or item.target,
         outcome=label("log.outcome", item.outcome),
     )
 

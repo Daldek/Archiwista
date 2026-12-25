@@ -28,6 +28,7 @@
 
 import { listProducts, listSlots, listStationDatasets } from "../api.js";
 import { useApp } from "../context.js";
+import { inDemo } from "../demo.js";
 import { count, int } from "../format.js";
 import { NARROW, useMedia, useResource, useSize } from "../hooks.js";
 import { catalog as L } from "../labels/catalog.js";
@@ -299,8 +300,10 @@ export default function Catalog({ route }) {
                 ? html`<${Link} view="map" params=${pick(query, MAP_PARAMS)} class="btn sm"
                     title=${L.result.show_on_map_title}><${Icon} name="map" size=${14} />${L.result.show_on_map}</${Link}>`
                 : null}
-              <span class="cat-api"><${Tech} value=${[[L.result.api_title, apiAddress(query)]]}>
-                <span class="faint">${L.result.api}</span></${Tech}></span>
+              ${inDemo()
+                ? null
+                : html`<span class="cat-api"><${Tech} value=${[[L.result.api_title, apiAddress(query)]]}>
+                    <span class="faint">${L.result.api}</span></${Tech}></span>`}
             </div>`}
         ${!panel && activeFilters.length
           ? html`<${ActiveFilters} names=${activeFilters} query=${query} stores=${stores}

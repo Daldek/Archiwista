@@ -26,7 +26,7 @@ from archiwista.projects.exports import (
 from archiwista.services.projects import ProjectExportDone
 
 _PATH_EXAMPLE: dict[str, Any] = {
-    "local": f"/mnt/nas/projekty/raba/{ENGLISH.exports}/raba-2024",
+    "local": f"/srv/data/projekty/raba/{ENGLISH.exports}/raba-2024",
     "aliases": [f"P:\\raba\\{ENGLISH.exports}\\raba-2024"],
     "personal": None,
 }

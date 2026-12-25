@@ -349,7 +349,8 @@ def test_export_import_gives_the_same_matrix(
     assert document["schema"] == "archiwista-state/1"
     assert [password["hash"] for password in document["passwords"]] == [HASH]
     assert {key: value for key, value in copy.items() if key != "exported_at"} == {
-        key: value for key, value in document.items() if key != "exported_at"
+        **{key: value for key, value in document.items() if key != "exported_at"},
+        "project_ids": [],
     }
 
 
@@ -415,7 +416,8 @@ def test_backup_round_trips_passwords_preferences_and_actions(tmp_path: Path) ->
 
     # Assert
     assert {key: value for key, value in again.items() if key != "exported_at"} == {
-        key: value for key, value in document.items() if key != "exported_at"
+        **{key: value for key, value in document.items() if key != "exported_at"},
+        "project_ids": [],
     }
     assert [(user.id, user.password) for user in restored.users] == [
         ("ada", "set"),
@@ -443,7 +445,8 @@ def test_backup_written_as_version_2_imports_as_version_1(tmp_path: Path) -> Non
 
     # Assert
     assert {key: value for key, value in again.items() if key != "exported_at"} == {
-        key: value for key, value in document.items() if key != "exported_at"
+        **{key: value for key, value in document.items() if key != "exported_at"},
+        "project_ids": [],
     }
 
 

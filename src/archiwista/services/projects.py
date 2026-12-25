@@ -78,6 +78,7 @@ from archiwista.projects import (
     clean_name,
     group_state,
     make_project_directories,
+    new_project_id,
     read_project_file,
     remove_project_files,
     rule_text,
@@ -97,6 +98,7 @@ from archiwista.services.problems import Problem, explain
 from archiwista.services.project_jobs import chosen_groups
 from archiwista.sources import ExportFolderAdapter, GeoAdapter
 from archiwista.sources.registry import PluginRegistry
+from archiwista.state import StateStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -384,9 +386,12 @@ def create_project(
             created_by=actor.id,
             area=None if area is None else write_area_file(directory, area, "en"),
             layout="en",
+            id=new_project_id(),
         ),
     )
-    project = record_changed(registry, settings, index_path, directory)
+    project = record_changed(
+        registry, settings, index_path, authorizer.state, directory
+    )
     authorizer.state.add_project(
         key,
         owner=None if actor.id == LOCAL_PRINCIPAL_ID else actor.id,
@@ -445,7 +450,7 @@ def update_project(
         before={"name": project.name, "description": project.description},
         after={"name": document.name, "description": document.description},
     )
-    return record_changed(registry, settings, index_path, directory)
+    return record_changed(registry, settings, index_path, authorizer.state, directory)
 
 
 def set_area(
@@ -510,7 +515,7 @@ def set_area(
         after={"area": path},
         details={"area_id": area_id},
     )
-    return record_changed(registry, settings, index_path, directory)
+    return record_changed(registry, settings, index_path, authorizer.state, directory)
 
 
 def _require_no_closed_set(data: dict[str, Any]) -> None:
@@ -597,7 +602,7 @@ def set_store(
         after=dict(entry),
         details={"store": store},
     )
-    return record_changed(registry, settings, index_path, directory)
+    return record_changed(registry, settings, index_path, authorizer.state, directory)
 
 
 @dataclass(frozen=True, slots=True)
@@ -706,7 +711,9 @@ def delete_project(
     stay, and the directory goes only when it is then empty
     (``remove_project_files``).
     Then the project's rows of the index and its access entry go, and
-    ``project.delete`` is logged (its name, path and the entries ``kept``).
+    ``project.delete`` is logged (its name, path and the entries ``kept``);
+    the access entry stays while another directory holds a copy of the project
+    with the same ``id`` (A-ADR-071).
     No store is touched: the pinned versions stay in it (A-ADR-049 decision
     16 and its erratum).
 
@@ -748,10 +755,14 @@ def delete_project(
     kept = remove_project_files(directory)
     with IndexWriter(index_path) as writer:
         writer.remove_project(project.key)
+        copied = any(
+            item == project.access_key for _, item, _ in writer.project_places()
+        )
     authorizer.state.remove_project(
         project.access_key,
         actor=actor,
-        details={"name": project.name, "path": project.path, "kept": list(kept)},
+        keep_access=copied,
+        details={"name": project.name, "path": project.directory, "kept": list(kept)},
     )
     return kept
 
@@ -1008,6 +1019,7 @@ def record_changed(
     registry: PluginRegistry,
     settings: AppSettings,
     index_path: Path,
+    state: StateStore,
     directory: Path,
 ) -> str:
     """Record a changed project in the index as a scan reads it; return its key."""
@@ -1015,6 +1027,7 @@ def record_changed(
     with IndexWriter(index_path) as writer:
         return record_project(
             writer,
+            state,
             directory,
             stores=settings.stores,
             host_store=settings.derived.store,

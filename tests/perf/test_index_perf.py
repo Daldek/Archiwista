@@ -36,6 +36,7 @@ from archiwista.sources import (
     SourceEntry,
 )
 from archiwista.sources.registry import load_registry
+from archiwista.state import StateStore
 
 pytestmark = pytest.mark.perf
 
@@ -86,6 +87,7 @@ def built() -> Iterator[_Build]:
         config = StoreConfig(id=STORE, name=STORE, kartograf=root, kind="local")
         scan_projects(
             writer,
+            state=StateStore(output / "state.sqlite"),
             project_dirs=[output / "projects"],
             stores=[config],
             host_store=None,

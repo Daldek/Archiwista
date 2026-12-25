@@ -40,7 +40,7 @@ from archiwista.index import IndexWriter, initialize
 from archiwista.index.projects import record_project
 from archiwista.jobs import JobSupervisor
 from archiwista.project_layout import ENGLISH, POLISH
-from archiwista.projects import PROJECT_FILE, read_project_json
+from archiwista.projects import ID_COPY_NAME, PROJECT_FILE, read_project_json
 from archiwista.sources.registry import load_registry
 from archiwista.state import StateStore
 from tests.fixtures.api_session import Api, assert_problem, running_api
@@ -54,7 +54,12 @@ from tests.fixtures.permissions import (
     principal,
     share,
 )
-from tests.fixtures.project_folders import AREA, OldProject, write_old_project
+from tests.fixtures.project_folders import (
+    AREA,
+    OldProject,
+    project_id,
+    write_old_project,
+)
 
 STORE = "zespol"
 AREA_FILE = f"{AREA.id}.geojson"
@@ -112,6 +117,7 @@ def _world(tmp_path: Path) -> World:
         writer.sync_stores({STORE: config.roots()})
         key = record_project(
             writer,
+            StateStore(paths.state_file),
             project.directory,
             stores=settings.stores,
             host_store=None,
@@ -269,7 +275,7 @@ def test_the_route_plans_migrates_and_then_finds_the_project_unchanged(
         assert [(e.actor, e.target, e.before, e.after, e.details) for e in entries] == [
             (
                 "olga",
-                access_key(directory),
+                project_id(directory),
                 {"layout": "pl"},
                 {"layout": "en"},
                 {
@@ -425,7 +431,7 @@ def test_the_command_plans_and_migrates_as_the_route_does(
     assert str(directory / ENGLISH.exports) in migrated[1]
     assert read_project_json(directory)["layout"] == "en"
     assert sorted(os.listdir(directory)) == sorted(
-        [PROJECT_FILE, ENGLISH.areas, ENGLISH.data, ENGLISH.exports]
+        [ID_COPY_NAME, PROJECT_FILE, ENGLISH.areas, ENGLISH.data, ENGLISH.exports]
     )
     assert again[0] == 0, again[2]
     assert json.loads(again[1])["status"] == "unchanged"
@@ -436,5 +442,5 @@ def test_the_openapi_document_has_the_route(tmp_path: Path) -> None:
     with served(tmp_path) as made:
         document = made.api.session(LOCAL_OWNER).request("GET", "/openapi.json").json()
 
-    operation = document["paths"]["/api/v1/projects/{project}/migration"]["post"]
+    operation = document["paths"]["/projects/{project}/migration"]["post"]
     assert {"200", "403", "404", "409", "500"} <= set(operation["responses"])

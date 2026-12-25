@@ -55,6 +55,7 @@ class Caller:
     ) -> httpx.Response:
         """Send ``method path`` under ``/api/v1`` with the session cookie.
 
+        A path that starts with ``/api/`` is sent as it is (the page's own routes).
         Every request carries the session's CSRF token unless ``csrf`` is off,
         and the ``Accept-Language`` header when ``accept_language`` is given.
         """
@@ -63,8 +64,9 @@ class Caller:
             headers[CSRF_HEADER] = self.csrf
         if accept_language is not None:
             headers["accept-language"] = accept_language
+        address = path if path.startswith("/api/") else f"/api/v1{path}"
         response: httpx.Response = self.client.request(
-            method, f"/api/v1{path}", json=json, headers=headers
+            method, address, json=json, headers=headers
         )
         return response
 

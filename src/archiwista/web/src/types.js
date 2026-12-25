@@ -37,14 +37,26 @@
  *   (`hydrolog`), as the table `gui` of `nogat.toml` lists them: each one's address,
  *   absolute or a path on this host; empty without the table. The menu „Aplikacje” of
  *   the top bar lists them (A-ADR-054).
+ * @property {{project: string, set: string, notice: NoticeBlock[]}} [demo] - In demo
+ *   mode only: the project, its one set shown (A-ADR-073) and the deployment's notice.
+ */
+
+/**
+ * A block of a demo's notice (A-ADR-074): plain texts, a link's address beside its own.
+ *
+ * @typedef {object} NoticeBlock
+ * @property {"heading"|"paragraph"|"quote"|"list"} kind
+ * @property {number} [level] - Of a heading, 1 to 6.
+ * @property {{text: string, href: string|null}[]} [spans]
+ * @property {{text: string, href: string|null}[][]} [items] - Of a list.
  */
 
 /**
  * How a session starts on this server (`GET /session/methods`, no session).
  *
  * @typedef {object} SessionMethods
- * @property {"local"|"team"} mode - `local`: one person, one-time tokens;
- *   `team`: people sign in with accounts.
+ * @property {"local"|"team"|"demo"} mode - `local`: one person, one-time tokens;
+ *   `team`: people sign in with accounts; `demo`: anyone looks, nobody signs in.
  * @property {boolean} password - Signing in with an account's password.
  * @property {boolean} proxy - This request came from the company's trusted
  *   reverse proxy naming a person: `POST /session/proxy` signs them in.
@@ -1910,7 +1922,7 @@
  * A prefix on the server and the same place on the person's computer (v0.4).
  *
  * @typedef {object} PathAlias
- * @property {string} server - Absolute prefix on the server, e.g. `/mnt/nas/`.
+ * @property {string} server - Absolute prefix on the server, e.g. `/srv/data/`.
  * @property {string} personal - The same place on the person's computer, e.g. `Y:\`.
  */
 
@@ -1945,7 +1957,7 @@
 
 /**
  * A background job: `202` of POST …/scan, …/footprints, …/link-check, …/preview,
- * `/projects/{project}/scan` and …/snapshots, `GET /jobs/{job}` and the items of
+ * `/projects/{project}/scan` and …/snapshots, `GET /jobs/{job_id}` and the items of
  * `GET /jobs`.
  *
  * @typedef {object} JobDetail
@@ -2024,7 +2036,7 @@
  */
 
 /**
- * The end of a job's log (`GET /jobs/{job}/log`): its worker's standard error,
+ * The end of a job's log (`GET /jobs/{job_id}/log`): its worker's standard error,
  * in English.
  *
  * @typedef {object} JobLog
@@ -2059,7 +2071,7 @@
  */
 
 /**
- * Handlers of a job's event stream (`GET /jobs/{job}/events`, SSE).
+ * Handlers of a job's event stream (`GET /jobs/{job_id}/events`, SSE).
  *
  * @typedef {object} JobHandlers
  * @property {(data: {current: number, total: number}) => void} [onProgress] - A scan
@@ -2883,7 +2895,7 @@
  */
 
 /**
- * The plans a `check` job kept (`GET /jobs/{job}/plan`): their totals and the
+ * The plans a `check` job kept (`GET /jobs/{job_id}/plan`): their totals and the
  * plan of each call planned (a call whose check failed has none).
  *
  * @typedef {object} ActionPlanInfo
@@ -2903,7 +2915,7 @@
  */
 
 /**
- * A report of „Zgłoś uwagę” (`POST /feedback`): Hydrograf's limits.
+ * A report of „Zgłoś uwagę” (`POST /api/feedback`): Hydrograf's limits.
  *
  * @typedef {object} FeedbackRequest
  * @property {string} message - 1 to 5,000 characters; blank is refused.
@@ -2962,7 +2974,7 @@
  * The newest run of an entry, the scheduler's or a person's („Uruchom teraz”).
  *
  * @typedef {object} ScheduleRun
- * @property {string} job - Job id (`GET /jobs/{job}`).
+ * @property {string} job - Job id (`GET /jobs/{job_id}`).
  * @property {JobDetail["state"]} state
  * @property {string} actor - Who started it: `local` or an account.
  * @property {JobDetail["actor_kind"]} actor_kind - `scheduler` for a scheduled run.

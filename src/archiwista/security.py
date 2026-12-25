@@ -72,7 +72,13 @@ from starlette.requests import HTTPConnection
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from archiwista.api import API_PREFIX, DOCS_PATH, FORMER_DOCS_PATH, OPENAPI_PATH
+from archiwista.api import (
+    API_PREFIX,
+    DOCS_PATH,
+    FORMER_DOCS_PATH,
+    OPENAPI_PATH,
+    PAGE_PREFIX,
+)
 from archiwista.api.errors import ApiError, DenialLog, problem_response
 from archiwista.auth import Principal, PrincipalKind
 from archiwista.auth.authorize import session_principal
@@ -103,8 +109,8 @@ METHODS_PATH = f"{SESSION_PATH}/methods"
 SERVER_PATH = f"{API_PREFIX}/server"
 PASSWORD_PATH = f"{SESSION_PATH}/password"
 PROXY_PATH = f"{SESSION_PATH}/proxy"
-# The administrators' API, whose every answer is ``no-store`` (Nogat DEV-15.13).
-ADMIN_PATH = f"{API_PREFIX}/admin"
+# The administrators' routes of the page, whose every answer is ``no-store``.
+ADMIN_PATH = f"{PAGE_PREFIX}/admin"
 # What a session signed in with a temporary password may do until it changes
 # it: read itself, change the password, sign out (ASVS 6.4.1).
 PASSWORD_CHANGE_ROUTES = frozenset(
@@ -1237,6 +1243,30 @@ class _Rejection:
         )
 
 
+def request_rejection(
+    connection: HTTPConnection, method: str, path: str, transport: Transport
+) -> _Rejection | None:
+    """Return why the rules that need no session refuse a request, or ``None``.
+
+    ``Host`` (``invalid_host``), then ``Origin`` and ``Sec-Fetch-Site``
+    (``csrf_rejected``, ``origin_rejection``): the same in the normal and in the
+    demo mode.
+    """
+    host = connection.headers.get("host", "").lower()
+    if host not in transport.hosts:
+        if transport.team:
+            text = message("api.invalid_host_team", origin=transport.origin)
+        else:
+            port = urlsplit(transport.origin).port
+            text = message("api.invalid_host", port=port)
+        return _Rejection("forbidden", "invalid_host", text)
+    origin = transport.origin if transport.team else f"http://{host}"
+    reason = origin_rejection(method, path, connection.headers, origin)
+    if reason is not None:
+        return _Rejection("forbidden", "csrf_rejected", reason)
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class _Authorized:
     session: Session
@@ -1275,7 +1305,7 @@ class SecurityMiddleware:
     ``Referrer-Policy: no-referrer`` and ``X-Content-Type-Options: nosniff``,
     in team mode
     ``Strict-Transport-Security``; ``/api/v1/session*`` and
-    ``/api/v1/admin/*`` also ``Cache-Control: no-store`` (Nogat DEV-15.13).
+    ``/api/admin/*`` also ``Cache-Control: no-store``.
     ``X-Forwarded-Host`` is never read.
 
     Parameters
@@ -1322,21 +1352,12 @@ class SecurityMiddleware:
             return
         path: str = scope["path"]
         method: str = scope["method"]
-        csp = DOCS_CSP if _is_docs(path) else csp_header(self._settings())
-        security_headers = [
-            ("content-security-policy", csp),
-            ("referrer-policy", "no-referrer"),
-            ("x-content-type-options", "nosniff"),
-        ]
-        if self._transport.team:
-            security_headers.append(("strict-transport-security", HSTS))
-        if _is_unstored(path):
-            security_headers.append(("cache-control", "no-store"))
+        headers_sent = security_headers(path, self._settings(), self._transport)
 
         async def send_secured(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                for name, value in security_headers:
+                for name, value in headers_sent:
                     headers[name] = value
             await send(message)
 
@@ -1391,13 +1412,9 @@ class SecurityMiddleware:
     def _check(
         self, connection: HTTPConnection, method: str, path: str
     ) -> _Rejection | _Authorized | None:
-        host = connection.headers.get("host", "").lower()
-        if host not in self._transport.hosts:
-            return _Rejection("forbidden", "invalid_host", self._invalid_host())
-        origin = self._transport.origin if self._transport.team else f"http://{host}"
-        reason = origin_rejection(method, path, connection.headers, origin)
-        if reason is not None:
-            return _Rejection("forbidden", "csrf_rejected", reason)
+        rejection = request_rejection(connection, method, path, self._transport)
+        if rejection is not None:
+            return rejection
         if not _is_api(path) or _is_public(method, path):
             return None
         session_id = connection.cookies.get(self._cookie)
@@ -1436,12 +1453,6 @@ class SecurityMiddleware:
                 "unauthorized", "session_required", ended, hint, audit=False
             )
         return _Authorized(extended, principal)
-
-    def _invalid_host(self) -> str:
-        if self._transport.team:
-            return message("api.invalid_host_team", origin=self._transport.origin)
-        port = urlsplit(self._transport.origin).port
-        return message("api.invalid_host", port=port)
 
 
 # Route dependencies --------------------------------------------------------
@@ -1525,6 +1536,23 @@ def session_watch(request: Request) -> Callable[[], Principal | None]:
 
 
 # Response headers ----------------------------------------------------------
+
+
+def security_headers(
+    path: str, settings: AppSettings, transport: Transport
+) -> list[tuple[str, str]]:
+    """Return the security headers of every answer to a path, problems included."""
+    csp = DOCS_CSP if _is_docs(path) else csp_header(settings)
+    headers = [
+        ("content-security-policy", csp),
+        ("referrer-policy", "no-referrer"),
+        ("x-content-type-options", "nosniff"),
+    ]
+    if transport.team:
+        headers.append(("strict-transport-security", HSTS))
+    if _is_unstored(path):
+        headers.append(("cache-control", "no-store"))
+    return headers
 
 
 def csp_header(settings: AppSettings) -> str:

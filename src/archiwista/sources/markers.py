@@ -27,9 +27,10 @@ STORE_MARKERS: Mapping[str, str] = MappingProxyType(
     {
         "kartograf": "kartograf-store.json",
         "obserwator": "obserwator-store.json",
+        "koga": "koga-store.json",
     }
 )
-"""Marker file name of the store root by producer id."""
+"""Marker file name of the store root by tool; Koga's store is no source here."""
 
 DATA_MARKERS: Mapping[str, str] = MappingProxyType(
     {"obserwator": "obserwator-data.json"}

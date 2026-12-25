@@ -11,7 +11,9 @@ teraz” shows offline mode's refusal; through „Nowy wpis” they add a second
 entry from a pasted command line with the pattern „Co tydzień w … o …”,
 waiting for the first (an identifier the server refuses is said at its
 field), and remove it after the question. Each change is in ``config.toml``,
-and no job ran. A person without the role ``admin`` sees the table only. With
+and no job ran. A person without the role ``admin`` sees the table only. On a phone the
+columns keep their width and the table says and shows that it scrolls. An
+administrator without „zapis do magazynu” reads what „Uruchom teraz” needs. With
 ``ARCHIWISTA_SCREENSHOTS=<directory>`` the tab with both entries is kept as
 ``harmonogram.png``.
 """
@@ -24,7 +26,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Locator, Page, ViewportSize, expect
 
 from archiwista.config import AppSettings, ScheduleEntry, StoreConfig
 from archiwista.state import StateStore
@@ -54,6 +56,15 @@ COLUMNS = (
     "Następne uruchomienie",
     "Stan",
 )
+PHONE: ViewportSize = {"width": 390, "height": 844}
+SCROLL = "Przesuń tabelę w bok, aby zobaczyć pozostałe kolumny."
+# How far the table reaches past its box, the page past the window, and the widths of
+# its columns.
+TABLE = """(table) => ({
+  hidden: table.parentElement.scrollWidth - table.parentElement.clientWidth,
+  overflow: document.documentElement.scrollWidth - innerWidth,
+  widths: [...table.querySelectorAll("thead th")].map((cell) => cell.offsetWidth),
+})"""
 # The browser's time zone (``recording_tab`` of tests/e2e/conftest.py).
 BROWSER_ZONE = ZoneInfo("Europe/Warsaw")
 
@@ -250,4 +261,59 @@ def test_schedule_view_is_read_only_without_the_role_admin(
     expect(page.get_by_role("columnheader", name="Działania")).to_have_count(0)
     expect(night.get_by_role("group")).to_have_count(0)
     expect(page.get_by_role("button", name="Nowy wpis")).to_have_count(0)
+    tab.assert_clean()
+
+
+def test_schedule_table_keeps_its_columns_readable_and_scrolls_on_a_phone(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """At 390 px every column keeps its width, with a cue to scroll; at 1440 none."""
+    # Arrange
+    served = serve_schedule(serve, tmp_path)
+    page = tab.page
+    fragment = urlsplit(served.token_url()).fragment
+    table = page.get_by_role("table", name="Harmonogram pobrań")
+    page.goto(f"{served.base}/?view=jobs&tab=schedule#{fragment}")
+    expect(table).to_be_visible()
+    wide = table.evaluate(TABLE)
+    expect(page.get_by_text(SCROLL)).to_be_hidden()
+
+    # Act
+    page.set_viewport_size(PHONE)
+
+    # Assert
+    expect(page.get_by_text(SCROLL)).to_be_visible()
+    narrow = table.evaluate(TABLE)
+    assert (wide["hidden"], wide["overflow"], narrow["overflow"]) == (0, 0, 0)
+    assert narrow["hidden"] > 0
+    assert min(narrow["widths"]) >= 136
+    assert narrow["widths"][COLUMNS.index("Polecenie")] >= 260
+    remove = entry_row(page, NIGHT).get_by_role("button", name="Usuń")
+    remove.scroll_into_view_if_needed()
+    expect(remove).to_be_in_viewport(ratio=1)
+    tab.assert_clean()
+
+
+def test_an_administrator_reads_what_a_run_now_needs(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """Ada, ``admin`` without ``store_writer``: both, beside the disabled button."""
+    # Arrange
+    state = StateStore(local_paths(tmp_path).state_file)
+    add_people(state)
+    served = serve_schedule(serve, tmp_path)
+    url = session_url(served, principal(state, "admin"))
+    page = tab.page
+
+    # Act
+    page.goto(f"{served.base}/?view=jobs&tab=schedule#{urlsplit(url).fragment}")
+
+    # Assert
+    run = entry_row(page, NIGHT).get_by_role("button", name="Uruchom teraz")
+    needs = "wymaga roli admin i uprawnienia „zapis do magazynu” (rola store_writer)"
+    expect(run).to_be_disabled()
+    expect(run).to_have_accessible_description(re.compile(re.escape(needs)))
+    expect(page.locator(".jobs-panel > .hint").filter(has_text=needs)).to_contain_text(
+        "wyłączonego trybu offline"
+    )
     tab.assert_clean()

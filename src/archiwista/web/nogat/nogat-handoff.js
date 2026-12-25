@@ -3,7 +3,7 @@
 // through this module: the file name, the text, the clipboard with its fallback, the file
 // download and upload, and the check of a document against a JSON Schema with Polish
 // messages. Building the document and the meaning of its payload stay the GUI's.
-// Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// Archiwista's own code (A-ADR-069): change it here.
 
 /** Names of the GUIs in the cases the labels need. */
 export const GUI_NAMES = {

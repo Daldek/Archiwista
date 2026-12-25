@@ -4,21 +4,21 @@
 5.6) are administrators' (``store.scan``, ``403 permission_denied`` for
 anyone else; the scheduler scans by itself): they record a job of the
 session's principal (its ``actor``, with the kind and the session label) and
-answer ``202`` with it at once, with ``Location: /api/v1/jobs/{job}``; a
+answer ``202`` with it at once, with ``Location: /api/v1/jobs/{job_id}``; a
 worker process runs it (``archiwista.jobs``). While another job writes the
 store's index (``scan``, ``footprints``) a second one answers ``409
 conflict`` naming that job in ``job``; unit outlines in offline mode answer
-``409 offline_mode``. ``GET /jobs`` and ``GET /jobs/{job}`` read the jobs of
-every process, ``archiwista reindex`` too. ``GET /jobs/{job}/events`` streams a
+``409 offline_mode``. ``GET /jobs`` and ``GET /jobs/{job_id}`` read the jobs of
+every process, ``archiwista reindex`` too. ``GET /jobs/{job_id}/events`` streams a
 job's ``progress``, ``notice`` and ``state`` events as Server-Sent Events:
 the ``id`` of each is its number, a client resumes after ``Last-Event-ID``
 from the events kept in the index, and the stream ends after the final state
 (or when the server stops, or about a second after its session ends).
-``POST /jobs/{job}/cancel`` stops a job that
+``POST /jobs/{job_id}/cancel`` stops a job that
 waits or runs (whoever started it or an administrator; ``409`` once it has
-ended), ``POST /jobs/{job}/retry`` starts one that did not succeed again as a
+ended), ``POST /jobs/{job_id}/retry`` starts one that did not succeed again as a
 new job of the session (``409`` for one that succeeded or is active), and
-``GET /jobs/{job}/log`` returns the end of its log (ADR-038,
+``GET /jobs/{job_id}/log`` returns the end of its log (ADR-038,
 ``archiwista.services.jobs``). What a session sees of the jobs follows their
 scope (``JobSupervisor``): a job of a store or of
 versions (``version:`` refs), or of no project at all, everyone sees; one of
@@ -435,7 +435,7 @@ _SSE_EXAMPLE = "".join(
                 "level": "warning",
                 "code": "project_dir_unreadable",
                 "message": message(
-                    "project.dir_unreadable", "en", path="/mnt/nas/projekty/archiwum"
+                    "project.dir_unreadable", "en", path="/srv/data/projekty/archiwum"
                 ),
             },
         ),
@@ -479,7 +479,7 @@ def start_scan(
 
     Administrators only (`403 permission_denied`). Without a body the scan
     is incremental over the whole store. Follow it with
-    `GET /jobs/{job}/events`.
+    `GET /jobs/{job_id}/events`.
     """
     params = (body or ScanRequest()).model_dump()
     job = jobs.submit("scan", store=store, params=params, actor=principal)
@@ -569,20 +569,22 @@ def list_jobs(
     return JobList.of(page)
 
 
-@router.get("/jobs/{job}", response_model=JobDetail, responses=problem_responses(404))
+@router.get(
+    "/jobs/{job_id}", response_model=JobDetail, responses=problem_responses(404)
+)
 def get_job(
-    job: _JobId, principal: _Principal, visible: _Visible, jobs: _Jobs
+    job_id: _JobId, principal: _Principal, visible: _Visible, jobs: _Jobs
 ) -> JobDetail:
     """Return a job: who started it, its state, progress, and result or error.
 
     A job only of projects the session does not see answers `404`, as an
     unknown one; a `preview` job lists only the refs of visible projects.
     """
-    return JobDetail.of(job_controls.visible_job(jobs, job, visible))
+    return JobDetail.of(job_controls.visible_job(jobs, job_id, visible))
 
 
 @router.get(
-    "/jobs/{job}/events",
+    "/jobs/{job_id}/events",
     response_class=EventStreamResponse,
     responses={
         200: {
@@ -605,7 +607,7 @@ def get_job(
 )
 def get_job_events(
     request: Request,
-    job: _JobId,
+    job_id: _JobId,
     principal: _Principal,
     visible: _Visible,
     decisions: _Authorizer,
@@ -638,9 +640,9 @@ def get_job_events(
     no longer sees the job.
     """
     after = last_event_id or 0
-    record = job_controls.visible_job(jobs, job, visible)
+    record = job_controls.visible_job(jobs, job_id, visible)
     finished = record.state in FINISHED_STATES
-    if finished and not jobs.events(job, after=after, visible=visible):
+    if finished and not jobs.events(job_id, after=after, visible=visible):
         return Response(status_code=204)
     acting = session_watch(request)
 
@@ -649,13 +651,13 @@ def get_job_events(
         return None if now is None else decisions.visible_projects(now)
 
     stream = job_event_stream(
-        jobs, streams, job, visible=visible, viewer=viewer, after=after
+        jobs, streams, job_id, visible=visible, viewer=viewer, after=after
     )
     return EventStreamResponse(stream, headers={"Cache-Control": "no-store"})
 
 
 @router.post(
-    "/jobs/{job}/cancel",
+    "/jobs/{job_id}/cancel",
     response_model=JobDetail,
     status_code=202,
     responses={
@@ -664,7 +666,7 @@ def get_job_events(
     },
 )
 def cancel_job(
-    job: _JobId,
+    job_id: _JobId,
     principal: _Principal,
     visible: _Visible,
     decisions: _Authorizer,
@@ -679,19 +681,19 @@ def cancel_job(
     version and its finished files are read into the index. A job another
     process runs (`archiwista jobs start` at the terminal) is stopped by
     that process within a second. Follow the end with `GET
-    /jobs/{job}/events`. Only whoever started the job (`actor`) or an
+    /jobs/{job_id}/events`. Only whoever started the job (`actor`) or an
     administrator cancels it (`403 permission_denied`); a job that has ended
     is `409` (`job_finished`); a job only of projects the session does not
     see is `404`.
     """
     record = job_controls.cancel(
-        jobs, decisions, job_id=job, actor=principal, visible=visible
+        jobs, decisions, job_id=job_id, actor=principal, visible=visible
     )
     return _accepted(record, response)
 
 
 @router.post(
-    "/jobs/{job}/retry",
+    "/jobs/{job_id}/retry",
     response_model=JobDetail,
     status_code=202,
     responses={
@@ -701,7 +703,7 @@ def cancel_job(
     },
 )
 def retry_job(
-    job: _JobId,
+    job_id: _JobId,
     principal: _Principal,
     visible: _Visible,
     decisions: _Authorizer,
@@ -736,7 +738,7 @@ def retry_job(
         decisions,
         queries,
         settings.get(),
-        job_id=job,
+        job_id=job_id,
         actor=principal,
         visible=visible,
     )
@@ -744,10 +746,10 @@ def retry_job(
 
 
 @router.get(
-    "/jobs/{job}/log", response_model=JobLog, responses=problem_responses(403, 404)
+    "/jobs/{job_id}/log", response_model=JobLog, responses=problem_responses(403, 404)
 )
 def get_job_log(
-    job: _JobId, principal: _Principal, visible: _Visible, jobs: _Jobs
+    job_id: _JobId, principal: _Principal, visible: _Visible, jobs: _Jobs
 ) -> JobLog:
     """Return the end of a job's log: its worker's standard error, in English.
 
@@ -757,5 +759,5 @@ def get_job_log(
     `preview` job that also builds files of projects the session does not
     see is `403 permission_denied`.
     """
-    tail = job_controls.log(jobs, job_id=job, visible=visible)
-    return JobLog.of(job, tail)
+    tail = job_controls.log(jobs, job_id=job_id, visible=visible)
+    return JobLog.of(job_id, tail)

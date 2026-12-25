@@ -12,7 +12,6 @@ from pathlib import Path
 
 import kartograf
 import pytest
-from kartograf.cache.defaults import open_cache
 
 import archiwista.adapter.kartograf.actions as actions_module
 from archiwista.adapter.kartograf import load
@@ -155,6 +154,13 @@ def test_the_plan_of_a_download_comes_back_in_archiwistas_types(
         return kartograf.CommandResult(command, True, "partial", plan)
 
     monkeypatch.setattr(actions_module, "check_command", recording)
+    lifetimes: list[int] = []
+
+    def opened(path: Path, *, refresh_ttl_seconds: int) -> kartograf.MetadataCache:
+        lifetimes.append(refresh_ttl_seconds)
+        return kartograf.MetadataCache(path, refresh_ttl_seconds=refresh_ttl_seconds)
+
+    monkeypatch.setattr(actions_module, "MetadataCache", opened)
     said: list[AvailabilityNotice] = []
 
     with no_network() as attempts:
@@ -167,12 +173,15 @@ def test_the_plan_of_a_download_comes_back_in_archiwistas_types(
     assert isinstance(cache, kartograf.MetadataCache)
     assert cache.db_path == tmp_path / "cache" / "kartograf" / "metadata.db"
     cache.set_index_area("wfs-types|https://index", ["gugik:SkorowidzNMT2025"])
-    with open_cache(cache, force=True) as refreshing:
-        assert refreshing is not None
-        assert refreshing.get_index_area("wfs-types|https://index") == [
-            "gugik:SkorowidzNMT2025"
-        ]
     cache.close()
+    (lifetime,) = lifetimes
+    refreshing = kartograf.MetadataCache(
+        cache.db_path, refresh=True, refresh_ttl_seconds=lifetime
+    )
+    assert refreshing.get_index_area("wfs-types|https://index") == [
+        "gugik:SkorowidzNMT2025"
+    ]
+    refreshing.close()
     assert call == {
         "command": "elevation download",
         "options": NMT,

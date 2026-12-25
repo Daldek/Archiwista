@@ -39,6 +39,7 @@ from tests.fixtures.index_data import (
 from tests.fixtures.local_server import local_paths
 from tests.fixtures.network import no_network
 from tests.fixtures.permissions import add_people, log_entries, principal, share
+from tests.fixtures.project_folders import project_id
 
 OTHER_STORE = "drugi"
 SHEET_A = slot_path(NMT, "M-34-1-A")
@@ -486,7 +487,7 @@ def test_unpin_removes_pins_and_whole_groups(place: Place) -> None:
         ("project.unpin", {"group": "NMT", "pins": [pin]}),
         ("project.unpin", {"group": "NMT", "pins": kept, "group_removed": True}),
     ]
-    assert {entry.target for entry in entries} == {access_key(place.directory)}
+    assert {entry.target for entry in entries} == {project_id(place.directory)}
 
 
 @pytest.mark.parametrize(

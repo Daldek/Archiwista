@@ -9,7 +9,7 @@ every group. ``--plan ZADANIE`` of the last two names the ``project-check``
 job whose plan was confirmed (``plan_job``, ADR-042 erratum 2). Each starts
 its job as ``POST /projects/{project}/jobs`` does, follows it to its end in
 the foreground (``archiwista.jobs.foreground``), prints the job as it ended
-(``GET /jobs/{job}``, ``JobDetail``) and exits with its outcome: ``0``
+(``GET /jobs/{job_id}``, ``JobDetail``) and exits with its outcome: ``0``
 succeeded, ``10`` partial, ``11`` failed, ``130`` cancelled or interrupted
 (ERR §1). They call ``archiwista.services.project_jobs`` without HTTP, as the
 owner of the installation (``LOCAL_OWNER``, who may change every project and

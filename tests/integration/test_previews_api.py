@@ -134,6 +134,28 @@ def test_invalid_ref_is_400(served: PreviewApi) -> None:
     assert_problem(response, 400, "validation_error", "invalid_ref")
 
 
+def test_tiles_are_no_route_of_the_api(served: PreviewApi) -> None:
+    """The page's own address answers signed in; the former one is ``404``."""
+    # Arrange
+    info = _info(served, entry_of(served.store, "tif_sheet", "regular").path)
+    tile = center_tile_url(info)
+
+    # Act
+    shown = served.get(tile)
+    signed_out = served.api.client.get(tile)
+    without_header = served.get(tile, csrf=False)
+    former = served.get(tile.replace("/api/", "/api/v1/", 1))
+    document = served.get("/api/v1/openapi.json").json()
+
+    # Assert
+    assert tile.startswith(f"/api/stores/{STORE}/versions/")
+    assert shown.status_code == 200, shown.text
+    assert_problem(signed_out, 401, "unauthorized", "session_required")
+    assert_problem(without_header, 403, "forbidden", "csrf_rejected")
+    assert_problem(former, 404, "not_found")
+    assert [path for path in document["paths"] if "/tiles/" in path] == []
+
+
 def test_tiles_outside_zoom_range_or_extent_are_404(served: PreviewApi) -> None:
     """Past ``maxzoom``, before ``minzoom`` or away from the file: ``404``."""
     # Arrange

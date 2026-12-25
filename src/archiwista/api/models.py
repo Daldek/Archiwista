@@ -134,7 +134,7 @@ YEARS_PATTERN = r"^(\d{4}|\d{4}-\d{4}|\d{4}-|-\d{4})$"
 WGS84 = "EPSG:4326"
 
 _STORE = "zespol"
-_PROJECT_DIRS = "/mnt/nas/projekty"
+_PROJECT_DIRS = "/srv/data/projekty"
 _SEGMENT = "nmt/pl_1992_1m_evrf2007"
 _SLOT = f"{_SEGMENT}/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc"
 _VERSION = (
@@ -197,13 +197,16 @@ _VERSION_EXAMPLE = {
     "tier": None,
     "publication": None,
 }
-_KARTOGRAF_FIX = message("fix.install", "en", requirement="kartograf<0.9,>=0.8.0")
+_KARTOGRAF_REQUIREMENT = (
+    "kartograf @ git+https://github.com/Daldek/Kartograf@v<version>"
+)
+_KARTOGRAF_FIX = message("fix.install", "en", requirement=_KARTOGRAF_REQUIREMENT)
 _STALE_STORE_EXAMPLE = {
     "store": _STORE,
     "status": "unavailable",
     "status_at": "2026-10-18T13:40:00Z",
     "indexed_at": "2026-10-18T12:02:31Z",
-    "detail": message("store.unreadable", "en", path="/mnt/nas/kartograf/data"),
+    "detail": message("store.unreadable", "en", path="/srv/data/kartograf/data"),
 }
 _JOB_EXAMPLE = {
     "id": "j-2026-10-18-0007",
@@ -217,7 +220,7 @@ _JOB_EXAMPLE = {
 }
 _JOB_FAILURE_EXAMPLE = {
     "code": "store_unavailable",
-    "detail": message("store.unreadable", "en", path="/mnt/nas/kartograf/data"),
+    "detail": message("store.unreadable", "en", path="/srv/data/kartograf/data"),
     "hint": None,
     "details": {"reason": "store_unreadable"},
 }
@@ -314,18 +317,18 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.14.0",
-    "supported_versions": ">=0.14.0,<0.15",
+    "package_version": "0.15.0",
+    "supported_versions": ">=0.15.0,<0.16",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.14.0 (wspierane >=0.14.0,<0.15;"
+        "Wtyczka kartograf: wersja 0.15.0 (wspierane >=0.15.0,<0.16;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
 }
 _DEFAULT_ROOT_EXAMPLE = {
-    "path": "/home/anna/.local/share/nogat/kartograf",
+    "path": "/srv/nogat/kartograf",
     "source": "default",
     "name": None,
     "exists": True,
@@ -334,7 +337,7 @@ _DEFAULT_ROOT_EXAMPLE = {
         "doctor.default_root",
         "en",
         producer="kartograf",
-        path="/home/anna/.local/share/nogat/kartograf",
+        path="/srv/nogat/kartograf",
         origin=message("doctor.default_root_default", "en"),
         state=message("doctor.default_root_marked", "en"),
     ),
@@ -419,7 +422,7 @@ _SLOT_ITEM_EXAMPLE = {
 }
 _GROUPS_EXAMPLE = {"footprint": 412, "country": 3, "none": 27}
 _COPY_PATH_EXAMPLE = {
-    "local": f"/mnt/nas/kartograf/data/{_VERSION}",
+    "local": f"/srv/data/kartograf/data/{_VERSION}",
     "aliases": [
         "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\versions\\N-34\\130"
         "\\D\\d\\2\\4\\2025-04-26_82710_fdd30535\\N-34-130-D-d-2-4.asc"
@@ -529,11 +532,11 @@ _PIN_GROUP_EXAMPLE = {
 _STORE_SETTINGS_EXAMPLE = {
     "id": _STORE,
     "name": "Zespół",
-    "kartograf": "/mnt/nas/kartograf/data",
-    "obserwator": "/mnt/nas/obserwator-raw",
-    "obserwator_data": "/mnt/nas/obserwator",
+    "kartograf": "/srv/data/kartograf/data",
+    "obserwator": "/srv/data/obserwator-raw",
+    "obserwator_data": "/srv/data/obserwator",
     "kind": "share",
-    "path_aliases": {"/mnt/nas/": "Z:\\"},
+    "path_aliases": {"/srv/data/": "Z:\\"},
 }
 _DERIVED_DIRECTORY_EXAMPLE = {
     "path": "/srv/nogat/projects",
@@ -642,7 +645,7 @@ class ProblemDetails(BaseModel):
                             "state": "not_installed",
                             "package_version": None,
                             "supported_versions": None,
-                            "requirement": "kartograf<0.9,>=0.8.0",
+                            "requirement": _KARTOGRAF_REQUIREMENT,
                         },
                     },
                 },
@@ -1401,7 +1404,7 @@ class SlotCard(IndexAnswer):
             "current": _VERSION,
             "full_sheet": _VERSION,
             "paths": {
-                "local": f"/mnt/nas/kartograf/data/{_SLOT}",
+                "local": f"/srv/data/kartograf/data/{_SLOT}",
                 "aliases": [
                     "Z:\\kartograf\\data\\nmt\\pl_1992_1m_evrf2007\\N-34\\130\\D\\d"
                     "\\2\\4\\N-34-130-D-d-2-4.asc"
@@ -1670,8 +1673,9 @@ class Product(BaseModel):
         default=None,
         description=(
             "The producer's name of the product (Obserwator: `Stacje"
-            " hydrologiczne` for `hydro`); null when it names none, and the"
-            " product is named after its biggest segment."
+            " hydrologiczne` for `hydro`; Kartograf: a product of several"
+            " countries, `Numeryczny model terenu` for `nmt`); null when it names"
+            " none, and the product is named after its biggest segment."
         ),
     )
     countries: list[str]
@@ -1896,7 +1900,14 @@ class SourceInfo(BaseModel):
                 message("doctor.source_not_installed", "en", producer="obserwator"),
                 message("plugin.module_missing", "en", module="obserwator"),
             ),
-            "fix": message("fix.install", "en", requirement="archiwista[obserwator]"),
+            "fix": message(
+                "fix.install",
+                "en",
+                requirement=(
+                    "archiwista[obserwator] @ "
+                    "git+https://github.com/Daldek/Archiwista@v<version>"
+                ),
+            ),
         },
     )
 
@@ -2074,7 +2085,7 @@ class JobFailure(BaseModel):
             "detail": message(
                 "snapshot.blocked_read_only_folder",
                 "en",
-                path=f"/mnt/nas/raba/{ENGLISH.data}/{ENGLISH.snapshots}",
+                path=f"/srv/data/raba/{ENGLISH.data}/{ENGLISH.snapshots}",
             ),
             "hint": None,
             "details": {"reason": "snapshot_blocked", "blocked_by": "read_only_folder"},
@@ -2134,7 +2145,7 @@ class JobDetail(BaseModel):
     """A background job: what it does, who asked, how far it got, how it ended.
 
     Its events (progress, notices, changes of state) stream from
-    `GET /jobs/{job}/events`. A job only of projects the session does not
+    `GET /jobs/{job_id}/events`. A job only of projects the session does not
     see is listed `hidden` with its kind, store, who, state, times and
     progress counts, and answers `404` at its own address; a `preview` job
     lists only the refs (and failures) of visible projects, with whole counts.
@@ -2285,7 +2296,7 @@ class JobDetail(BaseModel):
             "True for a job only of projects the session does not see, as"
             " `GET /jobs` lists it (ADR-047): its `params` are empty, its"
             " `session`, `result` and `error` `null`, its `progress` has"
-            " `current` and `total` only; `GET /jobs/{job}`, its events and its"
+            " `current` and `total` only; `GET /jobs/{job_id}`, its events and its"
             " log answer `404`."
         ),
     )
@@ -3969,7 +3980,7 @@ class PathAlias(BaseModel):
     server: str = Field(
         min_length=1,
         max_length=MAX_ALIAS_PREFIX_CHARS,
-        description="Absolute path prefix on the server, e.g. `/mnt/nas/`.",
+        description="Absolute path prefix on the server, e.g. `/srv/data/`.",
     )
     personal: str = Field(
         min_length=1,
@@ -4005,7 +4016,7 @@ class Preferences(BaseModel):
         {
             "year_types": {"hydro": "hydrological", "meteo": "hydrological"},
             "basemap": "openfreemap",
-            "path_aliases": [{"server": "/mnt/nas/", "personal": "Y:\\"}],
+            "path_aliases": [{"server": "/srv/data/", "personal": "Y:\\"}],
         },
         closed=True,
     )
@@ -4061,6 +4072,7 @@ _ACTION_ENTRY_EXAMPLE = {
     "before": None,
     "after": None,
     "details": {"kind": "download", "store": _STORE},
+    "target_path": None,
 }
 _ACTION_DENIED_EXAMPLE = {
     "id": 1203,
@@ -4075,6 +4087,7 @@ _ACTION_DENIED_EXAMPLE = {
     "before": None,
     "after": None,
     "details": {"action": "store.write", "route": "POST /jobs"},
+    "target_path": None,
 }
 # An action's name (``session.login``) or a group's prefix (``session.``).
 ACTION_FILTER_PATTERN = r"^[a-z][a-z_]*\.(?:[a-z][a-z_]*)?$"
@@ -4116,8 +4129,9 @@ class ActionEntryModel(BaseModel):
     )
     target: str = Field(
         description=(
-            "What the action was about: an account, a group, a project key, a job"
-            " id, a ref, `settings` or `log`."
+            "What the action was about: an account, a group, a project's stable `id`"
+            " (its directory while its file has none, and in entries from before it"
+            " had one), a job id, a ref, `settings` or `log`."
         )
     )
     outcome: Outcome = Field(description="`ok`, `denied` or `failed`.")
@@ -4135,6 +4149,12 @@ class ActionEntryModel(BaseModel):
     )
     details: dict[str, Any] | None = Field(
         description="What else the action tells, e.g. a job's `kind` and `store`."
+    )
+    target_path: str | None = Field(
+        description=(
+            "The directory of the project `target` names by its `id`, where it was"
+            " last loaded from or deleted; null for any other target."
+        )
     )
 
     @classmethod

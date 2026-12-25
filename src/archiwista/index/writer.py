@@ -36,7 +36,7 @@ from typing import Self
 from archiwista.auth import access_key
 from archiwista.config import OwnFolderReason, OwnFolderSource
 from archiwista.index.geometry import display_outline, is_box, polygon_bounds
-from archiwista.index.schema import connect, initialize
+from archiwista.index.schema import PROJECT_ACCESS_KEY, connect, initialize
 from archiwista.index.series import SeriesYear, series_years
 from archiwista.index.types import (
     MAX_OWN_FILE_STATES,
@@ -209,7 +209,7 @@ def _fold(expression: str) -> str:
 
 # One search row per slot: unit, file name, segment words and every version's
 # label, survey work number, campaign and edition.
-_INSERT_SEARCH = f"""
+INSERT_SEARCH = f"""
 INSERT INTO search (rowid, unit, name, segment, labels)
 SELECT
     s.id,
@@ -277,7 +277,7 @@ _PROJECT_KEY_FALLBACK = "projekt"
 _PROJECT_COLUMNS = (
     "access_key, name, description, state, problem, problem_detail, created_at,"
     " created_by, area_path, area_sha256, area_id, area_state, file_mtime_ns,"
-    " file_size, scanned_at, layout"
+    " file_size, scanned_at, layout, stable_id, stable_id_at"
 )
 _PROJECT_PLACEHOLDERS = ", ".join("?" for _ in _PROJECT_COLUMNS.split(","))
 _UPSERT_OWN_FILE = """
@@ -1565,7 +1565,8 @@ class IndexWriter:
         store, or whose area file was not used (not read, missing, changed,
         invalid), has no stamp (``None``): it is read again on every pass
         until it matches; so has one read before the index kept a project's
-        layout (A-ADR-062), read again once.
+        layout (A-ADR-062), read again once, one whose file has no ``id`` yet
+        and one an Archiwista without ``id``s wrote last (A-ADR-071).
         """
         return {
             str(path): None if again else ProjectStamp(int(mtime_ns), int(size))
@@ -1574,12 +1575,24 @@ class IndexWriter:
                 " pr.state = 'ok' AND (EXISTS (SELECT 1 FROM project_stores ps"
                 " WHERE ps.project_id = pr.id AND ps.store_id IS NULL)"
                 " OR (pr.area_path IS NOT NULL AND pr.area_state IS NOT 'ok')"
-                " OR pr.layout IS NULL)"
+                " OR pr.layout IS NULL OR pr.stable_id_at IS NOT pr.scanned_at)"
                 " FROM projects pr"
             ).fetchall()
         }
 
-    def write_project(self, project: ProjectWrite) -> str:
+    def project_places(self) -> tuple[tuple[str, str, str], ...]:
+        """Return the path, access key and directory of each indexed project."""
+        return tuple(
+            (str(path), str(key), str(directory))
+            for path, key, directory in self._connection.execute(
+                f"SELECT pr.path, {PROJECT_ACCESS_KEY}, pr.access_key"
+                " FROM projects pr ORDER BY pr.path"
+            ).fetchall()
+        )
+
+    def write_project(
+        self, project: ProjectWrite, *, moved_from: str | None = None
+    ) -> str:
         """Record a project file with its stores, groups and pinned versions.
 
         The project is its directory: what the index held of it is replaced.
@@ -1590,18 +1603,23 @@ class IndexWriter:
         ----------
         project : ProjectWrite
             The file as discovery read it.
+        moved_from : str or None, optional
+            The path the index has the project under when its directory was
+            moved: its row, with its key, takes the new path.
 
         Returns
         -------
         str
             The project's key: its slugged name, made unique, kept while the
-            directory holds a project file. The project's access key (its
-            directory after ``realpath``) is recorded with it, so the state
-            database's access entry applies.
+            directory holds a project file and across a move. The project's
+            access key (its ``id``, else its directory after ``realpath``) is
+            recorded with it, so the state database's access entry applies.
         """
         document = project.document
         area = None if document is None else document.area
         detail = project.problem_detail
+        stable_id = None if document is None else document.id
+        now = _now()
         values = (
             access_key(project.path),
             project.name,
@@ -1617,8 +1635,10 @@ class IndexWriter:
             project.area_state,
             project.stamp.mtime_ns,
             project.stamp.size,
-            _now(),
+            now,
             "pl" if document is None else document.layout,
+            stable_id,
+            None if stable_id is None else now,
         )
         stores = {
             producer: None if store is None else self._find_store_id(store)
@@ -1626,6 +1646,10 @@ class IndexWriter:
         }
         path = str(project.path)
         with self._transaction() as connection:
+            if moved_from is not None:
+                connection.execute(
+                    "UPDATE projects SET path = ? WHERE path = ?", (path, moved_from)
+                )
             row = connection.execute(
                 "SELECT id, key FROM projects WHERE path = ?", (path,)
             ).fetchone()
@@ -1670,7 +1694,7 @@ class IndexWriter:
     def remove_project(self, key: str) -> bool:
         """Forget a deleted project: its row, stores, groups, pins and own folder.
 
-        The project's own folder (``own_folders``, by its access key) goes with
+        The project's own folder (``own_folders``, by its directory) goes with
         its files, snapshots and problems, as ``remove_own_folders`` forgets
         it; the files on the disk are not touched.
 
@@ -2175,7 +2199,7 @@ class IndexWriter:
         Parameters
         ----------
         keep : Collection[str]
-            Access keys of the projects whose folders stay.
+            Directories (``access_key``) of the projects whose folders stay.
 
         Returns
         -------
@@ -2643,7 +2667,7 @@ class IndexWriter:
         connection.execute(_RESOLVE_LINKS, (ids,))
         connection.execute(_SLOT_STATUS, (ids,))
         connection.execute(f"DELETE FROM search WHERE rowid IN ({_IDS})", (ids,))
-        connection.execute(_INSERT_SEARCH, (ids,))
+        connection.execute(INSERT_SEARCH, (ids,))
 
 
 def _settled_directories(state: _PassState) -> dict[int, dict[str, tuple[str, ...]]]:

@@ -63,7 +63,7 @@ export const compare = {
     curtain_title: "Przeciągnij albo użyj strzałek (z Shift większy krok); Home i End — brzeg mapy",
     fade: "Widoczność B",
     fade_value: "{percent}%",
-    failed: "Mapa porównania nie działa w tej przeglądarce: {message}",
+    failed: "Mapa porównania nie działa w tej przeglądarce.",
     nothing: "Strona {side} nie ma podglądu na mapie — powód w szczegółach porównania.",
   },
   /** The parts of the stage's legend (map/legend.js), its heading the map's „Legenda”. */

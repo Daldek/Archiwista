@@ -3,8 +3,8 @@
 Kartograf has no availability report for the orthophotomap nor for BDOT10k,
 so this script assembles one for the fixed Krakow area from the public GUGiK
 indexes, using the Kartograf libraries (sheet grids, sheet frames, the WMS
-sheet-index client and parser, PRG powiat discovery, BDOT10k URL templates of
-the source registry). It never downloads a data file: only index queries
+sheet-index client and parser, PRG powiat discovery, the plans of the BDOT10k
+archive), its public names only. It never downloads a data file: only index queries
 (WMS GetCapabilities/GetFeatureInfo, PRG WFS GetFeature) and ``HEAD`` of the
 BDOT10k packages, at most four requests in parallel.
 
@@ -36,48 +36,54 @@ import requests
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 
-from kartograf.core.coverage import rectangle
-from kartograf.core.parser_2000 import SCALE_HIERARCHY_2000
-from kartograf.core.sheet_parser import (
+from kartograf import (
     BBox,
+    Bdot10kProvider,
+    GugikOrtoProvider,
+    Parser2000,
+    SessionPerThread,
     SheetParser,
-    find_sheets_for_bbox,
-    series_scale,
-)
-from kartograf.download.campaigns import record_year
-from kartograf.providers.pl.bdot10k import Bdot10kProvider
-from kartograf.providers.pl.gugik_orto import ORTO_KEY, GugikOrtoProvider
-from kartograf.providers.pl.prg import (
-    POWIAT_LAYER,
-    PRG_WFS_ENDPOINT,
-    discover_teryts_for_bbox,
-)
-from kartograf.providers.pl.skorowidz import (
-    SkorowidzLayersMixin,
     SkorowidzRecord,
+    check_landcover,
+    discover_teryts_for_bbox,
+    find_sheets_for_bbox,
+    get_with_retry,
+    make_gugik_session,
+    overlaps_area,
     query_skorowidz_layer,
+    record_year,
+    resolution_label,
+    sheet_frame_2180,
 )
-from kartograf.providers.pl.skorowidz_wfs import overlaps_area, sheet_frame_2180
-from kartograf.sources.descriptor import UnitPackageParams
-from kartograf.sources.registry import get_source
-from kartograf.sources.variants import resolution_label
-from kartograf.transport.http import SessionPerThread, make_gugik_session
-from kartograf.transport.unit_package import package_url
 
 OUT_DIR = Path(__file__).resolve().parents[1] / "data" / "availability"
 BBOX = BBox(561000.0, 239000.0, 573000.0, 249000.0, "EPSG:2180")
 BBOX_TEXT = "561000,239000,573000,249000"
-AREA = rectangle(BBOX.min_x, BBOX.min_y, BBOX.max_x, BBOX.max_y)
+AREA = (
+    (BBOX.min_x, BBOX.min_y),
+    (BBOX.max_x, BBOX.min_y),
+    (BBOX.max_x, BBOX.max_y),
+    (BBOX.min_x, BBOX.max_y),
+)
 AREA_M2 = (BBOX.max_x - BBOX.min_x) * (BBOX.max_y - BBOX.min_y)
 WORKERS = 4  # GUGiK services: at most four parallel requests
 TIMEOUT = 60
 STRIP_PX = 4_000_000  # pixels per raster strip of the 1 m coverage grid
 HORIZONTAL = {"1992": "PL-1992", "2000": "PL-2000"}
 COLOR_ORDER = {"RGB": 0, "CIR": 1, "B/W": 2}
-# The PL-1992 orthophotomap series of Kartograf (registry: sheet_parts=7).
-PL1992_SCALE = series_scale(7)
+ORTO = GugikOrtoProvider(color=GugikOrtoProvider.DEFAULT_COLOR)
+# The PL-1992 orthophotomap series of Kartograf (7-part codes).
+PL1992_SCALE = ORTO.sheet_scale
 PL1992_SCALES = SheetParser.SCALE_HIERARCHY
 INDEX_LABEL = "SkorowidzeOrtofotomapy"
+# GUGiK's service of the administrative boundaries (PRG) and its layer of powiats.
+PRG_WFS_ENDPOINT = (
+    "https://mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WFS/AdministrativeBoundaries"
+)
+POWIAT_LAYER = "ms:A02_Granice_powiatow"
+# The BDOT10k archive as Kartograf reads it.
+ARCHIVE_YEARS = range(2014, 2026)
+ARCHIVE_FORMATS = ("GML", "SHP")
 
 _sessions = SessionPerThread(None)
 
@@ -109,14 +115,37 @@ class Member:
     file_format: str
 
 
+def index_layers(endpoint: str) -> list[str]:
+    """Yearly layers of the orthophotomap index, newest first, the older years last."""
+    response = get_with_retry(
+        _sessions.get(),
+        endpoint,
+        timeout=TIMEOUT,
+        params={"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetCapabilities"},
+    )
+    found = {
+        match[0]: int(match[1] or 0)
+        for name in ET.fromstring(response.text).iter("{http://www.opengis.net/wms}Name")
+        if (match := ORTO.LAYER_PATTERN.fullmatch(name.text or ""))
+    }
+    if not found:
+        raise RuntimeError(f"{endpoint}: no layer of the sheet index")
+    return sorted(found, key=found.__getitem__, reverse=True)
+
+
+def query_point(parser: SheetParser) -> str:
+    """A 20 m square (N, E axes) around the centre of a sheet."""
+    box = parser.get_bbox("EPSG:2180")
+    x, y = (box.min_x + box.max_x) / 2, (box.min_y + box.max_y) / 2
+    return f"{y - 10},{x - 10},{y + 10},{x + 10}"
+
+
 class OrtoIndex:
     """Every record of the orthophotomap WMS index around the area."""
 
     def __init__(self) -> None:
-        self.provider = GugikOrtoProvider(color=GugikOrtoProvider.DEFAULT_COLOR)
-        self.endpoint = self.provider.WMS_INDEX_ENDPOINT
-        # Yearly index layers from GetCapabilities, the Kartograf discovery.
-        self.layers = self.provider._layers(self.endpoint, TIMEOUT)
+        self.endpoint = ORTO.WMS_INDEX_ENDPOINT
+        self.layers = index_layers(self.endpoint)
         self.records: dict[str, SkorowidzRecord] = {}
         self.queried: set[str] = set()
         self.requests = 0
@@ -128,7 +157,7 @@ class OrtoIndex:
             _sessions.get(),
             self.endpoint,
             ",".join(self.layers),
-            query_bbox=SkorowidzLayersMixin._query_bbox(parser),
+            query_bbox=query_point(parser),
             sheet=parser.sheet,
             timeout=TIMEOUT,
             label=INDEX_LABEL,
@@ -145,7 +174,7 @@ class OrtoIndex:
 
 
 def _rank(system: str, scale: str) -> int:
-    order = PL1992_SCALES if system == "1992" else SCALE_HIERARCHY_2000
+    order = PL1992_SCALES if system == "1992" else Parser2000.SCALE_HIERARCHY
     return order.index(scale)
 
 
@@ -439,7 +468,7 @@ def build_orto() -> dict:
             {
                 "country": "PL",
                 "product": "orto",
-                "source": ORTO_KEY,
+                "source": ORTO.descriptor_key,
                 "year": year,
                 "acquisition_dates": _span([r.aktualnosc for r in records]),
                 "published": _span([r.dt_pzgik or "" for r in records]),
@@ -625,6 +654,21 @@ def head(url: str) -> dict:
     }
 
 
+def archive_url(teryt: str, year: int, file_format: str) -> str:
+    """Address of a package of the archive, from Kartograf's plan of its download."""
+    plan = check_landcover(
+        product="bdot10k",
+        output_dir=OUT_DIR,
+        teryt=teryt,
+        year=year,
+        format=file_format,
+        cache=False,
+    )
+    package = plan.items[0]
+    assert package.fetch is not None and package.fetch.url is not None
+    return package.fetch.url
+
+
 def build_bdot10k() -> dict:
     started = time.monotonic()
     checked_at = _iso_now()
@@ -640,23 +684,11 @@ def build_bdot10k() -> dict:
         )
         for teryt in teryts
     }
-    archive = next(
-        channel.params
-        for channel in get_source("pl.gugik.bdot10k").channels
-        if isinstance(channel.params, UnitPackageParams)
-    )
-    releases: list[tuple[int, str, dict[str, str]]] = []
-    for variant in archive.variants:
-        choice = dict(variant.choice)
-        releases.append(
-            (
-                int(choice["year"]),
-                choice["format"],
-                {t: package_url(variant, teryt=t) for t in teryts},
-            )
-        )
-    format_order = {"GML": 0, "SHP": 1}
-    releases.sort(key=lambda r: (-r[0], format_order.get(r[1], 9)))
+    releases = [
+        (year, fmt, {t: archive_url(t, year, fmt) for t in teryts})
+        for year in reversed(ARCHIVE_YEARS)
+        for fmt in ARCHIVE_FORMATS
+    ]
 
     urls = list(current.values()) + [u for _, _, m in releases for u in m.values()]
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:

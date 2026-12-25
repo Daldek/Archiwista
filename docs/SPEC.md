@@ -1,17 +1,17 @@
 # Archiwista — specification
 
 **Date:** 2026-10-17
-**Status:** living specification of release 0.4.0: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
+**Status:** living specification of release 0.11.0 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
 [`docs/DECISIONS.md`](DECISIONS.md); interface mockup: the `mockup/` directory
 (section 16)
-**Dependency:** Kartograf 0.8 (tag `v0.8.2` in release 0.4.0) — public API
+**Dependency:** Kartograf 0.15 (tag `v0.15.0` in release 0.11.0) — public API
 (`kartograf/__init__.py`, `__all__`) and on-disk formats: sidecar
 `kartograf-meta/1`, the `data/` layout with a version store (`versions/`),
 update plan `kartograf-plan/1`, availability report
 `kartograf-availability/1`, the command of a stored file (KB-6); from v0.6 also KF (merged
 PL + CZ surface, 12.5); from v0.5 Obserwator (IMGW data) —
 a release with requirements IMGW-1..IMGW-13 and IMGW-21 (section 12.7; met since 3.0.0, and
-release 0.3.3 read 3.1.0, tag `v3.1.0`; release 0.4.0 reads 3.2.0, tag `v3.2.0`, 4.8.7): a raw root `obserwator-store/1` and a data root `obserwator-data/1` (Obserwator's
+release 0.3.3 read 3.1.0, tag `v3.1.0`; release 0.4.0 read 3.2.0, tag `v3.2.0`, 4.8.7; release 0.11.0 pins 3.13.0, tag `v3.13.0`): a raw root `obserwator-store/1` and a data root `obserwator-data/1` (Obserwator's
 ADR-017, [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)), sidecar `obserwator-meta/1`, series `obserwator-series/1` (12.8), and from
 v0.6 a release with ČHMÚ stations (IMGW-15..IMGW-19). Projects are Archiwista's own
 file `archiwista-project/1` (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)); the producers' project manifests
@@ -548,6 +548,8 @@ the exports (`exports/`, section 8.4) and the snapshots of own data (4.7.1), or 
 folders under their old names in a project not yet migrated (4.7.2); the store's
 versions are written only by the APIs of their producers — Kartograf and Obserwator ([A-ADR-003](DECISIONS.md#adr-003-read-only-store-writes-only-through-kartograf),
 [A-ADR-019](DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools)).
+Without a command it writes there once: a project file without the member `id` gets one
+when it is first loaded, and the file as it was is kept beside it (4.7, [A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)).
 
 ### 4.2 Reading through the producers' API
 
@@ -636,16 +638,20 @@ The **state database** ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-pr
 runs Archiwista: accounts
 (`users`), groups and memberships (`groups`, `memberships`), roles (`admin`,
 `store_writer`), project visibility (`project_acl`: project key —
-the directory after `realpath`, independent of the index; owner; `public` /
-`users` / `group` / `private`; entries for people and groups), from v0.4 the passwords
+the `id` of the project file, independent of the index and of where the directory lies,
+or the directory after `realpath` while the file has none ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)); owner; `public` /
+`users` / `group` / `private`; entries for people and groups), the known `id`s with their
+directories (`project_ids`), from v0.4 the passwords
 (Argon2id hashes in a table of their own, 10.2), each person's preferences and the action
 log, which the log of permission changes of v0.1 became (10.2, [A-ADR-047](decisions/0047-team-shared-work.md)), and the
 feedback reports of "Zgłoś uwagę" (table `feedback`: text, contact,
 page, browser, diagnostics, read flag and the sending account; 6.5, 9.2). This state cannot
 be rebuilt from disk, so rebuilding the index
 does not touch it, the schema changes through migrations (not by rebuilding; schema
-version 1 until the first release, Nogat REL-1.4, and a database numbered 5 before that
-is version 1). `archiwista serve` copies the whole file every day ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): at its start
+version 2, the `id`s of the projects; a database numbered 5 before Nogat REL-1.4 is version
+1). Before a migration the file is copied beside it as `state-schema-<n>.sqlite` (`0600`; a
+further copy, of another state, with its UTC time), which an older Archiwista opens.
+`archiwista serve` copies the whole file every day ([A-ADR-067](decisions/0067-local-state-under-state-dir.md)): at its start
 when the newest copy is more than 24 hours old, and at 04:30 local time, with SQLite's online
 backup into `<data_dir>/backup/archiwista/state-YYYY-MM-DD.sqlite` (mode `0600`, checked with
 `PRAGMA quick_check`), deleting its own copies older than 30 days; `archiwista state backup
@@ -969,7 +975,8 @@ and Obserwator keep no projects and only give the command of a stored version (K
 IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 to D7, decided 2026-10-31).
 
 - **The file:** a project is a directory holding `archiwista-project.json`
-  (`archiwista-project/1`), written only by Archiwista: `name`, `description`,
+  (`archiwista-project/1`), written only by Archiwista: `id`, the project's stable
+  identifier (below); `name`, `description`,
   `created_at` and `created_by`; `layout`, `"en"` when the project's folders carry 0.5.1's
   English names (left out in a project written by 0.5.0 or older, 4.7.2); `area`, a
   geometry file in the project's `areas/` (`obszary/` in a project not yet migrated) with
@@ -993,6 +1000,14 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   hand pins in `origin.selections`), any other `local`. Who sees and changes the project is
   in the state database (4.3, [A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing)), never in the file; own data and snapshots stay as
   4.7.1 says.
+- **The stable `id`** ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)): a UUID in lower-case hexadecimal digits; permissions and history
+  go by it, so a project whose directory is moved or renamed keeps them. A new project has
+  one. An existing one gets it when a scan or a change first loads it: under the project's
+  lock, by one of the processes that load it at once, with the file as it was kept as
+  `.archiwista-project.before-id.json` and its modification time kept. A folder that is read
+  only keeps the project known by its directory until it can be written. A copied folder has
+  the `id` of its original and shares its access and history, which `archiwista doctor`
+  names, until the member is removed from the copy's file.
 - **Writing:** every change takes the lock `.archiwista-project.lock` (a directory made
   with `mkdir`, an `owner` file in it), reads the file again, changes it and replaces it
   atomically (`os.replace`); a lock held by another writer is waited for 5 s, then the
@@ -1001,6 +1016,10 @@ IMGW-21). Decisions: [A-ADR-049](decisions/0049-projects-in-archiwista.md) (D1 t
   (Archiwista never does). Members of a newer Archiwista's `/1` that this one does not
   know are kept; a file in a newer schema (`archiwista-project/2`) or an invalid one is
   shown with its problem and never written over.
+- **What is pinned** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista pinned-versions` lists every version
+  the projects pin, once, by store and dataset, for a copy of a store that keeps only the
+  current and the pinned versions. It reads the project files, writes nothing and refuses the
+  whole list when one project cannot be read.
 - **Discovery:** the project directories in effect (`<data_dir>/projects` of `nogat.toml`
   first, then those of the configuration; 5.5, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)) are searched
   for `archiwista-project.json` only (depth ≤ 4, skipping `.git`, store directories and
@@ -1760,7 +1779,7 @@ which producer wrote the file:
 | `with_area(call, *, area_file, geometry, countries)` | optional (`AreaCommandAdapter`): a call of the catalog with an area of Archiwista in place of the options that choose its own (`AreaCommand`: the call, `way` `geometry` or `bbox`, the `replaced` options), offline, no disk access; a command that takes no area is `unsupported` / `no_area_option` ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 5) | the schema's `one_of` group `area` replaced by `geometry` (the area's GeoJSON), else by `bbox` with `bbox_crs`; the area's `country` when the call gives none (`command_schema`, `pinned_transform`) | every command refused with `no_area_option`: IMGW-PIB's archives are files of the whole country ([A-ADR-050](decisions/0050-obserwator-commands.md)) |
 | `command_for_version(version, *, root)` | optional (`VersionCommandAdapter`): the call that selects a stored version, from its metadata, offline; the producer's coded refusal is `unsupported` / `command_not_rebuildable` (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `command_for_file(sidecar)` (KB-6) | `command_for_version(version, root=…)` (IMGW-21) for a version of the raw root; a version of the data root (a series, a station catalog, analyses) is refused as `unsupported` / `command_not_rebuildable` with the text `source.obserwator_data_version`, which names the Obserwator command that builds it ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)) |
 | `export_folder(product, dataset_key)` | optional (`ExportFolderAdapter`): the category folder of a version in a project's export (`NMT`, `BDOT`, `ORTO`…), a table in the adapter; without it the upper-cased product id (8.4, [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 1) | a table of Kartograf's products in the adapter | the provider of the dataset key's prefix: `IMGW` (PMAXTP too), `CHMU`, `SMHI`, `SYKE`, `FMI`, `CMEMS`, …; none for a key of no provider |
-| `product_name(product)` | optional (`ProductNameAdapter`): the Polish name of a product for people, offline; without it, or `None`, the product is named after its biggest segment (6.3) | — | „Stacje hydrologiczne” (`hydro`), „Stacje meteorologiczne” (`meteo`) |
+| `product_name(product)` | optional (`ProductNameAdapter`): the Polish name of a product for people, offline; without it, or `None`, the product is named after its biggest segment (6.3) | a table in the adapter of the products that hold the data of several countries: „Numeryczny model terenu” (`nmt`), „Ortofotomapa” (`orto`), … | „Stacje hydrologiczne” (`hydro`), „Stacje meteorologiczne” (`meteo`) |
 | `data_origin(path, segment)` | optional (`DataOriginAdapter`): whose data a version holds and in what form (`DataOrigin`, a key of the producer's `ProviderCatalog.origins`), offline, no disk access; Archiwista takes the lines of the providers' terms by it (4.8.5); without it, or `None`, a version carries its sidecar's attribution alone ([A-ADR-055](decisions/0055-provider-attribution.md)) | — | by tree and the dataset's origins in Obserwator's registry (`dataset_origins`), `<origins>_<form>`: `archives/` → `…_file` (`imgw_file`, `smhi_file`); `series/` and `analyses/` → `…_processed` (`imgw_processed`, `imgw+imgw_hydro_processed`, `camels_pl+e_obs_processed`); `stations/` → the provider's `…_stations` (`imgw_stations` with hydro.imgw.pl's positions); `pmaxtp/` → `pmaxtp_processed` |
 | `provider_catalog()` | optional (`ProviderCatalogAdapter`): the producer's station providers, their names for people and the lines of each origin of their data with the order of every line (`ProviderCatalog`), offline; the registry hands it to `archiwista.providers` as it loads the plugin ([A-ADR-055](decisions/0055-provider-attribution.md) erratum 6) | — | every provider of `providers()` by its `short_name`, the lines of `attribution(…)` of `provider_origin` and `dataset_origins`, the order of `attribution` over every origin and the borders |
 | `default_root()` | optional: the directory the producer uses when a call names no store, with the layer of the settings that gave it, whether it exists and whether it holds the marker; when it exists with its marker it is a directory of the default store `nogat` (5.5; [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md), which reverses [A-ADR-033](decisions/0033-offer-the-default-root-in-the-wizard.md) decision 2), and `archiwista doctor` prints it; a call still names its store's root and never relies on the producer's default | `store_root()` | `store_root(kind="raw")` of `obserwator` (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` of `nogat.toml`, else `<data_dir>/obserwator-raw`) |
@@ -1801,8 +1820,8 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
 - Base maps ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md); Nogat DEV-15.15, ECO-089; earlier [A-ADR-016](DECISIONS.md#adr-016-date-format-in-the-interface-and-the-map-basemap) and its errata): the map
   offers the entries of Nogat's shared catalogue that the setting `basemaps` allows (5.5), in
   the catalogue's order, then the deployment's own base maps (`basemap_extra`), and "bez
-  podkładu" (no base map) last; offline mode offers none. The catalogue is the kit's
-  `nogat-basemaps.json` (kit 1.5.0, copied byte for byte, [A-ADR-054](decisions/0054-nogat-gui-kit.md)): "OpenFreeMap szary"
+  podkładu" (no base map) last; offline mode offers none. The catalogue is
+  `web/nogat/nogat-basemaps.json` ([A-ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md)): "OpenFreeMap szary"
   (OpenFreeMap gray, `openfreemap`, the default) — OpenFreeMap's vector tiles (TileJSON
   `https://tiles.openfreemap.org/planet`, OpenMapTiles schema from OpenStreetMap data, no key
   and no `Referer` header) in the kit's light gray style: land use, water, boundaries, roads
@@ -1858,7 +1877,7 @@ ensures that the layers above do not depend on Kartograf (sections 11 and 13).
   map view's is, and one legend of both sides' previews; each map keeps its zoom, scale and
   credit.
 - Data layers: footprints (color by state and coverage), raster previews
-  (tiles `/api/v1/…/tiles/{z}/{x}/{y}.png`), vector objects (GeoJSON).
+  (tiles `/api/…/tiles/{z}/{x}/{y}.png`, [A-ADR-070](decisions/0070-map-tiles-of-the-previews.md)), vector objects (GeoJSON).
 - IMGW station layer: points from the index (`station_points`), shape by
   station kind, coverage state by colour and fill (4.8.4), neutral clusters with
   their count at low zoom (6.7, M11). Stations without a location are not on the map — the counter
@@ -1910,9 +1929,9 @@ directory with `obserwator-data.json`, which Obserwator builds offline and Archi
 reads; [A-ADR-019](DECISIONS.md#adr-019-two-store-producers-kartograf-and-imgwtools), [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)), at least one of them — and a project directory entered by
 hand are checked as before: the wizard checks the versions and schemas of the producers (5.8; ranges compatible with the requirements from section 12), probes each
 directory by its kind (a root of the other kind is refused with the reason `wrong_root`) and checks that
-no producer directory lies inside another one or inside a store of any producer, or
-holds one (the marker `kartograf-store.json`, `obserwator-store.json` or
-`obserwator-data.json` in a parent directory or up to two levels below; the full search of
+no producer directory lies inside another one or inside a store of any Nogat tool, or
+holds one (the marker `kartograf-store.json`, `obserwator-store.json`, `obserwator-data.json`
+or `koga-store.json` in a parent directory or up to two levels below; the full search of
 the tree is done by the producer's writer), and it creates the index.
 The wizard no longer offers a producer's default root under an empty field („Użyj tego
 katalogu”, [A-ADR-033](decisions/0033-offer-the-default-root-in-the-wizard.md)): that root is a directory of the default store.
@@ -2048,6 +2067,19 @@ proxy_user_header = "X-Remote-User"             # optional: the proxy names the 
 proxy_autocreate = false                        # create a missing account on its first visit
 ```
 
+The demo mode ([A-ADR-073](decisions/0073-the-demo-mode.md)) is the table `[demo]` of the same file, read when the server
+starts and neither shown nor changed by the API: `enabled`, `project` (the project's key) and
+`set` (the name of its closed set) and `notice` (the absolute path of the text file every visit
+opens with, [A-ADR-074](decisions/0074-the-notice-of-the-demo.md)), all required with `enabled = true`.
+
+```toml
+[demo]
+enabled = true
+project = "raba"
+set = "2026-1"
+notice = "/srv/demo/notice.md"
+```
+
 ### 5.6 Background jobs
 
 | Kind | What it calls | Network | What it writes |
@@ -2134,8 +2166,9 @@ proxy_autocreate = false                        # create a missing account on it
   Obserwator (version 3 has no SQLite cache) gets the store's root in every call, never a
   path relative to the current directory (IMGW-1); a run of a kept plan hands it the plan
   file in its own cache directory.
-- **Source credentials** (e.g. `CLMS_CREDENTIALS`) are passed to the
-  worker processes from the environment; Archiwista does not read, store
+- **Source credentials** (e.g. the account of the CLMS, in the key file that
+  `CLMS_CREDENTIALS_FILE` names or in its fixed place) reach the worker processes as
+  the names of files in the environment; Archiwista does not read, store
   or show them — only "CLMS: skonfigurowane / brak (podgląd
   WMS)" (CLMS: configured / missing (WMS preview)) is visible.
 - **Producer command:** every download, check and merge
@@ -2233,23 +2266,28 @@ Obserwator `v3.7.0`, release 0.7.1 Kartograf `v0.11.0` and Obserwator `v3.9.0`, 
 Kartograf `v0.12.0` and Obserwator `v3.9.7`, release 0.7.3 Kartograf `v0.12.0` and Obserwator
 `v3.9.8`, releases 0.8.0 to 0.8.2 Kartograf `v0.12.0` and Obserwator `v3.10.0`, release 0.8.3
 Obserwator `v3.10.1`, release 0.9.0 Kartograf `v0.13.0` and Obserwator `v3.11.1`, release
-0.10.0 Kartograf `v0.14.0` and Obserwator `v3.12.0`;
-the adapters read Kartograf `>=0.14.0,<0.15` (from 0.7.0 Kartograf's `UnitExtent` and a
-footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.12.0,<4`,
+0.10.0 Kartograf `v0.14.0` and Obserwator `v3.12.0`, release 0.11.0 Kartograf `v0.15.0` and
+Obserwator `v3.13.0`;
+the adapters read Kartograf `>=0.15.0,<0.16` (from 0.7.0 Kartograf's `UnitExtent` and a
+footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.13.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
-REL-5.6 (release 0.9.0 reads Kartograf `>=0.13.0,<0.14` and Obserwator `>=3.11.1,<4`, releases
+REL-5.6 (release 0.10.0 reads Kartograf `>=0.14.0,<0.15` and Obserwator `>=3.12.0,<4`, release
+0.9.0 Kartograf `>=0.13.0,<0.14` and Obserwator `>=3.11.1,<4`, releases
 0.7.1 to 0.8.3 Obserwator `>=3.9.0,<4`; of Kartograf, releases 0.7.2 to 0.8.3 read
 `>=0.12.0,<0.13`, releases 0.7.0 and 0.7.1 `>=0.11.0,<0.12`, releases 0.5.0 to 0.6.0
 `>=0.10.0,<0.11`, releases 0.4.1 to 0.4.4
 `>=0.9.0,<0.10`, release 0.4.0 `>=0.8.0,<0.9`) — the public store reading KA-1..KA-6
-arrives in Kartograf 0.8.0; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) errata 1, 3, 7, 8, 9, 10, 11, 12 and 13), Obserwator is an extra:
+arrives in Kartograf 0.8.0; [A-ADR-024](DECISIONS.md#adr-024-data-sources-as-plugins-kartograf-required-imgwtools-optional) errata 1, 3, 7, 8, 9, 10, 11, 12 and 13), Obserwator is an extra
+(`<version>`: a release of Archiwista, which is not on PyPI, Nogat REL-5.1):
 
 ```bash
-pip install archiwista                # Kartograf; Obserwator source unavailable
-pip install "archiwista[obserwator]"  # Kartograf + Obserwator
+# Kartograf; Obserwator source unavailable
+pip install "archiwista @ git+https://github.com/Daldek/Archiwista@v<version>"
+# Kartograf + Obserwator
+pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"
 ```
 
-`pipx` and `uv tool` work the same way (`pipx install "archiwista[obserwator]"`).
+`pipx install` and `uv tool install` take the same requirement.
 Installing Obserwator into an existing installation requires no other change: its
 directories are then entered in a store's settings (`obserwator`, `obserwator_data`, 5.5),
 an entry saved earlier is read again at the next start, and the index is refreshed by an ordinary scan.
@@ -2280,7 +2318,7 @@ application failure:
   and "Karta stacji" (Station card), the "bez położenia" (without location) group of stations) and shows in "Ustawienia" (Settings)
   and "Magazyn" (Store) the state and how to fix it (6.2);
 - the API returns `503` with the code `source_unavailable` or `source_incompatible`
-  (message in the request's language, English by default, with a hint such as „pip install \"archiwista[obserwator]\"”), and `GET /sources`
+  (message in the request's language, English by default, with the install command of the extra at the running version's tag as its hint), and `GET /sources`
   reports the states (9.1);
 - the assistant does not offer the tools of this source (7.3);
 - a scan skips the source's catalog but does not remove its configuration
@@ -2406,10 +2444,10 @@ and the mockup.
 | "Zadania" (Jobs) | queue and history of background jobs (6.5 f): in a team every person's jobs with who runs them; a counter of running ones next to the name |
 | "Łączenie" (Combining) | wizards: "Mozaika" (Mosaic), "PL + CZ", "Zestaw QGIS" (QGIS set), "Porównanie" (Comparison) (section 8) |
 | "Magazyn" (Store) | stores, usage by product, state and problems (UC-13) |
-| "Ustawienia" (Settings) | stores and path aliases, project directories, base maps and offline mode, limits, preview cache, assistant |
-| "Konta", "Grupy", "Zgłoszenia", "Dziennik" (Accounts, Groups, Feedback, Action log) | for administrators only, at the bottom of the navigation (from v0.4): accounts with roles, temporary passwords, sessions; groups and members; the reports people sent with "Zgłoś uwagę" (Send feedback, a button of the top bar), shown by Nogat's kit view `<nogat-admin-feedback>` (9.2); the action log with filters and export (6.5 p, q, s; 10.2) |
+| "Ustawienia" (Settings) | stores and path aliases, project directories, base maps and offline mode, limits, preview cache, assistant; without `settings.write` its steps are read-only from the start, without the step that saves, and name the role that changes them |
+| "Konta", "Grupy", "Zgłoszenia", "Dziennik" (Accounts, Groups, Feedback, Action log) | for administrators only, at the bottom of the navigation (from v0.4), on a phone with "Ustawienia" in a menu under "Więcej" (More), so that every view keeps its whole name: accounts with roles, temporary passwords, sessions; groups and members; the reports people sent with "Zgłoś uwagę" (Send feedback, a button of the top bar), shown by the component `<nogat-admin-feedback>` (9.2); the action log with filters and export (6.5 p, q, s; 10.2) |
 | Account menu | in team mode at the right of the top bar (from v0.4): the person, "Zmień hasło…", "Sesje…", "Token dla agenta…", "Moje ścieżki…", "Wyloguj" (6.5 o) |
-| "Instrukcja" (Guide) | at the right of the top bar in both modes, its icon alone on a phone: the user guide in Polish, slides with pictures of the interface, at `/guide` in a new tab (its old address `/instrukcja` answers `308` there); readable without a session and printable one slide a page ([A-ADR-048](decisions/0048-the-user-guide.md)) |
+| "Instrukcja" (Guide) | at the right of the top bar in both modes, its icon alone on a phone: the user guide in Polish, slides with pictures of the interface, at `/guide` in a new tab (its old address `/instrukcja` answers `308` there); readable without a session, linked from the sign-in page and printable one slide a page ([A-ADR-048](decisions/0048-the-user-guide.md)) |
 | "Aplikacje" (Apps) | at the right of the top bar, left of "Motyw", in both modes, its icon alone on a phone: the ecosystem's other GUIs the deployment names in the table `gui` of `nogat.toml` (Archiwista marked as this one), each opened in its own tab `nogat-<name>`; Nogat's kit element `<nogat-app-menu>`, not drawn without another GUI ([A-ADR-054](decisions/0054-nogat-gui-kit.md); Nogat DEV-15.4) |
 | "Motyw" (Theme) | right of "Aplikacje", before the session, in both modes: one icon button cycling „Motyw: systemowy”, „Motyw: jasny” and „Motyw: ciemny”, kept in the browser only (`localStorage` `nogat-theme`) and set before the first paint of the next page; the maps repaint their base map and data at a change ([A-ADR-068](decisions/0068-nogat-visual-identity.md)) |
 | "Asystent" (Assistant) | chat available from every view: on a computer a pinned side panel (the map narrows), on a phone a drawer (section 7.5, [A-ADR-018](DECISIONS.md#adr-018-interface-patterns-after-the-mockup-chat-stack-previews)) |
@@ -2448,7 +2486,8 @@ the state of the sources and how to install the missing ones (`archiwista[obserw
    and countries. A product is named by its producer when the producer names it
    (`ProductNameAdapter`; Obserwator's families: „Stacje hydrologiczne” for `hydro`,
    whose datasets are daily, monthly and half-year data, „Stacje meteorologiczne” for
-   `meteo`), else after its biggest segment. The map offers a product of the station
+   `meteo`; Kartograf's products with the data of several countries: „Numeryczny model
+   terenu” for `nmt`, the datasets named at the variants), the same in the Catalog, else after its biggest segment. The map offers a product of the station
    producer only as a station kind (`hydro`, `meteo`): the station catalog holds the
    stations of both and is listed in the Catalog. The item "Wszystkie produkty" (All
    products) shows only the store (UC-02): the outlines of its files and its stations of
@@ -2921,7 +2960,7 @@ leads to the change form before anything else)
 |  ---------------------------------------------  |
 |  [Zaloguj kontem firmowym]                      |
 |  Nie pamiętasz hasła? Administrator ustawi      |
-|  hasło tymczasowe.                              |
+|  hasło tymczasowe. Otwórz instrukcję            |
 +-------------------------------------------------+
 
 ZMIEŃ HASŁO TYMCZASOWE · marek.lis
@@ -3910,7 +3949,10 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 
 - Prefix `/api/v1`, JSON in UTF-8; field names in English (`snake_case`),
   texts for people (labels, messages) in English or Polish (text language below). OpenAPI schema:
-  `/api/v1/openapi.json`; the API page `/api/v1/docs/` shows it to a person (9.2). Until v1.0
+  `/api/v1/openapi.json`, whose paths are relative to `/api/v1` (`servers`: `../v1`, Nogat
+  AGI-6.2) and whose `security` names the session cookie with the CSRF header as one
+  requirement, none for an operation open without a session; the API page `/api/v1/docs/`
+  shows it to a person (9.2). Until v1.0
   the API may change; from v1.0 `/api/v1` is
   stable.
 - **Readable identifiers:** a store has a short name (`zespol`), a slot
@@ -4022,7 +4064,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `GET`/`POST /stores/{store}/versions/{version}/preview` | preview state or build in a `preview` job |
 | `GET /stores/{store}/versions/{version}/file` | the version's file (from v0.4, 10.2): streamed with `Range`, `Content-Disposition: attachment` with the file's name, the type of its format, `nosniff`, `Cache-Control: private, no-store`; never inline (a PDF too); a version the index knows, resolved inside the store; at most two downloads at once per person (`429 rate_limited`); logged from its first byte; a link of the interface needs no CSRF header (`Sec-Fetch-Site: same-origin` or `none`, [A-ADR-047](decisions/0047-team-shared-work.md)); stops about a second after its session ends (a sign-out, its expiry, the person, an administrator or a password change ending it, a revocation of agent sessions) or its account is disabled or removed: the connection closes before the file's end (`security.session_watch`) |
 | `GET /stores/{store}/versions/{version}/preview.png` | thumbnail |
-| `GET /stores/{store}/versions/{version}/tiles/{z}/{x}/{y}.png` | preview tiles (`style`: `hillshade`, `rgb`, `classes`…) |
+| `GET /api/stores/{store}/versions/{version}/tiles/{z}/{x}/{y}.png` (the page's own, outside `/api/v1` and the OpenAPI document: [A-ADR-070](decisions/0070-map-tiles-of-the-previews.md)) | preview tiles (`style`: `hillshade`, `rgb`, `classes`…) |
 | `GET /stores/{store}/versions/{version}/features` | vector features in the view (`layer`, `bbox`, `limit`) |
 | `GET /stores/{store}/versions/{version}/members` | list of ZIP members |
 | `POST /previews/warm` | the first look at current versions prepared in the preview cache → `202` with the `preview_warm` job (5.7, [ADR-041](decisions/0041-preview-warm-up.md)): optional filters `store`, `product`, `segment`, `project` (adds its own data; the job is that project's) and `area_id`; any session; a store that is not configured, a hidden or unknown project and an unknown area → `404` before a job; a request of the filters of a waiting warm-up returns that job |
@@ -4042,13 +4084,13 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `POST /areas` | area from GeoJSON or from a geometry file → `id`, surface area, countries (limits: 10.1) |
 | `GET /areas/{id}` | area: geometry (WGS84), surface area, countries |
 | `GET /local-coverage` | store state for an area and product ("lokalnie 83% obszaru"; `area_id`, `product`, `store`) after refreshing the area's slots (4.4); the percentage in the flat coordinate system of the product's country |
-| `GET /local-layers`, `GET /local-layers/thumbnail.png`, `GET /local-layers/tiles/{z}/{x}/{y}.png` | local years/campaigns, layer thumbnail and tiles |
+| `GET /local-layers`, `GET /local-layers/thumbnail.png`, `GET /api/local-layers/tiles/{z}/{x}/{y}.png` (the page's own, as a version's tiles) | local years/campaigns, layer thumbnail and tiles |
 | `GET /projects/{project}/files`, `GET /projects/{project}/files/{file_id}` | the project's own folder and file card, only for those who can see the project |
 | `PUT /projects/{project}/data-dir` | the project's owner or an administrator sets the own data folder (`project.write`; logged as `project.data_dir`), saved as its real path; for an owner who is no administrator the folder is a subfolder of the project's directory after resolving links, given as an absolute path, refused like the other folder rules: `400 validation_error`, reason `invalid_settings`, with the problem `own_data_dir_outside_project` ([A-ADR-029](DECISIONS.md#adr-029-store-write-role-and-project-sharing) erratum 2) |
 | `POST /projects/{project}/scan` | background scan of own data, for those who can see the project; a waiting scan covering the folder is joined; from v0.4 at most one waiting or running per person (`429 rate_limited`, reason `scan_running`) and one start per project a minute (`scan_too_soon`, `Retry-After`) |
 | `GET /projects/{project}/files/{file_id}/snapshot-plan`, `POST …/snapshots` | plan and snapshot requiring `project.write` |
 | `GET /projects/{project}/files/{file_id}/layers` | working file and snapshots as layers (`unavailable` while their data folder breaks the rules of its scan) |
-| `GET`/`POST /projects/{project}/files/{file_id}/preview` and `…/snapshots/{label}/preview` | previews of own data and snapshots; analogous `preview.png`, `tiles`, `features`, `members`; only from a data folder the rules of its scan let be read now and that its last scan read, else `409 own_folder_invalid` (the preview cache answers nothing of it either; v0.4) |
+| `GET`/`POST /projects/{project}/files/{file_id}/preview` and `…/snapshots/{label}/preview` | previews of own data and snapshots; analogous `preview.png`, `features`, `members`, and `tiles` under `/api/projects/…` (the page's own, as a version's); only from a data folder the rules of its scan let be read now and that its last scan read, else `409 own_folder_invalid` (the preview cache answers nothing of it either; v0.4) |
 | `GET /projects/{project}/files/{file_id}/file`, `…/snapshots/{label}/file` | an own file or a file of a snapshot, as `GET …/versions/{version}/file` (`member`: one file of a set; a working file changed since its scan is `409 own_file_changed`; only from a data folder the rules of its scan let be read now, else `409 own_folder_invalid`), for those who can see the project (v0.4) |
 | `POST /availability` | availability of an area for a product → background job; result: local state, source report, rows with labels; Obserwator checks the availability of no area (`422 unsupported`, reason `no_availability`) |
 | `GET /availability` | last report for an area and product (no network) |
@@ -4065,7 +4107,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `GET /schedule`, `GET /schedule/{entry}` | any session, served with the jobs ([A-ADR-065](decisions/0065-download-schedule.md)): the download schedule, the tables `[[schedule]]` of `config.toml` in the file's order (`items`), each entry with its fields (`id`; `name`; `producer`; `command`, one of the producer's catalog that works on a store and has a check; `options` as the producer normalizes them; `store`, `null` for the first store with a store root of the producer; `when` in systemd's `OnCalendar` syntax with a named zone, e.g. `*-*-* 00:30:00 UTC`; `after`, an entry whose run must end first; `catch_up`, systemd's `Persistent=true`; `enabled`), `line` (the producer's command line of the call in the root of the entry's store, never the default root; `null` when it cannot be written), `when_text` (in words, in the language of the request), `when_normalized`, `next_run`, `last_run` (the newest run, the scheduler's or a person's: `job`, `state`, `actor`, `actor_kind`, `due`, `created_at`, `started_at`, `finished_at`, `error`), `state` (`paused`, `queued`, `running`, `invalid` with its `problems`, `waiting` for the entry of `after` since `waiting_since`, `ended`, `scheduled`) and `refusal` (the last run the scheduler could not start, until one starts); `alerts` (whether `[schedule_alert]` names a command) and `running` (whether this server's scheduler starts the runs); an unknown entry `404`. A scheduled run is a `download` job of the actor `scheduler` with `params.schedule` (`id`, `due`), started once for the newest elapse not dealt with, never twice while one waits or runs, after the run of `after` ended, and at the server's start once more with `catch_up` when an elapse was missed |
 | `POST /schedule/when` | any session: an expression of `when` read for a form: `when`, `normalized` (systemd's form, as `systemd-analyze calendar` gives it), `text` (in words) and `next_runs` (the next three elapses, UTC); one that cannot be read (no zone, an unknown zone, a value out of range, an expression that never elapses) is `400 validation_error` with the problem of `when` |
 | `POST /schedule`, `PUT /schedule/{entry}`, `DELETE /schedule/{entry}` | an administrator (`schedule.manage`) adds an entry at the end of the schedule (`201` with the entry, `Location`), replaces one in its place (also how it is paused and resumed, `enabled`; a body `id` other than the address's is `400`, field `id`) or removes one (`204`; its runs stay jobs; an entry another one names in `after` is `400`, field `after`); an entry is checked as a job would be, without the network (the producer offers the command, it works on a store and has a check, the store resolves to a configured store with the producer's store root, the producer accepts the options): `400 validation_error` with `problems`, each naming its field (`producer`, `command`, `store`, `options.<name>`, `when`, `after`); a taken id is `409` (`schedule_entry_exists`); the change is written to `config.toml` atomically as `PUT /settings` writes it, applied without a restart (a new entry, a changed `when` and a resumed entry start from now, so no run of a past elapse) and logged as `schedule.update` with the entry before and after. An entry edited in the file is read at the next start or by `archiwista schedule reload` |
-| `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` | an administrator (`schedule.manage`): „Uruchom teraz” starts the entry's run now as the person's `download` job with the entry's call in its store (it also needs `store.write`), which counts as the entry's run (`params.schedule`, due now; the scheduler starts none beside it, and it sends no alert); a run of the entry still waiting or running is `409` naming it (`details.job`); „Sprawdź” starts a `check` job of the entry's call (its plan by `GET /jobs/{id}/plan`), which is no run of the entry; otherwise refused as `POST /jobs` refuses a download or a check; `202` with the job and its `Location` |
+| `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` | an administrator (`schedule.manage`): „Uruchom teraz” starts the entry's run now as the person's `download` job with the entry's call in its store (it also needs `store.write`; the view names both permissions and offline mode to an administrator who cannot run it), which counts as the entry's run (`params.schedule`, due now; the scheduler starts none beside it, and it sends no alert); a run of the entry still waiting or running is `409` naming it (`details.job`); „Sprawdź” starts a `check` job of the entry's call (its plan by `GET /jobs/{id}/plan`), which is no run of the entry; otherwise refused as `POST /jobs` refuses a download or a check; `202` with the job and its `Location` |
 | `GET /projects`, `POST /projects` | list (each project, one per directory with `archiwista-project.json`: `name`, `description`, `state` (`ok`, `invalid`, `unsupported_schema`) with its problem, `stores` (each producer's `root` as written, `null` when the file names none — this computer's default store of the producer, 4.7, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md) —, and the configured store it matches, `null` when none), `area` (path, state, `area_id`), counts of groups, sets in the making (`open_groups`), pins and missing pins, `scanned_at`, `layout` (`en` or `pl`, the names of its folders, 4.7.2); `store` lists the projects whose store entry matches the store); a new project (`path`: absolute, a project directory of the settings or at most four levels below one where a scan finds it, made when missing; `name`, by default the directory's name; `description`; `area_id`, an area of the index written into `areas/`) → Archiwista writes `archiwista-project.json` with `"layout": "en"`, `201` with the card; a directory holding the file already is `409 project_exists`; any signed-in person creates a project and becomes its owner (visibility `default_project_visibility`; logged as `project.create`), and a directory with an access entry but no file needs `project.write` ([A-ADR-039](decisions/0039-project-changes.md) erratum 3, kept by [A-ADR-049](decisions/0049-projects-in-archiwista.md)); the list has `attribution` and `terms_notice` (9.1) of the listed projects' cards, merged |
 | `GET /projects/{id}` | the card: the project of the list with its directory, its groups (name; `state` `open` or `closed` with `closed_at`, `closed_by`, `pins_sha256` and `digest_state`: `ok`, `mismatch` when the recorded digest does not match the pins, `null` without one; origin: the producer's calls of `plan` and the selections of either origin) and their pins (producer, version, `sha256`, `content_sha256`, size, unit, label, who pinned and when, `calls` of a plan set's pin: the places of its calls, `[]` for one added by hand, `null` for one written before; the state from the index: `ok`, `missing`, `sha256_mismatch`, `unknown`; for a local pin whether its command can be rebuilt: `rebuildable`, `not_rebuildable` with the producer's text, `unknown`), problems (an invalid project file, an unknown store, missing pins, a changed area); this card and each item of `GET /projects` say whether the session may change the project (`project_write`: its owner or an administrator, read on every request; the interface shows a change it may not make disabled with its reason); `attribution` and `terms_notice` (9.1) of every version its pins name that the index knows, merged: the lines of its data's origin, for a producer that names none its sidecar's `license.attribution`, as the export's `ATTRIBUTION.txt` |
 | `PATCH /projects/{id}`, `PUT /projects/{id}/area`, `PUT /projects/{id}/stores/{producer}` | the owner or an administrator changes the name and description (`project.update`), sets or clears the area (`area_id` or `null`; `project.area`; another area or none while the project holds a closed set is `409 set_closed`, the set in `details.group`, [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 9), or moves a producer's store entry to another configured store (`store`; `project.store`; written without `root` for the default store `nogat`, with it for a store added by hand, 4.7, [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)); each answers the card; the project file is changed under its lock (`409 project_locked`, `invalid_project_file`, `unsupported_project_schema`) (A-ADR-049) |
@@ -4091,10 +4133,10 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `GET /projects/{id}/access`, `PUT /projects/{id}/access` | owner and visibility of a project (`public`, `users`, `group`, `private`) with a list of people and groups — owner or administrator; every change goes to the action log |
 | `GET /log`, `GET /log/export` | administrator, from v0.4: the action log newest first (filters `actor`, `action`, `outcome`, `target`, `since`, `until`; a cursor); the export streams the same entries as `format=jsonl` or `csv` (cells that could start a formula are escaped), an attachment `archiwista_log_<UTC date>_<time>Z.<format>` (Nogat DEV-19.21), and is itself an entry (10.2) |
 | `GET /preferences`, `PUT /preferences` | any session, its own preferences (the owner's in local mode; an agent's are its account's; the defaults before the first change): `year_types` (`hydro`, `meteo`: `hydrological` or `calendar`, by default hydrological and calendar; the numbering of the station routes without `year_type`, 6.7), `basemap` (the base map the map opens on in team mode, [A-ADR-061](decisions/0061-nogat-shared-base-maps.md): the id of one the map offers, an allowed entry of Nogat's catalogue or an own base map, offline or not (`basemap_entries` of `GET /settings`), `""` for "bez podkładu", `null` for the default; another value is `400 validation_error`, reason `unknown_basemap`, with `details.basemaps` the ids, unless it is the value already kept; the names an earlier Archiwista kept, "OpenFreeMap szary" and "OSM GUGiK szary (tylko Polska)", read as `openfreemap` and `gugik-osm`; outside team mode the browser keeps the map's choice) and `path_aliases` (at most 20 pairs `server` (an absolute prefix on the server) and `personal` (the same place on the person's computer), each at most 400 characters) applied only to paths shown and copied (`CopyPath.personal`: through the first alias whose server prefix holds the path, `null` without one), never to the server's access to files (10.2); `PUT` replaces them all (an omitted field takes its default) and is not logged ([A-ADR-047](decisions/0047-team-shared-work.md)) |
-| `POST /feedback` | any session: a report of "Zgłoś uwagę" (Hydrograf's mechanism and limits): `message` (1 to 5,000 characters, blank refused), `contact` (at most 200), `page_url` (at most 500), `diagnostics` (any JSON object of at most 100,000 characters as compact JSON: the interface's last 50 events, the view and its parameters, the environment; never a request body, a token or a file's content) → `201 {id, status: "ok"}`; kept with the account that sent it (none for the local owner) and the `User-Agent` (cut to 500); over a limit `400 validation_error`; not logged |
-| `GET /admin/feedback`, `PATCH /admin/feedback/{id}`, `DELETE /admin/feedback/{id}` | administrator (`feedback.manage`), the core feedback API of Nogat DEV-15.13 behind Archiwista's own role check, every answer `Cache-Control: no-store` (as every answer under `/admin/`): the reports newest first (`limit` 1–200, default 50; `offset`) as `{items, total, unread_count}`, each report `{id, created_at, message, context, is_read}` with `context` `{user_id, contact, page_url, user_agent, diagnostics}`; marking one read or unread (`{is_read}`, a strict boolean; answers the report); deleting one (`{"status": "deleted"}`); an unknown report `404 not_found`, reason `feedback_not_found`; the view "Zgłoszenia" (6.5), the kit's `<nogat-admin-feedback>` |
+| `POST /api/feedback` (the page's own, outside `/api/v1` and the OpenAPI document: Nogat DEV-15.22, [A-ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md)) | any session: a report of "Zgłoś uwagę" (Hydrograf's mechanism and limits): `message` (1 to 5,000 characters, blank refused), `contact` (at most 200), `page_url` (at most 500), `diagnostics` (any JSON object of at most 100,000 characters as compact JSON: the interface's last 50 events, the view and its parameters, the environment; never a request body, a token or a file's content) → `201 {id, status: "ok"}`; kept with the account that sent it (none for the local owner) and the `User-Agent` (cut to 500); over a limit `400 validation_error`; not logged |
+| `GET /api/admin/feedback`, `PATCH /api/admin/feedback/{id}`, `DELETE /api/admin/feedback/{id}` (the page's own, as above) | administrator (`feedback.manage`), every answer `Cache-Control: no-store` (as every answer under `/api/admin/`): the reports newest first (`limit` 1–200, default 50; `offset`) as `{items, total, unread_count}`, each report `{id, created_at, message, context, is_read}` with `context` `{user_id, contact, page_url, user_agent, diagnostics}`; marking one read or unread (`{is_read}`, a strict boolean; answers the report); deleting one (`{"status": "deleted"}`); an unknown report `404 not_found`, reason `feedback_not_found`; the view "Zgłoszenia" (6.5), `<nogat-admin-feedback>` |
 | `GET /health` | versions of Archiwista, Kartograf and Obserwator, state of stores (producers' directories, a running job), index, the preview cache and the last scan of own data |
-| `GET /server` | without a session, in local and team mode (from 0.9.0; Nogat AGI-6.7, [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 3), also `HEAD`: Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`) with one service, `tool` `archiwista`, its `version` as `/health` reports it, `api` `{"1": "/api/v1"}` (relative), `gui` Archiwista's entry of `[nogat.gui]` of `nogat.toml`, else `/`, and `capabilities`, each only when served: `stores`, `map`, `previews` (with the render pool), `projects`, `jobs`, `schedule` and `commands` (with the background jobs), `stations` (while the Obserwator plugin is available); no `instance`, `terms`, `attribution` or `terms_notice`; Latarnik and Goniec read it before a sign-in |
+| `GET /server` | without a session, in local and team mode (from 0.9.0; Nogat AGI-6.7, [A-ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md) erratum 3), also `HEAD`: Nogat's `nogat-server/1` (`schemas/nogat/server-1.schema.json`) with one service, `tool` `archiwista`, its `version` as `/health` reports it, `api` `{"1": "../v1"}` (relative to the document), `gui` Archiwista's entry of `[nogat.gui]` of `nogat.toml`, else `/`, and `capabilities`, each only when served: `stores`, `map`, `previews` (with the render pool), `projects`, `jobs`, `schedule` and `commands` (with the background jobs), `stations` (while the Obserwator plugin is available); no `instance`, `terms`, `attribution` or `terms_notice`; Latarnik and Goniec read it before a sign-in |
 
 Outside `/api/v1`, `GET` and `HEAD /health` at the root of the server (from 0.9.0; Nogat
 AGI-6.11, standard 1.11) is what uptime monitors check: without a session in local and team
@@ -4258,14 +4300,15 @@ answer the same):
   "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#missing_dependency",
   "title": "Brak opcjonalnej zależności",
   "status": 503,
-  "detail": "Źródło danych obserwator jest niedostępne: pakiet producenta nie jest zainstalowany: brak pakietu obserwator. Naprawa: zainstaluj zgodną wersję: pip install \"archiwista[obserwator]\"",
+  "detail": "Źródło danych obserwator jest niedostępne: pakiet producenta nie jest zainstalowany: brak pakietu obserwator. Naprawa: zainstaluj zgodną wersję: pip install \"archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>\"",
   "instance": "/api/v1/stations",
   "code": "missing_dependency",
-  "hint": "zainstaluj zgodną wersję: pip install \"archiwista[obserwator]\"",
+  "hint": "zainstaluj zgodną wersję: pip install \"archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>\"",
   "details": {
     "reason": "source_unavailable",
     "source": {"id": "obserwator", "state": "not_installed", "package_version": null,
-               "supported_versions": ">=3.12.0,<4", "requirement": "archiwista[obserwator]"}
+               "supported_versions": ">=3.13.0,<4",
+               "requirement": "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"}
   }
 }
 ```
@@ -4684,7 +4727,9 @@ over TLS.
   in `<data folder>/.versions/` (4.7.1, from v0.2), the area's geometry file
   in `<project directory>/areas/` (GeoJSON from an area of the index, so it moves with the
   project directory) and the exports in `exports/` (8.4), or the same under their old
-  names in a project not yet migrated, which only `project-migrate` renames (4.7.2).
+  names in a project not yet migrated, which only `project-migrate` renames (4.7.2);
+  and once, without a command, the `id` of a project file that has none, with the copy of
+  the file before it (4.7).
 - **Geometry files from the user:** content ≤ 50 MB; an archive is rejected
   before unpacking when the declared unpacked size exceeds
   200 MB or a member leaves the directory; reading in a worker process
@@ -4699,7 +4744,7 @@ over TLS.
 - **Secrets:** the model provider key only through the name of an environment
   variable (later: the system keyring); never in the browser,
   in API responses or in logs. Source credentials
-  (`CLMS_CREDENTIALS`) — as in 5.6.
+  (`CLMS_CREDENTIALS_FILE`) — as in 5.6.
 - **Dependencies:** pinned versions; a vulnerability audit of the locked PyPI dependencies
   (`pip-audit` in CI, DEV-13.6). External UI files
   (`src/archiwista/web/vendor/`) are built into the package, with no CDN. The
@@ -4709,16 +4754,14 @@ over TLS.
   (`modified`). The test `tests/unit/test_vendor_integrity.py` checks without
   the network that every file in the directory is in the manifest and has a recorded sum;
   an unknown or changed file is an error. Archiwista's own file
-  (`vendor.json`) is excluded by name. Nogat's GUI kit
-  (`src/archiwista/web/nogat/`: the menu "Aplikacje", the hand-off module, the strip of
-  the providers' lines `<nogat-sources>`, the administrators' views (`<nogat-admin-feedback>`), the regulamin files and the marks of the GUIs,
-  the base maps (`nogat-basemaps.json`, `.js` and `.css`: the catalogue, which the server and
-  the settings view read, and the switcher and adapter, which the map view and the version
-  comparison load; [A-ADR-061](decisions/0061-nogat-shared-base-maps.md)), the chart module (`nogat-chart.js` and `.css`, which draws every
-  chart over axes; [A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md)), the map legend and its MapLibre control, which the map view and the comparison load, and the command form, which no page loads;
-  kit 1.5.0) is copied from Nogat whole, byte for byte and never edited; the same
-  test checks each kit file against the kit's own manifest `nogat-kit.json`
-  ([A-ADR-054](decisions/0054-nogat-gui-kit.md)). The three files of the API page (9.2), `nogat-api-docs.html`, `.js` and
+  (`vendor.json`) is excluded by name. The components of Nogat's former GUI kit in
+  `src/archiwista/web/nogat/` (the menu "Aplikacje", the hand-off module, the strip of
+  the providers' lines `<nogat-sources>`, the administrators' view `<nogat-admin-feedback>`,
+  the base maps, [A-ADR-061](decisions/0061-nogat-shared-base-maps.md), the chart module, [A-ADR-060](decisions/0060-charts-are-nogats-kit-chart-module.md), and the
+  map legend with its MapLibre control) are Archiwista's own code
+  ([A-ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md)). The files still copied from Nogat (the tokens, the marks, the social
+  image, the API page, the schemas and the reference modules) are never edited here:
+  `schemas/nogat/README.md` lists each with its SHA-256, and the same test checks them. The three files of the API page (9.2), `nogat-api-docs.html`, `.js` and
   `.css` of kit 1.6.0, lie in `src/archiwista/api/nogat/`, copied byte for byte and never edited;
   `tests/integration/test_api_docs_page.py` pins their SHA-256 of Nogat's `nogat-kit.json`. The Python
   environment is pinned by `uv.lock` (`uv sync --locked`, DEV-6.3); Kartograf and Obserwator
@@ -4752,6 +4795,21 @@ over TLS.
   usable password, or the proxy header configured). Otherwise it refuses to start: exit 2,
   `validation_error`, reason `host_refused`, `tls_required`, `tls_unusable`,
   `proxy_bind_wildcard`, `proxy_bind_not_loopback` or `team_no_admin`, with a hint.
+- **Demo mode ([A-ADR-073](decisions/0073-the-demo-mode.md)):** an explicit setting, the table `[demo]` (5.5). Anyone who
+  reaches the server sees one closed set of one project, without a session, and nothing else.
+  The answers come from an index that holds only the set; the routes, their query parameters and
+  the fields of their answers are a closed list (`demo/shown.py`), a field that is not listed
+  being empty. Another path answers `404 not_found` (reason `not_in_demo`), any method but `GET`
+  and `HEAD` `403 forbidden` (reason `demo_read_only`), an unlisted parameter `400
+  validation_error` (reason `not_in_demo`), and an error carries its code without the normal
+  mode's text. The rules of `Host`, `Origin`, TLS and the proxy hold as below. No job, scan or
+  schedule runs, no cookie is set and the action log gets no entry. Images missing from the
+  preview cache are rendered by one process, at most 600 in 10 minutes together (`429
+  rate_limited`). `GET /session/methods` answers `mode` `demo`, and `GET /session` the visitor
+  every request acts as, with `demo` (`project`, `set`, `notice`). The notice is the file of
+  `[demo]` read at that request, as blocks of plain strings (`kind`, `level`, `spans` of `text`
+  and `href`, `items`); the page shows it before it loads anything else, as text and never as
+  markup, with links to `http`, `https` and `mailto` only.
 - **Transport in team mode:** every request comes over TLS: directly, or from a trusted proxy
   whose last `X-Forwarded-Proto` is `https`; any other answers `403 forbidden` (reason
   `tls_required`), and without TLS in the server a peer that is not a trusted proxy answers

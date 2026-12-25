@@ -118,7 +118,7 @@ def require_station_source(registry: PluginRegistry) -> None:
     ------
     SourceStateError
         ``503``: Obserwator is not installed (``missing_dependency``, reason
-        ``source_unavailable``, the fix ``pip install "archiwista[obserwator]"``),
+        ``source_unavailable``, the fix the command that installs the extra),
         does not fit or failed to load; the stations the index still holds
         are not shown (SPEC 5.8).
     """

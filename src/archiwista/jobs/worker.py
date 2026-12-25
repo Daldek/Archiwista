@@ -176,6 +176,7 @@ from archiwista.sources import (
 )
 from archiwista.sources.markers import directory_field
 from archiwista.sources.registry import SourceRegistry, load_registry, probe_root
+from archiwista.state import StateStore
 
 # Versions whose outlines are written in one transaction and reported in one
 # progress event by the ``footprints`` job.
@@ -353,6 +354,7 @@ def run_scan(spec: JobSpec, emit: Emitter) -> JsonObject:
     summaries: list[ScanSummary] = []
     with IndexWriter(spec.index_path) as writer:
         geo = _geo(registry)
+        state = StateStore(spec.app_paths.state_file)
         for adapter in adapters.values():
             summaries.append(
                 scan_store(
@@ -364,6 +366,7 @@ def run_scan(spec: JobSpec, emit: Emitter) -> JsonObject:
                     segment=segment,
                     on_event=emit.scan_event,
                     geo=geo,
+                    state=state,
                 )
             )
     return _scan_result(config.id, mode, segment, summaries)
@@ -583,12 +586,12 @@ def run_snapshot(spec: JobSpec, emit: Emitter) -> JsonObject:
         stores, folders = folder_rules(spec.settings, known)
         folder = check_own_folder(
             spec.settings,
-            project.access_key,
+            project.directory,
             layout=project.layout,
             stores=stores,
             app_data=paths.own_dirs,
             others=[
-                path for name, path in folders.items() if name != project.access_key
+                path for name, path in folders.items() if name != project.directory
             ],
         )
         block = folder_block(folder)
@@ -623,7 +626,7 @@ def run_snapshot(spec: JobSpec, emit: Emitter) -> JsonObject:
     for warning in result.warnings:
         emit.notice("warning", warning.code, warning.message)
     if result.status == "created":
-        _record_snapshot(spec, project.access_key, file.file.path, result, emit)
+        _record_snapshot(spec, project.directory, file.file.path, result, emit)
     return {
         "status": result.status,
         "label": result.label,
@@ -922,6 +925,7 @@ def _pin_download(
             spec.settings,
             spec.index_path,
             geo,
+            StateStore(spec.app_paths.state_file),
             pin=pin,
             store=store,
             calls=calls,
@@ -1306,6 +1310,7 @@ def _rescan(
                         mode="incremental",
                         segment=segment,
                         geo=geo,
+                        state=StateStore(spec.app_paths.state_file),
                     )
                     read += summary.entries
         parts = {

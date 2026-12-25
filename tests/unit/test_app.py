@@ -25,7 +25,7 @@ PORT = 8090
 BASE_URL = f"http://127.0.0.1:{PORT}"
 ADDRESS = "https://archiwista.example/"
 ICON = "/static/nogat/marks/archiwista.svg"
-# Nogat's design/marks/archiwista.svg (the record web/nogat/nogat.json names it).
+# Nogat's design/marks/archiwista.svg (schemas/nogat/README.md lists the copy).
 MARK_SHA256 = "5a163b2bb0470a6940b0039bada21193f6aef8f3b97ba5cd445960850e895293"
 type Serve = Callable[[Mapping[str, str] | None], TestClient]
 FIXED_TAGS = {

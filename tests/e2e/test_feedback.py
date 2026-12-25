@@ -36,7 +36,7 @@ SEND = """async (report) => {
     "X-Archiwista-CSRF": sessionStorage.getItem("archiwista_csrf"),
   };
   const body = JSON.stringify(report);
-  return (await fetch("/api/v1/feedback", { method: "POST", headers, body })).status;
+  return (await fetch("/api/feedback", { method: "POST", headers, body })).status;
 }"""
 
 

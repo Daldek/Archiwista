@@ -1,7 +1,7 @@
 /*
  * Nogat GUI kit: the admin panel (DEV-15.13, ECO-067). Tokens of design/tokens.css with
- * fallbacks, so a GUI that has not adopted the tokens yet shows it too. Copy byte for byte
- * (DEV-15.6).
+ * fallbacks, so a GUI that has not adopted the tokens yet shows it too. Archiwista's
+ * own code (A-ADR-069).
  */
 
 nogat-admin,

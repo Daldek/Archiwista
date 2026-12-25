@@ -1,12 +1,6 @@
-# User guide: Archiwista 0.8.0
+# User guide: Archiwista 0.11.0
 
-Archiwista 0.8.0 (v0.3 "Actions", v0.4 "Team" and the projects, released together as 0.3.0,
-with Obserwator 3.1.0 since 0.3.3, Obserwator 3.2.0 since 0.4.0, Nogat's shared base maps
-and kit charts since 0.5.0, a project's English folder names since 0.5.1, Obserwator's
-`catchments/` and `profiles/` with the scan's warning `unknown_tree` since 0.6.0, the
-map opening on the whole extent of the data with unit files outlined by their units since
-0.7.0, and a download schedule and default store from `nogat.toml` since 0.8.0) shows a
-Kartograf store, and the files of an Obserwator
+Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
 Timeline and comparison; projects have a folder of own data and snapshots. It
 acts through the producer: it asks the source what it has for an area, plans and
@@ -34,7 +28,7 @@ and run" and "Capabilities" below; scripts and agents: [`AGENT_API.md`](AGENT_AP
 |---|---|
 | GIS analysis, processing or editing data | QGIS; Archiwista is not an editor |
 | Building Obserwator's series, station catalogs and analyses from its archives | [Obserwator](https://github.com/Daldek/Obserwator) (`store catalog`, `series build`, `analyses build`); Archiwista only reads its data root |
-| Hydrological calculations, statistics of series | [Hydrolog](https://github.com/Daldek/Hydrolog) and [Retman](https://github.com/Daldek/Retman) |
+| Hydrological calculations, statistics of series | [Hydrolog](https://github.com/Daldek/Hydrolog) and [Statystyk](https://github.com/Daldek/Statystyk) |
 | Current IMGW or ČHMÚ data (states, warnings) | the services of the institutes; Archiwista shows archives and series from the store |
 | Deleting versions from a store | no producer command deletes them; Archiwista lists the candidates („Niebieżące i nieprzypięte”, "Store" below) and deletes nothing |
 
@@ -45,15 +39,10 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. Archiwista 0.10.0 needs Kartograf 0.14
-(`>=0.14.0,<0.15`; 0.9.0 needs Kartograf 0.13, 0.7.2 to 0.8.3 Kartograf 0.12, 0.7.0 and 0.7.1
-Kartograf 0.11, 0.5.0 to 0.6.0 Kartograf 0.10) with
-its public read API of the store (KA-1 to KA-6), the boundaries of units in its footprints
-(`UnitExtent`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and its commands, and, for the optional extra `obserwator`,
-Obserwator 3.12 or newer (`>=3.12.0,<4`; 0.9.0 reads 3.11.1 or newer, 0.7.1 to 0.8.3 3.9 or
-newer, 0.4.0 to 0.7.0 read 3.2 to 3.8, 0.3.3 needs
-Obserwator 3.1). `pyproject.toml` pins them by their tags `v0.14.0` and `v3.12.0`, and
-`uv.lock` pins every package with its SHA-256 sum.
+downloads it; no other system package is needed. For the 0.11.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.15.0` (`>=0.15.0,<0.16`)
+and Obserwator `v3.13.0` (`>=3.13.0,<4`). Obserwator is included by the optional
+extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
 (version and schemas, for Kartograf `kartograf-meta/1` and `kartograf-store/1`) and their
@@ -67,8 +56,8 @@ line is one check, and every problem has a line telling how to fix it, for examp
 command that installs a missing package; before the first start, the missing settings file
 and store are only warnings.
 
-The server listens on `127.0.0.1` only (port 8090, the setting `port`; `--port N` changes it
-for one run, `--port 0` picks a free one). It opens a one-time address
+In local mode the server listens on `127.0.0.1` only (port 8090 by default; `--port N`
+changes it for one run and `--port 0` picks a free one). It opens a one-time address
 `http://127.0.0.1:8090/#token=…` (valid for 10 minutes, works once) in the browser and, on a
 terminal, prints it; `--no-browser` only prints it. Started without a terminal (by a service
 manager such as systemd, whose journal keeps standard output) it prints nothing:
@@ -89,6 +78,16 @@ The first start after an update that changes the schema of the local index
 scan: with a disconnected store, wait with the update or connect the store before the scan.
 An addition within version 1 (0.4.0's, 0.7.0's) is made in place on the first start, keeping
 everything the index holds, and needs no scan.
+
+**Upgrading to 0.11.0.** Run `archiwista state backup` first: the first start brings
+`state.sqlite` to schema 2 and gives every project file an `id`. Then install the release with
+`uv sync --locked --all-extras`, which brings Kartograf 0.15.0 and Obserwator 3.13.0; older ones
+are reported incompatible. A script that reads feedback reports or map tiles takes their new
+addresses under `/api/` ([CHANGELOG.md](CHANGELOG.md)).
+
+**Upgrading to 0.10.0.** Install the release with `uv sync --locked --all-extras`.
+It installs Kartograf 0.14.0 and Obserwator 3.12.0. An older installation that still
+puts the index and caches beside the data should follow "Updating to 0.9.0" below.
 
 **Upgrading to 0.8.0: the download schedule and one place for paths.** „Zadania” has the tab
 „Harmonogram”, the downloads the server starts by itself, kept as the tables `[[schedule]]`
@@ -173,7 +172,7 @@ one (its archive pins stay valid).
      `obserwator-data.json`, field „Katalog danych Obserwatora”) with the series, station
      catalogs and analyses Obserwator builds from them, which Archiwista only reads (see
      "Obserwator's raw root and data root" below). The Obserwator fields are offered while
-     the Obserwator source is installed (`pip install "archiwista[obserwator]"`) or the
+     the Obserwator source is installed (`uv sync --locked --all-extras`) or the
      store already has such a directory; a directory inside another store, or a root of
      the other kind, is refused. A store written by an earlier
      version of its producer has no marker: the wizard then shows the command to
@@ -212,7 +211,7 @@ one (its archive pins stay valid).
    views shows its progress. After that the scheduler scans: incrementally
    every 5 minutes (local disk) or 15 minutes (share), and in full once a day.
 
-![First-run wizard](screenshots/v0.1/01-wizard.webp)
+![The store form in Settings, also used at first run](screenshots/current/settings.webp)
 
 ### Obserwator's raw root and data root
 
@@ -424,10 +423,10 @@ store and project directory from `nogat.toml` ([A-ADR-066](decisions/0066-defaul
 2. Obserwator 3.10.0 hands the downloads of its night, evening and weekly timers
    (`obserwator-night`, `obserwator-evening`, `obserwator-weekly`) to Archiwista: each is one
    `store sync` call, for an entry of „Harmonogram” ("Schedule" below). Obserwator's
-   `docs/USAGE.md`, "Timers", lists the calls with their times (Archiwista adds the raw root
-   as `--root`), and its "From 3.9.8 or earlier" says what to do first on Obserwator's host:
-   disable those timers, and catch up each harvest once from its old stamp, for example as a
-   download from „Polecenia producenta” in „Magazyn”. Then add the entries in „Zadania” →
+   `docs/USAGE.md`, "Timers", lists the calls and how often each is due (Archiwista adds the
+   raw root as `--root`), and its "From 3.9.8 or earlier" says how to catch up each harvest
+   once from its old stamp, for example as a download from „Polecenia producenta” in
+   „Magazyn”. Disable the old timers first. Then add the entries in „Zadania” →
    „Harmonogram”, or as `[[schedule]]` tables of `config.toml` followed by
    `archiwista schedule reload`.
 3. Archiwista takes the project directory `<data_dir>/projects` of `nogat.toml` whenever it
@@ -587,8 +586,8 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
   Store ("Magazyn") and, at the bottom, Settings ("Ustawienia"), the same form
   as the wizard, and for an administrator Accounts ("Konta"), Groups ("Grupy";
   see "Team server"), the reports ("Zgłoszenia"; see "Feedback") and the action
-  log ("Dziennik"). Saving the settings
-  replaces all of them at once; a new or moved store is scanned from scratch.
+  log ("Dziennik"). Team members can open Settings but only administrators can save.
+  Saving replaces all settings at once; a new or moved store is scanned from scratch.
 - **Top bar:** Archiwista's mark and name, the stores with a state dot, "Szukaj"
   (search; `Ctrl+K` or `/` in every view), "Zgłoś uwagę" (feedback, below),
   "Instrukcja" (the guide), "Aplikacje" (the ecosystem's other GUIs, below), „Motyw”
@@ -609,12 +608,19 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
   in that table also gives a shared link to the start page its preview card (on
   LinkedIn, for example): the page's `og:url` and `og:image` name it ("Deploy" below;
   Nogat DEV-15.18, A-ADR-054 erratum 11); without it the card has no picture.
+- **On a phone** the navigation is a bar at the bottom of the screen. An administrator's
+  further views ("Ustawienia", "Konta", "Grupy", "Zgłoszenia" and "Dziennik") open from
+  "Więcej" at its end. The schedule's table keeps its columns readable and scrolls sideways.
+- **"Ustawienia"** changes for an administrator only. Anyone else reads the same steps, their
+  fields read-only and without "Zapis"; the page says so at its top.
+- **A browser without WebGL2** cannot draw the map: the map says so, with the browser's own
+  message under `</>` and "Otwórz dane w Katalogu", the Catalog with the same filters and area.
 - **The guide:** "Instrukcja" (its icon alone on a phone) opens a short guide in
-  Polish at `/guide` in a new tab: thirteen slides with pictures of this
-  interface, from the window and its views to the data's sources and terms, a team
-  server and how to report a problem. It needs no session, so on a team server it
-  can be read before signing in, it is one column on a phone and it prints one slide
-  a page. Its old address `/instrukcja` leads there.
+  Polish at `/guide` in a new tab, with pictures of the interface. It covers the
+  views, the data's sources and terms, team work and how to report a problem. It needs
+  no session: on a team server, "Otwórz instrukcję" of the sign-in page opens it too. The guide
+  uses one column on a phone and prints one slide per page. Its old address `/instrukcja`
+  leads there.
 - **The index status bar** under the top bar reports a scan in progress, a
   failed scan and an unavailable store (for example a disconnected share); the
   views then show the state of the index with its time, which does not prove
@@ -631,7 +637,7 @@ values; see the [CHANGELOG](CHANGELOG.md) of 0.3.3.
 
 ## Map
 
-![Map with an area and the local state](screenshots/v0.1/02-map.webp)
+![OpenFreeMap in Kraków with neighbouring sheets and the selected area](../src/archiwista/web/guide/01-map.webp)
 
 The panel "Wybór" (selection) leads through four steps:
 
@@ -646,7 +652,9 @@ The panel "Wybór" (selection) leads through four steps:
    next steps and its card names the project ("Obszar projektu Kamiennik"), so
    the local state, the check at the source and the downloads work on it.
 2. **Product and filters:** a product from the list (with the number of slots
-   and versions), variants (segments) and filters: store, country, data
+   and versions; Kartograf's product with the data of several countries has one name,
+   "Numeryczny model terenu", and each dataset its own under "Warianty (segmenty)"),
+   variants (segments) and filters: store, country, data
    years, unit code, versions, file state, text. Active filters show above the
    map.
 3. **Local state:** how much of the area the current versions of the product
@@ -689,8 +697,6 @@ The panel "Wybór" (selection) leads through four steps:
    report it points to step 3, which shows how much of the area the store
    already covers.
 
-   ![Plan window of a download](screenshots/v0.3/02-okno-planu.webp)
-
    A download runs in the background. Once it starts, the window no longer
    holds the page: it floats in a corner, and "Zamknij" (close) or `Esc`
    hides it without stopping the download; the map and the other views stay
@@ -706,8 +712,6 @@ The panel "Wybór" (selection) leads through four steps:
    ended, which also lets its window go. Each end shows a toast ("Pobrano: …", "Pobieranie
    nie powiodło się: …") with "Pokaż wynik", and the map and the step read the
    store again.
-
-   ![Downloads in the background](screenshots/v0.3/13-pobieranie-w-tle.webp)
 
    "Wklej polecenie producenta" (paste a producer's command), with or without
    an area, takes a command line as the producer's command line interface
@@ -780,8 +784,6 @@ zapytań poza Archiwistę.”. The comparison of versions has the same corners: 
 mapy”, whose choice shows under both sides and is remembered as the map's, and one legend.
 Without a mouse the arrow keys pan the map, plus and minus zoom.
 
-![File card with the reason a preview is missing](screenshots/v0.2/02-karta-pliku-powod.webp)
-
 Sheet footprints are WGS84 polygons, not rectangular envelopes. A file of one administrative
 unit, such as a BDOT10k GeoPackage of a county, another package of a TERYT unit or a ČÚZK
 file of a cadastral territory (KU), is drawn as the boundary of its unit (from 0.7.0,
@@ -821,7 +823,7 @@ versions a scan has just indexed.
 
 ## Catalog
 
-![Catalog with search and filters](screenshots/v0.1/03-catalog.webp)
+![File Catalog filtered to a sheet code](screenshots/current/catalog.webp)
 
 - **Search** (`Ctrl+K` or `/`): every word must match the beginning of a sheet
   code, TERYT, KU, file name, product, version label, request number or
@@ -868,7 +870,7 @@ versions a scan has just indexed.
 
 ## File card
 
-![File card](screenshots/v0.1/04-file-card.webp)
+![Raster file card with two versions and metadata](../src/archiwista/web/guide/03-file-card.webp)
 
 - **Version timeline:** the newest on top; "bieżąca" (current) is the one the
   standard path points to, "pełny arkusz" (full sheet) the `full_sheet/` link,
@@ -931,6 +933,22 @@ producer, „Zmień…” on the card, `archiwista project-store`) and keeps wri
 added by hand. Without a default store with a directory of the producer, the card's
 `unknown_store` says how this computer gets one. Such a project is an invalid file to
 Archiwista 0.7.3 or older and to Hydrograf until Hydrograf reads projects without `root`.
+
+**A project keeps its sharing and its history when its folder is moved** ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)).
+The project file has a member `id`, a UUID, and they go by it: move or rename the folder
+within the project directories, and after the next scan the project is there with its owner,
+its sharing, its activity and its address. (A data folder set on the sharing screen is a
+setting of the old place: set it again.) A project of an older Archiwista gets its `id` when
+this one first loads it. That is the one change Archiwista makes in a project without a
+command: only the member is added, the file keeps its time, and the file as it was stays
+beside it as `.archiwista-project.before-id.json`, which you may delete. To undo it, put that
+file back; the next scan then gives a new `id`, and the sharing kept under the former one no
+longer applies. In a folder Archiwista may not write, the project works as before and its
+sharing goes by its place. **A folder copied by hand** has the `id` of its original, so both
+share one sharing and one history, and `archiwista doctor` names them: delete the line `"id"`
+from the copy's `archiwista-project.json`, and the next scan makes it a project of its own,
+with the default sharing and no history. An older Archiwista and Hydrograf read a file with
+`id` as before.
 
 - **The project's card** ("Projekty", a project chosen in the list): its directory to
   copy, the store of each producer, its area ("Pokaż na mapie" opens it on the map, for
@@ -1097,6 +1115,26 @@ Archiwista 0.7.3 or older and to Hydrograf until Hydrograf reads projects withou
   Hydrograf 0.8.0 or older cannot read a project in the English names, a new one included. The
   [CHANGELOG](CHANGELOG.md) gives the way back by hand. `archiwista doctor` names each project's names:
   the old ones, the new ones, or, as a warning, both mixed.
+- **What the projects pin, for a copy of a store** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista pinned-versions`
+  lists every version any project pins, once, by store and dataset, with the names of the
+  projects; `--json` gives `projects`, how many were read, and `items`, each with `store`, `root`
+  (the producer's directory on this computer), `producer`, `dataset`, `version` (the version's
+  directory relative to `root`), `file`, `sha256`, `size_bytes` and `projects`. A copy that keeps
+  only the current and the pinned versions takes the directories of both lists, e.g. of
+  Obserwator's data root:
+
+  ```sh
+  set -e -o pipefail
+  obserwator store versions --json > current.json
+  archiwista pinned-versions --json > pinned.json
+  jq -r --arg root /srv/data/obserwator \
+    '.items[] | select(.producer == "obserwator" and .root == $root) | .version' pinned.json
+  ```
+
+  It reads the project files as they are now and writes nothing. A project or a project
+  directory that cannot be read refuses the whole list, exit code 7, and is named, because a
+  shorter list would lose versions from the copy: stop there. A version whose store is not in
+  the settings has `store` and `root` `null`.
 - **Pinning what the store holds** (the owner or an administrator): `archiwista
   project-pin PROJEKT ZESTAW --version MAGAZYN:WERSJA` pins a version, an older one
   too, into a new set of the project, closed at once (`--open` leaves it in the
@@ -1143,7 +1181,7 @@ Archiwista 0.7.3 or older and to Hydrograf until Hydrograf reads projects withou
   the stores. One job of a project runs at a time; each follows the job in the
   foreground and exits `0`, `10` (partial), `11` or `130`.
 
-![Project with a snapshot](screenshots/v0.2/08-migawka-w-edycji.webp)
+![Project card with a pinned version, an export and the own-data section](../src/archiwista/web/guide/09-project.webp)
 
 - **The list** of projects shows each project's name and description, the store of
   each producer whose versions it pins ("żaden magazyn z ustawień" when the file names
@@ -1196,12 +1234,12 @@ Archiwista 0.7.3 or older and to Hydrograf until Hydrograf reads projects withou
   download its files; a file missing from the disk and a snapshot that is not
   valid cannot be downloaded, and the action says why.
 
-![File changed since the snapshot](screenshots/v0.2/09-zmieniony-od-migawki.webp)
-![A second snapshot of the same content](screenshots/v0.2/10-ta-sama-tresc.webp)
+![Own file with a saved snapshot on its timeline](screenshots/current/own-snapshot.webp)
+![Working file marked as changed since the last snapshot](screenshots/current/own-changed.webp)
 
 ## Fan, Timeline and Comparison
 
-![Fan of years](screenshots/v0.2/04-wachlarz.webp)
+![Fan with the local layers for two years](screenshots/current/fan.webp)
 
 After you choose an area and a product, open the "Wachlarz" (Fan): the cards
 of successive years or campaigns hold the preview of the local sheets, the
@@ -1211,7 +1249,7 @@ the years with data and their local coverage of the area; the choice of a year
 is shared by the map, the Fan and the page address. A missing year does not
 mean the producer has no such product, only that this layer is not local.
 
-![Timeline and coverage](screenshots/v0.2/05-os-czasu.webp)
+![File Catalog timeline of local terrain-model versions](screenshots/current/file-timeline.webp)
 
 "Porównaj" (compare) sets the metadata of two versions, own files or
 snapshots side by side (object differences are not computed). You can view two
@@ -1223,11 +1261,11 @@ and `terms_notice`, a line a cell from the first row down; the file is
 `archiwista_comparison_<a>_<b>.csv`, the sides' titles in lower-case ASCII with `-`
 between their words (`NMT · 2020` as `nmt-2020`, Nogat DEV-19.21).
 
-![Comparison and curtain](screenshots/v0.2/06-porownanie-kurtyna.webp)
+![Curtain comparison of two terrain-model versions and their metadata](../src/archiwista/web/guide/06-comparison.webp)
 
 ## Store
 
-![Store](screenshots/v0.1/06-store.webp)
+![Store status, scan controls and usage by product](screenshots/current/store.webp)
 
 - **State:** available, unavailable (since when) or not yet scanned; local disk
   or share; the last full pass, the content of the index, the last scan with
@@ -1259,9 +1297,11 @@ between their words (`NMT · 2020` as `nmt-2020`, Nogat DEV-19.21).
 - **Store problems** with a repair description (and the file card when they
   concern a file), and the **projects** that use the store.
 
+![Producer command selection for Obserwator archives](../src/archiwista/web/guide/05-producer-command.webp)
+
 ## Jobs
 
-![Jobs](screenshots/v0.4/08-zadania.webp)
+![Job queue with scans, previews, project verification and a snapshot](../src/archiwista/web/guide/07-jobs.webp)
 
 "Zadania" (jobs) has two tabs, and the address keeps the one open (`tab`). "Kolejka i
 historia" (queue and history) lists the background jobs of the server, newest first:
@@ -1301,7 +1341,7 @@ jobs, and the number next to "Zadania" in the navigation counts the running ones
 
 ### Schedule ("Harmonogram")
 
-![„Harmonogram” with two entries of a test store, and offline mode's refusal of „Uruchom teraz” under the first (local paths covered)](../src/archiwista/web/guide/08-schedule.webp)
+![A paused download schedule entry with the administrator's actions](../src/archiwista/web/guide/08-schedule.webp)
 
 The tab "Harmonogram" (`/?view=jobs&tab=schedule`) shows the download schedule: the
 downloads the server starts by itself at set times, each as a download job of the
@@ -1327,7 +1367,9 @@ above).
 - **Changing the schedule is an administrator's** (the role `admin`, permission
   `schedule.manage`); anyone else sees the table only. "Nowy wpis" (new entry) opens the
   form, and each row has "Uruchom teraz" (run now: the entry's run as your download job,
-  so it also needs "zapis do magazynu"; the scheduler starts none beside it), "Wstrzymaj"
+  so it needs both the role `admin` and "zapis do magazynu", the role `store_writer`; the
+  tab says so to an administrator who lacks the second or while offline mode is on; the
+  scheduler starts none beside it), "Wstrzymaj"
   and "Wznów" (pause, resume: the entry stays in the file with `enabled = false`),
   "Edytuj" (edit), "Sprawdź" (a plan of what a run would download now, asked of the source
   without downloading anything; it is no run of the entry) and "Usuń" (remove, after a
@@ -1352,7 +1394,7 @@ above).
 
 ## Action log
 
-![Action log](screenshots/v0.4/07-dziennik.webp)
+![Action log filtered to one day, with project changes by the test administrator](../src/archiwista/web/guide/13-log.webp)
 
 The action log (v0.4) records who did what, when and from where: changes of
 accounts, groups, sharing and settings, the jobs people start, cancel or retry,
@@ -1426,7 +1468,7 @@ the terms (for IMGW-PIB „Regulamin danych IMGW-PIB”, and for the positions �
 serwisu hydrologicznego IMGW-PIB”). With the Catalog beside the map, its lines join
 the Catalog's strip.
 
-![Stations on the map with the legend and a tooltip](screenshots/v0.5/01-stacje-na-mapie.webp)
+![Hydrological stations in Poland and Czechia with their coverage legend on OpenFreeMap](screenshots/current/station-map.webp)
 
 In the Catalog such a product lists its stations instead of files: a row per station
 with a line per variable of its series (the symbol with the fill of its coverage, the
@@ -1447,7 +1489,7 @@ move through the rows, and Enter on "Bez położenia" folds it. The strip of sou
 under the list gives the lines of the stations of every page read, as under
 the map.
 
-![The Catalog's list of stations](screenshots/v0.5/02-katalog-stacji.webp)
+![Hydrological stations in the Catalog, with series coverage and filters](screenshots/current/station-catalog.webp)
 
 "Oś czasu" beside "Lista" shows the same stations, with the same filters, as years:
 the stations of one dataset (the one chosen in the panel, else the product's first),
@@ -1462,7 +1504,7 @@ the numbering of the years ("r.h. 2024 (2023.11.01–2024.10.31)" or "2024
 units, the known ones and those with a value, the variable's label and its longest
 gap. The arrows move by year and row, Home and End to the ends of a row.
 
-![The Timeline of the stations](screenshots/v0.5/03-os-czasu-stacji.webp)
+![Station coverage timeline with columns for hydrological years](screenshots/current/station-timeline.webp)
 
 The station card opens over the view (`station=<store>/<provider>/<code>` in the
 address; `Esc` closes it): the station's type, river with its hydrographic code and
@@ -1481,7 +1523,7 @@ station's provider require, with those of the chart; „Źródła i warunki” o
 line and the links to the terms (for a position of IMGW-PIB the hydrological
 service's terms too), with „Kopiuj atrybucję”.
 
-![The station card](screenshots/v0.5/04-karta-stacji.webp)
+![Station card with location, coverage and metadata](screenshots/current/station-card.webp)
 
 Weekly and hourly series (0.4.0, Obserwator 3.2.0): ČHMÚ's weekly groundwater readings
 and the hourly series of IMGW-PIB and ČHMÚ (`pl.imgw.hydro_subdaily`,
@@ -1523,7 +1565,7 @@ what it cannot: a gap, the provider's extremes of those days with their dates, a
 extreme's days and half-year. The lines of the series' provider join the card's strip of
 sources.
 
-![The chart of a station](screenshots/v0.5/05-wykres-stacji.webp)
+![Daily water-level chart on a station card](screenshots/current/station-chart.webp)
 
 "Porównaj z…" in the chart's toolbar opens the comparison of stations with this station
 and the chart's variable and range. In the Catalog's list of stations the button at the
@@ -1537,7 +1579,7 @@ stację" finds another station with a series of the dataset by name, river or co
 at most), and the table below gives each station's facts as on its card, followed by
 the strip of sources, with „Kopiuj atrybucję” in the window that „Źródła i warunki” opens.
 
-![The comparison of stations](screenshots/v0.5/06-porownanie-stacji.webp)
+![Water-level charts of two stations on a common time axis](screenshots/current/station-compare.webp)
 
 The command line and the API (`GET /api/v1/stations`) show the stations and the
 coverage of their series from the index while Obserwator is installed:
@@ -1609,7 +1651,8 @@ stations (`--station MAGAZYN/DOSTAWCA/KOD`, repeated) in one dataset over one ra
 each station with the variable's label and full years and its chart as `stations
 series` writes it, or "brak danych" for a station without it;
 `--json` gives the points. Without Obserwator each refuses with the repair command
-`pip install "archiwista[obserwator]"`. The text of `stations list`, `timeline`,
+`pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"`,
+the tag of the running version. The text of `stations list`, `timeline`,
 `show`, `series`, `compare` and `datasets`, and of `archiwista search`, `version`,
 `compare`, `projects` and `project`, ends with „Źródła danych i warunki korzystania:”
 and the lines the terms of the data's providers require; `--json` gives them as `attribution` and
@@ -1630,10 +1673,6 @@ Team mode (v0.4, [ADR-046](decisions/0046-team-sign-in-sessions-and-tls.md)) let
 It is an explicit setting, the table `[team]` of `config.toml`, which the server
 reads when it starts: edit it while the server is stopped ("Ustawienia" neither
 shows nor changes it) and check it with `archiwista doctor`.
-
-The three-computer SMB/TLS deployment with a shared queue ran on the LAN on
-2026-10-30, on two computers with three people's sessions (a third computer
-remains untested). Team mode is in every release since 0.3.0.
 
 ```toml
 [team]
@@ -1662,13 +1701,14 @@ who can sign in.
 
 **TLS in Archiwista.** Give the certificate chain (PEM: of the company's
 authority, or a public one for a name the computers resolve) and its private key
-without a passphrase, readable by the server's account only (`chmod 600`), then
+without a passphrase, readable by the server's account only (`chmod 600`; a
+credential of systemd, `LoadCredential=`, keeps the mode systemd gives it), then
 for example `archiwista serve --host 0.0.0.0 --port 8443` with `origin =
 "https://archiwista.example.org:8443"`. The server speaks TLS 1.2 or newer, and in
 TLS 1.2 only ciphers with ECDHE and AEAD (AES-GCM, ChaCha20-Poly1305), which
 every current browser offers.
 
-**Behind a reverse proxy.** Caddy or nginx ends TLS and passes the requests to
+**Behind a reverse proxy.** The proxy ends TLS and passes the requests to
 Archiwista over plain HTTP. `trusted_proxies` names the proxy's addresses
 (addresses, or networks of at most 256 addresses) and `--host` the address the
 proxy connects to, `127.0.0.1` when it runs on the same computer. The proxy keeps
@@ -1678,30 +1718,14 @@ takes the person's address from the right-most `X-Forwarded-For` address that is
 no trusted proxy, and answers a request from any other address with `403
 proxy_required`.
 
-```
-# Caddyfile: reverse_proxy keeps Host and sets X-Forwarded-For and -Proto itself.
-archiwista.example.org {
-    tls /etc/caddy/tls/fullchain.pem /etc/caddy/tls/privkey.pem
-    reverse_proxy 127.0.0.1:8090
-}
-```
+What the proxy must do:
 
-```nginx
-server {
-    listen 443 ssl;
-    server_name archiwista.example.org;
-    ssl_certificate     /etc/nginx/tls/fullchain.pem;
-    ssl_certificate_key /etc/nginx/tls/privkey.pem;
-    client_max_body_size 60m;                     # area files up to 50 MB
-    location / {
-        proxy_pass http://127.0.0.1:8090;
-        proxy_set_header Host $http_host;          # keep Host as the browser sent it
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_buffering off;                       # job events (Server-Sent Events)
-    }
-}
-```
+- pass `Host` as the browser sent it, with its port;
+- set `X-Forwarded-For` to the address it was asked from and `X-Forwarded-Proto` to
+  `https`, in place of what the client sent;
+- take request bodies of 60 MB (area files have up to 50 MB);
+- pass every answer on at once, without buffering: job events are Server-Sent Events;
+- keep no log of its own that names the clients (Nogat DEV-12.8).
 
 **A share for stores and projects.** Mount the SMB 3 share on the server with the Linux
 CIFS client; when the share is encrypted (the option `seal`, or a share that requires
@@ -1749,7 +1773,7 @@ sign-in. The card also saves the roles (they count from the person's next reques
 switch it off and on, and "Usuń…" removes it after a confirmation. A refusal, such as
 that of the last administrator, shows at its control.
 
-![Accounts with a temporary password](screenshots/v0.4/04-konta.webp)
+![Accounts with roles, password status and account controls](screenshots/current/accounts.webp)
 
 **Groups in the browser.** "Grupy" (groups), beside "Konta" and for administrators only,
 lists each group with its name and members. "Nowa grupa" takes the group's identifier,
@@ -1758,7 +1782,7 @@ count from each person's next request; "Usuń…" removes a group after saying t
 members stop seeing the projects shared only with it. A project is shared with a
 group on its sharing screen.
 
-![Groups with the members of hydro](screenshots/v0.4/05-grupy.webp)
+![Groups view with member counts and group controls](screenshots/current/groups.webp)
 
 **Projects in a team.** Every person, or their agent, creates projects in the project
 directories of the settings where no project is yet, and owns them; a new project
@@ -1780,7 +1804,7 @@ otherwise the answer says when to ask again; scanning a store, outlining its uni
 checking its links are an administrator's, and the server scans by itself on its
 schedule.
 
-![Sharing a project with the group hydro](screenshots/v0.4/06-udostepnianie.webp)
+![Sharing the example project with a selected group](../src/archiwista/web/guide/12-sharing.webp)
 
 **The sign-in page.** In the browser a team server opens "Logowanie" (sign-in): the
 account ("Konto") and its password ("Hasło"; "Pokaż" shows what was typed), which the
@@ -1788,11 +1812,11 @@ browser's password manager can fill. Every refused account gets the same message
 "Nieprawidłowe konto albo hasło.", and during the wait after failures the page counts
 it down. When the company's proxy names the person, "Zaloguj kontem firmowym" signs in
 without a password. A temporary password opens "Zmień hasło tymczasowe" before
-anything else: the current password and the new one twice, or "Wyloguj". When a
+anything else: the current password and the new one twice, or "Wyloguj". "Otwórz instrukcję" opens the user guide in a new tab. When a
 session ends elsewhere (a password change, an administrator, a restart of the server),
 the page's next request leads back to the sign-in.
 
-![Sign-in page](screenshots/v0.4/01-logowanie.webp)
+![Sign-in form after an incorrect password](../src/archiwista/web/guide/10-sign-in.webp)
 
 **The account menu.** On a team server the person's name at the right of the top bar
 opens the account menu: the name and account, the roles and groups of now, "Zmień
@@ -1803,7 +1827,7 @@ this one), "Token dla agenta…" ("Wystaw adres" shows the one-time address of a
 agent's session once, with "Kopiuj"; it acts with the person's roles), "Moje
 ścieżki…" and "Wyloguj".
 
-![Account menu](screenshots/v0.4/03-menu-konta.webp)
+![Account menu with session, password, agent and path actions](../src/archiwista/web/guide/11-account-menu.webp)
 
 **Own paths and preferences.** "Moje ścieżki…" keeps the person's path aliases, at
 most 20: a prefix on the server ("Na serwerze", absolute, e.g. `/mnt/nas/`) and the
@@ -1817,7 +1841,7 @@ preferences (`GET` and `PUT /api/v1/preferences`), the same in every browser the
 signs in from; in local mode they are the computer owner's, but there the browser keeps the
 base map ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)). A card already open shows the new paths when it is opened again.
 
-![Own paths](screenshots/v0.4/09-moje-sciezki.webp)
+![Own paths dialog with an alias for the current computer](screenshots/current/own-paths.webp)
 
 **Signing in and sessions.** A person signs in with the account's identifier and
 password (`POST /api/v1/session/login`; for a script see [AGENT_API](AGENT_API.md)). A temporary
@@ -1845,41 +1869,8 @@ password and without the wait (`POST /api/v1/session/proxy`); with `proxy_autocr
 true` a missing account is created without roles. Every later request of that session
 must come from a trusted proxy naming the same person, or the session ends. Archiwista
 ignores the header from any other address and logs it, once an hour per address. The
-proxy must set the header itself on every request, replacing whatever the client sent:
-
-```
-# Caddyfile: inside route the directives run in this order.
-archiwista.example.org {
-    tls /etc/caddy/tls/fullchain.pem /etc/caddy/tls/privkey.pem
-    route {
-        request_header -Remote-User                 # never the client's own value
-        forward_auth 127.0.0.1:9091 {               # the company's sign-in service
-            uri /api/authz/forward-auth
-            copy_headers Remote-User
-        }
-        reverse_proxy 127.0.0.1:8090 {
-            header_up X-Remote-User {http.request.header.Remote-User}
-        }
-    }
-}
-```
-
-```nginx
-# In the server block above: ask the sign-in service, pass on only its answer.
-location / {
-    auth_request /sign-in-check;
-    auth_request_set $person $upstream_http_remote_user;
-    proxy_set_header X-Remote-User $person;       # replaces the client's header
-    proxy_pass http://127.0.0.1:8090;             # and the lines shown above
-}
-location = /sign-in-check {
-    internal;
-    proxy_pass http://127.0.0.1:9091/api/authz/auth-request;
-    proxy_pass_request_body off;
-    proxy_set_header Content-Length "";
-    proxy_set_header X-Original-URL $scheme://$http_host$request_uri;
-}
-```
+proxy must ask its sign-in service about every request and set the header itself from
+that answer, replacing whatever the client sent, `/api/` and the start page alike.
 
 A proxy on the server's own computer (`trusted_proxies = ["127.0.0.1"]`) makes every
 program and account of that computer able to name anyone: run Archiwista on a computer
@@ -1908,6 +1899,88 @@ copy that fails is an error in the server's log, and the server tries again the 
 bazy stanu: … (tryb 0600). Zawiera skróty haseł: trzymaj ją w tajemnicy.” Restoring is putting
 a copy back in place of `state.sqlite` while the server is stopped.
 
+**The state database's schema 2.** The first command or start of this Archiwista that opens the
+state database gives it schema 2, in which sharing goes by a project's `id`; the database as it
+was stays beside it as `state-schema-1.sqlite` (mode `0600`, as secret as the database). An older
+Archiwista refuses a database of schema 2. To go back to one:
+
+1. Stop the server.
+2. Remove `state.sqlite` with its `-wal` and `-shm` files, and copy `state-schema-1.sqlite` in its
+   place (of several such copies the one of the last upgrade: a further one has its UTC time in
+   its name, as `state-schema-1-20270108T101500Z.sqlite`). The index stays.
+3. Install the older version and, before people can reach the server, look at the sharing of each
+   project created, moved, renamed or shared since the upgrade (`archiwista share <project>`). The
+   older version knows a project by its directory and the copy knows nothing of that time: a
+   project it has no entry for follows `default_project_visibility`, so with `public` a private
+   one is open to every account until you share it again.
+
+What was shared or logged since the upgrade is lost. Returning to this Archiwista brings the copy
+up to date again, and at the next start of the server or the next scan the projects find their
+sharing by their `id`; until then `archiwista share` does not show it.
+
+## Demo mode
+
+The demo mode ([A-ADR-073](decisions/0073-the-demo-mode.md)) shows one closed set of one project to anyone who opens the
+address: no sign-in, read only. Run it on a copy: a store with the files the set pins and the
+project's folder, in an installation of its own (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`,
+`XDG_STATE_HOME` and `XDG_CACHE_HOME` of its own). It is the table `[demo]` of `config.toml`,
+beside `[team]` when the demo stands behind a reverse proxy; the server reads both when it starts.
+
+```toml
+project_dirs = ["/srv/demo/projects"]
+
+[demo]
+enabled = true
+project = "raba"      # the project's key, as `archiwista projects` lists it
+set = "2026-1"        # the name of its closed set
+notice = "/srv/demo/notice.md"   # the text every visit opens with
+
+[team]
+enabled = true
+origin = "https://demo.example.org"
+trusted_proxies = ["127.0.0.1"]
+
+[[stores]]
+id = "demo"
+name = "Demo"
+kartograf = "/srv/demo/kartograf"
+```
+
+**The notice.** Every visit opens with your text: who runs the demo and how to reach you, what
+becomes of the visitor's address, where the data come from. Archiwista has no text of its own
+for it and does not start without one ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)). The file is UTF-8 Markdown of at most
+64 KiB: headings (`#`), lists (`-`), quotes (`>`), paragraphs and links (`[text](https://…)`,
+`<https://…>`, `<name@example.org>`); anything else, HTML too, shows as it is written. A changed
+file shows at the next visit. The map asks its base map's provider for tiles only after the
+visitor goes on ("Przejdź do demo"); "Wersja demonstracyjna" in the top bar shows the notice again.
+
+Prepare the copy before the first start and after each change of it: the demo itself scans
+nothing and builds no map preview.
+
+```bash
+archiwista reindex
+archiwista preview-warm --project raba
+archiwista search --project raba --versions pinned --limit 200 --json \
+  | jq -r '.items[].version.ref' \
+  | while read -r ref; do archiwista preview "$ref" --build; done
+archiwista doctor     # names the set anyone will see
+archiwista serve
+```
+
+What a visitor has: "Mapa" (map) with the outlines, the project's area and its layers, "Katalog"
+(catalog), "Zestaw" (the set and its files) and the file card with the metadata and the preview.
+Files of Obserwator are shown as files, without stations and charts. What is not there: accounts,
+downloads, jobs, the schedule, settings, the action log, own data, comparisons and feedback; their
+addresses answer `404`, a write `403`. No answer names the project's description, its folder, the
+store's path, an account or another set, so the names a visitor does see are yours to choose: the
+store's `id` and `name`, the project's folder name and name, and the set's name.
+
+The start is refused (exit 2) for a project or a set the index does not hold
+(`demo_project_unknown`, `demo_set_unknown`), a set still open (`demo_set_open`) and one with no
+file in a store (`demo_set_empty`), and (exit 9) without a readable notice
+(`demo_notice_unusable`). Previews not made before are rendered one at a time, at most
+600 in 10 minutes for all visitors; past that an image answers `429` until there is room again.
+
 ## Feedback ("Zgłoś uwagę")
 
 **Sending.** "Zgłoś uwagę" in the top bar (on a phone its speech-bubble icon) opens a
@@ -1931,17 +2004,16 @@ address and the browser's `User-Agent`. They stay until an administrator deletes
 them.
 
 **Reading them.** An administrator (in local mode the owner) opens "Zgłoszenia" at
-the bottom of the navigation, Nogat's kit view of the reports (the same in every GUI
-of the ecosystem, Nogat DEV-15.13): the reports newest first, 50 a page ("Poprzednia
+the bottom of the navigation: the reports newest first, 50 a page ("Poprzednia
 strona", "Następna strona"), with "Nieprzeczytane: N z M", "Tylko nieprzeczytane"
 and "nowe" at each unread one. Each report shows its number, time and text, and its
 context folded under "Kontekst": the account, the contact, the page, the browser and
 the attached diagnostics. "Oznacz jako przeczytane" and "Oznacz jako nieprzeczytane"
-change it, and "Usuń" deletes it after the question "Usunąć zgłoszenie #N?". Scripts
-use `GET /api/v1/admin/feedback?limit=50&offset=0` (`{items, total, unread_count}`,
-each report `{id, created_at, message, context, is_read}`), `PATCH
-/api/v1/admin/feedback/{id}` (`{"is_read": true}`, answering the report) and `DELETE
-/api/v1/admin/feedback/{id}` (answering `{"status": "deleted"}`); without a server,
+change it, and "Usuń" deletes it after the question "Usunąć zgłoszenie #N?". The page's
+own routes, outside `/api/v1` and its OpenAPI document, are
+`GET /api/admin/feedback?limit=50&offset=0` (`{items, total, unread_count}`, each report `{id, created_at, message, context, is_read}`), `PATCH
+/api/admin/feedback/{id}` (`{"is_read": true}`, answering the report) and `DELETE
+/api/admin/feedback/{id}` (answering `{"status": "deleted"}`); without a server,
 `sqlite3 <data-dir>/state.sqlite "SELECT id, created_at, user_id, message FROM
 feedback ORDER BY id DESC"` lists them.
 
@@ -2058,7 +2130,10 @@ is open (in team mode: signed in), else it shows the server's refusal („serwer
 
 ## Capabilities
 
-| Task | CLI (`--json`) | HTTP (`/api/v1`) |
+The commands of the table take `--json`, except `archiwista reindex`, `state backup`, `state export`
+and `state import`.
+
+| Task | CLI | HTTP (`/api/v1`) |
 |---|---|---|
 | State of the server, sources, index and stores | `archiwista status` | `GET /health` |
 | Producer plugins and their state | `archiwista sources` | `GET /sources` |
@@ -2070,6 +2145,7 @@ is open (in team mode: signed in), else it shows the server's refusal („serwer
 | Remove a project from Archiwista, never its data: its file, area files and exports go; the data folder, its snapshots and any other file stay, and so do the pinned versions in the store | `archiwista project-delete PROJECT --yes` | `DELETE /projects/{project}` |
 | Move a project written by 0.5.0 or older to the English folder names (`areas/`, `exports/`, `data/`, `.versions/`, `snapshot.json`, the marker `layout`), or only plan it; `archiwista doctor` names each project's layout | `archiwista project-migrate PROJECT [--check]` | `POST /projects/{project}/migration` |
 | Pin versions the store holds into a project's group, remove pins or a group, close or reopen a group in the making | `archiwista project-pin PROJECT GROUP (--version STORE:PATH … \| --query JSON) [--from SOURCE] [--add \| --open]`, `project-unpin PROJECT GROUP [--pin PRODUCER:PATH …]`, `project-close PROJECT GROUP`, `project-reopen PROJECT GROUP` | `POST /projects/{project}/groups`, `POST …/groups/{group}/pins`, `POST …/groups/{group}/unpin`, `DELETE …/groups/{group}`, `POST …/groups/{group}/close`, `POST …/groups/{group}/reopen` |
+| Every data version the projects pin, once, by store and dataset, read from the project files | `archiwista pinned-versions` | – |
 | Jobs over a project's groups: hash the pinned files, compare the pins with the source, pin a group anew to the newer versions, download the missing pins again; a re-pin and a restore may confirm the plan of the group's check | `archiwista project-verify PROJECT [GROUP …]`, `project-check PROJECT [GROUP …]`, `project-repin PROJECT GROUP [--plan JOB]`, `project-restore PROJECT [GROUP …] [--plan JOB]` | `POST /projects/{project}/jobs` (`plan_job`) |
 | Preview of a file or a version, optionally as PNG | `archiwista preview REF [--build] [--output FILE.png]` | `GET` and `POST …/preview`, `GET …/preview.png` |
 | Prepare the first look at current versions ahead (thumbnail, map overview) in the preview cache | `archiwista preview-warm [--store STORE] [--product PRODUCT] [--segment SEGMENT] [--project PROJECT] [--area-id AREA]` | `POST /previews/warm` |
@@ -2081,7 +2157,7 @@ is open (in team mode: signed in), else it shows the server's refusal („serwer
 | Rebuild the index | `archiwista reindex [--store STORE]` (a full scan in the foreground) | `POST /stores/{store}/scan` (a background job) |
 | One-time session address, for example for an agent | `archiwista token [--json \| --revoke-all]` | `POST /session/tokens` |
 | Accounts, groups, project sharing, state backup | `archiwista users`, `groups`, `share`, `state export`, `state import` and `state backup [--output FILE]` (a copy of the state database at once, as the server's daily one) | `/users`, `/groups`, `/projects/{project}/access`; the backup: none |
-| Feedback ("Zgłoś uwagę" in the top bar): send a report; administrators read, mark and delete them in the view "Zgłoszenia" (or with `sqlite3 state.sqlite "SELECT id, created_at, user_id, message FROM feedback ORDER BY id DESC"`) | none | `POST /feedback`, `GET /admin/feedback`, `PATCH`/`DELETE /admin/feedback/{id}` |
+| Feedback ("Zgłoś uwagę" in the top bar): send a report; administrators read, mark and delete them in the view "Zgłoszenia" (or with `sqlite3 state.sqlite "SELECT id, created_at, user_id, message FROM feedback ORDER BY id DESC"`) | none | the page's own routes: `POST /api/feedback`, `GET /api/admin/feedback`, `PATCH`/`DELETE /api/admin/feedback/{id}` |
 
 The read commands work without a running server: they use the local index and the services that the HTTP routes use. Building a preview, preparing previews ahead, scanning own data, making a snapshot and checking the availability at the source run as jobs in worker processes, in the foreground in the CLI and in the background in the server. The log goes to standard error, never to standard output; `--verbose` (debug) or `--quiet` (errors only), before or after the command name, sets its level, and without them the variable `ARCHIWISTA_LOG_LEVEL` (`debug`, `info`, `warning`, `error`; default `warning`) does. `archiwista serve` follows that level until it serves; then it keeps its own logs (above), whatever the level.
 
@@ -2091,7 +2167,7 @@ The read commands work without a running server: they use the local index and th
 
 The guide for scripts and agents is [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md): the HTTP session, filters, paging, background jobs and errors. The full schema is `/api/v1/openapi.json` of a running server (it needs a session) and the page for a person `/api/v1/docs/` shows it. With `--json` a command prints only JSON of the schema of the API answer on standard output. There is no MCP server.
 
-Archiwista never writes to a store itself: a download goes through the producer's API and needs `store.write`; its only own writes outside its index and cache are the project file (`archiwista-project.json`, its area), its exports and snapshots, which need `project.write`, and `archiwista snapshot PROJECT FILE --plan` shows what a snapshot would do without writing. Always pass `--json`, and decide on `code` and `details.reason` of an error, never on its text.
+Archiwista never writes to a store itself: a download goes through the producer's API and needs `store.write`; its only own writes outside its index and cache are the project file (`archiwista-project.json`, its area), its exports and snapshots, which need `project.write`, and `archiwista snapshot PROJECT FILE --plan` shows what a snapshot would do without writing. Always pass `--json` where the command has it (`doctor`, `reindex`, `serve`, `log export` and the `state` commands do not), and decide on `code` and `details.reason` of an error, never on its text.
 
 ## Related tools
 
@@ -2119,9 +2195,15 @@ A job that does not succeed exits `10` (partial), `11` (failed) or `130` (cancel
 
 ## Data and licensing
 
-Archiwista holds no data of its own besides the project files it writes on a person's command (`archiwista-project/1`, an open JSON format): it shows what the producers wrote, with the metadata of each file's sidecar (`kartograf-meta/1`, `obserwator-meta/1`), which carries the licence of the data. The data sources and their terms are those of Kartograf and Obserwator. Every view, answer, command output, hand-off and export with data of IMGW-PIB or ČHMÚ carries the lines their terms require, verbatim, with the links to the IMGW-PIB terms that apply (`attribution` and `terms_notice`; `ATTRIBUTION.txt` in an export; [A-ADR-055](decisions/0055-provider-attribution.md), Nogat DEV §20, ECO-065). The map's base maps are Nogat's shared catalogue ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)): OpenFreeMap's vector tiles of OpenStreetMap data by default, GUGiK's OSM base map and orthophoto (Poland only) to choose, and those a deployment adds, each with its credit in the map's corner; in offline mode there is none, and the jobs that need the network are refused. The code is under the MIT licence. Third-party files in the package keep their own licences beside them: the interface's libraries (`src/archiwista/web/vendor/`), Swagger UI (`src/archiwista/api/swagger/`), and the list of common passwords of the password policy (`src/archiwista/auth/common-passwords.txt`, derived from SecLists by Daniel Miessler, MIT, `common-passwords.LICENSE`; its source, commit and rule are in `common-passwords.json`).
+Archiwista holds no data of its own besides the project files it writes on a person's command (`archiwista-project/1`, an open JSON format): it shows what the producers wrote, with the metadata of each file's sidecar (`kartograf-meta/1`, `obserwator-meta/1`), which carries the licence of the data. The data sources and their terms are those of Kartograf and Obserwator. Every view, answer, command output, hand-off and export with data of IMGW-PIB or ČHMÚ carries the lines their terms require, verbatim, with the links to the IMGW-PIB terms that apply (`attribution` and `terms_notice`; `ATTRIBUTION.txt` in an export; [A-ADR-055](decisions/0055-provider-attribution.md), Nogat DEV §20, ECO-065). The map's base maps are Nogat's shared catalogue ([A-ADR-061](decisions/0061-nogat-shared-base-maps.md)): OpenFreeMap's vector tiles of OpenStreetMap data by default, GUGiK's OSM base map and orthophoto (Poland only) to choose, and those a deployment adds, each with its credit in the map's corner; in offline mode there is none, and the jobs that need the network are refused. The code is under the MIT licence. Third-party files in the package keep their own licences beside them: the interface's libraries (`src/archiwista/web/vendor/`) and the list of common passwords of the password policy (`src/archiwista/auth/common-passwords.txt`, derived from SecLists by Daniel Miessler, MIT, `common-passwords.LICENSE`; its source, commit and rule are in `common-passwords.json`).
 
 ## Releases
+
+Release **0.11.0** pins Kartograf `v0.15.0` and Obserwator `v3.13.0` and adds the demo
+mode, a stable id of a project and the list of the pinned versions. Release **0.10.0** pins Kartograf `v0.14.0` and Obserwator `v3.12.0` and adds the
+[interface snapshot](../interface/README.md). Release **0.9.0** moved the index and
+cache to local state directories, added daily state backups, and introduced the theme
+switch and the new map corners. See [CHANGELOG.md](CHANGELOG.md).
 
 Release **0.8.0** (tag `v0.8.0`), a minor from `develop`, Archiwista's part of Nogat's release set v0.9.0 (candidate-24), with Obserwator 3.10.0 (tag `v3.10.0`) and Kartograf 0.12.0 (tag `v0.12.0`): the download schedule ([A-ADR-065](decisions/0065-download-schedule.md)), the default store and project directory of `nogat.toml` and a project's store without `root` ([A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md); [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md)).
 
@@ -2146,7 +2228,7 @@ Release **0.3.3** (tag `v0.3.3`), with Nogat's release round of 2026-11-21: Obse
 | Document | Content |
 |---|---|
 | [CHANGELOG.md](https://github.com/Daldek/Archiwista/blob/main/docs/CHANGELOG.md) | changes by release |
-| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide of 0.8.0: the views, projects and own data, jobs and the download schedule, the action log, IMGW and ČHMÚ stations, the team server |
+| [USAGE.md](https://github.com/Daldek/Archiwista/blob/main/docs/USAGE.md) | the user guide: the views, projects and own data, jobs and the download schedule, the action log, stations, the team server |
 | [AGENT_API.md](https://github.com/Daldek/Archiwista/blob/main/docs/AGENT_API.md) | the HTTP API and the CLI with `--json` for scripts and AI agents |
 | [PRD.md](https://github.com/Daldek/Archiwista/blob/main/docs/PRD.md) | product requirements: problem, users, requirements, success measures, open decisions |
 | [SCOPE.md](https://github.com/Daldek/Archiwista/blob/main/docs/SCOPE.md) | scope: the MVP, what is out of it, stages with gates, dependencies on the producers, risks |

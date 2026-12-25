@@ -19,6 +19,7 @@
  */
 
 import { apiAddress, getImage, getLinked, networkProblem } from "./api.js";
+import { inDemo } from "./demo.js";
 import { bytes, count, day, int } from "./format.js";
 import { useResource } from "./hooks.js";
 import { T, t } from "./labels/index.js";
@@ -208,7 +209,7 @@ export function PreviewReason({ reason, shown = false }) {
     <${Icon} name=${shown ? "info" : "alert"} />
     <div>
       <p class="pv-reason-message">${reason.message} <${Tech} value=${values}></${Tech}></p>
-      <p class="pv-reason-fix"><b>${L.reason.fix}</b> ${reason.fix}</p>
+      ${reason.fix ? html`<p class="pv-reason-fix"><b>${L.reason.fix}</b> ${reason.fix}</p>` : null}
     </div>
   </div>`;
 }
@@ -270,7 +271,7 @@ export function useBuild(preview, info, reload) {
     [preview],
   );
 
-  const auto = info?.state === "needs_build" && info.auto_build && !AUTO_ASKED.has(preview.key);
+  const auto = info?.state === "needs_build" && info.auto_build && !inDemo() && !AUTO_ASKED.has(preview.key);
   useEffect(() => {
     if (auto) start(false);
   }, [auto]);
@@ -292,6 +293,7 @@ export function useBuild(preview, info, reload) {
  *   read again.
  */
 export function BuildSection({ info, build, loading }) {
+  if (inDemo()) return null;
   const { job, problem, asked, start, busy } = build;
   const needed = info.state === "needs_build";
   if (!needed && info.state !== "building" && job.events === null && problem === null) return null;

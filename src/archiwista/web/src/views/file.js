@@ -38,6 +38,7 @@ import {
   startLinkCheck,
 } from "../api.js";
 import { useApp } from "../context.js";
+import { inDemo } from "../demo.js";
 import { count, day, size, stamp } from "../format.js";
 import { useResource } from "../hooks.js";
 import { file as L } from "../labels/file.js";
@@ -370,7 +371,7 @@ function VersionDetails({ store, card, version, versions, tab, style, onPinned }
  */
 function CompareWith({ versions, version }) {
   const others = versions.filter((other) => other !== version);
-  if (!others.length) return null;
+  if (!others.length || inDemo()) return null;
   const mine = versions.indexOf(version);
   return html`<details class="fc-compare">
     <summary class="btn sm" title=${L.compare.title}><${Icon} name="layers" size=${14} />${L.compare.action}</summary>
@@ -394,6 +395,7 @@ function CompareWith({ versions, version }) {
  * card is answered from the index) or the version is gone from the store.
  */
 function DownloadVersion({ store, card, version }) {
+  if (inDemo()) return null;
   let reason = null;
   if (card.stale) reason = "store_unavailable";
   else if (version.state === "missing") reason = "version_missing";
@@ -435,9 +437,9 @@ function VersionMetadata({ card, details }) {
   return html`
     <${Metadata} details=${data} />
     <${License} details=${data} />
-    <${Paths} details=${data} card=${card} />
+    ${inDemo() ? null : html`<${Paths} details=${data} card=${card} />`}
     ${data.parent_request ? html`<${RequestFiles} details=${data} />` : null}
-    <${Sidecar} sidecar=${data.sidecar} />
+    ${inDemo() ? null : html`<${Sidecar} sidecar=${data.sidecar} />`}
   `;
 }
 
@@ -649,6 +651,7 @@ function Sidecar({ sidecar }) {
 }
 
 function LinkCheck({ store, card, versions, onDone }) {
+  if (inDemo()) return null;
   const { session } = useApp();
   const job = useJob({ onEnd: onDone });
   const busy = job.starting || job.running;

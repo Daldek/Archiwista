@@ -1,12 +1,11 @@
 // Nogat GUI kit: the providers' lines on screen (DEV-20.5, DEV-20.7, ECO-064, ECO-068).
-// <nogat-sources attribution='[…]' terms-notice='[…]' terms="terms.html"> once per
+// <nogat-sources attribution='[…]' terms-notice='[…]'> once per
 // view: a compact strip with the lines the providers require on the product (S, P, PS,
 // PP) and the short forms CK, WK, GK, SK and ZK of C, W, G, SG and Z, each once in the
 // order of DEV-20.4, and the button „Źródła i warunki”, which opens a dialog with every
-// line and the terms. `attribution` and `terms-notice` hold JSON arrays, the API's
+// line. `attribution` and `terms-notice` hold JSON arrays, the API's
 // `attribution` and `terms_notice`; the properties `attribution` and `termsNotice` take the
-// arrays themselves. `terms` is the address of the GUI's terms.html (DEV-15.7), linked
-// from the dialog in a new tab, so the GUI's own tab and its session stay.
+// arrays themselves.
 // `screen-lines` (a JSON array; the property `screenLines` takes the array) declares more
 // lines for the strip (DEV-20.5, ECO-087), such as the line of a provider the element does
 // not know: `{text, short, links}` each, shown after the element's own lines in the order
@@ -15,10 +14,10 @@
 // On a phone (up to 860 px, ECO-080) the strip is one line, its lines cut with an
 // ellipsis, and the button „więcej” unfolds it in place while they do not fit; the
 // property `expanded` (attribute `expanded`) is that state, `clipped` marks a cut line.
-// `fillSources(container, {attribution, termsNotice, terms})` writes the same full
+// `fillSources(container, {attribution, termsNotice})` writes the same full
 // content into a welcome window of the GUI's own.
 // No shadow DOM: the page's stylesheet nogat-sources.css styles it with the tokens.
-// Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// Archiwista's own code (A-ADR-069): change it here.
 
 /** The lines of DEV §20 the element recognises, byte for byte; `<name>` stands for a value. */
 export const LINES = {
@@ -88,7 +87,6 @@ export const SOURCES_TEXTS = {
     "Dane i wyniki pokazane w aplikacji pochodzą od dostawców wymienionych poniżej. Pliki, eksporty i obrazy z aplikacji zawierają te informacje w pełnym brzmieniu.",
   attribution: "Źródła danych",
   termsNotice: "Warunki korzystania z danych",
-  regulamin: "Regulamin serwisu",
   unfold: "więcej",
   fold: "zwiń",
   close: "Zamknij",
@@ -282,15 +280,15 @@ function section(heading, items, headingId) {
 }
 
 /**
- * Fill a container with every line and the terms: the dialog's content, for a GUI's own
+ * Fill a container with every line: the dialog's content, for a GUI's own
  * welcome window. The container's children are replaced.
  *
  * @param {Element} container where the content goes
- * @param {{attribution?: unknown, termsNotice?: unknown, terms?: string|null}} sources
- *   the full lines, the terms lines and the address of the regulamin
+ * @param {{attribution?: unknown, termsNotice?: unknown}} sources
+ *   the full lines and the terms lines
  * @returns {Element} the container
  */
-export function fillSources(container, { attribution, termsNotice, terms } = {}) {
+export function fillSources(container, { attribution, termsNotice } = {}) {
   const full = lines(attribution);
   const notice = lines(termsNotice);
   const intro = document.createElement("p");
@@ -299,18 +297,6 @@ export function fillSources(container, { attribution, termsNotice, terms } = {})
   const parts = [intro];
   if (full.length) parts.push(section(SOURCES_TEXTS.attribution, full));
   if (notice.length) parts.push(section(SOURCES_TEXTS.termsNotice, notice));
-  const termsUrl = terms ? web(terms) : null;
-  if (termsUrl) {
-    const line = document.createElement("p");
-    line.className = "nogat-sources-terms";
-    const a = document.createElement("a");
-    a.href = termsUrl;
-    a.textContent = SOURCES_TEXTS.regulamin;
-    a.target = "_blank";
-    a.rel = "noopener";
-    line.append(a);
-    parts.push(line);
-  }
   container.classList.add("nogat-sources-content");
   container.replaceChildren(...parts);
   return container;
@@ -318,7 +304,7 @@ export function fillSources(container, { attribution, termsNotice, terms } = {})
 
 /** The custom element `<nogat-sources>`. */
 export class NogatSources extends HTMLElement {
-  static observedAttributes = ["attribution", "terms-notice", "terms", "screen-lines"];
+  static observedAttributes = ["attribution", "terms-notice", "screen-lines"];
 
   constructor() {
     super();
@@ -477,7 +463,7 @@ export class NogatSources extends HTMLElement {
     close.addEventListener("click", () => this.close());
     head.append(title, close);
     const body = document.createElement("div");
-    fillSources(body, { attribution: full, termsNotice: notice, terms: this.getAttribute("terms") });
+    fillSources(body, { attribution: full, termsNotice: notice });
     dialog.append(head, body);
 
     dialog.addEventListener("keydown", (event) => {

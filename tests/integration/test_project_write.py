@@ -28,6 +28,7 @@ from archiwista.index import IndexWriter, initialize
 from archiwista.index.projects import record_project
 from archiwista.projects import ProjectDocument, StoreRoot, change_project_file
 from archiwista.sources.registry import load_registry
+from archiwista.state import StateStore
 from tests.fixtures.api_session import Caller, assert_problem, running_api
 from tests.fixtures.permissions import (
     LISTED,
@@ -87,7 +88,12 @@ def place(tmp_path: Path) -> Place:
     with IndexWriter(paths.index_file) as writer:
         writer.sync_stores({STORE: config.directory_paths()})
         key = record_project(
-            writer, directory, stores=settings.stores, host_store=None, geo=None
+            writer,
+            StateStore(paths.state_file),
+            directory,
+            stores=settings.stores,
+            host_store=None,
+            geo=None,
         )
     return Place(paths, directory, key)
 

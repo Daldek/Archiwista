@@ -289,7 +289,7 @@ def test_doctor_optional_plugin_missing_is_only_a_warning(
     assert report.errors == 0
     assert any(
         check.level == "warning"
-        and 'pip install "archiwista[obserwator]"' in str(check.fix)
+        and f'pip install "{install_requirement("obserwator")}"' in str(check.fix)
         for check in report.checks
     )
 

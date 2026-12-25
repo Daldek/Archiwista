@@ -7,6 +7,7 @@ from contextlib import closing
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 
 import pytest
 
@@ -1603,6 +1604,7 @@ def _project(
         created_by="local",
         stores=tuple(StoreRoot(producer, roots[producer]) for producer in matched),
         groups=groups,
+        id=str(uuid5(NAMESPACE_URL, path)),
     )
     return ProjectWrite(
         path=Path(path), stamp=stamp, name=name, document=document, stores=matched

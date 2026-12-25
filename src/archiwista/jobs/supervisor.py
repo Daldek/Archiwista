@@ -107,7 +107,12 @@ from archiwista.errors import (
     OfflineModeError,
 )
 from archiwista.index import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, IndexWriter
-from archiwista.index.schema import ThreadReaders, connect, initialize
+from archiwista.index.schema import (
+    PROJECT_ACCESS_KEY,
+    ThreadReaders,
+    connect,
+    initialize,
+)
 from archiwista.jobs.error import JobError
 from archiwista.jobs.protocol import (
     CODE_CANCELLED,
@@ -2644,7 +2649,9 @@ def _seen_projects(
     """
     if visible.everything:
         return None
-    rows = connection.execute("SELECT key, access_key FROM projects").fetchall()
+    rows = connection.execute(
+        f"SELECT pr.key, {PROJECT_ACCESS_KEY} AS access_key FROM projects pr"
+    ).fetchall()
     return frozenset(row["key"] for row in rows if visible.sees(row["access_key"]))
 
 

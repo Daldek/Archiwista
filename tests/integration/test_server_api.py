@@ -55,7 +55,7 @@ def test_server_get_server_answers_without_a_session_in_local_mode(
     assert _service(response.json()) == {
         "tool": "archiwista",
         "version": version("archiwista"),
-        "api": {"1": "/api/v1"},
+        "api": {"1": "../v1"},
         "capabilities": SERVED,
         "gui": "/",
     }

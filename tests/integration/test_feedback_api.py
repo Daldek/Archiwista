@@ -1,11 +1,11 @@
 """The feedback reports over HTTP: "Zgłoś uwagę" and the administrators' list.
 
-``POST /feedback`` keeps a report of any session with Hydrograf's limits and
+``POST /api/feedback`` keeps a report of any session with Hydrograf's limits and
 the account that sent it (none for the owner of a local installation);
-``GET``, ``PATCH`` and ``DELETE /admin/feedback[/{id}]`` are an
-administrator's and answer the shapes of Nogat DEV-15.13, which the kit's
-``<nogat-admin-feedback>`` reads. Each session comes from a one-time token
-minted by the identity under test, as the server would see it.
+``GET``, ``PATCH`` and ``DELETE /api/admin/feedback[/{id}]`` are an
+administrator's and answer what the page's ``<nogat-admin-feedback>`` reads.
+They are the page's own routes (Nogat DEV-15.22). Each session comes from a
+one-time token minted by the identity under test, as the server would see it.
 """
 
 from collections.abc import Iterator
@@ -57,7 +57,7 @@ def api(tmp_path: Path) -> Iterator[Api]:
 def _send(caller: Caller, body: dict[str, Any], *, agent: str = "Firefox/144.0") -> int:
     """Send a report as ``caller`` with a browser's ``User-Agent``; return its id."""
     response = caller.client.post(
-        "/api/v1/feedback",
+        "/api/feedback",
         json=body,
         headers={
             "cookie": f"{caller.cookie}={caller.session_id}",
@@ -83,7 +83,7 @@ def test_feedback_api_keeps_a_report_of_every_kind_of_session(api: Api) -> None:
     first = _send(owner, {"message": "  Mapa się nie wczytuje.  "})
     second = _send(igor, REPORT, agent="x" * 600)
     third = _send(agent, {**REPORT, "contact": "   "})
-    listed = admin.request("GET", "/admin/feedback")
+    listed = admin.request("GET", "/api/admin/feedback")
 
     # Assert
     assert listed.status_code == 200, listed.text
@@ -167,7 +167,7 @@ def test_feedback_api_refuses_a_report_over_a_limit(
     igor = api.session(principal(api.state, "other"))
 
     # Act
-    response = igor.request("POST", "/feedback", json=body, accept_language="pl")
+    response = igor.request("POST", "/api/feedback", json=body, accept_language="pl")
 
     # Assert
     assert_problem(response, 400, "validation_error", "invalid_request")
@@ -184,9 +184,9 @@ def test_feedback_api_says_a_blank_report_is_empty_in_the_readers_language(
 
     # Act
     polish = igor.request(
-        "POST", "/feedback", json={"message": "  "}, accept_language="pl"
+        "POST", "/api/feedback", json={"message": "  "}, accept_language="pl"
     )
-    english = igor.request("POST", "/feedback", json={"message": "  "})
+    english = igor.request("POST", "/api/feedback", json={"message": "  "})
 
     # Assert
     assert polish.json()["errors"][0]["message"].endswith("opis nie może być pusty")
@@ -204,15 +204,15 @@ def test_feedback_api_refuses_a_caller_without_a_session_or_the_admin_role(
     kept = _send(igor, REPORT)
     agent = api.session(principal(api.state, "other"), token="agent")
     routes = [
-        ("GET", "/admin/feedback", None),
-        ("PATCH", f"/admin/feedback/{kept}", {"is_read": True}),
-        ("DELETE", f"/admin/feedback/{kept}", None),
+        ("GET", "/api/admin/feedback", None),
+        ("PATCH", f"/api/admin/feedback/{kept}", {"is_read": True}),
+        ("DELETE", f"/api/admin/feedback/{kept}", None),
     ]
 
     # Act
     anonymous = [
-        api.client.request(method, f"/api/v1{path}", json=body)
-        for method, path, body in [("POST", "/feedback", REPORT), *routes]
+        api.client.request(method, path, json=body)
+        for method, path, body in [("POST", "/api/feedback", REPORT), *routes]
     ]
     refused = [
         caller.request(method, path, json=body)
@@ -233,6 +233,31 @@ def test_feedback_api_refuses_a_caller_without_a_session_or_the_admin_role(
     assert (item.id, item.is_read) == (kept, False)
 
 
+def test_feedback_api_is_no_route_of_the_api(api: Api) -> None:
+    """The former addresses are ``404``, signed in; the document has neither."""
+    # Arrange
+    admin = api.session(LOCAL_OWNER)
+
+    # Act
+    gone = [
+        admin.request("POST", "/feedback", json=REPORT),
+        admin.request("GET", "/admin/feedback"),
+        admin.request("PATCH", "/admin/feedback/1", json={"is_read": True}),
+        admin.request("DELETE", "/admin/feedback/1"),
+    ]
+    unknown = admin.request("GET", "/api/admin/nothing")
+    signed_out = api.client.get("/api/admin/nothing")
+    document = admin.request("GET", "/openapi.json").json()
+
+    # Assert
+    for response in [*gone, unknown]:
+        assert_problem(response, 404, "not_found")
+        assert response.headers["content-language"] == "en"
+    assert_problem(signed_out, 401, "unauthorized", "session_required")
+    assert api.state.feedback(limit=10).total == 0
+    assert [path for path in document["paths"] if "feedback" in path] == []
+
+
 def test_feedback_api_administrator_pages_marks_and_deletes(api: Api) -> None:
     """Pages by offset, read and unread counted, a deleted report ``404``."""
     # Arrange
@@ -241,19 +266,21 @@ def test_feedback_api_administrator_pages_marks_and_deletes(api: Api) -> None:
     admin = api.session(principal(api.state, "admin"))
 
     # Act
-    first = admin.request("GET", "/admin/feedback?limit=2").json()
-    rest = admin.request("GET", "/admin/feedback?limit=2&offset=2").json()
-    read = admin.request("PATCH", f"/admin/feedback/{ids[1]}", json={"is_read": True})
-    after_read = admin.request("GET", "/admin/feedback").json()
-    unread = admin.request(
-        "PATCH", f"/admin/feedback/{ids[1]}", json={"is_read": False}
+    first = admin.request("GET", "/api/admin/feedback?limit=2").json()
+    rest = admin.request("GET", "/api/admin/feedback?limit=2&offset=2").json()
+    read = admin.request(
+        "PATCH", f"/api/admin/feedback/{ids[1]}", json={"is_read": True}
     )
-    deleted = admin.request("DELETE", f"/admin/feedback/{ids[0]}")
-    after_delete = admin.request("GET", "/admin/feedback").json()
+    after_read = admin.request("GET", "/api/admin/feedback").json()
+    unread = admin.request(
+        "PATCH", f"/api/admin/feedback/{ids[1]}", json={"is_read": False}
+    )
+    deleted = admin.request("DELETE", f"/api/admin/feedback/{ids[0]}")
+    after_delete = admin.request("GET", "/api/admin/feedback").json()
     gone = [
-        admin.request("PATCH", f"/admin/feedback/{ids[0]}", json={"is_read": True}),
-        admin.request("DELETE", f"/admin/feedback/{ids[0]}"),
-        admin.request("DELETE", "/admin/feedback/999"),
+        admin.request("PATCH", f"/api/admin/feedback/{ids[0]}", json={"is_read": True}),
+        admin.request("DELETE", f"/api/admin/feedback/{ids[0]}"),
+        admin.request("DELETE", "/api/admin/feedback/999"),
     ]
 
     # Assert
@@ -278,15 +305,15 @@ def test_feedback_api_administrator_pages_marks_and_deletes(api: Api) -> None:
 @pytest.mark.parametrize(
     "method, path, body",
     [
-        ("PATCH", "/admin/feedback/1", {"is_read": "yes"}),
-        ("PATCH", "/admin/feedback/1", {"is_read": 1}),
-        ("PATCH", "/admin/feedback/1", {}),
-        ("PATCH", "/admin/feedback/1", {"is_read": True, "note": "x"}),
-        ("PATCH", "/admin/feedback/one", {"is_read": True}),
-        ("GET", "/admin/feedback?limit=0", None),
-        ("GET", "/admin/feedback?limit=201", None),
-        ("GET", "/admin/feedback?offset=-1", None),
-        ("GET", "/admin/feedback?page=2", None),
+        ("PATCH", "/api/admin/feedback/1", {"is_read": "yes"}),
+        ("PATCH", "/api/admin/feedback/1", {"is_read": 1}),
+        ("PATCH", "/api/admin/feedback/1", {}),
+        ("PATCH", "/api/admin/feedback/1", {"is_read": True, "note": "x"}),
+        ("PATCH", "/api/admin/feedback/one", {"is_read": True}),
+        ("GET", "/api/admin/feedback?limit=0", None),
+        ("GET", "/api/admin/feedback?limit=201", None),
+        ("GET", "/api/admin/feedback?offset=-1", None),
+        ("GET", "/api/admin/feedback?page=2", None),
     ],
 )
 def test_feedback_api_refuses_invalid_requests_of_an_administrator(

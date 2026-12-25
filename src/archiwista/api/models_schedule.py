@@ -123,7 +123,7 @@ class ScheduleRun(BaseModel):
 
     model_config = ConfigDict(json_schema_extra={"examples": [_RUN_EXAMPLE]})
 
-    job: str = Field(description="Job id (`GET /jobs/{job}`).")
+    job: str = Field(description="Job id (`GET /jobs/{job_id}`).")
     state: JobState = Field(description="The job's state.")
     actor: str = Field(description="Who started it: `local` or an account.")
     actor_kind: PrincipalKind = Field(
@@ -342,7 +342,7 @@ class ScheduleReload(BaseModel):
 
 
 def alert_summary(job: JobRecord) -> dict[str, Any]:
-    """Return a run's summary for the alert's command: ``GET /jobs/{job}`` in JSON.
+    """Return a run's summary for the alert's command: ``GET /jobs/{job_id}`` in JSON.
 
     Its texts are English: the alert is sent outside any request.
     """

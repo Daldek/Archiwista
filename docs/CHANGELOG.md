@@ -5,6 +5,134 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.11.0] - 2026-12-25
+
+A minor release: an anonymous read-only demo, projects that keep their history when their folder
+moves, and new addresses of two things. **Before the upgrade run `archiwista state backup`**: the
+first start changes `state.sqlite` and writes an `id` into every project file. Breaking changes:
+
+- The feedback reports and the map tiles of the previews left `/api/v1/` for `/api/`; the former
+  addresses answer 404.
+- The OpenAPI document names its paths relative to the API's base and a job's parameter `job_id`
+  (it was `job`): generate a client again. No address of the API itself changes by this.
+- Kartograf 0.15 and Obserwator 3.13 are required.
+
+### Added
+
+- **A demo mode for anyone, without sign-in** ([A-ADR-073](decisions/0073-the-demo-mode.md)): with the table `[demo]` of
+  `config.toml` (`enabled`, `project`, `set`) `archiwista serve` shows one closed set of one
+  project, read only: „Mapa”, „Katalog”, „Zestaw” and the file card with its preview. There are
+  no accounts, downloads, writes, jobs or schedule, and no answer names the store's place, the
+  project's description, an account or another set. Off by default; without the table nothing
+  changes. [USAGE](USAGE.md), "Demo mode".
+- **The demo opens with a notice of the deployment's own** ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)): `notice` of
+  `[demo]`, required, names a Markdown file (headings, lists, quotes, links) that every visit
+  shows before the page loads anything else, and „Wersja demonstracyjna” in the top bar shows
+  again. HTML in it is shown as text, and a link goes to `http`, `https` or `mailto` only.
+- **A project keeps its owner, sharing and history when its folder is moved or renamed**
+  ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). The project file has a member `id`, a UUID (still `archiwista-project/1`; an older
+  Archiwista and Hydrograf read it as before), and permissions and the action log go by it. A
+  new project has one; an existing one gets it when Archiwista first loads it, which adds that
+  member only, keeps the file's time and leaves the file as it was beside it as
+  `.archiwista-project.before-id.json`. A folder that is read only works as before, by its place.
+  `archiwista doctor` names folders that share one `id` (a copy made by hand).
+- **`archiwista pinned-versions [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
+  pin, once, by store and dataset, with the projects that pin it: what a copy of a store or a
+  removal of old versions must keep beside the producers' current versions. It reads the project
+  files and writes nothing; when one project cannot be read it lists none and names it
+  (`data_error`, reason `projects_unreadable`).
+- An entry of the action log has `target_path`, the directory of the project its `target` names,
+  in the API, the export (the last column of the CSV file) and „Dziennik”; the entries of a
+  deleted project keep the directory it was deleted from.
+- The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
+- `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
+
+### Changed
+
+- **`GET /api/v1/server` gives the API's base relative to the document**: `api` is
+  `{"1": "../v1"}` (Nogat AGI-6.7), where `/api/v1` lost the prefix of a proxy or a mount.
+  Resolve it against the address of the document; without a prefix it names the same address.
+- Pinned at the release tags: Kartograf `v0.15.0` and Obserwator `v3.13.0` (Nogat REL-5.3; they
+  were `v0.14.0` and `v3.12.0`). The adapters read `>=0.15.0,<0.16` and `>=3.13.0,<4` (REL-5.6),
+  so `archiwista doctor` and `GET /sources` report an older one as incompatible.
+- **The state database `state.sqlite` has schema 2.** The first start or command brings it up to
+  date and leaves the database as it was as `state-schema-1.sqlite` beside it (mode `0600`; a
+  second upgrade after a way back keeps a second copy, named with its time). An older Archiwista
+  refuses schema 2; to go back, put that copy in place of `state.sqlite` with the server stopped,
+  and before people can reach the server look at the sharing of every project created, moved or
+  shared since the upgrade, which the copy does not know: with the default visibility `public` a
+  private one is open to every account. The steps are in [USAGE](USAGE.md), "The state database's schema 2".
+- The `target` of a new `project.*` entry of the action log is the project's `id`, no longer its
+  directory; earlier entries stay as they were, and the filter `target` takes the directory too.
+  A copy written with `archiwista state export` carries the projects' `id`s (`project_ids`); one
+  written before imports as before.
+- **The addresses of the feedback reports moved** out of the API to the page's own routes
+  (Nogat DEV-15.22, [A-ADR-069](decisions/0069-the-gui-components-and-the-pages-own-routes.md)): `POST /api/feedback`, `GET /api/admin/feedback`, `PATCH` and
+  `DELETE /api/admin/feedback/{id}`. The former ones under `/api/v1/` answer `404`, and the
+  OpenAPI document no longer lists them. The page moves with them; a script that reads the
+  reports, or a proxy that protects administrators' addresses, takes the new ones.
+- **The map tiles of the previews moved** to the page's own routes ([A-ADR-070](decisions/0070-map-tiles-of-the-previews.md)):
+  `/api/…/tiles/{z}/{x}/{y}.png` of a store version, an own file, a snapshot and a local layer. The
+  former addresses under `/api/v1/` answer `404`, and the OpenAPI document no longer lists them.
+  `tiles_url` of a preview and of a layer names the new address, so a client that reads it needs no
+  change; the session and the CSRF header guard the tiles as before.
+- **The OpenAPI document `/api/v1/openapi.json` is written anew for generated clients** (Nogat
+  AGI-6.2, AGI-6.10); no address of the API changes. Its paths are relative to the API's base
+  (`/slots`, not `/api/v1/slots`), which `servers` names relative to the document (`../v1`), so
+  they hold behind a proxy's prefix too. The path parameter of a job is `job_id` (was `job`) in
+  every `/jobs/{job_id}…`. `security` says what the server asks: the session cookie and the
+  `X-Archiwista-CSRF` header together (they stood as two alternatives), and nothing (`[]`) for
+  the five operations open without a session. A client generated from the document is generated
+  again; one that writes `/api/v1/jobs/<id>` itself needs no change.
+- On a phone every view keeps its whole name in the navigation: an administrator's further
+  views („Ustawienia”, „Konta”, „Grupy”, „Zgłoszenia”, „Dziennik”) open from „Więcej”.
+- „Ustawienia” is read-only from the start for a person without the role `admin`: the same
+  steps with their values, without „Zapis”, and a note of whose role changes them. The form
+  looked editable until the save was refused.
+- On a phone the schedule's table keeps readable column widths and shows that it scrolls sideways.
+- „Harmonogram” names what „Uruchom teraz” needs (the role `admin`, „zapis do magazynu” and
+  offline mode switched off) to an administrator who cannot run an entry.
+- Without WebGL2 the map and the comparison give a short reason in Polish and a link to the
+  Catalog with the same filters; the library's English message is behind `</>`.
+- A Kartograf product with the data of several countries has one name in the map's list, the
+  filters and the Catalog, e.g. „Numeryczny model terenu” for `nmt` (`name` of
+  `GET /api/v1/products`), whichever country's files a store holds most of. Each dataset keeps its
+  own name at its variant.
+- The Polish in-app guide covers station charts and comparisons, file comparisons, own
+  data and snapshots, settings, and the administration views. It distinguishes team
+  members' actions from those of a project owner or administrator. The guide and USAGE
+  illustrations show a disposable test installation, with neighbouring map sheets
+  around Kraków on OpenFreeMap.
+- The examples of the API and of the stored commands name folders under `/srv/data` (Nogat DOC-1.9).
+- [USAGE](USAGE.md), "Team server", lists what a reverse proxy in front of Archiwista must do, with and without a sign-in service of its own; the ready-made Caddy and nginx files are removed.
+- The components of Nogat's former GUI kit in `src/archiwista/web/nogat/` are Archiwista's own code (A-ADR-069); the command form, which no page loaded, is gone.
+- The server's tests run Tuga's conformance suite, a development dependency (`tests/contract/test_tuga_suite.py`).
+- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the design tokens are those of standard 1.12 (Nogat `4b96261`, DEV-15.6); `schemas/nogat/README.md` is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
+- Install commands are exact (Nogat REL-5.1): the fix of an Obserwator source that is not installed
+  gives the Git address with the release tag of the running version,
+  `pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"`, and
+  the README clones the tag of the current release. `tests/contract/test_install_commands.py` reads
+  every install command.
+- The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
+
+### Removed
+
+- The unused terms template `nogat-terms*` and the link to a terms page in „Aplikacje” and in
+  „Źródła i warunki”, which nothing set ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)). The providers' lines stay.
+
+### Fixed
+
+- `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
+  server as a credential (`LoadCredential=`, a file below `$CREDENTIALS_DIRECTORY`); any other
+  key readable by other accounts is still a warning.
+- The settings refuse a directory of a store that lies in a store of Koga (`koga-store.json`) or
+  holds one, as with the stores of Kartograf and Obserwator (Nogat DEV-19.12).
+- The account menu and „Aplikacje” open over a file card, a phone's bottom sheet and the plan
+  window; an open project sheet covered their lower items.
+- The product filter of the Catalog names a product as the map does; it named a family of
+  stations after its largest dataset.
+- The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
+
 ## [0.10.0] - 2026-12-23
 
 ### Added

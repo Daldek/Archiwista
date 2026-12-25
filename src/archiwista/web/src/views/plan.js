@@ -8,7 +8,7 @@
  * calls (`POST /commands/parse`, a few at a time however many there are: a
  * variant has a line per sheet of the area when its grid holds sheets
  * without data; `requestEach` of api.js), and one `check` job plans them all
- * (`POST /jobs` with every call read, then `GET /jobs/{job}/plan` once it
+ * (`POST /jobs` with every call read, then `GET /jobs/{job_id}/plan` once it
  * ends): nothing is written. A line refused before the job (a line not read,
  * an option the producer refuses: the refusal names its `details.call`) is
  * left out of it and named with its problem (a problem of several lines

@@ -1,14 +1,14 @@
 """API models of the feedback reports ("Zgłoś uwagę"; Hydrograf's mechanism).
 
-``NewFeedback`` is what a session sends to ``POST /feedback``, with
+``NewFeedback`` is what a session sends to ``POST /api/feedback``, with
 Hydrograf's limits: the description is 1 to 5,000 characters (blank is
 refused), the contact at most 200, the page's address at most 500 and the
 diagnostics at most 100,000 characters as compact JSON. ``FeedbackItem`` is a
-report as an administrator reads it (``GET /admin/feedback``, a page of
+report as an administrator reads it (``GET /api/admin/feedback``, a page of
 ``FeedbackList`` with the counts of all reports) and as ``PATCH
-/admin/feedback/{id}`` answers it: the report of Nogat DEV-15.12 and DEV-15.13,
-whose ``context`` holds who sent it, from where and what they attached
-(``FeedbackContext``). ``DELETE /admin/feedback/{id}`` answers
+/api/admin/feedback/{id}`` answers it, whose ``context`` holds who sent it, from
+where and what they attached
+(``FeedbackContext``). ``DELETE /api/admin/feedback/{id}`` answers
 ``FeedbackDeleted``. The request models refuse unknown fields and parameters.
 """
 
@@ -202,7 +202,7 @@ class FeedbackItem(BaseModel):
 
 
 class FeedbackDeleted(BaseModel):
-    """The answer of a deleted report (Nogat DEV-15.13)."""
+    """The answer of a deleted report."""
 
     model_config = ConfigDict(json_schema_extra={"examples": [{"status": "deleted"}]})
 
@@ -235,7 +235,7 @@ class FeedbackList(BaseModel):
 
 
 class FeedbackListQuery(BaseModel):
-    """The page of `GET /admin/feedback`, newest report first."""
+    """The page of `GET /api/admin/feedback`, newest report first."""
 
     model_config = ConfigDict(extra="forbid")
 

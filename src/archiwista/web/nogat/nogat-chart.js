@@ -14,7 +14,7 @@
 // The DOM only: no library, no shadow DOM, no style attribute; nogat-chart.css styles it with
 // the tokens, so it runs under CSP 'self' (toPng: `img-src 'self' data: blob:`). Built from
 // Obserwator's chart engine (its src/charts/ at b5a1c1a), with Hydrolog's short time axis and
-// PNG footer. Copy this file byte for byte (DEV-15.6); change it in Nogat design/kit/.
+// PNG footer. Archiwista's own code (A-ADR-069): change it here.
 //
 // The spec:
 // - x: {label, scale, min, max, domain, digits, short, tickList, tickLabels}. `scale`: "linear"

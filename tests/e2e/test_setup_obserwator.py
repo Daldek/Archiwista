@@ -5,21 +5,27 @@ SPEC 5.8, A-ADR-056: the fields „Katalog surowy Obserwatora” (its raw root) 
 ``obserwator`` is available or the store already has an Obserwator directory;
 Obserwator's two roots alone make a store, a root of the other kind is refused
 at its field, without the package a first run shows no such field, and a raw
-root saved earlier stays in the settings.
+root saved earlier stays in the settings. A person without the role ``admin``
+reads the settings without a control that changes them.
 """
 
 import re
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from archiwista.config import AppSettings, StoreConfig
+from archiwista.state import StateStore
+from tests.e2e.test_jobs_view import session_url
 from tests.fixtures.browser import Served, Tab
+from tests.fixtures.local_server import local_paths
 from tests.fixtures.make_store import make_store
 from tests.fixtures.missing_package import hide_packages
 from tests.fixtures.obserwator_roots import data_root, raw_root
+from tests.fixtures.permissions import add_people, principal
 
 Serve = Callable[..., Served]
 
@@ -144,6 +150,61 @@ def test_wizard_offers_no_obserwator_field_without_the_source(
     expect(page.get_by_label(RAW, exact=True)).to_have_count(0)
     expect(page.get_by_label(DATA, exact=True)).to_have_count(0)
     expect(page.locator(".source.bad")).to_contain_text("obserwator")
+    tab.assert_clean()
+
+
+def test_settings_are_read_only_without_the_role_admin(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """Igor, without ``admin``, reads every step; nothing to change or to save."""
+    # Arrange
+    state = StateStore(local_paths(tmp_path).state_file)
+    add_people(state)
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    config = StoreConfig(id="zespol", name="Zespół", kartograf=store.root, kind="local")
+    served = serve(
+        AppSettings(offline=True, stores=(config,), project_dirs=(store.projects_dir,))
+    )
+    url = session_url(served, principal(state, "other"))
+    page = tab.page
+    steps = page.get_by_role("list", name="Kroki kreatora")
+    fields = page.locator(".wizard-form :is(input, select)")
+    editable = page.locator(
+        ".wizard-form :is(input:not([type=checkbox]):not([readonly]),"
+        " input[type=checkbox]:enabled, select:enabled)"
+    )
+
+    # Act
+    page.goto(f"{served.base}/?view=setup#{urlsplit(url).fragment}")
+
+    # Assert: the role from the first step on, the values without a control to change.
+    expect(page.get_by_role("heading", name="Ustawienia")).to_be_visible()
+    expect(steps.get_by_role("button")).to_have_text(
+        [re.compile("Magazyny$"), re.compile("Projekty$"), re.compile("Tryb pracy$")]
+    )
+    for shown in (
+        page.get_by_label("Katalog Kartografa"),
+        page.get_by_label("Katalog projektów 1"),
+        page.get_by_label("Tryb offline"),
+    ):
+        expect(shown).to_be_visible()
+        expect(
+            page.get_by_text("Zmieniać ustawienia może administrator (rola admin).")
+        ).to_be_visible()
+        assert fields.count() > 0
+        expect(editable).to_have_count(0)
+        change = page.get_by_role("button", name=re.compile("^(Dodaj|Usuń)"))
+        expect(change).to_have_count(0)
+        if page.get_by_role("button", name="Dalej").count():
+            page.get_by_role("button", name="Dalej").click()
+    expect(page.get_by_role("button", name="Dalej")).to_have_count(0)
+
+    # Act: the address of the step that saves.
+    page.goto(f"{served.base}/?view=setup&step=save")
+
+    # Assert
+    expect(page.locator("[aria-current=step]")).to_contain_text("Magazyny")
+    expect(page.get_by_role("button", name=re.compile("^Zapisz"))).to_have_count(0)
     tab.assert_clean()
 
 
