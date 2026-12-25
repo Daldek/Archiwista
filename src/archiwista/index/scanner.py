@@ -1326,7 +1326,8 @@ def _index_series(
     the directory the version lies in. A series kept as one version per
     calendar month, in a slot per month (Obserwator's hourly series), is one
     series of its dataset: when the version of any month is new, every month
-    is read again and the months are joined (``join_months``). A dataset whose
+    is read again, in parallel on a share, and the months are joined
+    (``join_months``). A dataset whose
     series has no slot or no current version anymore has no coverage; a month
     the producer refuses is left out and the scan says so, and so is the
     dataset when no version is left. A dataset whose series the producer
@@ -1351,6 +1352,13 @@ def _index_series(
         root = target.root_of(slot.current)
         if root is not None:
             held.setdefault(dataset, []).append((slot, slot.current, root))
+
+    def listing_of(part: tuple[KeyedSlot, str, Path]) -> SeriesListing | ProducerError:
+        try:
+            return series.read_series_index(part[2], Path(part[1]))
+        except ProducerError as error:
+            return error
+
     read = writer.series_catalogs(store, producer)
     for dataset in sorted(read.keys() - held.keys()):
         writer.drop_series(store, dataset)
@@ -1365,19 +1373,23 @@ def _index_series(
             continue
         listings: list[tuple[str, str, SeriesListing]] = []
         try:
-            for slot, version, root in parts:
-                try:
-                    listing = series.read_series_index(root, Path(version))
-                except ProducerError as error:
-                    text = message(
-                        "scan.series_unreadable",
-                        dataset=dataset,
-                        path=version,
-                        detail=str(error),
-                    )
-                    emit(ScanNotice("warning", "series_unreadable", text))
-                    continue
-                listings.append((slot.path, version, listing))
+            with ThreadPoolExecutor(
+                max_workers=min(target.reading_threads, len(parts)),
+                thread_name_prefix="archiwista-series",
+            ) as pool:
+                for (slot, version, _), listing in zip(
+                    parts, pool.map(listing_of, parts), strict=True
+                ):
+                    if isinstance(listing, ProducerError):
+                        text = message(
+                            "scan.series_unreadable",
+                            dataset=dataset,
+                            path=version,
+                            detail=str(listing),
+                        )
+                        emit(ScanNotice("warning", "series_unreadable", text))
+                        continue
+                    listings.append((slot.path, version, listing))
         except UnsupportedError as error:
             if known is not None:
                 writer.drop_series(store, dataset)

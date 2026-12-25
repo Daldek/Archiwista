@@ -7,10 +7,10 @@ export const setup = {
   title_first: "Pierwsze uruchomienie",
   title_edit: "Ustawienia",
   intro_first:
-    "Nie ma magazynu domyślnego: Kartograf ani Obserwator nie mają magazynu w katalogach, " +
-    "które wskazuje plik nogat.toml. Wskaż magazyn Kartografa albo Obserwatora i — jeśli " +
-    "chcesz — katalogi projektów. Archiwista tylko czyta te katalogi: nie zapisuje w nich " +
-    "żadnych plików, a indeks i pamięć podręczną trzyma lokalnie na tym komputerze.",
+    "Archiwista pokazuje dane, które pobrały Kartograf i Obserwator, ale nie znalazł ich " +
+    "magazynu w domyślnym miejscu. Wskaż go poniżej i — jeśli chcesz — dodaj katalogi " +
+    "projektów. W magazynie nic się nie zmienia bez Twojego polecenia albo wpisu " +
+    "w harmonogramie, a spis plików i podglądy Archiwista trzyma na tym komputerze.",
   intro_edit:
     "Zmiana magazynów, katalogów projektów, trybu pracy i pamięci podglądów. Zapis zastępuje wszystkie ustawienia naraz; nowy albo przeniesiony magazyn jest od razu skanowany od nowa.",
   /** For a session that may not save. */
@@ -81,7 +81,7 @@ export const setup = {
     legend: "Katalogi projektów",
     hint:
       "Archiwista szuka w nich projektów: katalogów z plikiem archiwista-project.json, " +
-      "który zapisuje sama. Możesz to pominąć i dodać je później.",
+      "który sam zapisuje. Możesz to pominąć i dodać je później.",
     path: "Katalog projektów {number}",
     add: "Dodaj katalog",
     remove: "Usuń katalog",
@@ -137,7 +137,7 @@ export const setup = {
   invalid: "Ustawienia nie zostały zapisane — popraw zaznaczone pola.",
   fix: "Popraw",
   saved: "Zapisano ustawienia.",
-  reloading: "Zapisano ustawienia — przeładowanie strony z nową polityką treści…",
+  reloading: "Zapisano ustawienia — strona zaraz wczyta się ponownie…",
   progress_title: "Indeksowanie",
   progress_note:
     "Pełny skan nowego albo przeniesionego magazynu rusza samoczynnie i trwa w tle; postęp " +

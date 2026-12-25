@@ -1,7 +1,7 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.10.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+a browser: release 0.11.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
 series; [A-ADR-059](decisions/0059-obserwator-3.2.0.md)), Nogat's shared base maps (0.5.0: `basemaps` as ids,
@@ -121,7 +121,7 @@ whole state database at once as the server does every day, [A-ADR-067](decisions
 [--temporary] [--stdin]` sets an account's password at the server's terminal
 (typed twice without echo, or one line of standard input; never an argument,
 which other accounts of the computer could read), `users disable --id ID` and `users
-enable ID` switch an account off and on, `users end-sessions --id ID` ends every
+enable --id ID` switch an account off and on, `users end-sessions --id ID` ends every
 session of the account, also on a running server, and an administrator's session
 gives a person a temporary password with `POST /users/{user_id}/password`: the
 answer `{"password": "…", "expires_at": "…"}` (72 hours, `Cache-Control:
@@ -337,13 +337,13 @@ so both refuse the same ones.
 | `status` | `--status` | `ok`, `missing`, `no_sidecar`, `unreadable`, `unrecognized` |
 | `area_id` | `--area-id` | an area kept by `POST /areas` (not together with `bbox`) |
 | `bbox` | `--bbox` | rectangle `min_x,min_y,max_x,max_y` in the CRS `bbox_crs` |
-| `bbox_crs` | `--crs` | CRS of `bbox`, `EPSG:4326` by default; another one is converted by the producer's pinned operation |
+| `bbox_crs` | `--crs` | CRS of `bbox`: over HTTP `EPSG:4326` by default, on the command line to be given; another one is converted by the producer's pinned operation |
 | `limit` | `--limit` | rows per page: 1–200, 50 by default |
 | `project` | `--project` | versions pinned in a visible project; an invisible project → `404` |
 | `cursor` | `--cursor` | `next_cursor` of the previous page of the same query |
 
 Give values that start with a minus with `=`:
-`archiwista slot find --bbox=-10,40,0,45 --json`.
+`archiwista slot find --bbox=-10,40,0,45 --crs=EPSG:4326 --json`.
 
 ```sh
 archiwista slot find --query N-34-130-D-d-2-4 --json
@@ -759,7 +759,7 @@ cursor is safe in a URL).
   reader checks a closed set with it, for example:
 
   ```sh
-  archiwista project raba --json | jq -r '.groups[] | select(.name == "2024")
+  archiwista project show --project raba --json | jq -r '.groups[] | select(.name == "2024")
     | .pins[] | [.producer, .version, .sha256] | @tsv' | LC_ALL=C sort | sha256sum
   ```
 
@@ -1240,7 +1240,7 @@ archiwista commands parse --producer kartograf --line "kartograf sheet parse N-3
 archiwista commands validate --producer kartograf --command "elevation download" --store=demo --json \
   --options='{"product": "nmt", "sheet": "N-34-130-D-d-2-4", "resolution": "1m", "vertical_crs": "EVRF2007"}'
 archiwista commands area --producer kartograf --command "landcover download" --options='{"product": "bdot10k"}' \
-  --area-id="$(archiwista project kamiennik --json | jq -r .area.area_id)" --json
+  --area-id="$(archiwista project show --project kamiennik --json | jq -r .area.area_id)" --json
 curl -sf -b "$JAR" -H "$H" -X POST -H 'Content-Type: application/json' \
   -d '{"producer": "kartograf", "line": "kartograf sheet parse N-34-130-D-d-2-4"}' \
   "$BASE/commands/parse"

@@ -31,7 +31,7 @@
 
 import { getStation, listStationDatasets } from "../api.js";
 import { useApp } from "../context.js";
-import { count, day, int, unitTime } from "../format.js";
+import { count, day, int, unitText, unitTime } from "../format.js";
 import { useResource } from "../hooks.js";
 import { catalog as C } from "../labels/catalog.js";
 import { providerName, T, t, variableName } from "../labels/index.js";
@@ -379,7 +379,8 @@ function SeriesCoverage({ series, name, shape }) {
  */
 function VariableLine({ variable, shape, forms, hourly = false }) {
   const gap = variable.longest_gap;
-  const { key, unit, label } = variable;
+  const { key, label } = variable;
+  const unit = unitText(variable.unit);
   let longest = null;
   if (gap && variable.state === "gaps") {
     longest = t(L.coverage.longest_gap_units, { units: count(gap.units, forms) });

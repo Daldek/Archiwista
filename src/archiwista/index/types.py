@@ -1486,8 +1486,8 @@ class VersionCall:
     ``version_path`` is the version's path below the producer's directory of
     the store; ``call`` the call that selects it again, or ``None`` with
     ``refusal``, the producer's text why there is none
-    (``command_not_rebuildable``); ``producer_version`` the version of the
-    producer that answered.
+    (``command_not_rebuildable``), in both languages when it has two;
+    ``producer_version`` the version of the producer that answered.
     """
 
     version_path: str

@@ -10,7 +10,7 @@
 
 import { watchJob } from "../api.js";
 import { useApp } from "../context.js";
-import { bytes, count, int, plural, stamp } from "../format.js";
+import { count, int, plural, size, stamp } from "../format.js";
 import { cards as L } from "../labels/cards.js";
 import { T, t } from "../labels/index.js";
 import { pins } from "../labels/pins.js";
@@ -587,7 +587,7 @@ export function downloadSummary(events) {
           (file) => html`<li key=${`${file.call}/${file.path}`}>
             <${Tech} value=${[["version_path", file.version_path ?? "–"], ["sha256", file.sha256]]}><span class="mono">${file.path}</span></${Tech}>
             <${Badge} level=${DOWNLOAD_FILE_LEVELS[file.status] ?? "plain"}>${statuses[file.status] ?? file.status}</${Badge}>
-            <span class="faint tabular">${bytes(file.size_bytes)}</span>
+            <span class="faint tabular">${size(file.size_bytes)}</span>
           </li>`,
         )}</ul>`
       : null}

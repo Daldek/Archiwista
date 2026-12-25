@@ -57,7 +57,7 @@ import { copyHandoff, downloadHandoff, TEXTS as HANDOFF } from "../../nogat/noga
 import { getStationHandoff, getStationSeries } from "../api.js";
 import { DATE_FORMAT, KitChart } from "../chart.js";
 import { useApp } from "../context.js";
-import { count, day } from "../format.js";
+import { count, day, unitText } from "../format.js";
 import { useResource, useSize } from "../hooks.js";
 import { providerName, t } from "../labels/index.js";
 import { station as L } from "../labels/station.js";
@@ -105,8 +105,6 @@ const HANDOFF_TARGET = "hydrolog";
 const HANDOFF_IDLE = { busy: false, note: null, byHand: false, problem: null };
 /** The px a label of a year needs on the axis of an annual chart. */
 const YEAR_PX = 46;
-/** Units as people write them. */
-const UNITS = { "m3/s": "m³/s", degC: "°C" };
 /** A value in the readout and its line: as the API gives it, to three decimals. */
 const NUMBER = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 3 });
 
@@ -150,16 +148,6 @@ export function dayOf(iso) {
  */
 export function isoOfDay(number) {
   return isoOf(number * DAY);
-}
-
-/**
- * A unit as people write it: `m³/s`, `°C`.
- *
- * @param {string} unit - As the API gives it (`m3/s`, `degC`).
- * @returns {string}
- */
-export function unitText(unit) {
-  return UNITS[unit] ?? unit;
 }
 
 /**

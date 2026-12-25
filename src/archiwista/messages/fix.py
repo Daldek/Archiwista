@@ -239,7 +239,7 @@ MESSAGES = {
         ),
         (
             "Pobierz ten plik ponownie poleceniem {producer} — nowa wersja dostanie"
-            " sidecar; pozostałość bez sidecara usuń ręcznie po sprawdzeniu."
+            " plik metadanych; pozostałość bez niego usuń ręcznie po sprawdzeniu."
         ),
     ),
     "invalid_sidecar": Text(
@@ -261,7 +261,8 @@ MESSAGES = {
         (
             "Niekrytyczne i zwykle przejściowe: poczekaj, aż pobieranie się skończy."
             " Jeśli zostało przerwane, powtórz to samo pobieranie poleceniem"
-            " {producer}; uzupełni wersję o sidecar i niczego nie trzeba usuwać."
+            " {producer}; doda ono brakujący plik metadanych i niczego nie trzeba"
+            " usuwać."
         ),
     ),
     "unknown_schema": Text(

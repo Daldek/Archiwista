@@ -49,7 +49,7 @@
 import { getJobPlan, getProject, parseCommand, requestEach, startJob, watchJob } from "../api.js";
 import { useApp } from "../context.js";
 import { CancelDownload, downloadActive, DownloadStatus, useDownloads } from "../downloads.js";
-import { bytes, count, int, plural } from "../format.js";
+import { count, int, plural, size } from "../format.js";
 import { useResource } from "../hooks.js";
 import { actions } from "../labels/actions.js";
 import { t } from "../labels/index.js";
@@ -668,7 +668,7 @@ function planSum(info) {
 
 function sizeText(sum) {
   if (sum.unknown) return L.size_unknown;
-  return t(sum.complete ? L.size : L.size_partial, { size: bytes(sum.known) });
+  return t(sum.complete ? L.size : L.size_partial, { size: size(sum.known) });
 }
 
 function PlanSummary({ sum }) {
@@ -718,7 +718,7 @@ function PlanSummary({ sum }) {
             <td><${Badge} level=${LEVELS[entry.status] ?? "plain"}>${L.status[entry.status] ?? entry.status}</${Badge}></td>
             <td class="mono">${entry.local_label ?? html`<span class="faint">${L.no_label}</span>`}</td>
             <td class="mono">${entry.available_label ?? html`<span class="faint">${L.unknown}</span>`}</td>
-            <td class="num tabular">${entry.size_bytes === null ? html`<span class="faint">${L.unknown}</span>` : bytes(entry.size_bytes)}</td>
+            <td class="num tabular">${entry.size_bytes === null ? html`<span class="faint">${L.unknown}</span>` : size(entry.size_bytes)}</td>
           </tr>`,
         )}</tbody>
       </table>

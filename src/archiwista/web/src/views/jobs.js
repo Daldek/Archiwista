@@ -24,7 +24,7 @@
 
 import { cancelJob, getJobLog, listJobs, retryJob } from "../api.js";
 import { useApp } from "../context.js";
-import { bytes, int, plural, stamp } from "../format.js";
+import { int, plural, size, stamp } from "../format.js";
 import { usePolled } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { jobs as L } from "../labels/jobs.js";
@@ -333,7 +333,7 @@ function JobLogView({ job }) {
   if (!log.data) return html`<div class="jobs-log">${problem ?? html`<${Spinner} />`}</div>`;
   return html`<div class="jobs-log">
     ${problem}
-    ${log.data.truncated ? html`<p class="hint">${t(L.log.truncated, { size: bytes(log.data.size_bytes) })}</p>` : null}
+    ${log.data.truncated ? html`<p class="hint">${t(L.log.truncated, { size: size(log.data.size_bytes) })}</p>` : null}
     ${log.data.text
       ? html`<pre class="jobs-log-text" tabindex="0" ref=${text} onScroll=${scrolled}
           aria-label=${t(L.log.label, { job: job.id })}>${log.data.text}</pre>`

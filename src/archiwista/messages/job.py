@@ -148,7 +148,7 @@ MESSAGES = {
     ),
     "slot_not_found": Text(
         'Slot "{slot}" of store "{store}" is not in the index.',
-        "Slotu „{slot}” magazynu „{store}” nie ma w indeksie.",
+        "Pliku „{slot}” magazynu „{store}” nie ma w indeksie.",
     ),
     "link_check_unsupported": Text(
         "The data source {producer} does not confirm links.",

@@ -27,7 +27,7 @@
  * rows, opens its card (views/station.js).
  */
 
-import { count, int, unitTime } from "../format.js";
+import { count, int, unitText, unitTime } from "../format.js";
 import { catalog as L } from "../labels/catalog.js";
 import { providerName, t, variableName } from "../labels/index.js";
 import { StationSymbol, stationShape, stationType } from "../map/stations.js";
@@ -352,7 +352,7 @@ function RowVariable({ variables, color, onChoose }) {
     <span class="stl-colors-label" aria-hidden="true">${TL.row_variable}:</span>
     ${variables.map((item) => {
       const on = item.key === color;
-      const title = t(TL.row_variable_title, { variable: variableName(item.key), unit: item.unit });
+      const title = t(TL.row_variable_title, { variable: variableName(item.key), unit: unitText(item.unit) });
       return html`<button type="button" key=${item.key} class=${`chip${on ? " on" : ""}`}
         aria-pressed=${on ? "true" : "false"} title=${title}
         onClick=${() => onChoose(item.key)}>${item.key}</button>`;
@@ -416,7 +416,7 @@ function variableHead(row) {
   const shape = stationShape(row.station);
   return html`<${StationSymbol} shape=${shape} state=${variable.state} size=${12} />
     <span class="stl-key mono">${variable.key}</span>${" "}
-    <span class="faint">${variable.unit}</span>${" "}
+    <span class="faint">${unitText(variable.unit)}</span>${" "}
     <span class="stl-label ell">${variable.label}</span>`;
 }
 
@@ -476,7 +476,7 @@ function Tip({ row, col, span, yearType }) {
         units: count(gap.units, forms),
       })
     : null;
-  const unit = html`<span class="faint">(${variable.unit})</span>`;
+  const unit = html`<span class="faint">(${unitText(variable.unit)})</span>`;
   return html`<div><b>${name} · ${variable.key}</b> ${unit}</div>
     <div class="stl-tip-year">${yearTitle(year, yearType)}</div>
     <div>${cellText(entry, row, forms)}</div>

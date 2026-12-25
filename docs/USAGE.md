@@ -1,4 +1,4 @@
-# User guide: Archiwista 0.10.0
+# User guide: Archiwista 0.11.0
 
 Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
@@ -39,9 +39,9 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. For the 0.10.0 release,
-`uv sync --locked --all-extras` installs Kartograf `v0.14.0` (`>=0.14.0,<0.15`)
-and Obserwator `v3.12.0` (`>=3.12.0,<4`). Obserwator is included by the optional
+downloads it; no other system package is needed. For the 0.11.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.15.0` (`>=0.15.0,<0.16`)
+and Obserwator `v3.13.0` (`>=3.13.0,<4`). Obserwator is included by the optional
 extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
@@ -79,6 +79,12 @@ scan: with a disconnected store, wait with the update or connect the store befor
 An addition within version 1 (0.4.0's, 0.7.0's, 0.14.0's) is made in place on the first start and
 keeps everything the index holds. After the update to 0.14.0 the next scan of each store reads all
 its files once, so it takes as long as a full scan.
+
+**Upgrading to 0.11.0.** Run `archiwista state backup` first: the first start brings
+`state.sqlite` to schema 2 and gives every project file an `id`. Then install the release with
+`uv sync --locked --all-extras`, which brings Kartograf 0.15.0 and Obserwator 3.13.0; older ones
+are reported incompatible. A script that reads feedback reports or map tiles takes their new
+addresses under `/api/` ([CHANGELOG.md](CHANGELOG.md)).
 
 **Upgrading to 0.10.0.** Install the release with `uv sync --locked --all-extras`.
 It installs Kartograf 0.14.0 and Obserwator 3.12.0. An older installation that still
@@ -1100,7 +1106,7 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   in the project file — and writes nothing; `archiwista project migrate --project PROJEKT` (the
   owner or an administrator) moves it: each folder is renamed in place, nothing is
   copied, the project file is written last and keeps its time, so the exports are not
-  „zmienione po eksporcie”, and the data folder is scanned again. A data folder set on
+  „projekt zmieniony po eksporcie”, and the data folder is scanned again. A data folder set on
   the sharing screen keeps its name (to keep `dane/`, set it there first). It is refused,
   nothing moved, while a job of the project waits or runs, a snapshot is being made, or
   one entry (an area file, an export, a snapshot) or the data folder stands under both
@@ -1993,7 +1999,7 @@ method, address, status, duration and, for a refusal, the problem's `code` and
 `details.reason` (Archiwista's server gives no request id), and each script error —,
 the view with its parameters and the environment (browser, language, window size,
 address without its fragment, Archiwista's version, the mode), at most 100,000
-characters; never a request's body, a password, a token or a file's content. "Pokaż co
+characters; never a request's body, a password, a token or a file's content. "Pokaż, co
 zostanie wysłane" shows exactly what is sent, taken when the window opened. "Wyślij"
 says "Dziękujemy! Zgłoszenie zostało zapisane." and closes the window two seconds
 later; "Anuluj" and `Esc` close it without sending.
@@ -2059,7 +2065,7 @@ above). The copy holds the password hashes too: keep it as secret as the export 
   the status bar gives the repair command, and `archiwista doctor` prints the
   same.
 
-## What version 0.3 does not do
+## What Archiwista does not do
 
 - It checks availability at the source only through Kartograf, in the step "U
   źródła" of the map; it downloads from that step, from „Polecenia producenta” of
@@ -2223,7 +2229,8 @@ Archiwista holds no data of its own besides the project files it writes on a per
 
 ## Releases
 
-Release **0.10.0** pins Kartograf `v0.14.0` and Obserwator `v3.12.0` and adds the
+Release **0.11.0** pins Kartograf `v0.15.0` and Obserwator `v3.13.0` and adds the demo
+mode, a stable id of a project and the list of the pinned versions. Release **0.10.0** pins Kartograf `v0.14.0` and Obserwator `v3.12.0` and adds the
 [interface snapshot](../interface/README.md). Release **0.9.0** moved the index and
 cache to local state directories, added daily state backups, and introduced the theme
 switch and the new map corners. See [CHANGELOG.md](CHANGELOG.md).

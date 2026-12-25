@@ -9,7 +9,7 @@ MESSAGES = {
             " and caches are not moved to {target}"
         ),
         (
-            "Archiwista wciąż działa na {path} (proces {pid}): jej indeks, logi"
+            "Archiwista wciąż działa na {path} (proces {pid}): jego indeks, logi"
             " zadań i pamięć podręczna nie są przenoszone do {target}"
         ),
     ),

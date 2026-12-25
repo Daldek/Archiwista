@@ -63,7 +63,7 @@ from archiwista.index.types import (
     VersionCall,
     own_file_id,
 )
-from archiwista.messages import STORED_LANG, localize
+from archiwista.messages import STORED_LANG, Message, localize
 from archiwista.project_layout import POLISH
 from archiwista.projects import (
     PinGroup,
@@ -1895,17 +1895,18 @@ class IndexWriter:
         with self._transaction() as connection:
             connection.executemany(
                 "INSERT INTO version_calls (store_id, version_path, producer_version,"
-                " call, refusal) VALUES (?, ?, ?, ?, ?)"
+                " call, refusal, refusal_pl) VALUES (?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT (store_id, version_path) DO UPDATE SET"
                 " producer_version = excluded.producer_version,"
-                " call = excluded.call, refusal = excluded.refusal",
+                " call = excluded.call, refusal = excluded.refusal,"
+                " refusal_pl = excluded.refusal_pl",
                 [
                     (
                         store_id,
                         answer.version_path,
                         answer.producer_version,
                         None if answer.call is None else _call_json(answer.call),
-                        answer.refusal,
+                        *_refusal_texts(answer.refusal),
                     )
                     for answer in calls
                 ],
@@ -2820,6 +2821,13 @@ def _utc(value: datetime) -> str:
 
 def _json(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _refusal_texts(refusal: str | None) -> tuple[str | None, str | None]:
+    """Return a producer's text in English and in Polish, as they are kept."""
+    if not isinstance(refusal, Message):
+        return refusal, None
+    return localize(refusal, "en"), localize(refusal, "pl")
 
 
 def _call_json(call: CommandCall) -> str:
