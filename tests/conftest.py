@@ -8,6 +8,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+import fastapi.dependencies.models
 import pytest
 
 from archiwista.messages import language
@@ -57,6 +58,22 @@ collect_ignore = (
         "integration/test_year_types.py",
     ]
 )
+
+
+@pytest.fixture(scope="module", autouse=True)
+def applications_end_with_their_module() -> Iterator[None]:
+    """Let the applications a module made go when it ends.
+
+    FastAPI keeps what it learned of a route's functions in caches of 4096
+    entries, and some of these functions hold their application. A server makes
+    one; the suite makes hundreds, and they stayed: 7 million objects before
+    ``test_serve.py``, whose collection stopped the process, its servers and their
+    clients with it, for 2.5 to 4.8 s on a hosted runner. httpx waits 5 s.
+    """
+    yield
+    for name, value in vars(fastapi.dependencies.models).items():
+        if name.endswith("_cached") and hasattr(value, "cache_clear"):
+            value.cache_clear()
 
 
 @pytest.fixture(scope="session", autouse=True)
