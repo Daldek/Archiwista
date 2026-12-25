@@ -1321,7 +1321,7 @@ class JobSupervisor:
             ).fetchone()[0]
             full = connection.execute(
                 "SELECT max(finished_at) FROM jobs WHERE store = ? AND kind = 'scan'"
-                " AND state = 'succeeded' AND json_extract(params, '$.mode') = 'full'"
+                f" AND state = 'succeeded' AND {_SCAN_MODE_SQL} = 'full'"
                 " AND json_extract(params, '$.segment') IS NULL",
                 (store,),
             ).fetchone()[0]
@@ -2901,6 +2901,11 @@ def _prune_jobs(db: sqlite3.Connection, *, now: datetime) -> None:
 # file read but invalid ones and those whose store matches none (read again
 # at every scan, see ``IndexWriter.project_stamps``), none removed, no
 # project directory unreadable.
+# How a scan that succeeded read its store: whole also where the job asked for an
+# incremental pass and the scanner had to read every file again (A-ADR-076).
+_SCAN_MODE_SQL = (
+    "coalesce(json_extract(summary, '$.mode'), json_extract(params, '$.mode'))"
+)
 _UNCHANGED_SQL = " AND ".join(
     [
         *(f"json_extract(summary, '$.{name}') = 0" for name in _SCAN_CHANGES),
@@ -2938,7 +2943,7 @@ def _prune_routine_scans(
             " PARTITION BY store ORDER BY finished_at DESC, id DESC) AS place"
             " FROM jobs WHERE kind = 'scan' AND actor_kind = 'scheduler'"
             " AND state = 'succeeded'"
-            " AND json_extract(params, '$.mode') = 'incremental'"
+            f" AND {_SCAN_MODE_SQL} = 'incremental'"
             " AND json_extract(params, '$.segment') IS NULL"
             f" AND {_UNCHANGED_SQL} AND NOT EXISTS (SELECT 1 FROM job_events e"
             " WHERE e.job_id = jobs.id AND e.type = 'notice'"

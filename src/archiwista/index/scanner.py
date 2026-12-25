@@ -187,7 +187,8 @@ class ScanSummary:
     store, producer : str
         Configured store id and the adapter's producer.
     mode : {"incremental", "full"}
-        Kind of the scan.
+        How the files were read: ``full`` also where an incremental pass had to read
+        all of them again (``scan_store``).
     segment : str or None
         The only segment scanned; ``None`` for the whole store.
     started_at : datetime
@@ -424,7 +425,7 @@ def scan_store(
     return ScanSummary(
         store=store,
         producer=adapter.producer,
-        mode=mode,
+        mode="full" if full else mode,
         segment=segment,
         started_at=started_at,
         seconds=time.perf_counter() - clock,

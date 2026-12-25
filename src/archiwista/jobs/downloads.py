@@ -348,6 +348,8 @@ class DownloadScheduler:
         the request of ``archiwista schedule reload``.
     authorizer : Authorizer
         Decides the scheduler's permission to write the stores.
+    on_refused : Callable[[str], None] or None, optional
+        Called with the id of an entry whose run could not start.
     state : StateStore or None, optional
         The action log, which gets a reload of the file (``schedule.update``
         of the scheduler); nothing is logged without it.
@@ -367,6 +369,7 @@ class DownloadScheduler:
         *,
         paths: AppPaths,
         authorizer: Authorizer,
+        on_refused: Callable[[str], None] | None = None,
         state: StateStore | None = None,
         tick_s: float = TICK_S,
         poll_s: float = POLL_S,
@@ -377,6 +380,7 @@ class DownloadScheduler:
         self._registry = registry
         self._paths = paths
         self._authorizer = authorizer
+        self._on_refused = on_refused
         self._state = state
         self._tick_s = tick_s
         self._poll_s = poll_s
@@ -537,6 +541,8 @@ class DownloadScheduler:
             logger.warning("Scheduled run of %s not started: %s", entry.id, error)
             with self._lock:
                 self._refusals[entry.id] = Refusal(run.due, str(error))
+            if self._on_refused is not None:
+                self._on_refused(entry.id)
             return None
         logger.info("Scheduled run of %s started as job %s", entry.id, job.id)
         with self._lock:
