@@ -150,6 +150,8 @@ command-line interface may change.
   the README clones the tag of the current release. `tests/contract/test_install_commands.py` reads
   every install command.
 - The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
+- The code between two releases carries the development version `0.12.0.dev0` (Nogat REL-1.1); it
+  called itself 0.10.0, a release it is not.
 
 ### Removed
 
@@ -180,6 +182,15 @@ command-line interface may change.
 - The product filter of the Catalog names a product as the map does; it named a family of
   stations after its largest dataset.
 - The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
+- `HEAD` of the start page and of the user guide (`/`, `/guide`) answers as `GET` does, without the
+  page; it answered `405`, also for a link checker that followed `/instrukcja`.
+- A link followed while the page was still loading goes where it leads, in Firefox too: the page
+  loaded itself again and the person stayed on it.
+- A page whose modules do not come within 30 seconds says that it did not start, with
+  „Wczytaj ponownie”; it kept its spinner for good. When they come later, the interface starts.
+- The log of a job stopped just before or after its work says „Job … interrupted”, not a traceback.
+- The command that installs a missing producer (`obserwator`) is right in a development version too: it
+  names the commit that is installed, or the checkout; it named the tag of a release that did not exist.
 
 ## [0.10.0] - 2026-12-23
 

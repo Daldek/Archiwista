@@ -532,6 +532,8 @@ def test_fade_slider_changes_opacity(compare_store: CompareStore, tab: Tab) -> N
     expect(page.get_by_role("slider", name=CURTAIN)).to_have_count(0)
     slider = page.get_by_role("slider", name="Widoczność B")
     expect(slider).to_have_value("50")
+    # The map B makes its canvas after its pane is on the page.
+    expect(page.locator(".cmp-pane.b .maplibregl-canvas")).to_be_attached()
     assert page.evaluate(OPACITY_B) == "0.5"
     assert page.evaluate(CLIP_B) == "none"
 
