@@ -754,6 +754,8 @@
  * @property {string[]} terms_notice
  * @property {string[]} source_files - Store paths of the input versions of a derived
  *   file.
+ * @property {string[]} members - Names of the version's files, the main one first: the
+ *   `member` of its download.
  * @property {string|null} resolution
  * @property {number|null} nodata
  * @property {string|null} native_crs - CRS of the native outline.

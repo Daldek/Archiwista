@@ -19548,6 +19548,9 @@
             },
             "has_meta": true,
             "license": "cc-by-4.0",
+            "members": [
+              "N-34-130-D-d-2-4.asc"
+            ],
             "native_crs": "EPSG:2180",
             "nodata": -9999.0,
             "paths": {
@@ -19718,6 +19721,14 @@
               }
             ],
             "title": "License"
+          },
+          "members": {
+            "description": "Names of the version's files, the main one first: the `member` of its download. More than one for a file kept as several (a Shapefile).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Members",
+            "type": "array"
           },
           "native_crs": {
             "anyOf": [
@@ -19894,6 +19905,7 @@
           "attribution",
           "terms_notice",
           "source_files",
+          "members",
           "resolution",
           "nodata",
           "native_crs",
@@ -41113,7 +41125,7 @@
     },
     "/stores/{store}/versions/{version}/file": {
       "get": {
-        "description": "Download a version's file (also `HEAD`); `Range` gives a part.\n\nA version the index knows, resolved inside its store; a link of the\ninterface needs no `X-Archiwista-CSRF` (`Sec-Fetch-Site: same-origin`).",
+        "description": "Download a version's file (also `HEAD`); `Range` gives a part.\n\nA version the index knows, resolved inside its store, or one file of a\nversion of several (`member`, a name of the card's `members`); a link of the\ninterface needs no `X-Archiwista-CSRF` (`Sec-Fetch-Site: same-origin`).",
         "operationId": "download_version_file",
         "parameters": [
           {
@@ -41142,6 +41154,28 @@
               ],
               "title": "Version",
               "type": "string"
+            }
+          },
+          {
+            "description": "One file of the set by its name (`members` of the card); the main file when omitted.",
+            "in": "query",
+            "name": "member",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One file of the set by its name (`members` of the card); the main file when omitted.",
+              "examples": [
+                "dzialki.dbf"
+              ],
+              "title": "Member"
             }
           }
         ],

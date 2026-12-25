@@ -75,6 +75,7 @@ import {
   pathToCopy,
   pinStateName,
   ServerPath,
+  SetFiles,
   StaleNote,
   storeName,
   useJob,
@@ -396,11 +397,13 @@ function CompareWith({ versions, version }) {
  */
 function DownloadVersion({ store, card, version }) {
   if (inDemo()) return null;
-  let reason = null;
-  if (card.stale) reason = "store_unavailable";
-  else if (version.state === "missing") reason = "version_missing";
   const address = fileAddress({ store, version: version.path });
-  return html`<${DownloadLink} address=${address} reason=${reason} />`;
+  return html`<${DownloadLink} address=${address} reason=${downloadReason(card, version)} />`;
+}
+
+function downloadReason(card, version) {
+  if (card.stale) return "store_unavailable";
+  return version.state === "missing" ? "version_missing" : null;
 }
 
 /**
@@ -438,6 +441,10 @@ function VersionMetadata({ card, details }) {
     <${Metadata} details=${data} />
     <${License} details=${data} />
     ${inDemo() ? null : html`<${Paths} details=${data} card=${card} />`}
+    ${inDemo()
+      ? null
+      : html`<${SetFiles} members=${data.members} reason=${downloadReason(card, data.version)}
+          address=${(member) => fileAddress({ store: data.store, version: data.version.path, member })} />`}
     ${data.parent_request ? html`<${RequestFiles} details=${data} />` : null}
     ${inDemo() ? null : html`<${Sidecar} sidecar=${data.sidecar} />`}
   `;
