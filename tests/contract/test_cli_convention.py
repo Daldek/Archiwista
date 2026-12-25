@@ -40,6 +40,7 @@ PROGRAM = CLI.Program(
     call=("jobs", "list", "--limit", "5"),
     single=("--limit", "5"),
     missing_file=("state", "import", "--input-file", "none.json"),
+    box=("slot", "find", "--bbox", "19,49,20,50"),
     settings=False,  # an app keeps no settings of a tool (DEV-18.6)
     waits={"json": _NO_ENVELOPE, "plan": _NO_ENVELOPE},
 )
