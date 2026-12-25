@@ -22,10 +22,10 @@ PACKAGE = "obserwator"
 # The Obserwator versions the adapter reads (PEP 440). Archiwista's own
 # requirement on Obserwator is a tag (REL-5.1) or a commit (REL-5.3), so it
 # cannot hold the range; the range starts at the minor release Archiwista pins, or
-# at its development versions while it is pending (REL-5.6), 3.14.0.dev0; an
+# at its development versions while it is pending (REL-5.6), 3.15.0.dev0; an
 # Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one below
 # 3.11.1 spends hours on FMI's refusals.
-SUPPORTED_VERSIONS = ">=3.14.0.dev0,<4"
+SUPPORTED_VERSIONS = ">=3.15.0.dev0,<4"
 # The contracts of the store: the markers of the raw root and of the data root,
 # the sidecar and the series index (Obserwator ADR-007, ADR-017).
 SCHEMAS = (

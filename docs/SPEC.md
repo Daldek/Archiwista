@@ -2269,8 +2269,8 @@ Kartograf `v0.12.0` and Obserwator `v3.9.7`, release 0.7.3 Kartograf `v0.12.0` a
 Obserwator `v3.10.1`, release 0.9.0 Kartograf `v0.13.0` and Obserwator `v3.11.1`, release
 0.10.0 Kartograf `v0.14.0` and Obserwator `v3.12.0`, release 0.11.0 Kartograf `v0.15.0` and
 Obserwator `v3.13.0`, release 0.11.1 Kartograf `v0.15.3` and Obserwator `v3.13.1`;
-the adapters read Kartograf `>=0.16.0.dev0,<0.17` (from 0.7.0 Kartograf's `UnitExtent` and a
-footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.14.0.dev0,<4`,
+the adapters read Kartograf `>=0.17.0.dev0,<0.18` (from 0.7.0 Kartograf's `UnitExtent` and a
+footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.15.0.dev0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
 REL-5.6 (release 0.11.0 reads Kartograf `>=0.15.0,<0.16` and Obserwator
 `>=3.13.0,<4`, release 0.10.0 Kartograf `>=0.14.0,<0.15` and Obserwator `>=3.12.0,<4`, release
@@ -4311,7 +4311,7 @@ answer the same):
   "details": {
     "reason": "source_unavailable",
     "source": {"id": "obserwator", "state": "not_installed", "package_version": null,
-               "supported_versions": ">=3.14.0.dev0,<4",
+               "supported_versions": ">=3.15.0.dev0,<4",
                "requirement": "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"}
   }
 }
