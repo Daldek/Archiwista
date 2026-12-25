@@ -25,7 +25,7 @@
  */
 
 import { compareStations, getStation, listStations, listStationDatasets } from "../api.js";
-import { count, day, int } from "../format.js";
+import { count, day, int, unitText } from "../format.js";
 import { useResource, useSize } from "../hooks.js";
 import { catalog as CL } from "../labels/catalog.js";
 import { providerName, t } from "../labels/index.js";
@@ -55,7 +55,6 @@ import {
   PlotFigure,
   rangeOf,
   samePlot,
-  unitText,
 } from "./station-chart.js";
 import { parseStation } from "./station.js";
 

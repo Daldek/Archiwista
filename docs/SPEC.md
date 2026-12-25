@@ -2881,7 +2881,7 @@ Zmienna: (Q) H T
       1951  1958  1966  1973  1981  1988  1996  2003  2011  2018  2025
       wykres uproszczony: min./śr./maks. z 14 dni (cały okres; po
       przybliżeniu wartości dobowe) · przerwa = brak danych: linia
-      przerwana i szare pasmo, bez interpolacji
+      przerwana i szare pasmo, bez uzupełniania
       o maks. roczne opublikowane przez IMGW (polr_Q)
 -----------------------------------------------------------------------------
 Pokrycie — osobno dla każdej zmiennej:
@@ -3068,8 +3068,8 @@ reference system; resolution; data year (range); campaign or release
 (label); versions: "bieżące" (current, default), "wszystkie wersje" (all versions), "pełne arkusze" (full sheets)
 (`full_sheet/`), "przypięte w projektach" (pinned in projects), "niebieżące i nieprzypięte" (non-current and unpinned);
 area (from the map, or a project's: "Obszar projektu", [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 5); project ("używane przez" (used by), "nieużywane przez żaden
-projekt" (not used by any project)); state ("w porządku" (OK), "brak pliku" (file missing), "bez sidecara" (no sidecar),
-"nieczytelny sidecar" (unreadable sidecar), "nierozpoznany segment" (unrecognised segment)); supplier and licence; download date.
+projekt" (not used by any project)); state ("w porządku" (OK), "brak pliku" (file missing), "bez pliku metadanych" (no sidecar),
+"nieczytelny plik metadanych" (unreadable sidecar), "nierozpoznany segment" (unrecognised segment)); supplier and licence; download date.
 For IMGW measurements the following are added: station type (water gauge, climatological,
 precipitation); variable (stations that have it; it does not limit the coverage columns); year
 type (hydrological, calendar — for hydro and meteo, 6.7); active

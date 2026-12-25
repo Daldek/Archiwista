@@ -20,7 +20,7 @@
 
 import { apiAddress, getImage, getLinked, networkProblem } from "./api.js";
 import { inDemo } from "./demo.js";
-import { bytes, count, day, int } from "./format.js";
+import { count, day, int, size } from "./format.js";
 import { useResource } from "./hooks.js";
 import { T, t } from "./labels/index.js";
 import { previews as L } from "./labels/previews.js";
@@ -531,7 +531,7 @@ function Members({ address }) {
                 (member) => html`<tr key=${member.name}>
                   <td class="mono pv-member">${member.directory ? html`<${Icon} name="folder" size=${13} />` : null}${member.name}</td>
                   <td>${member.directory ? L_.directory : member.format === "unknown" ? L_.unknown : member.format}</td>
-                  <td class="num tabular">${member.directory ? T.common.empty : bytes(member.size_bytes)}</td>
+                  <td class="num tabular">${member.directory ? T.common.empty : size(member.size_bytes)}</td>
                 </tr>`,
               )}
             </tbody>

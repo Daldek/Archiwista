@@ -122,8 +122,8 @@ export const schedule = {
     paste_read: "Wczytaj",
     paste_done: "Wczytano polecenie {producer} · {command}.",
     paste_not_offered:
-      "Polecenia {producer} · {command} nie można zaplanować: nie pracuje na magazynie albo " +
-      "nie ma planu bez skutków.",
+      "Polecenia {producer} · {command} nie można zaplanować: nie zapisuje do magazynu albo " +
+      "nie umie pokazać planu przed pobraniem.",
     options: "Opcje",
     options_none: "To polecenie nie ma opcji do ustawienia.",
     options_kept: "Bez zmian zostają też opcje spoza formularza: {options}",
@@ -169,8 +169,7 @@ export const schedule = {
     after_hint: "Uruchomienie poczeka, aż skończy się uruchomienie wybranego wpisu.",
     catch_up: "Nadrób pominięte po starcie serwera",
     catch_up_hint:
-      "Gdy serwer nie działał w terminie, wpis uruchomi się raz zaraz po starcie " +
-      "(jak Persistent=true w systemd).",
+      "Gdy serwer nie działał w terminie, wpis uruchomi się raz zaraz po starcie.",
     enabled: "Włączony",
     enabled_hint: "Wyłączony wpis zostaje w harmonogramie, ale nie jest uruchamiany.",
     invalid: "Popraw zaznaczone pola.",

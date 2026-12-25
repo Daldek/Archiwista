@@ -175,6 +175,19 @@ command-line interface may change.
 - The code between two releases carries the development version `0.12.0.dev0` (Nogat REL-1.1); it
   called itself 0.10.0, a release it is not.
 
+- **Polish texts of the page that a person outside the project understands.** What was a
+  „sidecar” or a „slot” is „plik metadanych” and „plik”; the gaps in a station's chart, the
+  first run, a comparison without two sides, a set that cannot be closed and a browser without
+  WebGL2 are told in short sentences. The rectangle of the Catalog says the order of its four
+  numbers. The first run no longer says that Archiwista never writes into the directories: it
+  does on a person's command or by the schedule.
+- The page writes units as `m³/s` and `°C` everywhere, not in the chart alone, and a small
+  file has its size in B or kB everywhere (in the Catalog, on its card and in a project it was
+  „0,0 MB”). The layers of a project's own data name the geometry and the types of the fields
+  in Polish, as a preview does.
+- „Polecenia producenta” of the Store view sets each data set beside its checkbox, as the
+  schedule does; the boxes stood in the middle, above the names.
+
 ### Removed
 
 - **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,

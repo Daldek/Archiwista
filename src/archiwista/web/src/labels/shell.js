@@ -76,7 +76,7 @@ export const shell = {
   panel: {
     resize: "Szerokość panelu „{label}”",
     resize_title:
-      "{label}: {width} px — przeciągnij albo użyj strzałek; dwuklik albo Enter: szerokość domyślna",
+      "{label}: {width} px — przeciągnij albo użyj strzałek; podwójne kliknięcie albo Enter: szerokość domyślna",
     close: "Zwiń panel „{label}”",
   },
 };

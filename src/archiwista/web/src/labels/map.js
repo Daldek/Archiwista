@@ -28,13 +28,13 @@ export const map = {
   },
   /** A map that cannot be drawn, also the comparison's (map/failure.js). */
   failure: {
-    no_webgl2: "Mapa potrzebuje WebGL2, którego ta przeglądarka nie udostępnia.",
+    no_webgl2: "Ta przeglądarka nie może pokazać mapy (brak WebGL2).",
     message: "komunikat",
     catalog: "Otwórz dane w Katalogu",
   },
   draw: {
     rect: "Przeciągnij po mapie, aby zaznaczyć prostokąt",
-    poly: "Stawiaj wierzchołki ({count}); zakończ klikiem w pierwszy punkt, dwuklikiem albo Enter; Backspace cofa",
+    poly: "Klikaj, aby stawiać wierzchołki ({count}); zakończ kliknięciem w pierwszy punkt, podwójnym kliknięciem albo klawiszem Enter; Backspace cofa",
     undo: "Cofnij",
     finish: "Zakończ",
     cancel: "Anuluj",
@@ -62,7 +62,7 @@ export const map = {
   },
   units: {
     outlines: ["obrys", "obrysy", "obrysów"],
-    slots: ["slot", "sloty", "slotów"],
+    slots: ["plik", "pliki", "plików"],
     stations: ["stacja", "stacje", "stacji"],
   },
   area: {
@@ -92,13 +92,13 @@ export const map = {
     change: "Zmień",
     badge: "Obszar: {name}",
     km2: "{value} km²",
-    no_km2: "pole nieliczone (obszar poza PL i CZ)",
+    no_km2: "powierzchni nie policzono (obszar poza Polską i Czechami)",
     names: { rect: "Prostokąt", poly: "Wielokąt", view: "Widok mapy" },
     source: { drawn: "narysowany", view: "widok mapy", sheet: "arkusz", file: "plik geometrii" },
     source_label: "źródło",
     id: "id obszaru",
-    bbox: "bbox (WGS84)",
-    crs: "układ pola",
+    bbox: "prostokąt (WGS84)",
+    crs: "układ, w którym liczono powierzchnię",
     /** „Ustaw jako obszar projektu…” (A-ADR-049 decision 4): the area written into a project. */
     to_project: "Ustaw jako obszar projektu…",
     to_project_title:
@@ -136,7 +136,7 @@ export const map = {
     years_placeholder: "2023, 2020-2023, 2020-",
     unit: "Kod jednostki",
     unit_placeholder: "godło, TERYT albo KU",
-    unit_hint: "Dokładny kod z indeksu (godło, TERYT, KU): filtr plików, nie obszar.",
+    unit_hint: "Dokładny kod: godło arkusza, TERYT (polska gmina albo powiat) lub KU (czeski kataster). Zawęża listę plików, nie obszar.",
     versions: "Wersje",
     versions_options: {
       current: "bieżące",
@@ -150,7 +150,7 @@ export const map = {
     status_options: {
       ok: "w porządku",
       missing: "brak pliku",
-      no_sidecar: "bez sidecara",
+      no_sidecar: "bez pliku metadanych",
       unreadable: "nieczytelne",
       unrecognized: "nierozpoznane",
     },
@@ -205,8 +205,8 @@ export const map = {
   local: {
     need_area: "Zaznacz obszar, aby zobaczyć, co z niego jest już w magazynie.",
     refresh: "Odśwież",
-    refresh_title: "Odczytaj ponownie sloty obszaru z magazynu i policz pokrycie",
-    refreshing: "Odczyt slotów obszaru z magazynu…",
+    refresh_title: "Odczytaj ponownie pliki obszaru z magazynu i policz pokrycie",
+    refreshing: "Odczyt plików obszaru z magazynu…",
     files: "Pliki w obszarze",
     groups: "{footprint} z obrysem w obszarze · {country} dla całego kraju",
     no_files: "Magazyn nie ma plików tego produktu w obszarze.",
@@ -220,14 +220,13 @@ export const map = {
     no_country: "kraj nieznany",
     reason: {
       no_planar_crs:
-        "Procent nie jest liczony: udział powierzchni liczy się tylko w układach płaskich " +
-        "PL i CZ.",
+        "Procentu nie ma: Archiwista liczy powierzchnię tylko w Polsce i Czechach.",
       empty_area: "Obszar nie ma powierzchni w tym kraju.",
     },
     stale: {
       store_unavailable: "Magazyn jest niedostępny — wynik z indeksu z {indexed_at}, bez ponownego odczytu.",
-      refresh_timeout: "Odczyt slotów obszaru nie zmieścił się w 10 s — wynik z indeksu.",
-      too_many_slots: "Obszar ma ponad 500 slotów — wynik z indeksu, bez ponownego odczytu.",
+      refresh_timeout: "Odczyt plików obszaru trwał ponad 10 s — wynik z indeksu.",
+      too_many_slots: "Obszar ma ponad 500 plików — wynik z indeksu, bez ponownego odczytu.",
     },
   },
   layers: {

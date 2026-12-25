@@ -679,7 +679,7 @@ def test_csv_export_matches_table(
     _, versions = version_pair(page, compare_store.store)
     expected = comparison(page, versions)
     titles = [expected["a"]["title"], expected["b"]["title"]]
-    groups = {"metadata": "Metadane z indeksu", "sidecar": "Pola surowego sidecara"}
+    groups = {"metadata": "Metadane z indeksu", "sidecar": "Pola pliku metadanych"}
     # Nogat DEV-19.21: the kit's nameSlug of each side's title, as name_slug.
     name = "_".join(["archiwista_comparison", *map(name_slug, titles)]) + ".csv"
 
@@ -794,7 +794,7 @@ def test_csv_export_neutralizes_every_cell(
     assert data[0][3:5] == [f"A: {attack}", "B: +SUM(1,2)"]
     assert [line[:6] for line in data[-2:]] == [
         ["'=1+2", "'+SUM(1,2)", f"'{attack}", "'@SUM(1,2)", "'\t=1+2", "tak"],
-        ["Pola surowego sidecara", "'\r=1+2", "'-1+2", "'\n=1+2", f"'{attack}", "tak"],
+        ["Pola pliku metadanych", "'\r=1+2", "'-1+2", "'\n=1+2", f"'{attack}", "tak"],
     ]
     assert all(
         not cell.startswith(("=", "+", "-", "@", "\t", "\r", "\n"))
