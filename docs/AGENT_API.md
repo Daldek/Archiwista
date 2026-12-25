@@ -468,13 +468,15 @@ cursor is safe in a URL).
   the same routes, and a pin's `command` (`not_rebuildable` with
   `command_refusal`) tells beforehand which pins a check, a restore or a re-pin
   cannot reach (D5).
-- `archiwista version list-pinned --json` ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) prints `projects`, the count of the
+- `archiwista version list-pinned --json` ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) prints `listed_at` (UTC, when
+  the reading began, `2026-12-25T06:30:00Z`), `projects`, the count of the
   projects read, and `items` (`store`, `root`, `producer`, `dataset`, `version`, the version's
   directory relative to `root`, `file`, `sha256`, `size_bytes`, `projects` with `id`, `name` and
   `path`) of every project, whoever sees it. `store` and `root` are `null` for a store that is
   not configured, `dataset` for a version the index does not hold. A project that cannot be read
   refuses the list: `data_error`, reason `projects_unreadable`, `details.places` (`path`,
-  `message`). Nothing is written.
+  `message`); so do settings without a project directory (reason `no_project_dirs`).
+  Nothing is written.
 - `archiwista project list` / `GET /projects` and `archiwista project show --project PROJEKT` /
   `GET /projects/{project}`: the projects visible to the actor; a hidden project
   answers like a missing one (`404`). A project is its directory, which holds

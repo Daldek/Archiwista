@@ -59,6 +59,9 @@ command-line interface may change.
 
 ### Changed
 
+- **`archiwista version list-pinned` refuses to answer when the settings name no project directory**
+  (`data_error`, reason `no_project_dirs`, exit code 7) instead of printing an empty list with exit code 0.
+  Its JSON has `listed_at`, the time at which the reading of the projects began.
 - **The first scan of each store after the update reads all its files again**, once
   ([A-ADR-076](decisions/0076-a-renamed-key-and-one-reading-again.md)): the index takes the ids of the providers
   and the height systems of the stations. The same happens when Obserwator renames a dataset's key
