@@ -1,4 +1,4 @@
-# User guide: Archiwista 0.10.0
+# User guide: Archiwista 0.11.0
 
 Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
@@ -39,9 +39,9 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. For the 0.10.0 release,
-`uv sync --locked --all-extras` installs Kartograf `v0.14.0` (`>=0.14.0,<0.15`)
-and Obserwator `v3.12.0` (`>=3.12.0,<4`). Obserwator is included by the optional
+downloads it; no other system package is needed. For the 0.11.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.15.0` (`>=0.15.0,<0.16`)
+and Obserwator `v3.13.0` (`>=3.13.0,<4`). Obserwator is included by the optional
 extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
@@ -78,6 +78,12 @@ The first start after an update that changes the schema of the local index
 scan: with a disconnected store, wait with the update or connect the store before the scan.
 An addition within version 1 (0.4.0's, 0.7.0's) is made in place on the first start, keeping
 everything the index holds, and needs no scan.
+
+**Upgrading to 0.11.0.** Run `archiwista state backup` first: the first start brings
+`state.sqlite` to schema 2 and gives every project file an `id`. Then install the release with
+`uv sync --locked --all-extras`, which brings Kartograf 0.15.0 and Obserwator 3.13.0; older ones
+are reported incompatible. A script that reads feedback reports or map tiles takes their new
+addresses under `/api/` ([CHANGELOG.md](CHANGELOG.md)).
 
 **Upgrading to 0.10.0.** Install the release with `uv sync --locked --all-extras`.
 It installs Kartograf 0.14.0 and Obserwator 3.12.0. An older installation that still
@@ -2220,7 +2226,8 @@ Archiwista holds no data of its own besides the project files it writes on a per
 
 ## Releases
 
-Release **0.10.0** pins Kartograf `v0.14.0` and Obserwator `v3.12.0` and adds the
+Release **0.11.0** pins Kartograf `v0.15.0` and Obserwator `v3.13.0` and adds the demo
+mode, a stable id of a project and the list of the pinned versions. Release **0.10.0** pins Kartograf `v0.14.0` and Obserwator `v3.12.0` and adds the
 [interface snapshot](../interface/README.md). Release **0.9.0** moved the index and
 cache to local state directories, added daily state backups, and introduced the theme
 switch and the new map corners. See [CHANGELOG.md](CHANGELOG.md).

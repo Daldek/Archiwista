@@ -9,6 +9,8 @@ counts are worked out from the versions each test writes.
 
 from datetime import UTC, datetime
 
+import pytest
+
 from archiwista.index import IndexQueries, IndexWriter
 from archiwista.services.availability import summary
 from archiwista.sources import (
@@ -39,7 +41,12 @@ def _report(*combinations: AvailabilityCombination) -> AvailabilityReport:
 
 
 def _combination(
-    year: int, campaign: str, *, file_format: str = "ASC", source: str = DATASET
+    year: int,
+    campaign: str,
+    *,
+    file_format: str = "ASC",
+    source: str = DATASET,
+    vertical_crs: str = "EVRF2007",
 ) -> AvailabilityCombination:
     """Return 2022's partial combination: S1 to S3 full, S4 partial."""
     return AvailabilityCombination(
@@ -49,7 +56,7 @@ def _combination(
         year=year,
         horizontal="PL-1992",
         resolution="1m",
-        vertical_crs="EVRF2007",
+        vertical_crs=vertical_crs,
         format=file_format,
         campaigns=(campaign,),
         complete=False,
@@ -72,6 +79,7 @@ def _version(
     year: int = 2022,
     work: str = "D",
     dataset: str = DATASET,
+    vertical_crs: str | None = None,
 ) -> SourceEntry:
     """Return a version of a sheet of the NMT segment with its year and survey work.
 
@@ -85,6 +93,7 @@ def _version(
         campaign=str(seed),
         survey_work_id=work,
         data_year=year,
+        vertical_crs=vertical_crs,
     )
 
 
@@ -150,3 +159,34 @@ def test_summary_badge_is_all_or_none_and_absent_without_a_store(
     assert (held.local.units, held.local.of, held.local.state) == (4, 4, "all")
     assert (other.local.units, other.local.of, other.local.state) == (0, 4, "none")
     assert [row.local for row in unasked] == [None, None]
+
+
+@pytest.mark.parametrize(
+    ("asked", "held"),
+    [("EVRF2007", 3), ("Bpv", 2), ("KRON86", 1), ("Amsterdam", 4)],
+)
+def test_summary_counts_no_version_in_another_height_system(
+    index: tuple[IndexWriter, IndexQueries], asked: str, held: int
+) -> None:
+    """The file of a Czech sheet in Bpv is about 0.13 m off the one in EVRF2007.
+
+    S1 is in the Polish EVRF2007, S2 in the European one, S3 in Bpv; the sidecar of
+    S4 names no system, so it counts for each, and an unknown name asks for any.
+    """
+    writer, queries = index
+    systems = {"S1": "EPSG:9651", "S2": "EPSG:5621", "S3": "EPSG:8357", "S4": None}
+    write_pass(
+        writer,
+        [
+            _version(unit, seed, vertical_crs=code)
+            for seed, (unit, code) in enumerate(systems.items())
+        ],
+        full=True,
+    )
+
+    (row,) = summary(
+        queries, _report(_combination(2022, "D", vertical_crs=asked)), store=STORE
+    )
+
+    assert row.local is not None
+    assert row.local.units == held

@@ -7,36 +7,6 @@ command-line interface may change.
 
 ## [Unreleased]
 
-### Added
-
-- **A demo mode for anyone, without sign-in** ([A-ADR-073](decisions/0073-the-demo-mode.md)): with the table `[demo]` of
-  `config.toml` (`enabled`, `project`, `set`) `archiwista serve` shows one closed set of one
-  project, read only: „Mapa”, „Katalog”, „Zestaw” and the file card with its preview. There are
-  no accounts, downloads, writes, jobs or schedule, and no answer names the store's place, the
-  project's description, an account or another set. Off by default; without the table nothing
-  changes. [USAGE](USAGE.md), "Demo mode".
-- **The demo opens with a notice of the deployment's own** ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)): `notice` of
-  `[demo]`, required, names a Markdown file (headings, lists, quotes, links) that every visit
-  shows before the page loads anything else, and „Wersja demonstracyjna” in the top bar shows
-  again. HTML in it is shown as text, and a link goes to `http`, `https` or `mailto` only.
-- **A project keeps its owner, sharing and history when its folder is moved or renamed**
-  ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). The project file has a member `id`, a UUID (still `archiwista-project/1`; an older
-  Archiwista and Hydrograf read it as before), and permissions and the action log go by it. A
-  new project has one; an existing one gets it when Archiwista first loads it, which adds that
-  member only, keeps the file's time and leaves the file as it was beside it as
-  `.archiwista-project.before-id.json`. A folder that is read only works as before, by its place.
-  `archiwista doctor` names folders that share one `id` (a copy made by hand).
-- **`archiwista version list-pinned [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
-  pin, once, by store and dataset, with the projects that pin it: what a copy of a store or a
-  removal of old versions must keep beside the producers' current versions. It reads the project
-  files and writes nothing; when one project cannot be read it lists none and names it
-  (`data_error`, reason `projects_unreadable`).
-- An entry of the action log has `target_path`, the directory of the project its `target` names,
-  in the API, the export (the last column of the CSV file) and „Dziennik”; the entries of a
-  deleted project keep the directory it was deleted from.
-- The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
-- `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
-
 ### Changed
 
 - **`NOGAT_LOG_LEVEL` and `log_level` of `nogat.toml` set the level of a command's log**, after
@@ -46,7 +16,6 @@ command-line interface may change.
   (Nogat AGI §3, [A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md)). The old forms work until 0.14.0: each does what the
   new one does and names it in a warning on standard error, and `--help` lists it. Change scripts
   before 0.14.0:
-
   | Old | New |
   |---|---|
   | `project-init KATALOG`, `project-pin PROJEKT ZESTAW` and the other `project-…` | `project init --project-dir KATALOG`, `project pin --project PROJEKT --group ZESTAW` |
@@ -62,7 +31,6 @@ command-line interface may change.
   | `snapshot … --plan` | `file snapshot … --check` |
   | `--active true`, `--boundary false` | `--active`, `--no-boundary` |
   | `--role admin store_writer`, `--member a b` | `--role admin,store_writer`, or the flag again |
-
   `--end` of `log list` and `log export` includes its moment. A shortened flag (`--proj`) and an
   option of one value given twice are refused, and every switch has its pair (`--zip`, `--no-zip`).
   `-h`, `-V`, `-v`, `-q`, `--json` and `--lang` stand before or after the command, and
@@ -86,11 +54,102 @@ command-line interface may change.
   (`current_call`).
 - `archiwista doctor` and `archiwista index build` take `--json`: the checks, and the finished scans as the
   `JobList` of the API.
+- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the design tokens are those of the standard in preparation (DEV-15.6); `schemas/nogat/README.md` names their commit and is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
+- The code between two releases carries the development version `0.12.0.dev0` (Nogat REL-1.1); it
+  called itself the last release, which it is not.
+- **Polish texts of the page that a person outside the project understands.** What was a
+  „sidecar” or a „slot” is „plik metadanych” and „plik”; the gaps in a station's chart, the
+  first run, a comparison without two sides, a set that cannot be closed and a browser without
+  WebGL2 are told in short sentences. The rectangle of the Catalog says the order of its four
+  numbers. The first run no longer says that Archiwista never writes into the directories: it
+  does on a person's command or by the schedule.
+- The page writes units as `m³/s` and `°C` everywhere, not in the chart alone, and a small
+  file has its size in B or kB everywhere (in the Catalog, on its card and in a project it was
+  „0,0 MB”). The layers of a project's own data name the geometry and the types of the fields
+  in Polish, as a preview does.
+- „Polecenia producenta” of the Store view sets each data set beside its checkbox, as the
+  schedule does; the boxes stood in the middle, above the names.
+
+### Fixed
+
+- **A scan that reads the series again takes less time**, as the first one after an update does and
+  every one after a new day of hourly data. The years of a variable with thousands of gaps were
+  counted by walking all its gaps once for each year; now once. On a share the monthly indexes of
+  an hourly series are read in parallel (`scan_threads`), as the rest of the store.
+- **A stop of the server has a bound**: it waits up to 35 s for the requests under way and then ends them.
+  A long download held it for as long as it ran, or until the service manager killed the server. The
+  download can be resumed. [USAGE](USAGE.md), "Stopping the server".
+- **What Kartograf or Obserwator refuses is said in both languages**: the error document of the command
+  line is English, as documented, also where the line for a person is Polish, and the text of a pinned
+  version whose call cannot be rebuilt (`command_refusal`, `version command`) follows the language of
+  each reader. The index gains the column `version_calls.refusal_pl` in place; a text kept before stays
+  as it is until the producer is asked again, which a new version of it causes.
+- **The first previews and map tiles come sooner**: a file is given to a render process that is already
+  started and has no work, before another one is started, which takes a second or more.
+- **The badge „pobrane” of an availability row no longer counts a file in another height system.** A Czech tile stored in Bpv
+  counted as the one in EVRF2007, whose heights differ by about 0.13 m. A file whose sidecar names no system still counts.
+- The comparison of two versions no longer marks a number as different when only its writing differs, such as the NoData value
+  `-9999` and `-9999.0`, or `NaN` in both.
+- `HEAD` of the start page and of the user guide (`/`, `/guide`) answers as `GET` does, without the
+  page; it answered `405`, also for a link checker that followed `/instrukcja`.
+- A link followed while the page was still loading goes where it leads, in Firefox too: the page
+  loaded itself again and the person stayed on it.
+- A page whose modules do not come within 30 seconds says that it did not start, with
+  „Wczytaj ponownie”; it kept its spinner for good. When they come later, the interface starts.
+- The log of a job stopped just before or after its work says „Job … interrupted”, not a traceback.
+- The command that installs a missing producer (`obserwator`) is right in a development version too: it
+  names the commit that is installed, or the checkout; it named the tag of a release that did not exist.
+
+## [0.11.0] - 2026-12-25
+
+A minor release: an anonymous read-only demo, projects that keep their history when their folder
+moves, and new addresses of two things. **Before the upgrade run `archiwista state backup`**: the
+first start changes `state.sqlite` and writes an `id` into every project file. Breaking changes:
+
+- The feedback reports and the map tiles of the previews left `/api/v1/` for `/api/`; the former
+  addresses answer 404.
+- The OpenAPI document names its paths relative to the API's base and a job's parameter `job_id`
+  (it was `job`): generate a client again. No address of the API itself changes by this.
+- Kartograf 0.15 and Obserwator 3.13 are required.
+
+### Added
+
+- **A demo mode for anyone, without sign-in** ([A-ADR-073](decisions/0073-the-demo-mode.md)): with the table `[demo]` of
+  `config.toml` (`enabled`, `project`, `set`) `archiwista serve` shows one closed set of one
+  project, read only: „Mapa”, „Katalog”, „Zestaw” and the file card with its preview. There are
+  no accounts, downloads, writes, jobs or schedule, and no answer names the store's place, the
+  project's description, an account or another set. Off by default; without the table nothing
+  changes. [USAGE](USAGE.md), "Demo mode".
+- **The demo opens with a notice of the deployment's own** ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)): `notice` of
+  `[demo]`, required, names a Markdown file (headings, lists, quotes, links) that every visit
+  shows before the page loads anything else, and „Wersja demonstracyjna” in the top bar shows
+  again. HTML in it is shown as text, and a link goes to `http`, `https` or `mailto` only.
+- **A project keeps its owner, sharing and history when its folder is moved or renamed**
+  ([A-ADR-071](decisions/0071-a-stable-id-of-a-project.md)). The project file has a member `id`, a UUID (still `archiwista-project/1`; an older
+  Archiwista and Hydrograf read it as before), and permissions and the action log go by it. A
+  new project has one; an existing one gets it when Archiwista first loads it, which adds that
+  member only, keeps the file's time and leaves the file as it was beside it as
+  `.archiwista-project.before-id.json`. A folder that is read only works as before, by its place.
+  `archiwista doctor` names folders that share one `id` (a copy made by hand).
+- **`archiwista pinned-versions [--json]`** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) lists every data version the projects
+  pin, once, by store and dataset, with the projects that pin it: what a copy of a store or a
+  removal of old versions must keep beside the producers' current versions. It reads the project
+  files and writes nothing; when one project cannot be read it lists none and names it
+  (`data_error`, reason `projects_unreadable`).
+- An entry of the action log has `target_path`, the directory of the project its `target` names,
+  in the API, the export (the last column of the CSV file) and „Dziennik”; the entries of a
+  deleted project keep the directory it was deleted from.
+- The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
+- `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
+
+### Changed
+
 - **`GET /api/v1/server` gives the API's base relative to the document**: `api` is
   `{"1": "../v1"}` (Nogat AGI-6.7), where `/api/v1` lost the prefix of a proxy or a mount.
   Resolve it against the address of the document; without a prefix it names the same address.
-- Kartograf is pinned at `v0.14.1` and Obserwator at `v3.12.1` (they were `v0.14.0` and
-  `v3.12.0`); the versions the adapters read stay `>=0.14.0,<0.15` and `>=3.12.0,<4`.
+- Pinned at the release tags: Kartograf `v0.15.0` and Obserwator `v3.13.0` (Nogat REL-5.3; they
+  were `v0.14.0` and `v3.12.0`). The adapters read `>=0.15.0,<0.16` and `>=3.13.0,<4` (REL-5.6),
+  so `archiwista doctor` and `GET /sources` report an older one as incompatible.
 - **The state database `state.sqlite` has schema 2.** The first start or command brings it up to
   date and leaves the database as it was as `state-schema-1.sqlite` beside it (mode `0600`; a
   second upgrade after a way back keeps a second copy, named with its time). An older Archiwista
@@ -143,28 +202,13 @@ command-line interface may change.
 - [USAGE](USAGE.md), "Team server", lists what a reverse proxy in front of Archiwista must do, with and without a sign-in service of its own; the ready-made Caddy and nginx files are removed.
 - The components of Nogat's former GUI kit in `src/archiwista/web/nogat/` are Archiwista's own code (A-ADR-069); the command form, which no page loaded, is gone.
 - The server's tests run Tuga's conformance suite, a development dependency (`tests/contract/test_tuga_suite.py`).
-- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the design tokens are those of the standard in preparation (DEV-15.6); `schemas/nogat/README.md` names their commit and is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
+- The copies of Nogat's error registry, `handoff-1`, `record-1` and `server-1` schemas, `nogat_interface.py`, `nogat_logging.py` and the design tokens are those of standard 1.12 (Nogat `4b96261`, DEV-15.6); `schemas/nogat/README.md` is the list Nogat's `sync` writes. A log record written with `exc_info=False` is no longer lost, and `interface/cli.json` lists an inherited option once.
 - Install commands are exact (Nogat REL-5.1): the fix of an Obserwator source that is not installed
   gives the Git address with the release tag of the running version,
   `pip install "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"`, and
   the README clones the tag of the current release. `tests/contract/test_install_commands.py` reads
   every install command.
 - The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
-- The code between two releases carries the development version `0.12.0.dev0` (Nogat REL-1.1); it
-  called itself 0.10.0, a release it is not.
-
-- **Polish texts of the page that a person outside the project understands.** What was a
-  „sidecar” or a „slot” is „plik metadanych” and „plik”; the gaps in a station's chart, the
-  first run, a comparison without two sides, a set that cannot be closed and a browser without
-  WebGL2 are told in short sentences. The rectangle of the Catalog says the order of its four
-  numbers. The first run no longer says that Archiwista never writes into the directories: it
-  does on a person's command or by the schedule.
-- The page writes units as `m³/s` and `°C` everywhere, not in the chart alone, and a small
-  file has its size in B or kB everywhere (in the Catalog, on its card and in a project it was
-  „0,0 MB”). The layers of a project's own data name the geometry and the types of the fields
-  in Polish, as a preview does.
-- „Polecenia producenta” of the Store view sets each data set beside its checkbox, as the
-  schedule does; the boxes stood in the middle, above the names.
 
 ### Removed
 
@@ -173,16 +217,6 @@ command-line interface may change.
 
 ### Fixed
 
-- **A stop of the server has a bound**: it waits up to 35 s for the requests under way and then ends them.
-  A long download held it for as long as it ran, or until the service manager killed the server. The
-  download can be resumed. [USAGE](USAGE.md), "Stopping the server".
-- **What Kartograf or Obserwator refuses is said in both languages**: the error document of the command
-  line is English, as documented, also where the line for a person is Polish, and the text of a pinned
-  version whose call cannot be rebuilt (`command_refusal`, `version command`) follows the language of
-  each reader. The index gains the column `version_calls.refusal_pl` in place; a text kept before stays
-  as it is until the producer is asked again, which a new version of it causes.
-- **The first previews and map tiles come sooner**: a file is given to a render process that is already
-  started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
   server as a credential (`LoadCredential=`, a file below `$CREDENTIALS_DIRECTORY`); any other
   key readable by other accounts is still a warning.
@@ -190,20 +224,9 @@ command-line interface may change.
   holds one, as with the stores of Kartograf and Obserwator (Nogat DEV-19.12).
 - The account menu and „Aplikacje” open over a file card, a phone's bottom sheet and the plan
   window; an open project sheet covered their lower items.
-- The comparison of two versions no longer marks a number as different when only its writing differs, such as the NoData value
-  `-9999` and `-9999.0`, or `NaN` in both.
 - The product filter of the Catalog names a product as the map does; it named a family of
   stations after its largest dataset.
 - The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
-- `HEAD` of the start page and of the user guide (`/`, `/guide`) answers as `GET` does, without the
-  page; it answered `405`, also for a link checker that followed `/instrukcja`.
-- A link followed while the page was still loading goes where it leads, in Firefox too: the page
-  loaded itself again and the person stayed on it.
-- A page whose modules do not come within 30 seconds says that it did not start, with
-  „Wczytaj ponownie”; it kept its spinner for good. When they come later, the interface starts.
-- The log of a job stopped just before or after its work says „Job … interrupted”, not a traceback.
-- The command that installs a missing producer (`obserwator`) is right in a development version too: it
-  names the commit that is installed, or the checkout; it named the tag of a release that did not exist.
 
 ## [0.10.0] - 2026-12-23
 
