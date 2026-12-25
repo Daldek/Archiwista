@@ -8,6 +8,7 @@ what it read.
 
 import json
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -162,6 +163,12 @@ class _Jobs:
     def schedule_run_before(self, entry: str, job_id: str) -> JobRecord | None:
         return self.before.get(job_id)
 
+    def schedule_runs(self) -> dict[str, tuple[JobRecord, ...]]:
+        return {"imgw": tuple(reversed(self.jobs.values()))[:2]}
+
+    def subscribe(self, listener: object) -> Callable[[], None]:
+        return lambda: None
+
 
 def _alerts(
     tmp_path: Path, jobs: _Jobs, *, status: int = 0
@@ -226,6 +233,65 @@ def test_alerts_handle_waits_for_the_second_try_of_a_failed_run(
     assert sent is not None and sent.status == 0
     document = json.loads(kept.read_text(encoding="utf-8"))
     assert (document["reason"], document["job"]["id"]) == ("failed", "b")
+
+
+def test_alerts_review_sends_a_held_alert_once_when_the_second_try_is_refused(
+    tmp_path: Path,
+) -> None:
+    """The store went meanwhile: no job will report, so the first failure does."""
+    # Arrange
+    alerts, kept = _alerts(tmp_path, _Jobs({"a": _run("a", "failed")}))
+    alerts.handle("a")
+
+    # Act
+    alerts.review(refused="another")
+    others = kept.exists()
+    alerts.review(refused="imgw")
+    document = json.loads(kept.read_text(encoding="utf-8"))
+    kept.unlink()
+    alerts.review(refused="imgw")
+
+    # Assert
+    assert not others
+    assert (document["reason"], document["job"]["id"]) == ("failed", "a")
+    assert not kept.exists()
+
+
+@pytest.mark.parametrize(
+    "schedule", [(), (ENTRY.model_copy(update={"enabled": False}),)]
+)
+def test_alerts_send_a_held_alert_when_the_entry_is_paused_or_removed(
+    tmp_path: Path, schedule: tuple[ScheduleEntry, ...]
+) -> None:
+    """Of a started service, also when the failure is of before its restart."""
+    # Arrange
+    alerts, kept = _alerts(tmp_path, _Jobs({"a": _run("a", "failed")}))
+    settings = alerts._settings
+    alerts.start()
+
+    # Act
+    settings.update(settings.get().model_copy(update={"schedule": schedule}))
+    alerts.stop()
+
+    # Assert
+    assert json.loads(kept.read_text(encoding="utf-8"))["job"]["id"] == "a"
+
+
+def test_alerts_review_leaves_a_failure_to_the_run_that_came_since(
+    tmp_path: Path,
+) -> None:
+    """The second try goes on while somebody pauses the entry: nothing to say yet."""
+    # Arrange
+    jobs = _Jobs({"a": _run("a", "failed")})
+    alerts, kept = _alerts(tmp_path, jobs)
+    alerts.handle("a")
+    jobs.jobs["b"] = _run("b", "running")
+
+    # Act
+    alerts.review(refused="imgw")
+
+    # Assert
+    assert not kept.exists()
 
 
 def test_alerts_handle_sends_nothing_for_a_run_that_calls_for_none(
