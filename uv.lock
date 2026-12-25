@@ -102,7 +102,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=094d1119377d8fb1773976ef01f776647cf4b28f" },
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.7,<3" },
-    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=045aa23cd7a8b45123e4cb2123d70dddb99d267c" },
+    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=4fda8bedb960b291b60e761b1fe2be65855bf3bb" },
     { name = "packaging", specifier = ">=24" },
     { name = "platformdirs", specifier = ">=4,<5" },
     { name = "pydantic", specifier = ">=2,<3" },
@@ -1247,7 +1247,7 @@ wheels = [
 [[package]]
 name = "obserwator"
 version = "3.14.0.dev0"
-source = { git = "https://github.com/Daldek/Obserwator?rev=045aa23cd7a8b45123e4cb2123d70dddb99d267c#045aa23cd7a8b45123e4cb2123d70dddb99d267c" }
+source = { git = "https://github.com/Daldek/Obserwator?rev=4fda8bedb960b291b60e761b1fe2be65855bf3bb#4fda8bedb960b291b60e761b1fe2be65855bf3bb" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },
