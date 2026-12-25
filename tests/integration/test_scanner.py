@@ -6,7 +6,7 @@ Every test scans a fresh synthetic store through the real Kartograf adapter
 
 import os
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -411,7 +411,10 @@ def test_pins_survive_rescan(env: _Env) -> None:
     dropped = env.queries.project(key, visible=ALL_PROJECTS)
 
     # Assert
-    assert rescanned == record
+    # each full scan writes its own time, in whole seconds
+    assert rescanned is not None
+    scanned = replace(rescanned.project, scanned_at=record.project.scanned_at)
+    assert replace(rescanned, project=scanned) == record
     assert {item.state for item in _pins(record)} == {"ok"}
     assert [(ref.project, ref.state) for ref in pinned_by] == [(project.name, "ok")]
     assert marked is not None and dropped is not None
