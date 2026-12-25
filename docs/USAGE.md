@@ -1986,7 +1986,7 @@ method, address, status, duration and, for a refusal, the problem's `code` and
 `details.reason` (Archiwista's server gives no request id), and each script error —,
 the view with its parameters and the environment (browser, language, window size,
 address without its fragment, Archiwista's version, the mode), at most 100,000
-characters; never a request's body, a password, a token or a file's content. "Pokaż co
+characters; never a request's body, a password, a token or a file's content. "Pokaż, co
 zostanie wysłane" shows exactly what is sent, taken when the window opened. "Wyślij"
 says "Dziękujemy! Zgłoszenie zostało zapisane." and closes the window two seconds
 later; "Anuluj" and `Esc` close it without sending.

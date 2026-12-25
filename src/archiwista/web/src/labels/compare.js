@@ -12,9 +12,9 @@ export const compare = {
   empty: {
     title: "Porównanie dwóch wersji albo dwóch lat",
     text: "Porównanie otwiera „Porównaj z…” w Karcie pliku: wybrana wersja staje obok innej wersji tego samego pliku — z tabelą różnic metadanych i kurtyną na mapie.",
-    missing: "Adres porównania nie wskazuje obu stron (A i B).",
+    missing: "Ten adres nie wskazuje dwóch wersji do porównania. Otwórz kartę pliku i wybierz „Porównaj z…”.",
     layers:
-      "Dwa lata porównuje się w obszarze: adres potrzebuje magazynu, produktu i obszaru (store, product, area_id) oraz kluczy obu warstw (a_layer, b_layer).",
+      "Ten adres nie wskazuje dwóch lat do porównania. Zaznacz obszar i wybierz produkt na mapie, a potem w szczegółach warstwy wybierz „Porównaj z…”.",
     map: "Przejdź do mapy",
     catalog: "Przejdź do katalogu",
   },
@@ -91,7 +91,7 @@ export const compare = {
     no: "nie",
     groups: {
       metadata: "Metadane z indeksu",
-      sidecar: "Pola surowego sidecara",
+      sidecar: "Pola pliku metadanych",
       own: "Plik projektu",
       layers: "Obiekty w warstwach pliku",
       layer: "Warstwa lat",

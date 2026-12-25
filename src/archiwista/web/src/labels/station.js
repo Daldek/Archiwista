@@ -97,9 +97,9 @@ export const station = {
     monthly_legend:
       "linia: średnia miesięczna, pasmo: minimum i maksimum miesiąca, " +
       "jak je opublikował dostawca",
-    gap_note: "luka etykiety = brak danych: linia przerwana i szare pasmo, bez interpolacji",
+    gap_note: "luka = brak danych: linia przerwana i szare pasmo, bez uzupełniania",
     annual_gap_note: "luka = rok bez wartości w obu półroczach: linia przerwana i szare pasmo",
-    unknown_note: "brak wartości poza luką etykiety (nieznany albo poza jej latami): bez pasma",
+    unknown_note: "linia przerwana bez szarego pasma: okres nieznany albo poza latami szeregu",
     extremes_note: "○ min. i maks. opublikowane przez dostawcę (z datą w podpowiedzi)",
     accumulated_note: "◇ suma zbiorcza: suma dni przed nią, nie wartość dnia",
     summary_range: "{from}–{to} ({units})",
@@ -130,9 +130,9 @@ export const station = {
     },
     readout_mean: "{key} śr.",
     readout_band: "{key} min.–maks.",
-    legend_gap: "luka etykiety",
+    legend_gap: "luka w danych",
     tip_gap: "{key}: luka (brak danych)",
-    tip_unknown: "{key}: brak wartości, nie luka etykiety",
+    tip_unknown: "{key}: brak wartości (okres nieznany albo poza latami szeregu)",
     tip_year: "rok hydrologiczny {year}",
     tip_annual: "{key} {kind}: {value} {unit} · {when} ({half})",
     halves: { winter: "półrocze zimowe", summer: "półrocze letnie" },
@@ -154,7 +154,7 @@ export const station = {
       "dotykowym dwa palce przybliżają i przesuwają; klawisze + i − przybliżają i " +
       "oddalają, strzałki odczytują wartości, a za brzegiem zakresu go przesuwają; 0, " +
       "podwójne kliknięcie albo „Cały zakres” pokazuje cały zakres.",
-    empty: "Żadna jednostka szeregu nie leży w zakresie.",
+    empty: "Szereg nie sięga tego zakresu lat.",
     none: "Stacja nie ma szeregu, który można narysować na wykresie.",
     api: "Adres API wykresu",
   },
@@ -210,8 +210,8 @@ export const station = {
     no_series: "brak danych: stacja nie ma szeregu „{dataset}”",
     no_variable: "brak danych: szereg stacji nie ma zmiennej {variable}",
     panel_label: "{name}: {variable}, {from}–{to}",
-    empty: "Żadna jednostka szeregów nie leży w zakresie.",
-    facts: "Fakty stacji",
+    empty: "Żaden szereg nie sięga tego zakresu lat.",
+    facts: "Dane stacji",
     station: "Stacja",
     years: "Lata z wartością",
     label: "Etykieta",

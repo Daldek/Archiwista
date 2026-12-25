@@ -207,7 +207,9 @@ def test_no_session_shows_instruction(serve: Serve, tab: Tab) -> None:
 
     tab.page.goto(served.base + "/")
     expect(tab.page.get_by_role("heading", name="Wymagana sesja")).to_be_visible()
-    expect(tab.page.get_by_text("Ta karta nie zna tokenu sesji")).to_be_visible()
+    expect(
+        tab.page.get_by_text("Ta karta przeglądarki nie ma jeszcze dostępu")
+    ).to_be_visible()
     expect(tab.page.get_by_text("Otwórz adres z terminala")).to_be_visible()
     expect(tab.page.get_by_text("archiwista token create", exact=True)).to_be_visible()
     open_shell(tab.page, served.token_url())

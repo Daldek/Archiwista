@@ -15,10 +15,10 @@ export const file = {
   variant: "Wariant",
   versions_count: ["wersja", "wersje", "wersji"],
   status: {
-    ok: "ok",
+    ok: "w porządku",
     missing: "brak bieżącej wersji w magazynie",
-    no_sidecar: "bez sidecara",
-    unreadable: "nieczytelny sidecar",
+    no_sidecar: "bez pliku metadanych",
+    unreadable: "nieczytelny plik metadanych",
     unrecognized: "nierozpoznany przez producenta",
   },
   axis: {
@@ -90,7 +90,7 @@ export const file = {
       no_current: "brak bieżącej wersji",
     },
     dataset: "Zbiór",
-    no_meta: "Wersja bez czytelnego sidecara — metadane tylko z nazwy i pliku.",
+    no_meta: "Wersja bez czytelnego pliku metadanych — widać tylko to, co mówią nazwa i sam plik.",
     source_files: "Pliki wejściowe",
     request: "Pliki tego samego zapytania",
     request_hint: "Pliki pobrane jednym zapytaniem producenta (np. obie strony granicy).",
@@ -99,7 +99,7 @@ export const file = {
   },
   license: {
     title: "Licencja",
-    none: "Sidecar nie podaje licencji.",
+    none: "Plik metadanych nie podaje licencji.",
   },
   paths: {
     title: "Ścieżki",
@@ -120,14 +120,14 @@ export const file = {
     result: {
       confirmed: "Potwierdzono: ścieżka standardowa trzyma wersję {version}.",
       index_outdated: "Ścieżka standardowa trzyma wersję {version}, której indeks jeszcze nie zna — odśwież magazyn.",
-      mismatch: "Niezgodność: ścieżka standardowa nie trzyma wersji wskazanej w jej sidecarze. Zapisano problem w magazynie.",
+      mismatch: "Niezgodność: ścieżka standardowa trzyma inną wersję, niż podaje jej plik metadanych. Archiwista dodał to do listy „Problemy magazynu”.",
       missing: "Pod ścieżką standardową nie ma pliku.",
       not_a_link: "Ścieżka standardowa nie jest dowiązaniem do wersji — nie ma czego potwierdzać.",
     },
   },
   sidecar: {
-    title: "Sidecar (surowy, bez zmian)",
-    copy: "Kopiuj sidecar",
-    none: "Ta wersja nie ma sidecara.",
+    title: "Plik metadanych (sidecar), bez zmian",
+    copy: "Kopiuj plik metadanych",
+    none: "Ta wersja nie ma pliku metadanych.",
   },
 };

@@ -151,6 +151,19 @@ command-line interface may change.
   every install command.
 - The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
 
+- **Polish texts of the page that a person outside the project understands.** What was a
+  „sidecar” or a „slot” is „plik metadanych” and „plik”; the gaps in a station's chart, the
+  first run, a comparison without two sides, a set that cannot be closed and a browser without
+  WebGL2 are told in short sentences. The rectangle of the Catalog says the order of its four
+  numbers. The first run no longer says that Archiwista never writes into the directories: it
+  does on a person's command or by the schedule.
+- The page writes units as `m³/s` and `°C` everywhere, not in the chart alone, and a small
+  file has its size in B or kB everywhere (in the Catalog, on its card and in a project it was
+  „0,0 MB”). The layers of a project's own data name the geometry and the types of the fields
+  in Polish, as a preview does.
+- „Polecenia producenta” of the Store view sets each data set beside its checkbox, as the
+  schedule does; the boxes stood in the middle, above the names.
+
 ### Removed
 
 - The unused terms template `nogat-terms*` and the link to a terms page in „Aplikacje” and in

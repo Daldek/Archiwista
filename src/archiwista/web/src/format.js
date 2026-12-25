@@ -1,9 +1,9 @@
 /**
  * Polish formatting of values for people (docs/SPEC.md 6.1, A-ADR-016): dates
  * `RRRR.MM.DD` in the interface while the API and files keep ISO, numbers
- * `12 345`, sizes in MB and GB (bytes and kB where they may be small), plural
- * forms of counted words. Version labels such as `2025-04-26_82710` are
- * identifiers and are never reformatted.
+ * `12 345`, sizes in B, kB, MB, GB and TB, plural forms of counted words.
+ * Version labels such as `2025-04-26_82710` are identifiers and are never
+ * reformatted.
  */
 
 const INT = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 0 });
@@ -22,6 +22,8 @@ const CLOCK = new Intl.DateTimeFormat("en-GB", {
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const UTC_HOUR = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?Z$/;
 const EMPTY = "–";
+/** Units as people write them. */
+const UNITS = { "m3/s": "m³/s", degC: "°C" };
 
 function parts(date) {
   return Object.fromEntries(CLOCK.formatToParts(date).map((p) => [p.type, p.value]));
@@ -77,7 +79,7 @@ export function int(n) {
 }
 
 /**
- * A size in MB, GB or TB (decimal units), e.g. `37,8 MB`.
+ * A size in decimal units, e.g. `640 B`, `5,4 kB`, `37,8 MB`.
  *
  * @param {number|null|undefined} bytes
  * @returns {string}
@@ -86,20 +88,19 @@ export function size(bytes) {
   if (bytes === null || bytes === undefined) return EMPTY;
   if (bytes >= 1e12) return `${ONE.format(bytes / 1e12)} TB`;
   if (bytes >= 1e9) return `${ONE.format(bytes / 1e9)} GB`;
-  return `${ONE.format(bytes / 1e6)} MB`;
+  if (bytes >= 1e6) return `${ONE.format(bytes / 1e6)} MB`;
+  if (bytes >= 1000) return `${ONE.format(bytes / 1e3)} kB`;
+  return `${int(bytes)} B`;
 }
 
 /**
- * A size that may be small: bytes and kB below a megabyte, then `size`,
- * e.g. `5,4 kB`.
+ * A unit as people write it: `m³/s`, `°C`.
  *
- * @param {number} value - Bytes.
+ * @param {string} unit - As the API gives it (`m3/s`, `degC`).
  * @returns {string}
  */
-export function bytes(value) {
-  if (value < 1000) return `${int(value)} B`;
-  if (value < 1e6) return `${ONE.format(value / 1e3)} kB`;
-  return size(value);
+export function unitText(unit) {
+  return UNITS[unit] ?? unit;
 }
 
 /**

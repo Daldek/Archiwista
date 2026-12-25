@@ -32,7 +32,7 @@
  */
 
 import { listStations, listStationTimeline } from "../api.js";
-import { count, int } from "../format.js";
+import { count, int, unitText } from "../format.js";
 import { catalog as L } from "../labels/catalog.js";
 import { providerName, T, t, variableName } from "../labels/index.js";
 import {
@@ -720,7 +720,7 @@ function coverageLines(item, datasetNames) {
       (variable) => html`<span class="st-line st-var" key=${`${series.dataset}/${variable.key}`}
         title=${t(S.variable_title, {
           variable: variableName(variable.variable),
-          unit: variable.unit,
+          unit: unitText(variable.unit),
           label: variable.label,
         })}>
         <${StationSymbol} shape=${shape} state=${variable.state} size=${12} />

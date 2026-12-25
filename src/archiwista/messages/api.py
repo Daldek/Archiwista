@@ -144,7 +144,7 @@ MESSAGES = {
     ),
     "sidecar_missing": Text(
         'Version "{version}" in store "{store}" has no readable sidecar.',
-        "Wersja „{version}” w magazynie „{store}” nie ma czytelnego sidecara.",
+        "Wersja „{version}” w magazynie „{store}” nie ma czytelnego pliku metadanych.",
     ),
     "file_member_unknown": Text(
         'The set of "{ref}" holds no file "{member}".',

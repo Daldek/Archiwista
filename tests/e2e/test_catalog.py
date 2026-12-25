@@ -202,8 +202,8 @@ def test_project_area_filters_catalog_files(
     select = page.get_by_role("combobox", name="Obszar projektu", exact=True)
     expect(select).to_be_visible()
     bbox = api(page, served.base, f"/areas/{created['area_id']}")["bbox"]
-    page.get_by_label("Prostokąt (bbox)").fill(",".join(map(str, bbox)))
-    page.get_by_label("Prostokąt (bbox)").press("Enter")
+    page.get_by_label("Prostokąt (współrzędne)").fill(",".join(map(str, bbox)))
+    page.get_by_label("Prostokąt (współrzędne)").press("Enter")
     page.get_by_label("Układ prostokąta").fill("EPSG:4326")
     page.get_by_label("Układ prostokąta").press("Enter")
     assert address(page)["bbox_crs"] == "EPSG:4326"
