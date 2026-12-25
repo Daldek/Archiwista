@@ -1760,6 +1760,18 @@
             "title": "Rows",
             "type": "array"
           },
+          "since_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The report was asked of this year and later (`all_years` asks of every year); null when of every year.",
+            "title": "Since Year"
+          },
           "store": {
             "anyOf": [
               {
@@ -1783,6 +1795,7 @@
           "product",
           "checked_at",
           "job_id",
+          "since_year",
           "store",
           "variant",
           "rows",
@@ -2009,6 +2022,12 @@
           }
         ],
         "properties": {
+          "all_years": {
+            "default": false,
+            "description": "Ask of every release. By default BDOT10k is asked of its current edition and the last three years; with all of them a report takes at most three counties. The other products are always asked of every year.",
+            "title": "All Years",
+            "type": "boolean"
+          },
           "area_id": {
             "description": "Area id (`POST /areas`).",
             "examples": [
@@ -21124,7 +21143,7 @@
         ]
       },
       "post": {
-        "description": "Ask what the source has for an area and a product.\n\nA report younger than seven days answers `200` with `AvailabilityInfo`\n(its rows read as `GET` reads them) unless `force` is set. Otherwise `202`\nwith the `availability` job and `Location: /api/v1/jobs/{job_id}`; follow it\nwith `GET /jobs/{job_id}/events`. In offline mode that is `409 offline_mode`,\nand nothing is recorded. An unknown area or a store that is not configured\nis `404`; a producer whose plugin is missing `503`; a product the producer\ndoes not check `422 unsupported`.",
+        "description": "Ask what the source has for an area and a product.\n\nA report younger than seven days answers `200` with `AvailabilityInfo`\n(its rows read as `GET` reads them) unless `force` is set, or `all_years` is and\nthe report has only the last years (`since_year`). Otherwise `202`\nwith the `availability` job and `Location: /api/v1/jobs/{job_id}`; follow it\nwith `GET /jobs/{job_id}/events`. In offline mode that is `409 offline_mode`,\nand nothing is recorded. An unknown area or a store that is not configured\nis `404`; a producer whose plugin is missing `503`; a product the producer\ndoes not check `422 unsupported`.",
         "operationId": "check_availability",
         "requestBody": {
           "content": {

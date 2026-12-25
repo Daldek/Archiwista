@@ -74,6 +74,13 @@
           "name": "availability fetch",
           "options": [
             {
+              "default": false,
+              "name": "--all-years",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "name": "--area-id",
               "required": true,
               "type": "string"

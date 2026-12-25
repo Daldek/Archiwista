@@ -30,6 +30,7 @@ from archiwista.services.availability import (
     CoverageLabel,
     StoreBadge,
     VariantFilter,
+    since_year,
 )
 from archiwista.sources import (
     AvailabilityArea,
@@ -172,6 +173,7 @@ AVAILABILITY_EXAMPLE: dict[str, Any] = {
     "product": "nmt",
     "checked_at": _CHECKED_AT,
     "job_id": "3f9c1a7e5b2d4c60",
+    "since_year": None,
     "store": "zespol",
     "variant": {
         "horizontal": None,
@@ -297,6 +299,14 @@ class AvailabilityRequest(AvailabilityQuery):
         description=(
             "Ask the source even when a report younger than seven days is kept;"
             " the producer does not answer from its metadata cache either."
+        ),
+    )
+    all_years: bool = Field(
+        default=False,
+        description=(
+            "Ask of every release. By default BDOT10k is asked of its current edition"
+            " and the last three years; with all of them a report takes at most three"
+            " counties. The other products are always asked of every year."
         ),
     )
 
@@ -776,6 +786,12 @@ class AvailabilityInfo(BaseModel):
     job_id: str | None = Field(
         description="The `availability` job that asked; it may be pruned since."
     )
+    since_year: int | None = Field(
+        description=(
+            "The report was asked of this year and later (`all_years` asks of every"
+            " year); null when of every year."
+        )
+    )
     store: str | None = Field(description="The store of the badges, if requested.")
     variant: VariantFilterItem = Field(description="The dimensions of the request.")
     rows: list[AvailabilityRowItem] = Field(
@@ -800,6 +816,7 @@ class AvailabilityInfo(BaseModel):
             product=stored.product,
             checked_at=stored.checked_at,
             job_id=stored.job_id,
+            since_year=since_year(stored.report),
             store=store,
             variant=VariantFilterItem(
                 horizontal=fixed.horizontal,

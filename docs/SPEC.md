@@ -2505,7 +2505,7 @@ the state of the sources and how to install the missing ones (`archiwista[obserw
    | NMT, NMPT, LAZ (PL, CZ) | `check_availability` (`kartograf-availability/1`) | years × variants with sheet completeness |
    | Orthophotomap PL | `check_availability` (KD-3): years × sheet system, pixel and colour | years |
    | True ortho, intensity PL | the `check_data` plan of units (their index has no years to compare) | units |
-   | BDOT10k, BDOO, 3D buildings and trees | `check_unit_availability` (KD-4): the units with a package of each release and format | releases (annual editions) |
+   | BDOT10k, BDOO, 3D buildings and trees | `check_unit_availability` (KD-4): the units with a package of each release and format; BDOT10k of the current edition and the last three years, all of them on request | releases (annual editions) |
    | Other unit products (PRG, EGiB…) | `check_*` plan of units | releases |
    | Area results (WFS, ArcGIS, OGC API: area PRG, ZABAGED, RUIAN…) | `check_collection` plan | one "bieżące" (current) row |
    | SoilGrids, CORINE, HSG | `check_*` plan; release from the `metadata` signal (HSG: release of the inputs) | releases |

@@ -2723,7 +2723,7 @@
 /**
  * Body of `POST /availability`.
  *
- * @typedef {AvailabilityQuery & {force?: boolean}} AvailabilityRequest - `force`: ask
+ * @typedef {AvailabilityQuery & {force?: boolean, all_years?: boolean}} AvailabilityRequest - `force`: ask
  *   the source even when a report younger than seven days is kept.
  */
 
@@ -2796,6 +2796,7 @@
  * @property {string} product
  * @property {string} checked_at - When the source was asked.
  * @property {string|null} job_id - The `availability` job that asked.
+ * @property {number|null} since_year - Asked of this year and later; null: of every year.
  * @property {string|null} store - The store of the badges.
  * @property {{horizontal: string|null, resolution: string|null, vertical_crs:
  *   string|null}} variant - The dimensions of the request.

@@ -259,7 +259,8 @@ class JobRecord:
         ``slot``; ``preview``: ``refs``, their ``contents`` and ``force``,
         with the refs of the requests that joined it; ``own_scan``: optional
         ``project``; ``snapshot``: ``project``, ``file_id``, ``note``;
-        ``availability``: ``area_id``, ``producer``, ``product``, ``force``;
+        ``availability``: ``area_id``, ``producer``, ``product``, ``force``,
+        ``all_years``;
         ``check``: ``producer``, ``calls`` (each ``command``, ``options``);
         ``download``: those and ``plan_job``).
     created_at, started_at, finished_at : datetime or None
@@ -534,10 +535,13 @@ def _join_own_scan(active: JsonObject, new: JsonObject) -> JsonObject | None:
 def _join_availability(active: JsonObject, new: JsonObject) -> JsonObject | None:
     """Answer a check of availability with an active check of the same question.
 
-    The same area, producer and product; a check that asks the source again
+    The same area, producer, product and years; a check that asks the source again
     (``force``) does not wait for one that may answer from the cache.
     """
-    same = all(active[key] == new[key] for key in ("area_id", "producer", "product"))
+    same = all(
+        active.get(key) == new[key]
+        for key in ("area_id", "producer", "product", "all_years")
+    )
     if not same or (new["force"] and not active["force"]):
         return None
     return active
@@ -914,13 +918,14 @@ class JobSupervisor:
             ``snapshot``: ``project`` (its key), ``file_id`` (16 lower-case
             hex characters) and ``note`` (at most 2000 characters, ``""`` by
             default); ``availability``: ``area_id``, ``producer`` and
-            ``product`` (non-empty texts) and ``force`` (ask the source
-            again, ``False`` by default); ``check``: ``producer`` (a
-            non-empty text) and ``calls`` (1 to ``MAX_JOB_CALLS`` calls, each
-            a JSON object of ``command``, a non-empty text, and ``options``,
-            a JSON object, ``{}`` by default); ``download``: those of
-            ``check`` and ``plan_job`` (the ``check`` job whose kept plans
-            the run runs, ``None`` by default); ``preview_warm``: ``store``,
+            ``product`` (non-empty texts), ``force`` (ask the source again)
+            and ``all_years`` (also the old releases), both ``False`` by default;
+            ``check``: ``producer`` (a non-empty text) and ``calls`` (1 to
+            ``MAX_JOB_CALLS`` calls, each a JSON object of ``command``, a
+            non-empty text, and ``options``, a JSON object, ``{}`` by default);
+            ``download``: those of ``check`` and ``plan_job`` (the ``check`` job
+            whose kept plans the run runs, ``None`` by default);
+            ``preview_warm``: ``store``,
             ``product``, ``segment``,
             ``project``, ``area_id`` and ``since`` (``WARM_FILTERS``: each a
             non-empty text or ``None``, the default; ``since`` an ISO 8601
@@ -2261,16 +2266,16 @@ def _job_params(kind: JobKind, params: Mapping[str, object]) -> JsonObject:
 
 
 def _availability_params(params: Mapping[str, object]) -> JsonObject:
-    """Check an ``availability`` job's area, producer, product and ``force``."""
+    """Check an ``availability`` job's area, producer, product and its two flags."""
     names = ("area_id", "producer", "product")
-    force = params.get("force", False)
+    flags = {name: params.get(name, False) for name in ("force", "all_years")}
     if (
-        set(params) - {*names, "force"}
+        set(params) - {*names, *flags}
         or not all(isinstance(params.get(name), str) and params[name] for name in names)
-        or not isinstance(force, bool)
+        or not all(isinstance(flag, bool) for flag in flags.values())
     ):
         raise ValueError(f"invalid availability parameters {dict(params)!r}"[:300])
-    return {**{name: params[name] for name in names}, "force": force}
+    return {**{name: params[name] for name in names}, **flags}
 
 
 def _project_params(kind: JobKind, params: Mapping[str, object]) -> JsonObject:

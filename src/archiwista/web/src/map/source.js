@@ -98,11 +98,12 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState(null);
   const busy = starting || job.running;
-  const check = async (force) => {
+  // „Sprawdź ponownie” of a report of every year asks of every year again.
+  const check = async (force, allYears = Boolean(info) && info.since_year === null) => {
     setStarting(true);
     setProblem(null);
     try {
-      const answer = await checkAvailability({ ...query, force });
+      const answer = await checkAvailability({ ...query, force, all_years: allYears });
       if ("id" in answer) job.follow(answer.id, answer.kind);
       else setRound((n) => n + 1);
     } catch (error) {
@@ -163,7 +164,7 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
     ${problem ? html`<${ProblemView} problem=${problem} compact />` : null}
     <${JobStatus} job=${job} />
     ${info
-      ? html`<${Report} info=${info} offline=${offline}
+      ? html`<${Report} info=${info} offline=${offline} busy=${busy} onAllYears=${() => check(false, true)}
           onDownload=${(row, variant) =>
             openPlan({
               producer: info.producer,
@@ -362,13 +363,18 @@ function sameQuery(info, query) {
 }
 
 /** The rows of a report with its date and the parts the producer could not check. */
-function Report({ info, offline, onDownload }) {
+function Report({ info, offline, busy, onAllYears, onDownload }) {
   const countries = new Set(info.rows.map((row) => row.country)).size > 1;
   return html`<div class="src-report">
     <p class="src-checked faint">
       <${Tech} value=${[["checked_at", info.checked_at], ["job", info.job_id ?? "–"]]}>
         ${t(L.checked, { date: stamp(info.checked_at) })}</${Tech}>
     </p>
+    ${info.since_year !== null
+      ? html`<p class="hint">${t(L.since_year, { year: info.since_year })}${" "}
+          <button type="button" class="btn ghost sm" disabled=${busy || offline}
+            title=${offline ? L.offline_title : L.all_years_title} onClick=${onAllYears}>${L.all_years}</button></p>`
+      : null}
     ${info.report.failed.map(
       (failure) => html`<p key=${failure.part} class="hint warn">${t(L.failed_part, { part: failure.part, detail: failure.detail })}</p>`,
     )}

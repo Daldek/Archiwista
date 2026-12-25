@@ -21,7 +21,7 @@ import pytest
 from archiwista.auth import LOCAL_OWNER
 from archiwista.cli import main
 from archiwista.config import AppPaths
-from archiwista.index import IndexWriter
+from archiwista.index import IndexQueries, IndexWriter
 from archiwista.jobs import JobSupervisor
 from archiwista.services.commands import actions
 from archiwista.sources.registry import load_registry
@@ -117,7 +117,7 @@ def test_a_fresh_report_answers_without_a_job_and_force_starts_one(
         "availability",
         "queued",
         None,
-        {**PARAMS, "force": True},
+        {**PARAMS, "force": True, "all_years": False},
     )
     assert after == [job["id"]]
     assert standin.CALLS == []
@@ -135,8 +135,41 @@ def test_a_report_older_than_seven_days_starts_a_check(
         listed = [job.id for job in jobs.list().items]
 
     assert started.status_code == 202, started.text
-    assert started.json()["params"] == {**PARAMS, "force": False}
+    assert started.json()["params"] == {**PARAMS, "force": False, "all_years": False}
     assert listed == [started.json()["id"]]
+
+
+def test_every_year_is_asked_again_only_after_a_report_of_the_last_ones(
+    paths: AppPaths, standin: ModuleType
+) -> None:
+    """A fresh report of every year answers ``all_years``; one since 2024 does not."""
+    everything = {**PARAMS, "all_years": True}
+    _keep_report(paths, standin, age=timedelta(hours=1))
+    with _api(paths) as (owner, _):
+        whole = owner.request("POST", "/availability", json=everything)
+
+    with IndexQueries(paths.index_file) as queries:
+        found = queries.availability(
+            PARAMS["area_id"], PARAMS["product"], producer=PARAMS["producer"]
+        )
+    assert found is not None
+    bounded = replace(
+        found.report,
+        checked_at=found.report.checked_at + timedelta(minutes=1),
+        request={**found.report.request, "min_year": 2024},
+    )
+    with IndexWriter(paths.index_file) as writer:
+        writer.write_availability(
+            PARAMS["area_id"], bounded, product=PARAMS["product"], job_id=KEPT_BY
+        )
+    with _api(paths) as (owner, _):
+        kept = owner.request("POST", "/availability", json=PARAMS)
+        asked = owner.request("POST", "/availability", json=everything)
+
+    assert (whole.status_code, whole.json()["since_year"]) == (200, None)
+    assert (kept.status_code, kept.json()["since_year"]) == (200, 2024)
+    assert asked.status_code == 202, asked.text
+    assert asked.json()["params"] == {**everything, "force": False}
 
 
 def test_offline_mode_refuses_a_check_of_the_source_and_records_nothing(

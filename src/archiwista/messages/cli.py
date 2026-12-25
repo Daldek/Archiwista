@@ -1936,6 +1936,16 @@ MESSAGES = {
         "Ask the source even when a report younger than seven days is kept.",
         "Zapytaj źródło także wtedy, gdy jest raport młodszy niż siedem dni.",
     ),
+    "availability_all_years_help": Text(
+        "Ask of every release; by default BDOT10k is asked of its current edition and"
+        " the last three years.",
+        "Zapytaj o wszystkie wydania; domyślnie BDOT10k: bieżące i z ostatnich trzech"
+        " lat.",
+    ),
+    "availability_since_year": Text(
+        "Asked of releases since {year}; --all-years asks of the older ones too.",
+        "Sprawdzono wydania od roku {year}; --all-years sprawdza też starsze.",
+    ),
     "availability_store_help": Text(
         "Configured store whose versions the badge of each variant counts.",
         "Skonfigurowany magazyn, którego wersje liczy plakietka każdego wariantu.",

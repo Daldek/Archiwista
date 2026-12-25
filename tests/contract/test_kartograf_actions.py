@@ -319,6 +319,31 @@ def test_availability_asks_kartograf_with_archiwistas_cache_and_the_area_file(
     assert attempts == []
 
 
+def test_bdot10k_is_asked_of_its_last_three_years_unless_of_all(
+    adapter: ActionAdapter, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An open range, so that Kartograf has the current edition in it; no country."""
+    received: list[dict[str, object]] = []
+
+    def recording(**kwargs: object) -> kartograf.AvailabilityReport:
+        received.append(kwargs)
+        return _kartograf_report()
+
+    names = dict.fromkeys(("bdot10k", "bdoo"), "landcover availability")
+    monkeypatch.setattr(actions_module, "_check_units", recording)
+    monkeypatch.setattr(actions_module, "_availability_commands", lambda: names)
+    area_file = tmp_path / "area.geojson"
+
+    for product, every in (("bdot10k", False), ("bdot10k", True), ("bdoo", False)):
+        adapter.availability(
+            product, area_file=area_file, countries=("PL",), all_years=every
+        )
+
+    first = datetime.now(UTC).year - 2
+    assert [call.get("years") for call in received] == [f"{first}-", None, None]
+    assert all("country" not in call for call in received)
+
+
 @pytest.mark.parametrize(
     ("countries", "country"),
     [(("CZ", "PL"), "auto"), (("CZ",), "cz"), (("PL",), "pl"), ((), "auto")],
