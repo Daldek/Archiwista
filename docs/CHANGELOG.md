@@ -150,6 +150,8 @@ command-line interface may change.
   the README clones the tag of the current release. `tests/contract/test_install_commands.py` reads
   every install command.
 - The tests and the mockup's tools import only public names of Kartograf and Obserwator (Nogat AGI-7.1), which `tests/contract/test_imports.py` checks. Some of them come with the producers' releases after Kartograf 0.14.0 and Obserwator 3.12.0.
+- The code between two releases carries the development version `0.12.0.dev0` (Nogat REL-1.1); it
+  called itself 0.10.0, a release it is not.
 
 ### Removed
 
