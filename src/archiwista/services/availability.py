@@ -393,11 +393,9 @@ def summary(
     combination without a year or campaigns asks for none. A report names a
     campaign by its survey work (Kartograf's ``nr_zglosz``), so a version
     counts by its ``survey_work_id``, never by its ``campaign`` (the id of
-    the producer's file, which no report names). The height system
-    is not compared: a combination names it as the source does (``EVRF2007``),
-    a version's sidecar by its EPSG code, and the producer names no store
-    segment of a combination (a request to Kartograf), so a version of the
-    same sheet, year and campaign in another height system counts too.
+    the producer's file, which no report names). A combination names its height
+    system as the source does (``EVRF2007``), a version's sidecar by its EPSG code
+    (``_HEIGHT_CODES``): a version in another height system does not count.
     Without ``store`` no variant has a badge.
     """
     found = rows(report, fixed=fixed)
@@ -427,6 +425,16 @@ def known_store(settings: AppSettings, store: str | None) -> None:
         raise NotFoundError(message("api.store_not_configured", store=store))
 
 
+# The EPSG codes a sidecar of Kartograf gives the height systems of a report:
+# EVRF2007 is the Polish PL-EVRF2007-NH or the European EVRF2007 (Czechia). A
+# system that is not here is not compared.
+_HEIGHT_CODES = {
+    "EVRF2007": ("EPSG:9651", "EPSG:5621"),
+    "KRON86": ("EPSG:9650",),
+    "Bpv": ("EPSG:8357",),
+}
+
+
 def _badge(
     queries: IndexQueries, store: str, combination: AvailabilityCombination
 ) -> StoreBadge:
@@ -440,6 +448,7 @@ def _badge(
         units=units,
         year=combination.year,
         survey_works=combination.campaigns,
+        vertical_crs=_HEIGHT_CODES.get(combination.vertical_crs, ()),
     )
     return StoreBadge(store=store, units=len(held), of=len(units))
 
