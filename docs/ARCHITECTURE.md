@@ -449,7 +449,7 @@ keeps in memory only entries that have been read but not yet written. The
 `archiwista-supervisor` waits for the end of stdin: when the supervisor disappears, the process
 terminates itself. The thread counts are chosen by `_target`: a store on a share
 (`StoreConfig.kind` = `share`) is read by `AppSettings.scan_threads`
-threads (8 by default), and footprints are computed by `FOOTPRINT_THREADS` (4) threads;
+threads (8 by default), the monthly indexes of a series too, and footprints are computed by `FOOTPRINT_THREADS` (4) threads;
 a local store is read by one thread in whole segments and one thread computes
 footprints, because there the scan is limited by the CPU under the GIL.
 
