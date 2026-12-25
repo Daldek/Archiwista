@@ -7,6 +7,7 @@ survey work, which a version keeps as ``survey_work_id``. The expected
 counts are worked out from the versions each test writes.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -77,7 +78,7 @@ def _version(
     seed: int,
     *,
     year: int = 2022,
-    work: str = "D",
+    work: str | None = "D",
     dataset: str = DATASET,
     vertical_crs: str | None = None,
 ) -> SourceEntry:
@@ -159,6 +160,36 @@ def test_summary_badge_is_all_or_none_and_absent_without_a_store(
     assert (held.local.units, held.local.of, held.local.state) == (4, 4, "all")
     assert (other.local.units, other.local.of, other.local.state) == (0, 4, "none")
     assert [row.local for row in unasked] == [None, None]
+
+
+def test_summary_counts_a_tile_without_a_survey_work_by_its_file(
+    index: tuple[IndexWriter, IndexQueries],
+) -> None:
+    """LAZ tiles written before Kartograf recorded the survey work name none.
+
+    S1 is the file of the report's record; S2 one of another flight of the year.
+    """
+    writer, queries = index
+    combination = _combination(2022, "D")
+    asked = replace(
+        combination,
+        sheet_records=tuple(
+            replace(record, file_name=f"{record.sheet}.asc")
+            if record.sheet == "S1"
+            else replace(record, file_name=f"other_{record.sheet}.asc")
+            for record in combination.sheet_records
+        ),
+    )
+    write_pass(
+        writer,
+        [_version("S1", 1, work=None), _version("S2", 2, work=None)],
+        full=True,
+    )
+
+    (row,) = summary(queries, _report(asked), store=STORE)
+
+    assert row.local is not None
+    assert (row.local.units, row.local.of) == (1, 4)
 
 
 @pytest.mark.parametrize(

@@ -104,6 +104,16 @@ command-line interface may change.
 
 ### Fixed
 
+- The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
+  file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK from its next release. Every size was
+  „rozmiar nieznany”.
+- **A map of soil contents names the unit of its values** (`g/kg`, `cg/kg`, `pH x 10`…) in the legend, and the `README.txt` of
+  an export names it with the divisor to the usual unit (g/kg divided by 10: %) and the number of cells of 0 that are areas
+  without data. The unit comes from the sidecar the index already holds: no new scan. Two contents of different units no
+  longer share one colour scale in a comparison.
+- **The badge „pobrane” finds LAZ tiles.** A tile that names its survey work (Kartograf from its next release) counts by it, one
+  stored before by the name of its file; the tiles need not be downloaded again. A report kept from before asks for a new
+  check („Sprawdź u źródła”) first.
 - **A scan that reads the series again takes less time**, as the first one after an update does and
   every one after a new day of hourly data. The years of a variable with thousands of gaps were
   counted by walking all its gaps once for each year; now once. On a share the monthly indexes of

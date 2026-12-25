@@ -355,6 +355,7 @@ class ObjectResolver:
             product=detail.product,
             dataset_key=detail.dataset_key,
             nodata=detail.nodata,
+            unit=None if detail.values is None else detail.values.unit,
             on_disk=on_disk,
         )
 
@@ -518,6 +519,7 @@ def _version_source(
     dataset_key: str | None,
     nodata: float | None,
     on_disk: bool,
+    unit: str | None = None,
 ) -> PreviewSource:
     """Return a version's source: on disk, or located by its ``sha256``.
 
@@ -543,6 +545,7 @@ def _version_source(
         product=product,
         dataset_key=dataset_key,
         nodata=nodata,
+        unit=unit,
     )
 
 

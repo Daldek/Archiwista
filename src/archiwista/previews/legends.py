@@ -7,7 +7,8 @@ without opening the file:
 - ``gradient`` for a colour ramp over values (``hypsometry``,
   ``elevation``): the range shown — ``rescale`` when asked for, else the
   2nd and 98th percentile of the first band — with the values' unit
-  (``probe.unit``) and the ramp's colours from the lowest value up;
+  (``unit`` of the version's metadata, else ``probe.unit``) and the ramp's
+  colours from the lowest value up;
 - ``classes`` for class rasters (``classes``): every value of the palette
   (``probe.palette``: the values the probe found in the file) with its
   colour and Polish name (``probe.class_table``: CORINE, HSG; without a
@@ -46,6 +47,7 @@ def legend(
     style: str,
     *,
     rescale: tuple[float, float] | None = None,
+    unit: str | None = None,
 ) -> JsonObject | None:
     """Return the legend of a file's preview in a style.
 
@@ -58,6 +60,8 @@ def legend(
     rescale : tuple of float or None, optional
         Range of a ramp asked for instead of the file's 2–98% (``rescale``
         of a tile request).
+    unit : str or None, optional
+        Unit of the values by the version's metadata.
 
     Returns
     -------
@@ -77,7 +81,7 @@ def legend(
             "kind": "gradient",
             "min": float(low),
             "max": float(high),
-            "unit": probe.unit,
+            "unit": probe.unit if unit is None else unit,
             "colors": [_hex(color) for _, color in RAMP],
         }
     if kind == "classes":

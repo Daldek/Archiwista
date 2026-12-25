@@ -18,7 +18,7 @@ from archiwista.index import (
     SlotQuery,
     VersionsMode,
 )
-from archiwista.sources import Footprint, SourceSegment
+from archiwista.sources import Footprint, RasterValues, SourceSegment
 from tests.fixtures.descriptors import one_thread_each, open_descriptors
 from tests.fixtures.index_data import (
     BDOT,
@@ -415,6 +415,43 @@ def _cell(column: int, row: int) -> tuple[float, float, float, float]:
         19.0 + (column + 1) * 0.03125,
         49.0 + (row + 1) * 0.02083,
     )
+
+
+@pytest.mark.parametrize(
+    ("extra", "values"),
+    [
+        (
+            {
+                "units": {"mapped": "g/kg", "conventional": "%", "divisor": 10},
+                "zero_pixels": 7,
+            },
+            RasterValues("g/kg", "%", 10, 7),
+        ),
+        ({"units": {"mapped": "g/kg"}}, RasterValues("g/kg")),
+        ({"units": {"mapped": "g/kg", "divisor": 0}}, RasterValues("g/kg")),
+        ({"units": "g/kg"}, None),
+        ({}, None),
+    ],
+    ids=["whole", "unit-alone", "no-divisor", "not-an-object", "none"],
+)
+def test_queries_version_names_the_unit_of_its_values(
+    index: Index, extra: dict[str, object], values: RasterValues | None
+) -> None:
+    """The unit comes from the sidecar the index keeps, so no new scan is needed."""
+    writer, queries = index
+    entry = version(
+        slot_path(NMT, "S1"),
+        "2025-04-26_1",
+        1,
+        raw_sidecar={"schema": "kartograf-meta/1", "extra": extra},
+    )
+    write_pass(writer, [entry])
+
+    detail = queries.version(
+        STORE, entry.relative_path.as_posix(), visible=ALL_PROJECTS
+    )
+
+    assert detail is not None and detail.values == values
 
 
 def test_queries_card_and_version_detail(index: Index) -> None:

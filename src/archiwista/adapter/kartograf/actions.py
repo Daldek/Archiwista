@@ -362,8 +362,8 @@ def check(
     ``PLAN_REFRESH_TTL_S`` (the availability report's) are not asked again.
     A root a run would refuse as a conflict (``nested_store``, ``not_empty``)
     is the one position of Kartograf's plan, its reason in ``conflict``.
-    Kartograf's plan names no size of a position (KC-3), so every
-    ``size_bytes`` is ``None``.
+    The size of a position is the one its ``fetch`` names (KC-3), ``None`` when
+    Kartograf does not know it or builds the file.
 
     Raises
     ------
@@ -885,6 +885,7 @@ def _combination(item: Any) -> AvailabilityCombination:
                 full_sheet=record.full_sheet,
                 acquisition_date=record.acquisition_date,
                 published=record.published,
+                file_name=record.url.rstrip("/").rsplit("/", 1)[-1] or None,
             )
             for record in item.sheet_records
         ),
@@ -920,6 +921,7 @@ def _plan_entry(item: PlanItem) -> PlanEntry:
         available_label=item.available_label,
         error=item.error,
         conflict=item.reason if item.action == "conflict" else None,
+        size_bytes=None if item.fetch is None else item.fetch.size_bytes,
     )
 
 
