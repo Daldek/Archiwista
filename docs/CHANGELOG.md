@@ -50,13 +50,6 @@ command-line interface may change.
 - The sign-in page of a team server links to the user guide („Otwórz instrukcję”).
 - `tests/contract/test_openapi_contract.py` validates the whole OpenAPI document against OpenAPI 3.1 with `openapi-spec-validator` (a development dependency) and resolves every reference (Nogat AGI-6.6).
 
-### Removed
-
-- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
-  `--bbox-crs`, `--since` …), which 0.13.0 still took with a warning: they are refused as unknown.
-  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
-  table of 0.13.0 names what to write.
-
 ### Changed
 
 - **The first scan of each store after the update reads all its files again**, once
@@ -179,11 +172,20 @@ command-line interface may change.
 
 ### Removed
 
+- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
+  `--bbox-crs`, `--since` …), which 0.13.0 still took with a warning: they are refused as unknown.
+  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
+  table of 0.13.0 names what to write.
 - The unused terms template `nogat-terms*` and the link to a terms page in „Aplikacje” and in
   „Źródła i warunki”, which nothing set ([A-ADR-074](decisions/0074-the-notice-of-the-demo.md)). The providers' lines stay.
 
 ### Fixed
 
+- **A stop of the server has a bound**: it waits up to 35 s for the requests under way and then ends them.
+  A long download held it for as long as it ran, or until the service manager killed the server. The
+  download can be resumed. [USAGE](USAGE.md), "Stopping the server".
+- **The first previews and map tiles come sooner**: a file is given to a render process that is already
+  started and has no work, before another one is started, which takes a second or more.
 - `archiwista doctor` no longer warns of the mode `0440` of a TLS key that systemd gives the
   server as a credential (`LoadCredential=`, a file below `$CREDENTIALS_DIRECTORY`); any other
   key readable by other accounts is still a warning.

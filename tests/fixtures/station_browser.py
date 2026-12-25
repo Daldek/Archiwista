@@ -14,6 +14,7 @@ kit's ``<nogat-sources>``: those on screen and every line of its dialog;
 """
 
 import math
+import re
 import shutil
 import time
 from dataclasses import dataclass
@@ -178,6 +179,26 @@ def hover_until(page: Page, point: tuple[float, float], shown: Locator) -> None:
         page.mouse.move(point[0] + step % 2, point[1])
         step += 1
         page.wait_for_timeout(150)
+
+
+def expect_tooltip(
+    page: Page, point: tuple[float, float], shown: Locator, text: str | re.Pattern[str]
+) -> None:
+    """Hover a point until ``shown`` has ``text``.
+
+    New data closes the tooltip until the pointer moves again, and the map asks
+    twice as it opens: the second answer may come after the tooltip.
+    """
+    deadline = time.monotonic() + 30
+    while True:
+        hover_until(page, point, shown)
+        try:
+            expect(shown).to_have_text(text, timeout=1000)
+        except AssertionError:
+            if time.monotonic() > deadline:
+                raise
+        else:
+            return
 
 
 @dataclass(frozen=True)

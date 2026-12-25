@@ -99,7 +99,7 @@ def test_a_point_of_the_map_opens_its_card(
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     (gauge,) = api(page, query)["items"]
     answer = card_answer(page, RABA)
-    centre = f"{gauge['lon']},{gauge['lat']}"
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
     page.goto(address(served, view="map", product="hydro", center=centre, zoom="9"))
     expect(page.locator(".map-count")).to_have_text("1 stacja w widoku")
     point = screen_point(page, gauge["longitude"], gauge["latitude"])

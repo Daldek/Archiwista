@@ -5,8 +5,10 @@ import os
 import queue
 import socket
 import stat
+import sys
 import threading
 import time
+import traceback
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from functools import partial
@@ -16,11 +18,22 @@ from unittest import mock
 import archiwista.server
 from archiwista.app import create_app
 from archiwista.config import AppPaths
+from archiwista.jobs import protocol, scheduler
+from archiwista.previews import pool
 from archiwista.server import AppServer, serve_main
 from archiwista.sources import SourceAdapter, SourceState
 from archiwista.sources.registry import PluginRegistry, source_error
 
 START_TIMEOUT_S = 10.0
+# What a stop may take: ``serve_main`` waits for the requests under way, then for the
+# scans' scheduler, the running jobs and the render processes, each for as long as it
+# says itself.
+STOP_TIMEOUT_S = (
+    archiwista.server.REQUEST_STOP_TIMEOUT_S
+    + (scheduler.PROBE_TIMEOUT_S + 5)
+    + (protocol.STOP_TIMEOUT_S + 10)
+    + 2 * pool.STOP_WAIT_S
+)
 
 
 class NoSources:
@@ -87,6 +100,12 @@ def local_paths(tmp_path: Path) -> AppPaths:
         config_file=tmp_path / "config" / "config.toml",
         data_dir=tmp_path / "data",
     )
+
+
+def _stack(thread: threading.Thread) -> str:
+    """Return where a thread is, its innermost call last."""
+    frame = sys._current_frames().get(thread.ident or 0)
+    return "".join(traceback.format_stack(frame)) if frame else "ended meanwhile"
 
 
 @contextmanager
@@ -162,6 +181,9 @@ def serving(
             yield server, out.getvalue()
         finally:
             server.stop()
-            thread.join(timeout=START_TIMEOUT_S)
-    assert not thread.is_alive()
+            thread.join(timeout=STOP_TIMEOUT_S)
+    assert not thread.is_alive(), (
+        f"serve did not stop in {STOP_TIMEOUT_S:.0f} s, it waits here:\n"
+        f"{_stack(thread)}"
+    )
     assert statuses == [0], err.getvalue()

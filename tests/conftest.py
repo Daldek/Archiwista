@@ -8,14 +8,20 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+import fastapi.dependencies.models
 import pytest
 
 from archiwista.messages import language
+from tests import user_directories
 from tests.fixtures.isolation import Canary, isolated_producers
 from tests.fixtures.obserwator_roots import data_root, raw_root
 
 if TYPE_CHECKING:
     from obserwator.testing import FixtureVariant
+
+# The directories of this machine's user, whose server may run beside the tests, are out
+# of the reach of the tests and of the programs they start.
+user_directories.isolate("ARCHIWISTA")
 
 # The tests of the Obserwator adapter, of the index of its stores, of its stations
 # and commands, and of the team projects (their share holds an Obserwator store)
@@ -59,6 +65,22 @@ collect_ignore = (
 )
 
 
+@pytest.fixture(scope="module", autouse=True)
+def applications_end_with_their_module() -> Iterator[None]:
+    """Let the applications a module made go when it ends.
+
+    FastAPI keeps what it learned of a route's functions in caches of 4096
+    entries, and some of these functions hold their application. A server makes
+    one; the suite makes hundreds, and they stayed: 7 million objects before
+    ``test_serve.py``, whose collection stopped the process, its servers and their
+    clients with it, for 2.5 to 4.8 s on a hosted runner. httpx waits 5 s.
+    """
+    yield
+    for name, value in vars(fastapi.dependencies.models).items():
+        if name.endswith("_cached") and hasattr(value, "cache_clear"):
+            value.cache_clear()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def interruptible_session() -> Iterator[None]:
     """Run the session with the default SIGINT handling of a foreground run.
@@ -78,6 +100,15 @@ def interruptible_session() -> Iterator[None]:
     yield
     if ignored:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
+
+
+@pytest.fixture(autouse=True)
+def user_directories_untouched() -> Iterator[None]:
+    """Fail the test that reached for the user's own directories, even caught."""
+    yield
+    found = user_directories.touched[:]
+    user_directories.touched.clear()
+    assert found == []
 
 
 @pytest.fixture(autouse=True)

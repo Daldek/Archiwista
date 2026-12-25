@@ -1322,7 +1322,8 @@ file's first byte (no `Range`, a range from byte 0 however written, or an
 `size_bytes`). A download stops about a second after its session ends (a
 sign-out, its expiry, the person, an administrator or a password change ending
 it, a revocation of agent sessions) or its account is disabled or removed: the
-connection closes before the file's end; `Range` resumes it in a new session.
+connection closes before the file's end; `Range` resumes it in a new session. A
+stop of the server cuts a download that is still running after 35 s in the same way.
 These routes need `X-Archiwista-CSRF` as every other; only a link of the
 interface (`Sec-Fetch-Site: same-origin`, or `none` for an address typed in)
 passes with the session cookie alone.

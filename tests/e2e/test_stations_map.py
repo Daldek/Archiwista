@@ -42,6 +42,7 @@ from tests.fixtures.station_browser import (
     address,
     api,
     dialog_lines,
+    expect_tooltip,
     hover_until,
     mercator_lat,
     open_session,
@@ -109,21 +110,21 @@ def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_c
     page = open_session(tab, served)
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     (gauge,) = api(page, query)["items"]
-    centre = f"{gauge['lon']},{gauge['lat']}"
-    open_stations(page, served, product="hydro", center=centre, zoom="9")
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
 
     # Act
-    hover_until(
-        page, screen_point(page, gauge["longitude"], gauge["latitude"]), tooltip(page)
-    )
+    open_stations(page, served, product="hydro", center=centre, zoom="9")
 
     # Assert
     expect(counter(page)).to_have_text("1 stacja w widoku")
-    expect(tooltip(page)).to_have_text(
+    expect_tooltip(
+        page,
+        screen_point(page, gauge["longitude"], gauge["latitude"]),
+        tooltip(page),
         "Raba Górna"
         "wodowskaz · Raba"
         f"{gauge['code']} · IMGW-PIB"
-        "Kliknij, aby otworzyć kartę stacji"
+        "Kliknij, aby otworzyć kartę stacji",
     )
     tab.assert_clean()
 
@@ -137,17 +138,15 @@ def test_all_products_draw_the_stations_of_every_kind_without_a_fill(
     page = open_session(tab, served)
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     (gauge,) = api(page, query)["items"]
-    centre = f"{gauge['lon']},{gauge['lat']}"
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
 
     # Act: a link naming the store keeps its position (a position alone frames all).
     with page.expect_response(lambda response: bool(STATIONS.search(response.url))):
         page.goto(address(served, view="map", store=STORE, center=centre, zoom="9"))
-    hover_until(
-        page, screen_point(page, gauge["longitude"], gauge["latitude"]), tooltip(page)
-    )
+    point = screen_point(page, gauge["longitude"], gauge["latitude"])
 
     # Assert
-    expect(tooltip(page)).to_contain_text("Raba Górna")
+    expect_tooltip(page, point, tooltip(page), re.compile("Raba Górna"))
     stations = page.locator("nogat-map-legend > section[data-part='stations']")
     expect(stations).to_contain_text("Stacje wszystkich typów, bez koloru pokrycia")
     tab.assert_clean()
@@ -327,7 +326,7 @@ def test_map_screen_station_lines_stand_in_a_strip_under_the_map(
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     view = api(page, query)
     (gauge,) = view["items"]
-    centre = f"{gauge['lon']},{gauge['lat']}"
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
 
     # Act
     open_stations(page, served, product="hydro", center=centre, zoom="9")
