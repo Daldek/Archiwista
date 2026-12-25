@@ -25,7 +25,7 @@ import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import Any, cast
+from typing import Any, TypeGuard, cast
 
 from pydantic import ValidationError
 
@@ -515,7 +515,15 @@ def _label(group: RowGroup, field: str) -> str:
 
 
 def _differs(a: CompareValue, b: CompareValue) -> bool:
-    """Whether two values differ, also in type (``1`` is not ``true``)."""
-    if isinstance(a, float) and isinstance(b, float) and math.isnan(a):
-        return not math.isnan(b)
+    """Whether two values differ, also in type (``1`` is not ``true``).
+
+    Two numbers differ by value alone: a producer writes one ``nodata`` as ``-9999``
+    in one sidecar and ``-9999.0`` in the next.
+    """
+    if _is_number(a) and _is_number(b):
+        return a != b and not (math.isnan(a) and math.isnan(b))
     return type(a) is not type(b) or a != b
+
+
+def _is_number(value: CompareValue) -> TypeGuard[int | float]:
+    return isinstance(value, int | float) and not isinstance(value, bool)
