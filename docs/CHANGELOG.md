@@ -170,6 +170,8 @@ command-line interface may change.
 - The product filter of the Catalog names a product as the map does; it named a family of
   stations after its largest dataset.
 - The OpenAPI document of `POST /api/v1/areas` describes `geometry` by a reference that resolves; it pointed to a definition the document does not hold at that place.
+- `HEAD` of the start page and of the user guide (`/`, `/guide`) answers as `GET` does, without the
+  page; it answered `405`, also for a link checker that followed `/instrukcja`.
 
 ## [0.10.0] - 2026-12-23
 

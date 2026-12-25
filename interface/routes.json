@@ -6,7 +6,8 @@
         {
           "kind": "http",
           "methods": [
-            "GET"
+            "GET",
+            "HEAD"
           ],
           "name": "interface",
           "path": "/"
@@ -1204,7 +1205,8 @@
         {
           "kind": "http",
           "methods": [
-            "GET"
+            "GET",
+            "HEAD"
           ],
           "name": "guide",
           "path": "/guide"
