@@ -857,8 +857,9 @@ class AvailabilityCombination:
         Sheet system or horizontal CRS (``PL-1992``).
     resolution : str or None
         Resolution label (``1m``); ``None`` for point clouds.
-    vertical_crs : str
-        Height system (``EVRF2007``).
+    vertical_crs : str or None
+        Height system (``EVRF2007``); ``None`` for data without heights
+        (images, maps).
     format : str
         File format (``ASC``).
     campaigns : tuple[str, ...]
@@ -883,6 +884,15 @@ class AvailabilityCombination:
         The producer's command lines that download it, without the program
         name and the store (Kartograf: ``download_hint``); the adapter's
         ``parse`` reads each into a call. Empty when the producer names none.
+    color : str or None
+        Colour of images (``RGB``, ``CIR``, ``B/W``).
+    lod : str or None
+        Level of detail of 3D models.
+    segment : str or None
+        The store segment a download writes into; ``None`` when the producer
+        names none.
+    units : bool
+        The sheets are units with a package each (TERYT codes), not map sheets.
     """
 
     country: str
@@ -891,7 +901,7 @@ class AvailabilityCombination:
     year: int | None
     horizontal: str
     resolution: str | None
-    vertical_crs: str
+    vertical_crs: str | None
     format: str
     campaigns: tuple[str, ...]
     complete: bool
@@ -905,6 +915,10 @@ class AvailabilityCombination:
     sheet_records: tuple[AvailabilitySheet, ...] = ()
     campaign_coverage: tuple[AvailabilityCampaign, ...] = ()
     commands: tuple[str, ...] = ()
+    color: str | None = None
+    lod: str | None = None
+    segment: str | None = None
+    units: bool = False
 
 
 @dataclass(frozen=True, slots=True)

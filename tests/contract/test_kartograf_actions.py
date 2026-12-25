@@ -302,6 +302,7 @@ def test_availability_asks_kartograf_with_archiwistas_cache_and_the_area_file(
                         True,
                         "2023-04-01",
                         "2023-06-01",
+                        "1.asc",
                     ),
                 ),
                 campaign_coverage=(
@@ -450,8 +451,13 @@ def test_kartograf_refuses_a_product_or_an_area_before_the_network(
 def test_availability_products_are_the_elevation_products(
     adapter: ActionAdapter,
 ) -> None:
-    """Kartograf reports the availability of NMT, NMPT and LAZ (SPEC 6.3)."""
-    assert adapter.availability_products() == ("nmt", "nmpt", "laz")
+    """Kartograf reports the availability of NMT, NMPT and LAZ (SPEC 6.3).
+
+    A release after 0.15 adds the orthophoto and the packages of units.
+    """
+    products = adapter.availability_products()
+    assert products[:3] == ("nmt", "nmpt", "laz")
+    assert products[3:] in ((), ("orto", "bdot10k", "bdoo", "buildings", "trees"))
 
 
 # A WGS84 area in Poland alone (Kraków), as the index keeps it.

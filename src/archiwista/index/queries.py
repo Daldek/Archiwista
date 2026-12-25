@@ -2237,6 +2237,7 @@ class IndexQueries:
         survey_works: Sequence[str],
         vertical_crs: Sequence[str] = (),
         file_names: Sequence[str] = (),
+        segment: str | None = None,
     ) -> frozenset[str]:
         """Return the units of which a store holds a version of a dataset.
 
@@ -2250,7 +2251,8 @@ class IndexQueries:
         works at the source; a version whose sidecar names no survey work (LAZ tiles
         written before Kartograf recorded it) counts when its file is one of them.
         A version's ``campaign`` is the producer's own id of its file and is
-        never compared: a source's report does not know it.
+        never compared: a source's report does not know it. ``segment``: only
+        versions of this segment.
         """
         if not units:
             return frozenset()
@@ -2268,6 +2270,11 @@ class IndexQueries:
                     f" OR v.survey_work_id IS NULL AND s.name IN ({_IDS}))",
                     json.dumps(list(survey_works)),
                     json.dumps(list(file_names)),
+                )
+            if segment is not None:
+                where.add(
+                    "s.segment_id IN (SELECT id FROM segments WHERE segment = ?)",
+                    segment,
                 )
             if vertical_crs:
                 where.add(

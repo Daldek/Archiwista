@@ -79,6 +79,12 @@
               "type": "string"
             },
             {
+              "default": null,
+              "name": "--color",
+              "required": false,
+              "type": "string"
+            },
+            {
               "default": false,
               "name": "--force",
               "negative": null,
@@ -103,6 +109,12 @@
                 "pl"
               ],
               "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lod",
               "required": false,
               "type": "string"
             },
@@ -161,6 +173,12 @@
             },
             {
               "default": null,
+              "name": "--color",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
               "name": "--horizontal",
               "required": false,
               "type": "string"
@@ -177,6 +195,12 @@
                 "pl"
               ],
               "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lod",
               "required": false,
               "type": "string"
             },

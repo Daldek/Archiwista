@@ -9,10 +9,10 @@ classes.
 """
 
 from pathlib import Path
+from typing import get_args, get_type_hints
 
 import kartograf
 import pytest
-from kartograf.download.plan import Fetch
 
 import archiwista.adapter.kartograf.actions as actions_module
 from archiwista.adapter.kartograf import load
@@ -28,6 +28,8 @@ from tests.fixtures.network import no_network
 
 NMT = {"product": "nmt", "sheet": "N-34-130-D-d-2-4"}
 CHECKED_AT = "2026-10-25T08:15:02+00:00"
+# Kartograf's class of ``PlanItem.fetch`` has no public name; the field gives it.
+_Fetch = get_args(get_type_hints(kartograf.PlanItem)["fetch"])[0]
 
 
 @pytest.fixture
@@ -138,7 +140,9 @@ def test_the_plan_of_a_download_comes_back_in_archiwistas_types(
             "missing",
             available_label="2023",
             source="pl.gugik.nmt_1m",
-            fetch=Fetch("https://opendata.geoportal.gov.pl/a.asc", 12_712_177),
+            fetch=_Fetch(
+                url="https://opendata.geoportal.gov.pl/a.asc", size_bytes=12_712_177
+            ),
         ),
         _item("N-34-130-D-d-2-4.asc", "unverifiable", local_label="2022"),
         _item("N-34-130-D-d-2-5.asc", "check_failed", error="GUGiK did not answer"),

@@ -9,7 +9,8 @@ otherwise the ``availability`` job runs in the foreground
 (``archiwista.jobs.foreground``) and the command prints the report it kept,
 as ``GET /availability`` returns it. Both print a row for each year with its
 coverage label; ``--store ID`` adds the store badges, and ``--horizontal``,
-``--resolution`` and ``--vertical-crs`` fix those dimensions of the variants.
+``--resolution``, ``--vertical-crs``, ``--color`` and ``--lod`` fix those
+dimensions of the variants.
 Both call ``archiwista.services.availability`` without HTTP, as the owner of
 the installation (``LOCAL_OWNER``); ``--json`` prints the route's model,
 ``AvailabilityInfo``. A check that does not succeed prints its ``JobDetail``
@@ -205,6 +206,16 @@ def _request(parser: CommandParser) -> None:
         metavar=message("metavar.vertical_crs"),
         help=message("cli.availability_vertical_crs_help"),
     )
+    parser.add_argument(
+        "--color",
+        metavar=message("metavar.color"),
+        help=message("cli.availability_color_help"),
+    )
+    parser.add_argument(
+        "--lod",
+        metavar="N",
+        help=message("cli.availability_lod_help"),
+    )
 
 
 def _validated(args: argparse.Namespace) -> AvailabilityRequest | AvailabilityQuery:
@@ -223,6 +234,8 @@ def _validated(args: argparse.Namespace) -> AvailabilityRequest | AvailabilityQu
         "horizontal": args.horizontal,
         "resolution": args.resolution,
         "vertical_crs": args.vertical_crs,
+        "color": args.color,
+        "lod": args.lod,
     }
     if args.action == "fetch":
         return AvailabilityRequest.model_validate({**given, "force": args.force})
@@ -349,7 +362,9 @@ def _variant_text(variant: AvailabilityVariantItem) -> str:
     parts = (
         variant.horizontal,
         variant.resolution,
+        None if variant.lod is None else f"LOD{variant.lod}",
         variant.vertical_crs,
+        variant.color,
         ", ".join(variant.formats),
     )
     return " · ".join(part for part in parts if part)

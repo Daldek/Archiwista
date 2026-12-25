@@ -673,6 +673,11 @@ The panel "Wybór" (selection) leads through four steps:
    availability a producer checks and the target store ("Magazyn docelowy").
    "Sprawdź u źródła" asks the source (a background job); a report younger
    than seven days is shown with its date, and "Sprawdź ponownie" asks again.
+   With a Kartograf newer than 0.15 the products also include the Polish
+   orthophoto and the packages of counties and voivodeships (BDOT10k, BDOO, 3D
+   buildings and trees); a row of packages counts units ("częściowe · 3/4 jedn.").
+   A report asks about at most 100 packages, so for BDOT10k with its archive the
+   area may reach at most three counties; a larger one is refused with the reason.
    A row is a year: its coverage label ("pełne", "częściowe · 58% · 1 ark.
    niepełny"), its best variant with the formats, the size (or "rozmiar
    nieznany") and the store badge ("niepobrane", "pobrane 5/12"); "+1 wariant"

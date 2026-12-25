@@ -440,7 +440,9 @@ function StoreBadge({ badge }) {
 }
 
 function dimensions(variant) {
-  return [variant.horizontal, variant.resolution, variant.vertical_crs].filter(Boolean).join(" · ");
+  const detail = variant.lod === null ? null : `LOD${variant.lod}`;
+  return [variant.horizontal, variant.resolution, detail, variant.vertical_crs, variant.color]
+    .filter(Boolean).join(" · ");
 }
 
 function variantKey(variant) {

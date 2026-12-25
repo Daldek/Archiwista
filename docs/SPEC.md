@@ -2503,8 +2503,10 @@ the state of the sources and how to install the missing ones (`archiwista[obserw
    | Family | Check at the source | Summary rows |
    |---|---|---|
    | NMT, NMPT, LAZ (PL, CZ) | `check_availability` (`kartograf-availability/1`) | years × variants with sheet completeness |
-   | Imagery PL (orthophotomap, true ortho, intensity) | today the `check_data` plan of units; years and completeness from the index after KD-3 | years (after KD-3), otherwise units |
-   | Unit products (BDOT10k, BDOO, PRG, EGiB, 3D models…) | `check_*` plan of units; available releases from the registry, existence of packages after KD-4 | releases (annual editions) |
+   | Orthophotomap PL | `check_availability` (KD-3): years × sheet system, pixel and colour | years |
+   | True ortho, intensity PL | the `check_data` plan of units (their index has no years to compare) | units |
+   | BDOT10k, BDOO, 3D buildings and trees | `check_unit_availability` (KD-4): the units with a package of each release and format | releases (annual editions) |
+   | Other unit products (PRG, EGiB…) | `check_*` plan of units | releases |
    | Area results (WFS, ArcGIS, OGC API: area PRG, ZABAGED, RUIAN…) | `check_collection` plan | one "bieżące" (current) row |
    | SoilGrids, CORINE, HSG | `check_*` plan; release from the `metadata` signal (HSG: release of the inputs) | releases |
    | IMGW measurements (stations and series) | published years: directory listing and `HEAD` of archives (`Last-Modified`, `ETag`; `check_store`, IMGW-5); stations from the station catalog; station coverage is known only from archives in the store (IMGW does not publish a station index) | stations (Table), stations × years (Timeline); 6.7 |
@@ -2611,8 +2613,8 @@ does not change). Rules:
   bez pliku" (partial · 2 sheets without a file) (`sheets_missing`).
 - **Unit products** (BDOT10k, BDOO, PRG, 3D models…): a row per
   release; "pełne" = every unit of the area has a package at the source, "częściowe
-  · 3/4 jedn." (partial · 3/4 units), "brak danych"; the badge "pobrane 3/4" (after KD-4; until then
-  only the store badge and the unit plan).
+  · 3/4 jedn." (partial · 3/4 units), "brak danych"; the badge "pobrane 3/4". The label and
+  the badge need a Kartograf with KD-4 (not 0.15).
 - **IMGW measurements:** the labels describe time, not area — definitions,
   the badge of archives in the store and the appearance in 4.8.4 ([A-ADR-021](DECISIONS.md#adr-021-coverage-labels-of-imgw-series)).
 

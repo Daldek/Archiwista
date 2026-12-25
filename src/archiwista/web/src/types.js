@@ -2734,6 +2734,8 @@
  * @property {boolean} below_one - A share above zero below 1% (`<1%`).
  * @property {number} partial_sheets
  * @property {number} missing_sheets
+ * @property {number|null} units - Units with a package, of `of_units`; null for sheets.
+ * @property {number|null} of_units
  */
 
 /**
@@ -2753,11 +2755,13 @@
  * @typedef {object} AvailabilityVariant
  * @property {string} horizontal - Sheet system or horizontal CRS (`PL-2000`).
  * @property {string|null} resolution - Null for point clouds.
- * @property {string} vertical_crs
+ * @property {string|null} vertical_crs - Null for data without heights.
+ * @property {string|null} color - Of images: `RGB`, `CIR`, `B/W`.
+ * @property {string|null} lod - Level of detail of 3D models.
  * @property {string[]} campaigns
  * @property {string[]} formats - Its badges, in the report's order.
- * @property {string|null} default_format - ASC, then TIFF; null: the plan asks for a
- *   choice.
+ * @property {string|null} default_format - ASC, then TIFF, GPKG, SHP, GML; null: the
+ *   plan asks for a choice.
  * @property {number|null} size_bytes - Of the default format; null when unknown.
  * @property {string} label - The coverage label for people.
  * @property {CoverageInfo} coverage

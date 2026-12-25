@@ -9,6 +9,13 @@ command-line interface may change.
 
 ### Added
 
+- **The step "U źródła" checks the Polish orthophoto and the packages of counties and voivodeships** (BDOT10k with its
+  archive, BDOO, 3D buildings and trees) with a Kartograf that reports them (its next release; 0.15 offers NMT, NMPT and LAZ
+  as before). An orthophoto row has its pixel and colour. A row of packages says how many units have one ("częściowe · 3/4 jedn.") and its
+  size; the store badge counts the format and the release that are shown. A variant without a download command is shown after those
+  that have one.
+- **`archiwista availability` and `GET /availability` have `color` and `lod`**, as filters and in the rows; `vertical_crs` is null
+  for data without heights, `coverage` has `units` and `of_units`.
 - **A station has `station_code`, `longitude` and `latitude`** in the API and in `--json`, the names every
   tool of the ecosystem uses. `code`, `lon` and `lat` stay beside them with the same values, marked
   deprecated, until 0.15.0.

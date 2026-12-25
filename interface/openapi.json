@@ -1300,6 +1300,18 @@
             "title": "Campaigns",
             "type": "array"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Colour of images (`RGB`); null otherwise.",
+            "title": "Color"
+          },
           "commands": {
             "description": "The producer's command lines that download it, without the program name and the store (Kartograf's `download_hint`): `POST /commands/parse` reads each into a call for `POST /jobs`. Empty when the producer names none.",
             "items": {
@@ -1333,6 +1345,18 @@
             "title": "Horizontal",
             "type": "string"
           },
+          "lod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level of detail of 3D models (`1`); null otherwise.",
+            "title": "Lod"
+          },
           "product": {
             "description": "Product id.",
             "title": "Product",
@@ -1364,6 +1388,18 @@
             ],
             "description": "Resolution (`1m`); null for point clouds.",
             "title": "Resolution"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Store segment a download writes into; null when not named.",
+            "title": "Segment"
           },
           "sheet_records": {
             "description": "The records a download takes, by sheet (KD-1).",
@@ -1419,10 +1455,22 @@
             "title": "Uncovered M2",
             "type": "number"
           },
+          "units": {
+            "description": "The sheets are units with a package each (TERYT codes of counties or voivodeships), not map sheets.",
+            "title": "Units",
+            "type": "boolean"
+          },
           "vertical_crs": {
-            "description": "Height system (`EVRF2007`).",
-            "title": "Vertical Crs",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Height system (`EVRF2007`); null for data without heights.",
+            "title": "Vertical Crs"
           },
           "year": {
             "anyOf": [
@@ -1445,6 +1493,10 @@
           "horizontal",
           "resolution",
           "vertical_crs",
+          "color",
+          "lod",
+          "segment",
+          "units",
           "format",
           "campaigns",
           "complete",
@@ -1966,6 +2018,19 @@
             "title": "Area Id",
             "type": "string"
           },
+          "color": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only images of this colour (`RGB`, `CIR`, `B/W`).",
+            "title": "Color"
+          },
           "force": {
             "default": false,
             "description": "Ask the source even when a report younger than seven days is kept; the producer does not answer from its metadata cache either.",
@@ -1985,6 +2050,19 @@
             "description": "Only variants of this sheet system or horizontal CRS (`PL-1992`); a year without one is `no_data`. Null: the ranking chooses per year.",
             "title": "Horizontal"
           },
+          "lod": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only 3D models of this level of detail (`1`).",
+            "title": "Lod"
+          },
           "producer": {
             "default": "kartograf",
             "description": "Producer id.",
@@ -1993,7 +2071,7 @@
             "type": "string"
           },
           "product": {
-            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`).",
+            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`; from its next release also `orto`, `bdot10k`, `bdoo`, `buildings` and `trees`): `availability` of `GET /sources`.",
             "examples": [
               "nmt"
             ],
@@ -2145,7 +2223,7 @@
             "type": "integer"
           },
           "variants": {
-            "description": "The year's variants with the fixed dimensions, best first: complete, larger full share, fewer campaigns, finer resolution, the report's order; empty for `no_data`.",
+            "description": "The year's variants with the fixed dimensions, best first: complete, with a command, larger full share, fewer campaigns, finer resolution, the report's order; empty for `no_data`.",
             "items": {
               "$ref": "#/components/schemas/AvailabilityVariantItem"
             },
@@ -2161,7 +2239,7 @@
                 "type": "null"
               }
             ],
-            "description": "Year of the data; null for CZ.",
+            "description": "Year of the data; null for CZ and the current edition of BDOT10k.",
             "title": "Year"
           }
         },
@@ -2300,6 +2378,18 @@
             "title": "Campaigns",
             "type": "array"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Colour of images (`RGB`); null otherwise.",
+            "title": "Color"
+          },
           "commands": {
             "additionalProperties": {
               "items": {
@@ -2324,7 +2414,7 @@
                 "type": "null"
               }
             ],
-            "description": "The format a download takes unless another is chosen: ASC, then TIFF; null when the set has neither, so the plan asks for a choice.",
+            "description": "The format a download takes unless another is chosen: ASC, then TIFF, GPKG, SHP, GML; null when the set has none, so the plan asks for a choice.",
             "title": "Default Format"
           },
           "formats": {
@@ -2356,6 +2446,18 @@
             ],
             "description": "The store badge; null without a store in the request."
           },
+          "lod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level of detail of 3D models (`1`); null otherwise.",
+            "title": "Lod"
+          },
           "resolution": {
             "anyOf": [
               {
@@ -2381,15 +2483,24 @@
             "title": "Size Bytes"
           },
           "vertical_crs": {
-            "description": "Height system (`EVRF2007`).",
-            "title": "Vertical Crs",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Height system (`EVRF2007`); null for data without heights.",
+            "title": "Vertical Crs"
           }
         },
         "required": [
           "horizontal",
           "resolution",
           "vertical_crs",
+          "color",
+          "lod",
           "campaigns",
           "formats",
           "default_format",
@@ -4659,9 +4770,21 @@
             "description": "`full`: complete, one campaign covers the land alone; `full_campaigns`: complete from `campaigns` campaigns together; `partial`; `no_data`: no variant of the year has the fixed dimensions."
           },
           "missing_sheets": {
-            "description": "Sheets without a file (CZ).",
+            "description": "Sheets without a file (CZ), units without a package.",
             "title": "Missing Sheets",
             "type": "integer"
+          },
+          "of_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Units of the area, for a product of packages; null for sheets.",
+            "title": "Of Units"
           },
           "partial_sheets": {
             "description": "Sheets with partial records only.",
@@ -4679,6 +4802,18 @@
             ],
             "description": "`full_share` in whole percent rounded down, at most 99 if partial.",
             "title": "Percent"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Units with a package, of `of_units`; null for sheets.",
+            "title": "Units"
           }
         },
         "required": [
@@ -4688,7 +4823,9 @@
           "percent",
           "below_one",
           "partial_sheets",
-          "missing_sheets"
+          "missing_sheets",
+          "units",
+          "of_units"
         ],
         "title": "CoverageItem",
         "type": "object"
@@ -19216,6 +19353,18 @@
       "VariantFilterItem": {
         "description": "The dimensions the rows are fixed to; null: chosen per year by the ranking.",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Colour of images.",
+            "title": "Color"
+          },
           "horizontal": {
             "anyOf": [
               {
@@ -19227,6 +19376,18 @@
             ],
             "description": "Sheet system or horizontal CRS.",
             "title": "Horizontal"
+          },
+          "lod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level of detail of 3D models.",
+            "title": "Lod"
           },
           "resolution": {
             "anyOf": [
@@ -19256,7 +19417,9 @@
         "required": [
           "horizontal",
           "resolution",
-          "vertical_crs"
+          "vertical_crs",
+          "color",
+          "lod"
         ],
         "title": "VariantFilterItem",
         "type": "object"
@@ -20656,12 +20819,12 @@
             }
           },
           {
-            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`).",
+            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`; from its next release also `orto`, `bdot10k`, `bdoo`, `buildings` and `trees`): `availability` of `GET /sources`.",
             "in": "query",
             "name": "product",
             "required": true,
             "schema": {
-              "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`).",
+              "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`; from its next release also `orto`, `bdot10k`, `bdoo`, `buildings` and `trees`): `availability` of `GET /sources`.",
               "examples": [
                 "nmt"
               ],
@@ -20760,6 +20923,44 @@
               ],
               "description": "Only variants of this height system (`EVRF2007`).",
               "title": "Vertical Crs"
+            }
+          },
+          {
+            "description": "Only images of this colour (`RGB`, `CIR`, `B/W`).",
+            "in": "query",
+            "name": "color",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only images of this colour (`RGB`, `CIR`, `B/W`).",
+              "title": "Color"
+            }
+          },
+          {
+            "description": "Only 3D models of this level of detail (`1`).",
+            "in": "query",
+            "name": "lod",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only 3D models of this level of detail (`1`).",
+              "title": "Lod"
             }
           }
         ],
