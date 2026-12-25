@@ -472,7 +472,7 @@ KRAKOW = _box(19.9, 50.0, 20.0, 50.05)
             "elevation download --product nmt --country pl"
             " --bbox 500000,250000,501000,251000 --bbox-crs EPSG:2180"
             " --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --year 2023",
-            ("bbox", "bbox_crs"),
+            ("bbox", "crs"),
             {},
         ),
     ],
