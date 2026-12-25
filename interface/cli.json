@@ -76,7 +76,7 @@
             {
               "default": false,
               "name": "--all-years",
-              "negative": null,
+              "negative": "--no-all-years",
               "required": false,
               "type": "boolean"
             },

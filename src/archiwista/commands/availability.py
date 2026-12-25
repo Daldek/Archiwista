@@ -86,7 +86,8 @@ def add_commands(commands: Commands) -> None:
     )
     asked.add_argument(
         "--all-years",
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
+        default=False,
         help=message("cli.availability_all_years_help"),
     )
 
