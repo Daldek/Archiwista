@@ -220,6 +220,8 @@ command-line interface may change.
   holds one, as with the stores of Kartograf and Obserwator (Nogat DEV-19.12).
 - The account menu and „Aplikacje” open over a file card, a phone's bottom sheet and the plan
   window; an open project sheet covered their lower items.
+- **The badge „pobrane” of an availability row no longer counts a file in another height system.** A Czech tile stored in Bpv
+  counted as the one in EVRF2007, whose heights differ by about 0.13 m. A file whose sidecar names no system still counts.
 - The comparison of two versions no longer marks a number as different when only its writing differs, such as the NoData value
   `-9999` and `-9999.0`, or `NaN` in both.
 - The product filter of the Catalog names a product as the map does; it named a family of

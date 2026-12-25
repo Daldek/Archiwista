@@ -2224,6 +2224,7 @@ class IndexQueries:
         units: Sequence[str],
         year: int | None,
         survey_works: Sequence[str],
+        vertical_crs: Sequence[str] = (),
     ) -> frozenset[str]:
         """Return the units of which a store holds a version of a dataset.
 
@@ -2232,6 +2233,8 @@ class IndexQueries:
         (``survey_work_id``, the number a source's index gives the campaign)
         one of ``survey_works``; ``None`` and an empty ``survey_works`` ask
         for any (the store badge of an availability combination, SPEC 6.4).
+        ``vertical_crs``: the codes its height system may have, empty for any; a
+        version whose sidecar names none counts.
         A version's ``campaign`` is the producer's own id of its file and is
         never compared: a source's report does not know it.
         """
@@ -2248,6 +2251,11 @@ class IndexQueries:
             if survey_works:
                 where.add(
                     f"v.survey_work_id IN ({_IDS})", json.dumps(list(survey_works))
+                )
+            if vertical_crs:
+                where.add(
+                    f"(v.vertical_crs IS NULL OR v.vertical_crs IN ({_IDS}))",
+                    json.dumps(list(vertical_crs)),
                 )
             found = connection.execute(
                 "SELECT DISTINCT s.unit FROM slots s"
