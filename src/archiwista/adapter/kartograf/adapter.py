@@ -844,11 +844,10 @@ def _entry_meta(
         sha256=sidecar.sha256,
         size_bytes=sidecar.size_bytes,
         license=as_text(licence.get("id")),
-        attribution=as_lines(
-            licence.get("attribution"),
-            sidecar.raw.get("attribution"),
-            sidecar.raw.get("terms_notice"),
-        ),
+        # A Kartograf that reads both forms gives the lines of the arrays in
+        # `license` too.
+        attribution=as_lines(licence.get("attribution"))
+        or as_lines(sidecar.raw.get("attribution"), sidecar.raw.get("terms_notice")),
         source_files=_source_files(extra.get("source_files")),
         raw_sidecar=sidecar.raw,
         country=sidecar.country or (info.country if info else None),
