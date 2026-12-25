@@ -17,12 +17,13 @@ fails here.
 import json
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import obserwator
 import pytest
 from obserwator import init_store, iter_store
 
-from archiwista.adapter.obserwator import load
+from archiwista.adapter.obserwator import actions, load
 from archiwista.adapter.obserwator.actions import BESIDE_OPTIONS, STORE_COMMANDS
 from archiwista.adapter.obserwator.adapter import ObserwatorAdapter
 from archiwista.errors import ProducerError, UnsupportedError
@@ -105,6 +106,26 @@ def test_obserwator_catalog_store_commands_in_order_offline(
         assert command.producer == "obserwator"
         assert command.store and command.check and not command.read_only
         assert not {option.name for option in command.options} & BESIDE_OPTIONS
+
+
+@pytest.mark.parametrize("label", ["Zbiory danych", None])
+def test_obserwator_option_has_the_label_of_a_catalog_that_gives_one(
+    adapter: ObserwatorAdapter, monkeypatch: pytest.MonkeyPatch, label: str | None
+) -> None:
+    """An older Obserwator gives none, and the option is then without one."""
+    schema: Any = obserwator.command_schema(lang="pl")
+    for command in schema["commands"]:
+        for option in command["options"]:
+            option.pop("label", None)
+            if label is not None and option["name"] == "datasets":
+                option["label"] = label
+    monkeypatch.setattr(actions, "command_schema", lambda *_, **__: schema)
+
+    (sync,) = adapter.commands()
+
+    assert {
+        option.name: option.label for option in sync.options if option.label is not None
+    } == ({} if label is None else {"datasets": label})
 
 
 def test_obserwator_catalog_language_of_the_call(adapter: ObserwatorAdapter) -> None:

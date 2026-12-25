@@ -28,6 +28,7 @@ import { int, plural, size, stamp } from "../format.js";
 import { usePolled } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { jobs as L } from "../labels/jobs.js";
+import { useProjectNames } from "../project-names.js";
 import { setParams } from "../router.js";
 import {
   html,
@@ -139,11 +140,12 @@ function QueueTab({ route }) {
     [limit],
   );
   const shown = queue.data ? queue.data.items.filter((job) => kept(filter, job, session)) : [];
+  const projectName = useProjectNames();
   let list;
   if (!queue.data) list = queue.problem ? null : html`<${Spinner} />`;
   else if (shown.length) {
     list = html`<ul class="jobs-list" aria-label=${L.list}>${shown.map(
-      (job) => html`<${JobRow} key=${job.id} job=${job} refresh=${queue.refresh} />`,
+      (job) => html`<${JobRow} key=${job.id} job=${job} projectName=${projectName} refresh=${queue.refresh} />`,
     )}</ul>`;
   } else list = html`<p class="hint">${L.empty[filter]}</p>`;
   return html`<div class="jobs-tools">
@@ -181,9 +183,10 @@ function mine(job, session) {
 /**
  * A job of the list: what, who, its state and progress, what can be done.
  *
- * @param {{job: import("../types.js").JobDetail, refresh: () => void}} props
+ * @param {{job: import("../types.js").JobDetail, projectName: (id: string) => string|null,
+ *   refresh: () => void}} props
  */
-function JobRow({ job, refresh }) {
+function JobRow({ job, projectName, refresh }) {
   const { session, health } = useApp();
   const titleId = useId();
   const reasonId = useId();
@@ -209,7 +212,7 @@ function JobRow({ job, refresh }) {
     }
   };
   const toggle = (part) => setOpen(open === part ? null : part);
-  const about = job.hidden ? null : subject(job, health);
+  const about = job.hidden ? null : subject(job, health, projectName);
   return html`<li class="jobs-item" data-job=${job.id} data-state=${job.state} aria-labelledby=${titleId}>
     <div class="jobs-row">
       <${Badge} level=${JOB_LEVELS[job.state] ?? "plain"}>
@@ -357,10 +360,10 @@ function when(job) {
 }
 
 /** What a job works on: its store, project, calls or objects; `null`: nothing to say. */
-function subject(job, health) {
+function subject(job, health, projectName) {
   const params = job.params ?? {};
   const store = job.store ? t(L.subject.store, { store: storeName(health, job.store) }) : null;
-  const project = params.project ? t(L.subject.project, { project: params.project }) : null;
+  const project = params.project ? t(L.subject.project, { project: projectName(params.project) ?? params.project }) : null;
   if (job.kind === "check" || job.kind === "download") return [calls(params), store].join(" · ");
   if (job.kind === "scan") {
     return [store, params.mode === "full" ? L.subject.full_scan : null, params.segment].filter(Boolean).join(" · ");

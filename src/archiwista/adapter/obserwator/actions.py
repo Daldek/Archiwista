@@ -547,6 +547,7 @@ def _option(option: Mapping[str, Any]) -> CommandOption:
         items=_items(option.get("items")),
         group=option.get("one_of"),
         path_role=cast(PathRole, role) if role in _PATH_ROLES else None,
+        label=option.get("label"),
     )
 
 

@@ -1507,6 +1507,8 @@
  *
  * @typedef {object} ProjectItem
  * @property {string} project - Project id: /projects/{project}.
+ * @property {string|null} id - The stable id the action log names the project by;
+ *   null while its file has none.
  * @property {string} name - The file's name; the directory's when the file is invalid.
  * @property {string} description
  * @property {"ok"|"invalid"|"unsupported_schema"} state - `invalid`: the file breaks a

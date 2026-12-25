@@ -405,14 +405,18 @@ class KartografAdapter:
             raise _unavailable(root, error) from error
 
     def describe_segment(self, segment: str) -> SourceSegment:
-        """Describe a segment with ``describe_segment`` (no disk access)."""
+        """Describe a segment with ``describe_segment`` (no disk access).
+
+        Its name is the Polish one, as a product's (``product_name``); a Kartograf
+        without ``SegmentInfo.name_pl`` has the English name alone.
+        """
         info = describe_segment(segment)
         return SourceSegment(
             segment=info.segment,
             product=info.product,
             country=info.country,
             dataset_key=info.dataset_key,
-            name=info.name,
+            name=getattr(info, "name_pl", info.name),
             known=info.known,
         )
 

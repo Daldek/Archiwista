@@ -388,7 +388,7 @@ def snapshots(images: Images) -> None:
     # after another isolated CLI scan of this same fixture.
     cli = str(Path(sys.executable).with_name("archiwista"))
     subprocess.run(
-        [cli, "own-scan", "--project", PROJECT_ID],
+        [cli, "file", "scan", "--project", PROJECT_ID],
         env=environment(images.root),
         cwd=images.root,
         check=True,

@@ -362,6 +362,7 @@ _PROJECT_AREA_EXAMPLE = {
 }
 _PROJECT_EXAMPLE = {
     "project": "raba",
+    "id": "7c2e9f4a1b3d5e60",
     "name": "Raba",
     "description": "Zlewnia Raby do Dobczyc",
     "state": "ok",
@@ -376,6 +377,10 @@ _PROJECT_EXAMPLE = {
     "layout": "en",
     "project_write": True,
 }
+_PROJECT_ID = (
+    "The stable id in the project's file, which the entries of the action log name"
+    " it by (`target`); null while the file has none or cannot be read."
+)
 _PROJECT_LAYOUT = (
     "The names of the project's folders, as its file's member `layout` marks"
     f" them: `en` (`{ENGLISH.areas}/`, `{ENGLISH.exports}/`, `{ENGLISH.data}/`,"
@@ -2698,6 +2703,7 @@ class ProjectItem(BaseModel):
     model_config = _examples(_PROJECT_EXAMPLE)
 
     project: str = Field(description="Project id: /projects/{project}.")
+    id: str | None = Field(description=_PROJECT_ID)
     name: str = Field(
         description="The file's name; the directory's when the file is invalid."
     )
@@ -2738,6 +2744,7 @@ def _project_fields(
     """Return what a listed project and its card share."""
     return {
         "project": project.key,
+        "id": None if project.access_key == project.directory else project.access_key,
         "name": project.name,
         "description": project.description,
         "state": project.state,
@@ -3160,6 +3167,7 @@ class ProjectCard(IndexAnswer):
     )
 
     project: str = Field(description="Project id: /projects/{project}.")
+    id: str | None = Field(description=_PROJECT_ID)
     name: str = Field(
         description="The file's name; the directory's when the file is invalid."
     )

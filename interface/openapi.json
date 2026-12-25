@@ -3821,6 +3821,18 @@
             ],
             "description": "Type of the items of an `array`."
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its name for a person, in the language of `description`; null when the producer gives none.",
+            "title": "Label"
+          },
           "maximum": {
             "anyOf": [
               {
@@ -3888,7 +3900,8 @@
           "maximum",
           "items",
           "group",
-          "path_role"
+          "path_role",
+          "label"
         ],
         "title": "CommandOptionItem",
         "type": "object"
@@ -10539,6 +10552,7 @@
                 "state": "closed"
               }
             ],
+            "id": "7c2e9f4a1b3d5e60",
             "layout": "en",
             "missing_pins": 0,
             "name": "Raba",
@@ -10621,6 +10635,18 @@
             },
             "title": "Groups",
             "type": "array"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stable id in the project's file, which the entries of the action log name it by (`target`); null while the file has none or cannot be read.",
+            "title": "Id"
           },
           "layout": {
             "$ref": "#/components/schemas/Layout",
@@ -10719,6 +10745,7 @@
           "stale",
           "stale_stores",
           "project",
+          "id",
           "name",
           "description",
           "state",
@@ -11092,6 +11119,7 @@
             },
             "description": "Zlewnia Raby do Dobczyc",
             "groups": 2,
+            "id": "7c2e9f4a1b3d5e60",
             "layout": "en",
             "missing_pins": 0,
             "name": "Raba",
@@ -11129,6 +11157,18 @@
             "description": "Groups of pinned versions.",
             "title": "Groups",
             "type": "integer"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stable id in the project's file, which the entries of the action log name it by (`target`); null while the file has none or cannot be read.",
+            "title": "Id"
           },
           "layout": {
             "$ref": "#/components/schemas/Layout",
@@ -11197,6 +11237,7 @@
         },
         "required": [
           "project",
+          "id",
           "name",
           "description",
           "state",
@@ -11313,6 +11354,7 @@
                 },
                 "description": "Zlewnia Raby do Dobczyc",
                 "groups": 2,
+                "id": "7c2e9f4a1b3d5e60",
                 "layout": "en",
                 "missing_pins": 0,
                 "name": "Raba",
@@ -17777,6 +17819,7 @@
                 },
                 "description": "Zlewnia Raby do Dobczyc",
                 "groups": 2,
+                "id": "7c2e9f4a1b3d5e60",
                 "layout": "en",
                 "missing_pins": 0,
                 "name": "Raba",

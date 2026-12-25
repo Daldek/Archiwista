@@ -15,6 +15,12 @@ command-line interface may change.
 - **A station has `station_code`, `longitude` and `latitude`** in the API and in `--json`, the names every
   tool of the ecosystem uses. `code`, `lon` and `lat` stay beside them with the same values, marked
   deprecated, until 0.15.0.
+- **„Zadania” and „Dziennik” name a project by its name**, not by its folder. A project in
+  `GET /projects` has `id`, the stable id of its file, which is the `target` of the log's entries.
+- **The options of a producer's command have Polish names** in the Store view and in the schedule, with an
+  Obserwator that gives them (`label` in `GET /commands`); an older one shows `datasets` or `years` as before.
+- **Kartograf's data sets have Polish names** in the Catalog, on the map and on the cards, with a Kartograf that
+  gives them (`name_pl`). The names change with the first scan after its update.
 - **A station can be named with its provider**: `--station IMGW:149190310` and
   `/stations/IMGW:149190310`, where the code alone means stations of several providers.
 - **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.

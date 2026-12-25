@@ -46,6 +46,7 @@ _PRODUCT_OPTION: dict[str, Any] = {
     "items": None,
     "group": None,
     "path_role": None,
+    "label": None,
 }
 _GEOMETRY_OPTION: dict[str, Any] = {
     "name": "geometry",
@@ -62,6 +63,7 @@ _GEOMETRY_OPTION: dict[str, Any] = {
     "items": None,
     "group": "area",
     "path_role": "input",
+    "label": None,
 }
 _OPTIONS: dict[str, Any] = {
     "product": "nmt",
@@ -166,6 +168,12 @@ class CommandOptionItem(BaseModel):
             " `path_outside_root`): the producer would open the path on the server."
         )
     )
+    label: str | None = Field(
+        description=(
+            "Its name for a person, in the language of `description`; null when the"
+            " producer gives none."
+        )
+    )
 
     @classmethod
     def of(cls, option: CommandOption) -> Self:
@@ -182,6 +190,7 @@ class CommandOptionItem(BaseModel):
             items=option.items,
             group=option.group,
             path_role=option.path_role,
+            label=option.label,
         )
 
 
