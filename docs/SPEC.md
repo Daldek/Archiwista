@@ -1,7 +1,7 @@
 # Archiwista — specification
 
 **Date:** 2026-10-17
-**Status:** living specification of release 0.13.0 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
+**Status:** living specification of release 0.14.0 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
 [`docs/DECISIONS.md`](DECISIONS.md); interface mockup: the `mockup/` directory
 (section 16)
 **Dependency:** Kartograf 0.15 (tag `v0.15.3` in release 0.11.1) — public API
