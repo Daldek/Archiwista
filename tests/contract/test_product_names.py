@@ -2,11 +2,13 @@
 
 The one table is ``archiwista.messages.product``. The products are those the producers'
 own lists name: a product a producer adds fails here until it has both names, and no
-view shows its key or the English name of a dataset instead.
+view shows its key or the English name of a dataset instead. Obserwator is an optional
+extra: without it Kartograf's products alone are checked.
 """
 
+from collections.abc import Callable
+
 import kartograf
-import obserwator
 import pytest
 
 from archiwista.product_names import product_name
@@ -28,18 +30,20 @@ def kartograf_products() -> set[str]:
 
 def obserwator_products() -> set[str]:
     """Return the families of Obserwator's datasets, as the index keys them."""
+    obserwator = pytest.importorskip("obserwator")
     return BUILT | {item.kind or item.slug for item in obserwator.datasets()}
 
 
 @pytest.mark.parametrize(
-    ("producer", "products"),
-    [("kartograf", kartograf_products()), ("obserwator", obserwator_products())],
+    ("producer", "listed"),
+    [("kartograf", kartograf_products), ("obserwator", obserwator_products)],
     ids=["kartograf", "obserwator"],
 )
 def test_every_product_of_a_producer_has_both_names(
-    producer: str, products: set[str]
+    producer: str, listed: Callable[[], set[str]]
 ) -> None:
     """None is missing, and the Polish name is not the English one."""
+    products = listed()
     english = {item: product_name(producer, item, "en") for item in sorted(products)}
     polish = {item: product_name(producer, item, "pl") for item in sorted(products)}
 
