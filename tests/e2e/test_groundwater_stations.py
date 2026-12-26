@@ -61,7 +61,7 @@ ROWS = """
     const text = (element) => element.textContent.replace(/\\s+/g, " ").trim();
     const type = row.querySelector(".c-st .cell-sub");
     return {
-      code: text(row.querySelector(".c-code .mono")),
+      station_code: text(row.querySelector(".c-code .mono")),
       type: text(type),
       shape: type.querySelector(".station-symbol").dataset.shape,
       location: text(row.querySelector(".c-loc .cell-sub")),

@@ -70,7 +70,7 @@ SHOWN_ROWS = """
         expanded: fold ? fold.getAttribute("aria-expanded") : null };
     }
     return {
-      code: text(row.querySelector(".c-code .mono")),
+      station_code: text(row.querySelector(".c-code .mono")),
       name: text(row.querySelector(".st-name")),
       lines: [...row.querySelectorAll(".st-var")].map((line) =>
         [text(line.querySelector(".st-key")), text(line.querySelector(".st-label"))]),
