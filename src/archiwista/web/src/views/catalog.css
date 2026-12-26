@@ -225,7 +225,7 @@
 .cat-grid.narrow .c-unit { grid-area: unit; max-width: 140px; }
 .cat-grid.narrow .c-act { grid-area: act; }
 .cat-grid.narrow .c-ver, .cat-grid.narrow .c-size, .cat-grid.narrow .c-store { display: none; }
-.cat-grid.narrow .cell-sub { display: none; }
+.cat-grid.narrow .cell-sub:not(.cat-detail) { display: none; }
 .cat-grid.narrow .cat-map { width: 24px; height: 24px; }
 .cat-grid.stations.narrow .cat-rows .cat-row {
   grid-template-columns: minmax(0, 1fr) auto auto;

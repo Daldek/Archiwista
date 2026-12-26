@@ -234,7 +234,8 @@ def test_an_export_copies_two_sets_into_flat_folders(
         assert os.stat(target / name).st_ino != os.stat(source).st_ino
     assert (target / f"{new}.prj").read_bytes() == b"PROJCS"
     readme = (target / README).read_text(encoding="utf-8")
-    assert "BDOT/0411.gpkg\n  produkt: bdot10k" in readme
+    bdot10k = "Baza danych obiektów topograficznych BDOT10k (landcover/pl_bdot10k_gpkg)"
+    assert f"BDOT/0411.gpkg\n  produkt: {bdot10k}" in readme
     assert "  zestaw: 2024, 2014\n" in readme
     assert f"  suma SHA-256: {pinned['old'].sha256}\n" in readme
     assert readme.endswith(f"\nŹródła danych i warunki korzystania\n- {ATTRIBUTION}\n")

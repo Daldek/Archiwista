@@ -316,7 +316,7 @@ function AccountMenu({ session, onSessionChange, onSignOut }) {
     <button type="button" ref=${toggle} class="btn sm account-toggle" aria-expanded=${open ? "true" : "false"}
       aria-controls=${ACCOUNT_PANEL} aria-label=${t(A.menu.open, { name: session.name })}
       onClick=${() => setOpen(!open)}>
-      <span>${session.name}</span><${Icon} name="down" size=${12} />
+      <${Icon} name="user" size=${15} className="account-icon" /><span>${session.name}</span><${Icon} name="down" size=${12} />
     </button>
     ${open
       ? html`<div id=${ACCOUNT_PANEL} class="account-panel" ref=${panel} onKeyDown=${onKeyDown}>

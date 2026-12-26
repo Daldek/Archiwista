@@ -18,7 +18,7 @@ the command line prints the same models (``--json``).
 
 import math
 import re
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Annotated, Any, Literal, Self
@@ -105,6 +105,7 @@ from archiwista.index.geometry import polygon_bounds
 from archiwista.jobs import JobKind, JobPage, JobRecord, JobState, LogTail, ScanHistory
 from archiwista.messages import current_language, message, with_detail
 from archiwista.previews.cache import CacheUsage
+from archiwista.product_names import product_name
 from archiwista.project_layout import ENGLISH, POLISH, Layout
 from archiwista.projects import (
     MAX_DESCRIPTION_CHARS,
@@ -161,9 +162,10 @@ _POLYGON: Geometry = {
 }
 _SEGMENT_EXAMPLE = {
     "path": _SEGMENT,
-    "label": "NMT 1 m · PL-1992 · EVRF2007",
+    "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
     "producer": "kartograf",
     "product": "nmt",
+    "product_name": "Digital terrain model",
     "country": "PL",
     "dataset_key": "pl.gugik.nmt_1m",
     "known": True,
@@ -348,6 +350,11 @@ _LISTED_SOURCE_EXAMPLE = {
     "default_root": _DEFAULT_ROOT_EXAMPLE,
     "default_data_root": None,
     "availability": ["nmt", "nmpt", "laz"],
+    "availability_names": {
+        "nmt": "Digital terrain model",
+        "nmpt": "Digital surface model",
+        "laz": "LIDAR point cloud",
+    },
 }
 _PROJECT_STORE_EXAMPLE = {
     "producer": "kartograf",
@@ -1065,9 +1072,17 @@ class Segment(BaseModel):
     path: str | None = Field(
         description="Segment path in the store; null for a producer without segments."
     )
-    label: str = Field(description="Producer's human-readable name of the segment.")
+    label: str = Field(
+        description="Producer's human-readable name of the segment, in Polish."
+    )
     producer: str = Field(description="Producer id, e.g. `kartograf`.")
     product: str | None = Field(description="Product, e.g. `nmt`.")
+    product_name: str | None = Field(
+        description=(
+            "Name of the product, in the language of the request; null for a segment"
+            " not recognised or a producer whose products Archiwista does not name."
+        )
+    )
     country: str | None = Field(description="Country code, e.g. `PL`.")
     dataset_key: str | None = Field(description="Producer's source key.")
     known: bool = Field(description="Whether the producer recognises the segment.")
@@ -1080,6 +1095,7 @@ class Segment(BaseModel):
             label=segment.name,
             producer=segment.producer,
             product=segment.product,
+            product_name=product_name(segment.producer, segment.product),
             country=segment.country,
             dataset_key=segment.dataset_key,
             known=segment.known,
@@ -1686,10 +1702,9 @@ class Product(BaseModel):
     name: str | None = Field(
         default=None,
         description=(
-            "The producer's name of the product (Obserwator: `Stacje"
-            " hydrologiczne` for `hydro`; Kartograf: a product of several"
-            " countries, `Numeryczny model terenu` for `nmt`); null when it names"
-            " none, and the product is named after its biggest segment."
+            "Name of the product, in the language of the request (`nmt`: `Digital"
+            " terrain model`, `Numeryczny model terenu`); null when its producer"
+            " names none, and the product is named after its biggest segment."
         ),
     )
     countries: list[str]
@@ -2018,6 +2033,12 @@ class SourceListItem(SourceInfo):
             " available or checks none."
         )
     )
+    availability_names: dict[str, str] = Field(
+        description=(
+            "Name of each product of `availability`, in the language of the request;"
+            " the product itself when its producer names none."
+        )
+    )
 
     @classmethod
     def listed(
@@ -2025,7 +2046,7 @@ class SourceListItem(SourceInfo):
         info: SourceInfo,
         root: DefaultRootInfo | None,
         data_root: DefaultRootInfo | None,
-        availability: tuple[str, ...],
+        availability: Mapping[str, str],
     ) -> Self:
         """Return the listing of a plugin: its state, default roots and products."""
         return cls(
@@ -2033,6 +2054,7 @@ class SourceListItem(SourceInfo):
             default_root=root,
             default_data_root=data_root,
             availability=list(availability),
+            availability_names=dict(availability),
         )
 
 

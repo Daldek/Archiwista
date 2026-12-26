@@ -24,7 +24,13 @@ from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 from kartograf.testing import build_fixture_store
-from playwright.sync_api import FloatRect, Locator, Page, ViewportSize, expect
+from playwright.sync_api import (
+    FloatRect,
+    Locator,
+    Page,
+    ViewportSize,
+    expect,
+)
 
 from archiwista.config import AppSettings, BasemapConfig, StoreConfig
 from tests.fixtures.basemap_pages import (
@@ -59,6 +65,7 @@ MANY_SLOTS = 5400
 # The map is still when its address has not changed for this long.
 STILL_S = 0.6
 WORLD = "-180,-85,180,85"
+FOOTPRINTS = "**/api/v1/map/footprints?*"
 HEALTH = """async () => {
   const token = sessionStorage.getItem("archiwista_csrf");
   const headers = { "X-Archiwista-CSRF": token };
@@ -93,6 +100,8 @@ HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
 """
 # A laptop's window: the panel's steps reach below its fold.
 SMALL: ViewportSize = {"width": 1280, "height": 600}
+LAPTOP: ViewportSize = {"width": 1366, "height": 768}
+PHONE: ViewportSize = {"width": 393, "height": 745}
 # The button over the zoom buttons that frames everything the filters match.
 EXTENT = "Pokaż cały zasięg danych"
 
@@ -125,8 +134,8 @@ def wait_indexed(page: Page) -> None:
         page.wait_for_timeout(250)
 
 
-def open_map(tab: Tab, served: Served, query: str = "") -> Page:
-    """Start a session, wait for the first scan and open the map view."""
+def open_map(tab: Tab, served: Served, query: str = "&show=all") -> Page:
+    """Start a session, wait for the first scan and open the map, all of it shown."""
     page = tab.page
     page.goto(served.token_url())
     wait_indexed(page)
@@ -463,7 +472,7 @@ def test_more_than_5000_footprints_aggregate_to_grid(
     # A link naming the store keeps its position: a position alone frames all.
     closer_in = f"store=zespol&center={lon:.5f},{lat:.5f}&zoom=11"
     with page.expect_response(re.compile("/api/v1/map/footprints")) as answered:
-        page.goto(f"{served.base}/?view=map&{closer_in}")
+        page.goto(f"{served.base}/?view=map&show=all&{closer_in}")
     closer = answered.value.json()
     expect(counter(page)).to_have_text(re.compile(r"^\d+ obrys\S* w widoku$"))
 
@@ -559,7 +568,7 @@ def test_online_basemap_from_local_tile_server_without_csp_violations(
         expect(page.get_by_role("navigation", name="Widoki")).to_be_visible()
         # A link naming the store keeps its position: the map stays still.
         poland = "store=zespol&center=19.0,52.0&zoom=6"
-        document = page.goto(f"{served.base}/?view=map&{poland}")
+        document = page.goto(f"{served.base}/?view=map&show=all&{poland}")
         expect(labels(page)).to_have_text(["Kafle testowe", NO_BASEMAP])
         expect(radio(page, NO_BASEMAP)).to_be_checked()
         wait_still(page)
@@ -749,11 +758,11 @@ def test_a_bookmarked_position_and_the_extent_button_frame_every_outline(
     total = api_get(page, f"/map/footprints?bbox={WORLD}&limit=5000")["total"]
     position = f"center={outline_centre(page)}&zoom=12"
 
-    page.goto(f"{served.base}/?view=map&{position}")
+    page.goto(f"{served.base}/?view=map&show=all&{position}")
     expect(counter(page)).to_have_text(outlines_in_view(total))
     wait_still(page)
     bookmarked = query_of(page)
-    page.goto(f"{served.base}/?view=map&store=zespol&{position}")
+    page.goto(f"{served.base}/?view=map&show=all&store=zespol&{position}")
     wait_still(page)
     shared = query_of(page)
     closer = shown(page)
@@ -761,10 +770,11 @@ def test_a_bookmarked_position_and_the_extent_button_frame_every_outline(
     expect(counter(page)).to_have_text(outlines_in_view(total))
     wait_still(page)
 
-    assert bookmarked == {"view": "map"}
-    assert shared == {"view": "map", "store": "zespol", **dict(parse_qsl(position))}
+    every = {"view": "map", "show": "all"}
+    assert bookmarked == every
+    assert shared == {**every, "store": "zespol", **dict(parse_qsl(position))}
     assert closer < total
-    assert query_of(page) == {"view": "map", "store": "zespol"}
+    assert query_of(page) == {**every, "store": "zespol"}
     tab.assert_clean()
 
 
@@ -786,8 +796,8 @@ def test_a_persons_move_writes_the_position_and_a_reload_keeps_it(
     expect(counter(page)).to_have_text(LOADED)
     wait_still(page)
 
-    assert framed == {"view": "map"}
-    assert set(moved) == {"view", "center", "zoom"}
+    assert framed == {"view": "map", "show": "all"}
+    assert set(moved) == {"view", "show", "center", "zoom"}
     assert query_of(page) == moved
     tab.assert_clean()
 
@@ -855,10 +865,10 @@ def test_a_product_of_two_countries_has_one_name(
     store = build_fixture_store(tmp_path / "store")
     served = serve(AppSettings(offline=True, stores=(zespol(store.root),)))
     page = open_map(tab, served)
-    products = page.get_by_role("group", name="Produkty w indeksie")
+    products = page.get_by_role("group", name="Dane w magazynie")
 
     expect(products.locator(".product-name")).to_have_text(
-        ["Wszystkie produkty", "Numeryczny model terenu"]
+        ["Pokaż wszystko", "Numeryczny model terenu"]
     )
     products.get_by_role("button", name="Numeryczny model terenu").click()
     page.get_by_text("Warianty (segmenty) (2)").click()
@@ -868,8 +878,121 @@ def test_a_product_of_two_countries_has_one_name(
     page.goto(f"{served.base}/?view=catalog&product=nmt")
 
     expect(page.get_by_label("Produkt", exact=True)).to_contain_text(
-        "nmt — Numeryczny model terenu"
+        "Numeryczny model terenu"
     )
+    tab.assert_clean()
+
+
+@pytest.mark.parametrize("size", [LAPTOP, PHONE], ids=["1366", "393"])
+def test_the_map_opens_empty_and_keeps_what_a_person_switches_on(
+    serve: Serve, tab: Tab, tmp_path: Path, size: ViewportSize
+) -> None:
+    """No outline before a choice; a product goes on and off; the browser keeps it."""
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    served = serve(offline_settings(store))
+    page = tab.page
+    page.set_viewport_size(size)
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
+    page.goto(served.token_url())
+    wait_indexed(page)
+    empty = page.locator(".map-hint-card").filter(has_text="Wybierz, co pokazać")
+    panel = page.get_by_role("complementary", name="Wybór")
+    products = panel.get_by_role("group", name="Dane w magazynie")
+    toggle = page.get_by_role("button", name="Wybór", exact=True)
+
+    page.goto(f"{served.base}/")
+    expect(empty).to_be_visible()
+    expect(page.locator("nogat-map-legend [data-part=files]")).to_have_count(0)
+    page.wait_for_timeout(700)
+    # The boxes that frame the map ask for one outline; nothing is asked to be drawn.
+    outlines = [url for url in asked if "/api/v1/map/" in url]
+    drawn = [url for url in outlines if "limit=1&" not in url]
+    assert drawn == []
+
+    if size is PHONE:
+        empty.get_by_role("button", name="Wybierz dane").click()
+    nmt = products.get_by_role("button", name="Numeryczny model terenu")
+    expect(nmt).to_have_attribute("aria-pressed", "false")
+    nmt.click()
+    expect(counter(page)).to_have_text(LOADED)
+    expect(empty).to_have_count(0)
+    assert query_of(page)["product"] == "nmt"
+
+    # The next map starts with the choice; a click on what is on switches it off.
+    page.goto(f"{served.base}/")
+    expect(counter(page)).to_have_text(LOADED)
+    assert query_of(page)["product"] == "nmt"
+    if size is PHONE:
+        toggle.click()
+    panel.get_by_role("button", name="Numeryczny model terenu").click()
+    expect(products.get_by_role("button", name="Pokaż wszystko")).to_be_visible()
+    assert "product" not in query_of(page)
+    page.goto(f"{served.base}/")
+    expect(empty).to_be_visible()
+
+    empty.get_by_role("button", name="Pokaż wszystko").click()
+    expect(counter(page)).to_have_text(LOADED)
+    assert query_of(page)["show"] == "all"
+    tab.assert_clean()
+
+
+def test_a_search_shows_its_files_and_the_catalog_its_result(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """A unit in the filters and „Pokaż na mapie” of a file draw their outlines."""
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    sheet = nmt_sheets(store)[0].unit
+    assert sheet is not None
+    served = serve(offline_settings(store))
+    page = open_map(tab, served, f"&unit={sheet}")
+    assert shown(page) >= 1
+
+    page.goto(f"{served.base}/?view=catalog")
+    page.get_by_role("link", name="Pokaż wynik na mapie").click()
+    expect(counter(page)).to_have_text(LOADED)
+    assert query_of(page)["show"] == "all"
+
+    page.goto(f"{served.base}/?view=catalog&q={sheet}")
+    page.get_by_role("button", name=re.compile("^Pokaż na mapie")).first.click()
+    expect(counter(page)).to_have_text(outlines_in_view(1))
+    assert query_of(page)["unit"] == sheet
+    tab.assert_clean()
+
+
+def test_outlines_over_one_another_do_not_add_up_in_colour(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """Sixteen files of one extent tint the map exactly as one file does."""
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    served = serve(offline_settings(store))
+    page = open_map(tab, served, "&product=nmt")
+    every = api_get(page, f"/map/footprints?bbox={WORLD}&product=nmt&limit=50")
+    square = [[20.0, 50.0], [20.2, 50.0], [20.2, 50.1], [20.0, 50.1], [20.0, 50.0]]
+    outline = {"type": "Polygon", "coordinates": [square]}
+    item = {**every["items"][0], "geometry": outline}
+
+    def tint(copies: int) -> tuple[bytes, bytes]:
+        """Return the pictures of the map inside the outlines and beside them."""
+        view = {**every, "items": [item] * copies, "total": copies}
+        page.route(FOOTPRINTS, lambda route: route.fulfill(json=view))
+        page.goto(f"{served.base}/?view=map&product=nmt&center=20.1,50.05&zoom=10")
+        expect(counter(page)).to_have_text(outlines_in_view(copies))
+        wait_still(page)
+        page.unroute(FOOTPRINTS)
+        box = map_box(page)
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        inside, beside = (
+            page.screenshot(clip={"x": left, "y": y, "width": 20, "height": 20})
+            for left in (x, x - 200)
+        )
+        return inside, beside
+
+    one, background = tint(1)
+    many, _ = tint(16)
+
+    assert one != background
+    assert many == one
     tab.assert_clean()
 
 

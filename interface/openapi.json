@@ -3052,10 +3052,11 @@
                   "country": "PL",
                   "dataset_key": "pl.gugik.nmt_1m",
                   "known": true,
-                  "label": "NMT 1 m · PL-1992 · EVRF2007",
+                  "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
                   "path": "nmt/pl_1992_1m_evrf2007",
                   "producer": "kartograf",
-                  "product": "nmt"
+                  "product": "nmt",
+                  "product_name": "Digital terrain model"
                 },
                 "slot": "nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "status": "ok",
@@ -10122,10 +10123,11 @@
                   "country": "PL",
                   "dataset_key": "pl.gugik.nmt_1m",
                   "known": true,
-                  "label": "NMT 1 m · PL-1992 · EVRF2007",
+                  "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
                   "path": "nmt/pl_1992_1m_evrf2007",
                   "producer": "kartograf",
-                  "product": "nmt"
+                  "product": "nmt",
+                  "product_name": "Digital terrain model"
                 },
                 "slots": 31000,
                 "store": "zespol",
@@ -10153,7 +10155,7 @@
                 "type": "null"
               }
             ],
-            "description": "The producer's name of the product (Obserwator: `Stacje hydrologiczne` for `hydro`; Kartograf: a product of several countries, `Numeryczny model terenu` for `nmt`); null when it names none, and the product is named after its biggest segment.",
+            "description": "Name of the product, in the language of the request (`nmt`: `Digital terrain model`, `Numeryczny model terenu`); null when its producer names none, and the product is named after its biggest segment.",
             "title": "Name"
           },
           "product": {
@@ -10215,10 +10217,11 @@
                       "country": "PL",
                       "dataset_key": "pl.gugik.nmt_1m",
                       "known": true,
-                      "label": "NMT 1 m · PL-1992 · EVRF2007",
+                      "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
                       "path": "nmt/pl_1992_1m_evrf2007",
                       "producer": "kartograf",
-                      "product": "nmt"
+                      "product": "nmt",
+                      "product_name": "Digital terrain model"
                     },
                     "slots": 31000,
                     "store": "zespol",
@@ -10276,10 +10279,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "slots": 31000,
             "store": "zespol",
@@ -12788,10 +12792,11 @@
             "country": "PL",
             "dataset_key": "pl.gugik.nmt_1m",
             "known": true,
-            "label": "NMT 1 m · PL-1992 · EVRF2007",
+            "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
             "path": "nmt/pl_1992_1m_evrf2007",
             "producer": "kartograf",
-            "product": "nmt"
+            "product": "nmt",
+            "product_name": "Digital terrain model"
           }
         ],
         "properties": {
@@ -12825,7 +12830,7 @@
             "type": "boolean"
           },
           "label": {
-            "description": "Producer's human-readable name of the segment.",
+            "description": "Producer's human-readable name of the segment, in Polish.",
             "title": "Label",
             "type": "string"
           },
@@ -12857,6 +12862,18 @@
             ],
             "description": "Product, e.g. `nmt`.",
             "title": "Product"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of the product, in the language of the request; null for a segment not recognised or a producer whose products Archiwista does not name.",
+            "title": "Product Name"
           }
         },
         "required": [
@@ -12864,6 +12881,7 @@
           "label",
           "producer",
           "product",
+          "product_name",
           "country",
           "dataset_key",
           "known"
@@ -13786,10 +13804,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "slot": "nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
             "stale": false,
@@ -14201,10 +14220,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "slot": "nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
             "status": "ok",
@@ -14704,6 +14724,11 @@
                   "nmpt",
                   "laz"
                 ],
+                "availability_names": {
+                  "laz": "LIDAR point cloud",
+                  "nmpt": "Digital surface model",
+                  "nmt": "Digital terrain model"
+                },
                 "default_root": {
                   "exists": true,
                   "marked": true,
@@ -14748,6 +14773,11 @@
               "nmpt",
               "laz"
             ],
+            "availability_names": {
+              "laz": "LIDAR point cloud",
+              "nmpt": "Digital surface model",
+              "nmt": "Digital terrain model"
+            },
             "default_root": {
               "exists": true,
               "marked": true,
@@ -14774,6 +14804,14 @@
             },
             "title": "Availability",
             "type": "array"
+          },
+          "availability_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Name of each product of `availability`, in the language of the request; the product itself when its producer names none.",
+            "title": "Availability Names",
+            "type": "object"
           },
           "default_data_root": {
             "anyOf": [
@@ -14877,7 +14915,8 @@
           "fix",
           "default_root",
           "default_data_root",
-          "availability"
+          "availability",
+          "availability_names"
         ],
         "title": "SourceListItem",
         "type": "object"
@@ -19792,10 +19831,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "sidecar": {
               "schema": "kartograf-meta/1",
@@ -20874,7 +20914,7 @@
     },
     "/availability": {
       "get": {
-        "description": "Return the last report of what the source has for an area and a product.\n\nRead from the index, never from the network: `checked_at` says when the\nsource was asked. Its rows rank the variants of each year; the fixed\ndimensions (`horizontal`, `resolution`, `vertical_crs`) leave a year without\nthem `no_data`, and a `store` gives each variant its store badge. An\nunknown area, a store that is not configured, and an area without a report\nof the product, are `404`.",
+        "description": "Return the last report of what the source has for an area and a product.\n\nRead from the index, never from the network: `checked_at` says when the\nsource was asked. Its rows rank the variants of each year; the fixed\ndimensions (`horizontal`, `resolution`, `vertical_crs`) leave a year without\nthem `no_data`, and a `store` gives each variant its store badge. An area\nwithout a report of the product answers `204` with no body; an unknown area\nand a store that is not configured are `404`.",
         "operationId": "get_availability",
         "parameters": [
           {
@@ -21048,6 +21088,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "204": {
+            "description": "The index has no report of the area and the product yet."
           },
           "400": {
             "content": {

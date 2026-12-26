@@ -1651,9 +1651,9 @@ export function fileAddress(file) {
  * @param {AvailabilityQuery} query - `area_id`, `product`, `producer`; `store`
  *   gives each variant its store badge.
  * @param {RequestOptions} [options]
- * @returns {Promise<AvailabilityInfo>}
- * @throws {ApiError} `404 not_found`: no report of the area and the product
- *   (also an unknown area or a store that is not configured).
+ * @returns {Promise<AvailabilityInfo|null>} `null` (`204`): no report of the area and
+ *   the product yet.
+ * @throws {ApiError} `404 not_found`: an unknown area or a store that is not configured.
  */
 export function getAvailability(query, { signal } = {}) {
   return request("GET", "/availability", { query, signal });

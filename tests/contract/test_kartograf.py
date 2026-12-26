@@ -813,23 +813,16 @@ def test_sheet_grid_outlines_each_zone_on_its_own_side(
     )
 
 
-def test_every_product_of_several_countries_has_a_name(
+def test_a_segment_is_named_in_polish_with_the_words_of_its_variant(
     adapter: KartografAdapter,
 ) -> None:
-    """Kartograf's own list of sources: none is left to be named after a dataset."""
-    listing = " list-sources"
-    commands = [command.name for command in kartograf.list_commands().commands]
-    groups = [name.removesuffix(listing) for name in commands if name.endswith(listing)]
-    countries: dict[str, set[str]] = {}
-    for group in groups:
-        for source in kartograf.list_sources(group=group).sources:
-            countries.setdefault(source.product, set()).add(source.country)
-    shared = {product for product, held in countries.items() if len(held) > 1}
+    """Kartograf's Polish name of the dataset; ``clay`` and ``mean`` in words."""
+    clay = adapter.describe_segment("soil/global_soilgrids_clay_0-5cm_mean")
+    topography = adapter.describe_segment("landcover/pl_bdot10k_gpkg")
 
-    named = {product for product in countries if adapter.product_name(product)}
-
-    assert "nmt" in shared
-    assert named == shared
+    assert clay.name.startswith("SoilGrids - ")
+    assert clay.name.endswith(" · zawartość iłu · 0–5 cm · średnia")
+    assert topography.name == "BDOT10k - baza danych obiektów topograficznych · GPKG"
 
 
 def test_countries_of_a_border_area(adapter: KartografAdapter) -> None:
