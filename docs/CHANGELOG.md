@@ -5,7 +5,7 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [0.12.0] - 2026-12-26
+## [Unreleased]
 
 ### Changed
 
@@ -23,6 +23,24 @@ command-line interface may change.
   the new `product_name` of a segment and the new `availability_names` of `GET /sources`.
 - `GET /availability` answers `204` while the index has no report of the area and the product; it was `404`,
   which it stays for an unknown area or store.
+- Kartograf is pinned at `v0.16.2` (0.12.0 pinned `v0.16.0`). A Czech surface model at 0.5 m can be
+  downloaded again, a CORINE GeoTIFF with a key of CLMS is no longer refused, and „Sprawdź u źródła” of a large
+  area takes seconds, not minutes.
+
+### Fixed
+
+- **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
+  top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
+- Outlines of files over one another no longer add up to a dark colour that hides the map.
+- The mark of Kartograf in the menu „Aplikacje”.
+- **A download in Poland and Czechia says when the file of one country is missing**: it ends „zakończone
+  częściowo”, names the country and why, and can be repeated. Until Kartograf 0.16.2 it ended as a success with
+  a warning.
+
+## [0.12.0] - 2026-12-26
+
+### Changed
+
 - **`NOGAT_LOG_LEVEL` and `log_level` of `nogat.toml` set the level of a command's log**, after
   `--verbose` and `--quiet` and `ARCHIWISTA_LOG_LEVEL`; a value that names no level is refused
   (Nogat AGI-3.18). `interface/cli.json` names the release that removes each old name.
@@ -89,10 +107,6 @@ command-line interface may change.
 
 ### Fixed
 
-- **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
-  top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
-- Outlines of files over one another no longer add up to a dark colour that hides the map.
-- The mark of Kartograf in the menu „Aplikacje”.
 - **A scan that reads the series again takes less time**, as the first one after an update does and
   every one after a new day of hourly data. The years of a variable with thousands of gaps were
   counted by walking all its gaps once for each year; now once. On a share the monthly indexes of

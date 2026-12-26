@@ -63,6 +63,40 @@ from tests.fixtures.permissions import (
 
 STORE = "pomiary"
 WAIT_S = 60.0
+# What a run of ``--country auto`` leaves when the file of one country is missing.
+PARTIAL_DOWNLOAD = {
+    "counts": {"new": 1},
+    "failed": 1,
+    "files": [
+        {
+            "call": 0,
+            "path": "nmt/pl_1992_1m_evrf2007/wycinek.tif",
+            "version_path": None,
+            "sha256": "ab" * 32,
+            "status": "new",
+            "size_bytes": 4096,
+        }
+    ],
+    "items": [
+        {
+            "call": 0,
+            "id": "CZ",
+            "status": "failed",
+            "code": "source_unavailable",
+            "reason": None,
+            "message": "CUZK 503",
+        }
+    ],
+    "calls": [],
+}
+# The summary the plan window and „Szczegóły” show, drawn by the page's own module.
+DOWNLOAD_SUMMARY = """async (result) => {
+  const { downloadSummary } = await import("/static/src/views/cards.js");
+  const { render } = await import("/static/src/ui.js");
+  const place = Object.assign(document.createElement("div"), { id: "partial" });
+  document.querySelector("main").append(place);
+  render(downloadSummary({ result }), place);
+}"""
 FINISHED = ("succeeded", "partial", "failed", "interrupted", "cancelled")
 # Stations: Olga's and Igor's planned downloads share the first; the second is
 # only Igor's plan; the third his download without a plan.
@@ -514,3 +548,22 @@ def test_retry_of_a_job_only_an_administrator_retries_is_disabled_with_its_reaso
         assert retried["id"] != jobs["scan"]
         assert (retried["actor"], retried["params"]["mode"]) == ("local", "full")
     engine_tab.assert_clean()
+
+
+def test_the_missing_country_of_a_partial_download_is_named(
+    tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """One country's file is there, the other one's failed: its name and the reason."""
+    paths, _, _ = team_paths(tmp_path)
+    registry = load_registry(cache_dir=paths.cache_dir)
+    page = tab.page
+    with serving(paths, registry=registry) as (server, _):
+        served = Served(server, paths)
+        open_jobs(page, served, served.token_url())
+        page.evaluate(DOWNLOAD_SUMMARY, PARTIAL_DOWNLOAD)
+
+        summary = page.locator("#partial")
+        expect(summary).to_contain_text("nmt/pl_1992_1m_evrf2007/wycinek.tif")
+        expect(summary.locator(".job-failed")).to_contain_text("Czechy")
+        expect(summary.locator(".job-failed")).to_contain_text("CUZK 503")
+    tab.assert_clean()

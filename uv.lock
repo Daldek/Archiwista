@@ -58,7 +58,7 @@ wheels = [
 
 [[package]]
 name = "archiwista"
-version = "0.12.0"
+version = "0.13.0.dev0"
 source = { editable = "." }
 dependencies = [
     { name = "affine" },
@@ -100,7 +100,7 @@ requires-dist = [
     { name = "affine", specifier = ">=3,<4" },
     { name = "argon2-cffi", specifier = ">=23.1,<26" },
     { name = "fastapi", specifier = ">=0.115,<1" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.16.0" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.16.2" },
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.7,<3" },
     { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.14.0" },
     { name = "packaging", specifier = ">=24" },
@@ -836,8 +836,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.16.0"
-source = { git = "https://github.com/Daldek/Kartograf?rev=v0.16.0#065639d2f437ce3967a6346e38ac8300f57872b7" }
+version = "0.16.2"
+source = { git = "https://github.com/Daldek/Kartograf?rev=v0.16.2#0d1330c9c503afa64d9b5cf723d58014f124ea91" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
