@@ -209,7 +209,7 @@ def test_keys_move_by_year_and_row_and_fold_a_station(
     page = open_session(engine_tab, served)
     stations = timeline(page, kind="hydro", dataset=DAILY)
     series = stations[0]["series"][0]
-    keys = [variable["key"] for variable in series["variables"]]
+    names = [variable["name"] for variable in series["variables"]]
     columns = series["years"]["to"] - series["years"]["from"] + 1
     open_timeline(page, served, product="hydro")
     shown(page, len(stations))
@@ -218,7 +218,7 @@ def test_keys_move_by_year_and_row_and_fold_a_station(
     # Act
     first.get_by_role("rowheader").focus()
     page.keyboard.press("Enter")
-    expanded = shown(page, len(stations) + len(keys))
+    expanded = shown(page, len(stations) + len(names))
     moves = []
     for key in ("ArrowDown", "ArrowRight", "ArrowRight", "End", "Home", "ArrowUp"):
         page.keyboard.press(key)
@@ -228,9 +228,12 @@ def test_keys_move_by_year_and_row_and_fold_a_station(
 
     # Assert
     assert expanded[0]["expanded"] == "true"
-    children = expanded[1 : 1 + len(keys)]
-    assert [row["level"] for row in children] == [2] * len(keys)
-    assert [row["head"].split()[0] for row in children] == keys
+    children = expanded[1 : 1 + len(names)]
+    assert [row["level"] for row in children] == [2] * len(names)
+    assert all(
+        row["head"].startswith(f"{name} ")
+        for row, name in zip(children, names, strict=True)
+    )
     assert [row["cells"] for row in children] == [
         [year["cell"] for year in variable["years"]] for variable in series["variables"]
     ]
