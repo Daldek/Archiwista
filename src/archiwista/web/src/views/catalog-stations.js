@@ -443,7 +443,7 @@ function filterText(name, value, datasets, storeNames) {
   if (name === "active") return F[`active_${value}`] ?? value;
   if (name === "river_scope") return F.river_tributaries;
   const variables = datasets.flatMap((item) => item.variables);
-  const named = (key) => variables.find((item) => item.key === key || item.variable === key)?.name ?? key;
+  const named = (key) => variables.find((item) => item.key === key)?.name ?? key;
   const one = {
     meteo_kind: (item) => F.meteo_kinds[item] ?? item,
     variable: named,
