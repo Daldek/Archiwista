@@ -3081,18 +3081,6 @@ MESSAGES = {
         "greatest value",
         "największa wartość",
     ),
-    "station_period_winter": Text(
-        "winter half-year",
-        "półrocze zimowe",
-    ),
-    "station_period_summer": Text(
-        "summer half-year",
-        "półrocze letnie",
-    ),
-    "station_period_annual": Text(
-        "year",
-        "rok",
-    ),
     "station_active_true": Text(
         "yes",
         "tak",

@@ -697,7 +697,7 @@ class ExportFolderAdapter(Protocol):
 
 @runtime_checkable
 class ProductNameAdapter(Protocol):
-    """Optional capability: the producer's name of a product for people.
+    """Optional capability: the name of a producer's product for people.
 
     A product groups segments (Kartograf's variants, Obserwator's datasets of
     one family); without the capability, or without an answer, a product is
@@ -706,9 +706,9 @@ class ProductNameAdapter(Protocol):
     """
 
     def product_name(self, product: str) -> str | None:
-        """Return the Polish name of ``product``; ``None`` leaves the default.
+        """Return the name of ``product``; ``None`` leaves the default.
 
-        Offline, no disk access.
+        In the language of the call (Polish on the page). Offline, no disk access.
         """
         ...
 

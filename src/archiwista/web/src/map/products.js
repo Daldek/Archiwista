@@ -1,18 +1,15 @@
 /**
- * Products of the index for people (docs/SPEC.md 6.3, SPEC 13 criterion 6):
- * the producer's name of the product or of its main segment, with the product key
- * and the segments one click away. Nothing is guessed: a product exists only
+ * Products of the index for people (docs/SPEC.md 6.3, SPEC 13 criterion 6): their names
+ * come from the API, from one table for every view (`product_name`, `name`); a product of
+ * a producer without names has that of its main segment. Nothing is guessed: a product exists only
  * when the index has a file of it.
  */
 
 import { map as L } from "../labels/map.js";
 
 /**
- * The name of a product: the producer's name of it (`name`: Obserwator's
- * „Stacje hydrologiczne”, Kartograf's „Numeryczny model terenu” of several
- * countries' data), else its biggest segment's name up to the variant
- * details (` · PL-1992 · EVRF2007`), e.g. „BDOT10k -
- * topographic objects database” for `bdot10k`.
+ * The name of a product (`name`: „Stacje hydrologiczne”, „Numeryczny model terenu”),
+ * else its biggest segment's name up to the variant details (` · PL-1992 · EVRF2007`).
  *
  * @param {import("../types.js").Product} product
  * @returns {string}
@@ -46,4 +43,18 @@ export function productNames(products) {
 export function productStores(product, stores) {
   const holding = new Set(product.segments.map((segment) => segment.store));
   return stores.filter((store) => holding.has(store));
+}
+
+/**
+ * The name of a file's product and what its segment adds to it: the words of its variant
+ * („zawartość iłu · 0–5 cm · średnia”), else the name of its dataset („Dane hydrologiczne
+ * dobowe”).
+ *
+ * @param {import("../types.js").Segment} segment
+ * @returns {{name: string, detail: string|null}}
+ */
+export function segmentTitle(segment) {
+  if (!segment.product_name) return { name: segment.label, detail: null };
+  const [dataset, ...words] = segment.label.split(" · ");
+  return { name: segment.product_name, detail: words.join(" · ") || dataset };
 }

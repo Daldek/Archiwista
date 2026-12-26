@@ -31,6 +31,11 @@ command-line interface may change.
   Obserwator that gives them (`label` in `GET /commands`); an older one shows `datasets` or `years` as before.
 - **Kartograf's data sets have Polish names** in the Catalog, on the map and on the cards, with a Kartograf that
   gives them (`name_pl`). The names change with the first scan after its update.
+- **The variables of stations have names, in Polish and in English**: „stan wody”, „największy przepływ, półrocze
+  zimowe” instead of `H` and `Q_max@winter` in „Kolor punktów”, the filters and the timeline of the Catalog, on
+  the station card, its chart and the comparison. The names are Obserwator's; the key is in the tooltip. In the
+  API each variable has `name`. More than six variables are a list to choose from. „Brak danych” names up to three
+  variables the station has and counts more of them.
 - **A station can be named with its provider**: `--station IMGW:149190310` and
   `/stations/IMGW:149190310`, where the code alone means stations of several providers.
 - **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.
@@ -44,6 +49,20 @@ command-line interface may change.
 
 ### Changed
 
+- **The map opens empty and shows what a person switches on.** „Produkt i filtry” lists the kinds of data
+  as switches, with „Pokaż wszystko” above them (`show=all` in the address); a second click switches one
+  off. The browser keeps the choice for the next time. A search, a unit code, „Pokaż na mapie” and
+  „Pokaż wynik na mapie” of the Catalog show their files by themselves. An old link without a product
+  opens the empty map.
+- **Every product of Kartograf and Obserwator has one name, in Polish and in English**: in the filters, the
+  lists, the cards, on the map, at the source, in „Zadania” and in the `README.txt` of an export. The page
+  mixed Polish names, English ones and keys such as `nmt`; the keys are now one click away. The words of a
+  soil variant are Polish too („zawartość iłu · 0–5 cm · średnia”). The names of the segments change with
+  the first scan after the update. Groundwater stations are „Stacje hydrogeologiczne”.
+- The API names products in the language of the request: `name` of `GET /products` (it was Polish always),
+  the new `product_name` of a segment and the new `availability_names` of `GET /sources`.
+- `GET /availability` answers `204` while the index has no report of the area and the product; it was `404`,
+  which it stays for an unknown area or store.
 - **`archiwista version list-pinned` refuses to answer when the settings name no project directory**
   (`data_error`, reason `no_project_dirs`, exit code 7) instead of printing an empty list with exit code 0.
   Its JSON has `listed_at`, the time at which the reading of the projects began.
@@ -65,6 +84,15 @@ command-line interface may change.
 
 ### Fixed
 
+- **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
+  top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
+- On a phone the comparison of stations and the chart of a station card are as wide as the screen. The chips of
+  the Catalog's active filters name a dataset and its states, not their keys.
+- Outlines of files over one another no longer add up to a dark colour that hides the map.
+- The mark of Kartograf in the menu „Aplikacje”.
+- **A download in Poland and Czechia says when the file of one country is missing**: it ends „zakończone
+  częściowo”, names the country and why, and can be repeated. Until Kartograf 0.16.2 it ended as a success with
+  a warning.
 - The preview of an own file in a folder that may not be read says so (`unreadable`), not that the file is missing.
 - The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
   file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK from its next release. Every size was

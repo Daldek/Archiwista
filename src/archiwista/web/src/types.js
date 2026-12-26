@@ -323,10 +323,10 @@
  * A producer plugin of `GET /sources`: its state, its default store root, its default
  * data root (null for a producer without one, as Kartograf, or an unavailable plugin) and
  * the products whose availability at the source it checks (`POST /availability`), in
- * its order; none when the plugin is not available or checks none.
+ * its order, with their names; none when the plugin is not available or checks none.
  *
  * @typedef {SourceInfo & {default_root: DefaultRoot|null, default_data_root: DefaultRoot|null,
- *   availability: string[]}} SourceListItem
+ *   availability: string[], availability_names: Object<string, string>}} SourceListItem
  */
 
 /**
@@ -613,6 +613,8 @@
  * @property {string} label - Producer's human-readable name of the segment.
  * @property {string} producer - Producer id, e.g. `kartograf`.
  * @property {string|null} product - Product, e.g. `nmt`.
+ * @property {string|null} product_name - Name of the product; null for a segment not
+ *   recognised or a producer whose products Archiwista does not name.
  * @property {string|null} country - Country code, e.g. `PL`.
  * @property {string|null} dataset_key - Producer's source key.
  * @property {boolean} known - Whether the producer recognises the segment.
@@ -939,6 +941,7 @@
  *
  * @typedef {object} DatasetVariable
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable - `H`, `Q`, `T`, `P`, `Tmax`…
  * @property {string} unit - Unit of its values, e.g. `m3/s`.
  * @property {string|null} period - Half-year period of a characteristic.
@@ -1063,6 +1066,7 @@
  *
  * @typedef {object} VariableCoverage
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {string|null} period - Half-year period of a characteristic.
@@ -1157,6 +1161,7 @@
  *
  * @typedef {object} ChartChoiceVariable
  * @property {string} key - The `variable` of the chart (`Q`).
+ * @property {string} name - For a person, in the request's language.
  * @property {string} unit
  * @property {string|null} first - Its first day with a value.
  * @property {string|null} last - Its last day with a value.
@@ -1257,6 +1262,7 @@
  *
  * @typedef {object} ChartVariable
  * @property {string} key
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {ChartPoint[]|AnnualPoint[]} points - One a unit, or one an interval;
@@ -1419,6 +1425,7 @@
  *
  * @typedef {object} TimelineVariable
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {string|null} period - Half-year period of a characteristic.

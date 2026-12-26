@@ -34,7 +34,7 @@
 import { listStations, listStationTimeline } from "../api.js";
 import { count, int, unitText } from "../format.js";
 import { catalog as L } from "../labels/catalog.js";
-import { providerName, T, t, variableName } from "../labels/index.js";
+import { providerName, T, t, variableTitle } from "../labels/index.js";
 import {
   COMPARE_VIEW,
   compareParams,
@@ -345,7 +345,7 @@ export function CatalogStations(props) {
         <span class="cat-api"><${Tech} value=${[[L.result.api_title, api]]}>
           <span class="faint">${L.result.api}</span></${Tech}></span>
       </div>
-      ${!panel && active.length ? html`<${ActiveFilters} names=${active} params=${params} />` : null}
+      ${!panel && active.length ? html`<${ActiveFilters} names=${active} params=${params} datasets=${datasets} storeNames=${storeNames} />` : null}
       <${Notes} counts=${counts} location=${location} pages=${pages} />
     </div>
     <div class="cat-body">${body}</div>
@@ -420,18 +420,43 @@ function Groups({ counts, location, area }) {
 }
 
 /** Active filters as chips while the panel is closed; × removes one. */
-function ActiveFilters({ names, params }) {
+function ActiveFilters({ names, params, datasets, storeNames }) {
   return html`<div class="chip-row cat-active" role="group" aria-label=${L.filters.active}>
     ${names.map((name) => {
       const label = S.filters[name] ?? L.filters[name] ?? name;
       const text = typeof label === "string" ? label : name;
       return html`<button type="button" key=${name} class="chip" onClick=${() => setParams({ [name]: null })}
         title=${t(L.filters.remove, { name: text })} aria-label=${t(L.filters.remove, { name: text })}>
-        <span class="muted">${text}:</span> <b>${params[name]}</b>
+        <span class="muted">${text}:</span> <b>${filterText(name, params[name], datasets, storeNames)}</b>
         <${Icon} name="x" size=${12} />
       </button>`;
     })}
   </div>`;
+}
+
+/** The value of a filter for a person: names of datasets, variables, kinds and states. */
+function filterText(name, value, datasets, storeNames) {
+  const F = S.filters;
+  if (name === "store") return storeNames?.get(value) ?? value;
+  if (name === "dataset") return datasets.find((item) => item.dataset === value)?.name ?? value;
+  if (name === "kind") return F.kinds[value] ?? value;
+  if (name === "active") return F[`active_${value}`] ?? value;
+  if (name === "river_scope") return F.river_tributaries;
+  const variables = datasets.flatMap((item) => item.variables);
+  const named = (key) => variables.find((item) => item.key === key)?.name ?? key;
+  const one = {
+    meteo_kind: (item) => F.meteo_kinds[item] ?? item,
+    variable: named,
+    coverage: (item) => {
+      const [key, state] = item.split(":");
+      return `${named(key)}: ${F.states[state] ?? state}`;
+    },
+    min_complete_years: (item) => {
+      const [key, years] = item.split(":");
+      return `${named(key)}: ${years}`;
+    },
+  }[name];
+  return one ? value.split(",").map(one).join(", ") : value;
 }
 
 /** Notes above the list: the stations the coverage filters hide, the group without a position, a changed index. */
@@ -710,7 +735,7 @@ function groupHeading(item, props) {
   </div>`;
 }
 
-/** A line per variable of each series: the fill of its state, its key, label and full years. */
+/** A line per variable of each series: the fill of its state, its name, label and full years. */
 function coverageLines(item, datasetNames) {
   if (!item.series.length) return html`<span class="st-line faint">${S.no_series}</span>`;
   const several = item.series.length > 1;
@@ -719,13 +744,13 @@ function coverageLines(item, datasetNames) {
     Object.values(series.coverage).map(
       (variable) => html`<span class="st-line st-var" key=${`${series.dataset}/${variable.key}`}
         title=${t(S.variable_title, {
-          variable: variableName(variable.variable),
+          variable: variableTitle(variable),
           unit: unitText(variable.unit),
           label: variable.label,
         })}>
         <${StationSymbol} shape=${shape} state=${variable.state} size=${12} />
         ${several ? html`<span class="faint">${datasetNames.get(series.dataset) ?? series.dataset} · </span>` : null}
-        <b class="st-key">${variable.key}</b>
+        <b class="st-key">${variable.name}</b>
         <span class="st-label">${variable.label}</span>
         <span class="faint st-full"> · ${count(variable.complete_years, S.full_years)}</span>
       </span>`,

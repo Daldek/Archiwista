@@ -143,6 +143,7 @@ export function compareParams(stations, choice = {}) {
  *   one (`dataset`), else the first; `null` without any.
  * @property {string|null} color - Key of the "Kolor punktów" variable
  *   (`color`), else the dataset's first.
+ * @property {string|null} colorName - That variable's name for a person.
  * @property {string|null} kind - The station kind of the product.
  * @property {string[]} meteoKinds - The type chips that are on; none: every type.
  * @property {"hydrological"|"calendar"|null} yearType - Of the address.
@@ -167,12 +168,13 @@ export function stationChoice(params, product, answer) {
   });
   const dataset = datasets.find((item) => item.dataset === params.dataset) ?? datasets[0] ?? null;
   const variables = dataset?.variables ?? [];
-  const color = (variables.find((item) => item.key === params.color) ?? variables[0])?.key ?? null;
+  const color = variables.find((item) => item.key === params.color) ?? variables[0];
   const chosen = (params.meteo_kind ?? "").split(",");
   return {
     datasets,
     dataset,
-    color,
+    color: color?.key ?? null,
+    colorName: color?.name ?? null,
     kind: STATION_KINDS.includes(product) ? product : null,
     meteoKinds: METEO_KINDS.filter((kind) => chosen.includes(kind)),
     yearType: YEAR_TYPES.includes(params.year_type) ? params.year_type : null,
@@ -232,7 +234,7 @@ export function stationState(station, variable) {
 
 /**
  * The name of a station's type for people: "wodowskaz", "posterunek opadowy",
- * "stacja wód podziemnych: źródło"…
+ * "stacja hydrogeologiczna: źródło"…
  *
  * @param {{kind: string|null, meteo_kind: string|null,
  *   groundwater_kind?: string|null}} station

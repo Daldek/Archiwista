@@ -34,7 +34,7 @@ import { useApp } from "../context.js";
 import { count, day, int, unitText, unitTime } from "../format.js";
 import { useResource } from "../hooks.js";
 import { catalog as C } from "../labels/catalog.js";
-import { providerName, T, t, variableName } from "../labels/index.js";
+import { providerName, T, t, variableTitle } from "../labels/index.js";
 import { station as L } from "../labels/station.js";
 import {
   COMPARE_VIEW,
@@ -379,7 +379,7 @@ function SeriesCoverage({ series, name, shape }) {
  */
 function VariableLine({ variable, shape, forms, hourly = false }) {
   const gap = variable.longest_gap;
-  const { key, label } = variable;
+  const { name, label } = variable;
   const unit = unitText(variable.unit);
   let longest = null;
   if (gap && variable.state === "gaps") {
@@ -388,13 +388,10 @@ function VariableLine({ variable, shape, forms, hourly = false }) {
     const units = count(gap.units, forms);
     longest = t(L.coverage.longest_gap, { from: unitTime(gap.from), to: unitTime(gap.to), units });
   }
-  const name = T.common.variables[key];
-  const variableTitle = variableName(variable.variable);
-  const title = t(L.coverage.variable_title, { variable: variableTitle, unit, label });
+  const title = t(L.coverage.variable_title, { variable: variableTitle(variable), unit, label });
   return html`<li class="sc-var" title=${title}>
     <${StationSymbol} shape=${shape} state=${variable.state} size=${13} />
-    <b class="sc-key mono">${key}</b>
-    ${name ? html`<span class="sc-name">${name}</span>` : null}
+    <b class="sc-key">${name}</b>
     <span class="faint">${unit}</span>
     <span class="sc-label">${label}</span>
     <span class="faint sc-full">· ${count(variable.complete_years, L.coverage.full_years)}</span>

@@ -114,7 +114,7 @@ def _text(found: StationCoverage, key: str) -> str:
             "Q",
             None,
             None,
-            "brak danych (tylko H, T) · nieznane: 1951–2023",
+            "brak danych (tylko stan wody, temperatura wody) · nieznane: 1951–2023",
             id="hydro-no-q-with-h",
         ),
         pytest.param(
@@ -204,7 +204,7 @@ def _text(found: StationCoverage, key: str) -> str:
             "T",
             "calendar",
             (2004, 2006),
-            "brak danych (tylko H, Q) · nieznane: 2005",
+            "brak danych (tylko stan wody, przepływ) · nieznane: 2005",
             id="chmu-no-t",
         ),
         pytest.param(

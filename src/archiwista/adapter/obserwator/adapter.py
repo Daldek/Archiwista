@@ -69,6 +69,7 @@ from obserwator import (
     get_dataset,
     get_provider,
     iter_store,
+    list_variables,
     provider_origin,
     providers,
     read_catalog,
@@ -87,7 +88,8 @@ from archiwista.errors import (
     SourceUnavailableError,
     UnsupportedError,
 )
-from archiwista.messages import message, with_detail
+from archiwista.messages import both, message, with_detail
+from archiwista.product_names import product_name
 from archiwista.sources import (
     ActionPlan,
     ActionProgress,
@@ -128,7 +130,7 @@ from archiwista.sources.markers import (
     directory_field,
     foreign_markers,
 )
-from archiwista.values import as_mapping, as_text
+from archiwista.values import as_mapping, as_polish, as_text
 from archiwista.vocabulary import height_system
 
 # The marker of each root, and the schema of the marker, by whether it is the
@@ -442,21 +444,12 @@ class ObserwatorAdapter:
     def product_name(self, product: str) -> str | None:
         """Name a family of datasets after its stations, the map's product.
 
-        A family (``hydro``, ``meteo``, ``groundwater``: ČHMÚ's bores and
-        springs, Obserwator ADR-032) holds datasets of several kinds (daily,
-        monthly, half-year data, the station list), and the map draws it as its
-        stations; the stored analyses are named as such; any other product
-        keeps the default name.
+        A family (``hydro``, ``meteo``, ``groundwater``: ČHMÚ's bores and springs,
+        Obserwator ADR-032) holds datasets of several kinds (daily, monthly,
+        half-year data, the station list), and the map draws it as its stations;
+        ``archiwista.product_names`` has the names.
         """
-        if product == "hydro":
-            return str(message("source.obserwator_product_hydro", "pl"))
-        if product == "meteo":
-            return str(message("source.obserwator_product_meteo", "pl"))
-        if product == "groundwater":
-            return str(message("source.obserwator_product_groundwater", "pl"))
-        if product == _ANALYSES:
-            return str(message("source.obserwator_product_analyses", "pl"))
-        return None
+        return product_name(PRODUCER, product)
 
     def current_version(self, root: Path, slot_key: str) -> Path | None:
         """Return the current version of a slot, as Obserwator chooses it.
@@ -1301,7 +1294,7 @@ def _describe(segment: str) -> SourceSegment:
         pass
     else:
         country = get_provider(dataset.provider).country
-        title = _polish(dataset.title)
+        title = as_polish(dataset.title)
         family = dataset.kind or dataset.slug
         return SourceSegment(segment, family, country, dataset.key, title, True)
     for provider in providers():
@@ -1333,17 +1326,6 @@ def _default_root(*, data: bool) -> DefaultRoot:
         exists=default.root.is_dir(),
         marked=default.marker_exists,
     )
-
-
-def _polish(text: str) -> str:
-    """Return a text of the producer's catalog in Polish.
-
-    The registry's titles are catalog messages that render again in another
-    language (a ``str`` subclass with ``localized``); the producer's type
-    says ``str``, and anything else stays as it is.
-    """
-    localized = getattr(text, "localized", None)
-    return str(localized("pl")) if callable(localized) else str(text)
 
 
 def _entry_meta(store: str, relative: Path, meta: Meta) -> EntryMeta:
@@ -1633,7 +1615,7 @@ def _origin_key(origins: Sequence[str], form: str) -> DataOrigin:
 
 @cache
 def _catalog() -> ProviderCatalog:
-    """Return the providers of Obserwator's registry and the lines of their data.
+    """Return Obserwator's providers, the lines of their data and its variables.
 
     Every line is ``obserwator.attribution``'s: each provider's own origin and
     each dataset's origins as published and processed, each provider's
@@ -1670,7 +1652,18 @@ def _catalog() -> ProviderCatalog:
         series=MappingProxyType(series),
         order=lines.attribution,
         terms_order=lines.terms_notice,
+        variables=MappingProxyType(
+            {item.id: _in_both(item.label) for item in list_variables().variables}
+        ),
     )
+
+
+def _in_both(text: str) -> str:
+    """Return a text of Obserwator's catalog as a message in both languages."""
+    localized = getattr(text, "localized", None)
+    if not callable(localized):
+        return text
+    return both(str(localized("en")), str(localized("pl")))
 
 
 def _source_files(value: object) -> tuple[str, ...]:

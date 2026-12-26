@@ -36,6 +36,7 @@ from archiwista.sources.protocol import (
     ActionAdapter,
     DataRootAdapter,
     DefaultRootAdapter,
+    ProductNameAdapter,
     ProviderCatalogAdapter,
     SourceAdapter,
 )
@@ -307,6 +308,23 @@ def probe_root(
         return adapter.probe_data(root)
     detail = message("plugin.no_data_root", producer=adapter.producer)
     return SourceState(adapter.producer, "error", store=str(root), detail=detail)
+
+
+def read_product_name(
+    registry: PluginRegistry, producer: str, product: str
+) -> str | None:
+    """Return a producer's name of a product in the language of the call, if any.
+
+    ``None`` when the plugin is not available or names no products
+    (``ProductNameAdapter``).
+    """
+    try:
+        adapter = registry.adapter(producer)
+    except SourceStateError:
+        return None
+    if not isinstance(adapter, ProductNameAdapter):
+        return None
+    return adapter.product_name(product) or None
 
 
 def read_availability_products(

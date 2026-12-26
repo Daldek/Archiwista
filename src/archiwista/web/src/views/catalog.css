@@ -11,7 +11,7 @@
 .cat-body > .tl { flex: 1; min-height: 0; overflow-y: auto; }
 
 /* ---------- toolbar ---------- */
-.cat-toolbar { flex: none; display: grid; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.cat-toolbar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .cat-toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .cat-spacer { flex: 1; }
 .cat-search { position: relative; flex: 1; min-width: 220px; display: flex; align-items: center; }
@@ -32,7 +32,9 @@
 .cat-summary { display: inline-flex; align-items: baseline; gap: 8px; font-size: var(--text-base); white-space: nowrap; }
 .cat-api { font-size: var(--text-sm); min-width: 0; }
 .cat-active { gap: 6px; }
-.cat-active .chip b { font-weight: 600; color: var(--text); }
+.cat-active .chip { max-width: 100%; }
+.cat-active .chip svg { flex: none; }
+.cat-active .chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
 .cat-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cat-notes .hint { margin: 0; display: flex; align-items: center; gap: 6px; }
 .cat-none-note { color: var(--warn-ink); background: var(--warn-bg); border-radius: var(--radius-md); padding: 6px 9px; }
@@ -143,8 +145,8 @@
 .st-name { display: block; font-weight: 600; font-size: var(--text-base); line-height: 18px; color: var(--text); text-overflow: ellipsis; }
 .cat-rows .cat-row.unlocated .st-name { color: var(--text-2); }
 .st-var { font-size: var(--text-sm); color: var(--text-2); }
-.st-key { flex: none; min-width: 1.6em; font-weight: 600; color: var(--text); }
-.st-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.st-key { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
+.st-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .st-full { flex: none; }
 .cat-grid.stations .cat-rows .cat-row.st-group-row { display: flex; align-items: center; padding: 0 10px; background: var(--surface-2); cursor: default; }
 .st-group { flex: 1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; font-size: var(--text-sm); }
@@ -158,8 +160,6 @@
 .stl-bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px 2px; font-size: var(--text-base); }
 .stl-dataset { min-width: 0; }
 .stl-colors { gap: 4px; }
-.stl-colors-label { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
-.stl-colors .chip { font-family: var(--font-mono); font-size: var(--text-sm); }
 .stl-legend { flex: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 14px 8px; font-size: var(--text-sm); color: var(--text-2); }
 .stl-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .stl-legend .stl-c { display: inline-block; width: 12px; height: 14px; }
@@ -183,6 +183,7 @@
 .stl-rowhead { position: sticky; left: 0; z-index: 2; align-self: stretch; display: flex; align-items: center; gap: 5px; min-width: 0; padding: 0 8px 0 6px; overflow: hidden; white-space: nowrap; background: inherit; border-right: 1px solid var(--line); font-size: var(--text-sm); }
 .stl-header .stl-rowhead { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .stl-row.station .stl-rowhead { cursor: pointer; }
+.stl-rowhead > .station-symbol { flex: none; }
 .stl-row.variable .stl-rowhead { padding-left: 32px; color: var(--text-2); }
 .stl-twisty { flex: none; display: inline-flex; width: 14px; color: var(--text-2); }
 .stl-name { flex: 0 1 auto; font-weight: 600; color: var(--text); }
@@ -191,6 +192,8 @@
 .stl-code { flex: none; font-size: var(--text-xs); }
 .stl-key { flex: none; font-weight: 600; color: var(--text); }
 .stl-row.station .stl-key, .stl-missing { margin-left: auto; }
+/* the chosen variable, named above the rows too, gives way to the station's name */
+.stl-row.station .stl-key { flex: 0 1000 auto; min-width: 0; }
 .stl-missing { flex: none; font-size: var(--text-xs); }
 .stl-label { min-width: 0; }
 .stl-year { position: relative; align-self: stretch; color: var(--text-2); }
@@ -225,7 +228,7 @@
 .cat-grid.narrow .c-unit { grid-area: unit; max-width: 140px; }
 .cat-grid.narrow .c-act { grid-area: act; }
 .cat-grid.narrow .c-ver, .cat-grid.narrow .c-size, .cat-grid.narrow .c-store { display: none; }
-.cat-grid.narrow .cell-sub { display: none; }
+.cat-grid.narrow .cell-sub:not(.cat-detail) { display: none; }
 .cat-grid.narrow .cat-map { width: 24px; height: 24px; }
 .cat-grid.stations.narrow .cat-rows .cat-row {
   grid-template-columns: minmax(0, 1fr) auto auto;

@@ -701,7 +701,7 @@ def _annual_extreme(kind: str, extreme: AnnualExtreme) -> str:
         when,
         message("cli.station_halves_both")
         if len(halves) > 1
-        else label("cli.station_period", halves[0]),
+        else label("series.period", halves[0]),
     ]
     count = extreme["occurrences"]
     if count is not None and count > 1:
@@ -816,7 +816,7 @@ def _chart_variable_lines(variable: ChartVariable, time_unit: str) -> list[str]:
                 message(
                     "cli.station_chart_extreme",
                     kind=label("cli.station_marker", marker["kind"]),
-                    period=label("cli.station_period", marker["period"] or "annual"),
+                    period=label("series.period", marker["period"] or "annual"),
                     day=marker["t"],
                     value=marker["value"],
                 )

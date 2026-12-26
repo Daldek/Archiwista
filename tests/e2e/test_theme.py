@@ -232,7 +232,7 @@ def test_a_change_of_theme_repaints_the_map_and_its_outlines(
     lon, lat = lone_outline_centre(page)
     dark_tab.settle()
     page.goto(
-        f"{served.base}/?view=map&store=zespol&center={lon:.5f},{lat:.5f}&zoom=12"
+        f"{served.base}/?view=map&show=all&store=zespol&center={lon:.5f},{lat:.5f}&zoom=12"
     )
     expect(counter(page)).to_have_text(LOADED)
     wait_still(page)

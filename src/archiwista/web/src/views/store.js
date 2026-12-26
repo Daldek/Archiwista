@@ -255,6 +255,8 @@ function UsageSection({ detail, products }) {
   const segmentsOf = new Map(
     (products?.items ?? []).map((product) => [product.product, product.segments.map((item) => item.segment)]),
   );
+  const nameOf = (product) =>
+    segmentsOf.get(product)?.find((segment) => segment.product_name)?.product_name ?? product;
   const catalog = (product) => ({ store: detail.store, product, versions: "noncurrent_unpinned" });
   return html`<section class="card store-section" aria-labelledby="store-usage">
     <h2 class="section-title" id="store-usage">${L.usage.title}</h2>
@@ -276,7 +278,7 @@ function UsageSection({ detail, products }) {
                 const spare = unusedOf.get(row.product);
                 const segments = segmentsOf.get(row.product) ?? [];
                 return html`<tr key=${row.product ?? "unknown"}>
-                  <th scope="row"><${ProductName} product=${row.product} segments=${segments} /></th>
+                  <th scope="row"><${ProductName} product=${row.product} name=${nameOf(row.product)} segments=${segments} /></th>
                   <td class="num tabular">${int(row.versions)}</td>
                   <td class="num tabular"><${Bytes} bytes=${row.unique_bytes} /></td>
                   <td class="num tabular">
@@ -284,7 +286,7 @@ function UsageSection({ detail, products }) {
                       ? row.product === null
                         ? int(spare.versions)
                         : html`<${Link} view="catalog" params=${catalog(row.product)}
-                            title=${t(L.usage.list_title, { product: row.product })}>
+                            title=${t(L.usage.list_title, { product: nameOf(row.product) })}>
                             ${int(spare.versions)}</${Link}>`
                       : int(0)}
                   </td>
@@ -322,7 +324,7 @@ function UsageSection({ detail, products }) {
   </section>`;
 }
 
-function ProductName({ product, segments }) {
+function ProductName({ product, name, segments }) {
   const paths = segments.map((segment) => ["segment", segment.path ?? "–"]);
   if (product === null) {
     return html`<${Tech} value=${[["product", "null"], ...paths]}>
@@ -330,7 +332,7 @@ function ProductName({ product, segments }) {
     </${Tech}>`;
   }
   return html`<${Tech} value=${[["product", product], ...paths]}>
-      <span class="usage-product mono">${product}</span>
+      <span class="usage-product">${name}</span>
     </${Tech}>
     ${segments.length
       ? html`<ul class="usage-segments">

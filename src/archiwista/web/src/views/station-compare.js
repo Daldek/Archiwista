@@ -38,7 +38,6 @@ import {
   Icon,
   loadStylesheet,
   ProblemView,
-  Seg,
   Spinner,
   Tech,
   useEffect,
@@ -57,6 +56,7 @@ import {
   samePlot,
 } from "./station-chart.js";
 import { parseStation } from "./station.js";
+import { VariableSeg } from "./variable-choice.js";
 
 await loadStylesheet(new URL("./station-compare.css", import.meta.url));
 
@@ -98,6 +98,7 @@ export default function StationCompare({ route }) {
   const described = datasets.data?.items.find((item) => item.dataset === dataset) ?? null;
   const keys = (described?.variables ?? []).map((item) => item.key);
   const variable = params.variable ?? null;
+  const variableName = described?.variables.find((item) => item.key === variable)?.name ?? variable;
   // A dataset without a variable in the address compares its first one.
   useEffect(() => {
     if (!variable && keys.length) setParams({ variable: keys[0] }, { replace: true });
@@ -113,7 +114,7 @@ export default function StationCompare({ route }) {
       <h1 class="view-title" id="scmp-title">${C.title}</h1>
       ${described && variable
         ? html`<p class="scmp-lead faint">${t(C.lead, {
-            variable,
+            variable: variableName,
             dataset: name,
             year_type: L.year_types[params.year_type ?? described.year_type] ?? "",
           })}</p>`
@@ -121,9 +122,8 @@ export default function StationCompare({ route }) {
     </header>
     <div class="scmp-tools">
       ${keys.length > 1
-        ? html`<${Seg} small label=${C.variable} value=${variable}
-            onChange=${(value) => setParams({ variable: value, from: null, to: null })}
-            options=${keys.map((key) => ({ value: key, label: key }))} />`
+        ? html`<${VariableSeg} label=${C.variable} variables=${described.variables} value=${variable}
+            onChoose=${(value) => setParams({ variable: value, from: null, to: null })} />`
         : null}
       <${AddStation} dataset=${dataset} stations=${stations} onAdd=${add} />
     </div>
@@ -319,12 +319,12 @@ function Panels({ answer, datasetName, width, extent, range, loading, whole, onP
                   legend=${false}
                   onPlot=${onPlot} title=${t(C.panel_label, {
                     name,
-                    variable: `${answer.variable} (${unitText(item.chart.unit)})`,
+                    variable: `${item.chart.name} (${unitText(item.chart.unit)})`,
                     from: day(answer.from),
                     to: day(answer.to),
                   })} />`
             : html`<p class="scmp-missing"><b>${title}</b> <span class="faint">${t(missing, {
-                variable: answer.variable,
+                variable: charts[0]?.name ?? answer.variable,
                 dataset: datasetName,
               })}</span></p>`}
         </div>`;

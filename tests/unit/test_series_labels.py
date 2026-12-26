@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
+from archiwista import providers
 from archiwista.api.models_stations import series_label_text
 from archiwista.index.series import (
     SeriesLabel,
@@ -23,7 +24,7 @@ from archiwista.index.series import (
     series_label,
     series_years,
 )
-from archiwista.messages import language
+from archiwista.messages import both, language
 from archiwista.sources import DateRange, TimeUnit, VariableCoverage, YearType
 
 
@@ -356,15 +357,29 @@ def test_weeks_write_their_gaps_from_a_monday_to_a_sunday() -> None:
     )
 
 
-def test_no_data_names_the_variables_that_have_a_value() -> None:
-    """Hydro: "brak danych (tylko H)"; a missing Q never hides H (P16)."""
+def test_no_data_names_the_variables_that_have_a_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Up to three by name, more by their number; a missing Q never hides H (P16)."""
+    names = {"H": both("water level", "stan wody"), "T": both("temperature", "temp.")}
+    declared = replace(providers.declared(), variables=names)
+    monkeypatch.setattr(providers, "_declared", declared)
     label = _label(_coverage(None, None), YEARS_2000_2002, (2000, 2002))
 
     assert _texts(replace(label, only=("H",))) == (
-        "brak danych (tylko H)",
-        "no data (only H)",
+        "brak danych (tylko stan wody)",
+        "no data (only water level)",
     )
-    assert _texts(replace(label, only=("H", "T")))[0] == "brak danych (tylko H, T)"
+    assert _texts(replace(label, only=("H", "T", "P")))[0] == (
+        "brak danych (tylko stan wody, temp., P)"
+    )
+    assert _texts(replace(label, only=("H", "T", "P", "Q"))) == (
+        "brak danych (mają je 4 inne zmienne)",
+        "no data (4 other variables have some)",
+    )
+    assert _texts(replace(label, only=("a", "b", "c", "d", "e")))[0] == (
+        "brak danych (ma je 5 innych zmiennych)"
+    )
 
 
 @pytest.mark.parametrize(

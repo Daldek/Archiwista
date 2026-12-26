@@ -57,9 +57,9 @@ import { useApp } from "../context.js";
 import { inDemo } from "../demo.js";
 import { useDownloadEnd } from "../downloads.js";
 import { Fan } from "../fan/fan.js";
-import { count, stamp, unitText } from "../format.js";
+import { count, stamp } from "../format.js";
 import { NARROW, useMedia, useResource, useSize } from "../hooks.js";
-import { T, t, variableName } from "../labels/index.js";
+import { T, t } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
 import { setDetails as D } from "../labels/set-details.js";
 import { MapCanvas } from "../map/canvas.js";
@@ -100,8 +100,10 @@ import {
 import { OwnLegend, ownCardPatch, useOwnLayer } from "../map/own.js";
 import { own as O } from "../labels/own.js";
 import { productNames, productStores } from "../map/products.js";
+import { isShown, rememberedShown, rememberShown, SHOW_ALL, SHOW_PARAM, showsAll } from "../map/shown.js";
 import { DEFAULT_GRID, GRID_PRODUCER, scaleLabel } from "../map/sheets.js";
 import {
+  isMapProduct,
   isStationProduct,
   kindShape,
   STATION_PARAM,
@@ -126,6 +128,7 @@ import {
 import { DetailsToggle, SetDetails } from "./set-details.js";
 import { useProjectAreas } from "./project-areas.js";
 import { FAN_MODE, MODE_PARAM, SPLIT_MIN, ViewSwitch } from "./switch.js";
+import { VariableChips } from "./variable-choice.js";
 
 // The kit's stylesheets first: the map's own rules follow them.
 await Promise.all([
@@ -189,6 +192,7 @@ export default function MapScreen({ route, embedded = false }) {
   // The base map: the switcher's choice top right, kept by the browser or the account.
   const choice = useBasemapChoice();
   const areaStep = useRef(null);
+  const productStep = useRef(null);
   const userMoved = useRef(false);
   const [centre, setCentre] = useState(null);
   const centreWidth = useSize(centre).width;
@@ -233,9 +237,11 @@ export default function MapScreen({ route, embedded = false }) {
     [stationMode, filters.store ?? "", indexKey],
   );
   const station = stationChoice(params, filters.product ?? null, datasets.data);
-  // „Wszystkie produkty”: the stations of every kind beside the outlines, without a
-  // coverage fill, when the store holds a station product.
-  const allStations = !filters.product && (products.data?.items ?? []).some(isStationProduct);
+  // Nothing is drawn until a person chooses (map/shown.js); „Pokaż wszystko” has the
+  // stations of every kind beside the outlines, without a coverage fill.
+  const shown = isShown(params);
+  const everyStation = !filters.product && (products.data?.items ?? []).some(isStationProduct);
+  const allStations = everyStation && showsAll(params);
   // The stations wait for the datasets: their first is the default.
   const stationQuery =
     stationMode && !datasets.loading && datasets.data
@@ -249,10 +255,11 @@ export default function MapScreen({ route, embedded = false }) {
           area_id: areaId,
           boundary: station.boundary ? null : false,
         }
-      : allStations
+      : everyStation && (allStations || !shown)
         ? { store: filters.store, area_id: areaId }
         : null;
-  const stationView = useMapData(move, listMapStations, stationQuery, JSON.stringify(stationQuery), dataKey);
+  const drawnStations = stationMode || allStations ? stationQuery : null;
+  const stationView = useMapData(move, listMapStations, drawnStations, JSON.stringify(drawnStations), dataKey);
   const layerStore =
     filters.store ?? (product ? (productStores(product, stores.map((item) => item.id))[0] ?? null) : null);
   const layers = useLayers(
@@ -274,7 +281,7 @@ export default function MapScreen({ route, embedded = false }) {
   const viewKey = layer ? `${filtersKey}\n${layers.set.store}\n${layer.key}` : filtersKey;
   const viewFilters = useMemo(() => (layer ? layerFilters(filters, layers.set, layer) : filters), [viewKey]);
   // Outlines once the products tell the product is not a station one.
-  const outlines = !stationMode && (!filters.product || Boolean(products.data || products.error));
+  const outlines = shown && !stationMode && (!filters.product || Boolean(products.data || products.error));
   const view = useMapData(move, listFootprints, outlines ? viewFilters : null, outlines ? viewKey : null, dataKey);
   const footprints = useMemo(() => layerView(view.data, layer), [view.data, layer]);
   const sheets = useSheets(grid, move);
@@ -314,8 +321,8 @@ export default function MapScreen({ route, embedded = false }) {
 
   // Everything the filters match as the map shows it, to frame (A-ADR-064):
   // the box of the outlines, that of the stations of a station product or of
-  // „Wszystkie produkty” beside them, and the project's own files — asked
-  // once the products tell which kind the product is.
+  // „Pokaż wszystko” beside them, and the project's own files; while nothing is
+  // chosen, of everything. Asked once the products tell which kind the product is.
   const productsKnown = Boolean(products.data || products.error);
   const matched =
     productsKnown && !own.loading && (!stationMode || stationQuery)
@@ -325,8 +332,12 @@ export default function MapScreen({ route, embedded = false }) {
 
   // Without a position, an area or a preview, frame what the filters match;
   // an index still being built is framed once its first scan ends.
+  // What a person switches on first is framed again, unless they moved the map.
   const framedData = useRef(Boolean(start || areaId || previewRef));
+  const wasShown = useRef(shown);
   useEffect(() => {
+    if (shown && !wasShown.current && !start && !areaId && !previewRef) framedData.current = false;
+    wasShown.current = shown;
     if (!mapApi || !matched || framedData.current || userMoved.current) return undefined;
     const controller = new AbortController();
     matchedExtent(matched, controller.signal).then(
@@ -340,7 +351,23 @@ export default function MapScreen({ route, embedded = false }) {
       },
     );
     return () => controller.abort();
-  }, [mapApi, indexKey, matchedKey]);
+  }, [mapApi, indexKey, matchedKey, shown]);
+
+  // A map opened without a choice starts with the one the browser keeps, once the
+  // index is known to have the product; beside the Catalog the list's filters choose.
+  const opened = useRef(embedded);
+  useEffect(() => {
+    if (opened.current || !products.data) return;
+    opened.current = true;
+    if (shown || previewRef) return;
+    const kept = rememberedShown();
+    const known = products.data.items.some((item) => item.product === kept.product && isMapProduct(item));
+    if (kept.show || known) setParams({ ...kept }, { replace: true });
+  }, [products.data]);
+  const show = (choice) => {
+    rememberShown(choice);
+    setParams(filterPatch({ product: choice.product ?? null, [SHOW_PARAM]: choice.show ?? null }, filters));
+  };
 
   // „Pokaż cały zasięg danych”: everything the filters match, else the home view.
   const frameMatched = () => {
@@ -394,6 +421,7 @@ export default function MapScreen({ route, embedded = false }) {
     areaProblem: areaProblem ?? (areaId && area.error ? area.error.problem : null),
     areaNote,
     areaRef: areaStep,
+    productRef: productStep,
     projectAreas,
     onProjectArea: (id) => {
       setTool(null);
@@ -442,7 +470,9 @@ export default function MapScreen({ route, embedded = false }) {
     products: products.data,
     productsError: products.error,
     filters,
-    onFilters: (patch) => setParams(filterPatch(patch, filters)),
+    shown: showsAll(params) ? SHOW_ALL : (filters.product ?? null),
+    onShow: show,
+    onFilters: (patch) => setParams(patch),
     stores,
     names,
     indexKey,
@@ -458,6 +488,12 @@ export default function MapScreen({ route, embedded = false }) {
     setLeftOpen(true);
     if (narrow) setDetailsWanted(false);
     requestAnimationFrame(() => areaStep.current?.focus());
+  };
+  // „Wybierz dane” of the empty map: the panel at its products.
+  const chooseData = () => {
+    setLeftOpen(true);
+    if (narrow) setDetailsWanted(false);
+    requestAnimationFrame(() => productStep.current?.focus());
   };
   const choose = (key) => setParams({ [LAYER_PARAM]: key });
   // Another grouping has other layers: none stays chosen.
@@ -477,6 +513,15 @@ export default function MapScreen({ route, embedded = false }) {
   const notes = [];
   if (!tool && grid.on) notes.push(html`<${GridNote} key="grid" grid=${grid} sheets=${sheets}
     onOff=${() => setGrid((previous) => ({ ...previous, on: false }))} />`);
+  if (!tool && !grid.on && !shown && !previewRef && products.data?.items.length) {
+    notes.push(html`<div key="empty" class="map-hint-card float-card" role="status">
+      <span>${embedded ? L.empty.beside : L.empty.text}</span>
+      <span class="map-hint-actions">
+        ${embedded || leftOpen ? null : html`<button type="button" class="btn sm" onClick=${chooseData}>${L.empty.choose}</button>`}
+        <button type="button" class="btn sm" onClick=${() => show({ show: SHOW_ALL })}>${L.empty.all}</button>
+      </span>
+    </div>`);
+  }
   const viewError = stationMode ? stationView.error : (view.error ?? (allStations ? stationView.error : null));
   if (!tool && viewError) notes.push(html`<div key="error" class="float-card map-problem"><${ProblemView} problem=${viewError.problem} compact /></div>`);
   if (!tool && layers.error) notes.push(html`<div key="layers" class="float-card map-problem"><${ProblemView} problem=${layers.error.problem} compact /></div>`);
@@ -498,11 +543,11 @@ export default function MapScreen({ route, embedded = false }) {
   if (own.project) {
     legend.push(html`<${OwnLegend} key="own" own=${own} onFrame=${(bbox) => mapApi?.fit(widenBounds(bbox, FRAME_MIN_DEGREES))} />`);
   }
-  legend.push(html`<${MapParts} key="map" view=${footprints} versions=${filters.versions ?? "current"} grid=${grid}
+  legend.push(html`<${MapParts} key="map" files=${shown && !stationMode} view=${footprints} versions=${filters.versions ?? "current"} grid=${grid}
     area=${currentArea ? areaName(currentArea) : null} offline=${Boolean(settings?.offline)}
     layer=${layer?.title ?? null}
     stations=${stationMode
-      ? { variable: station.color, shape: kindShape(station.kind), aggregated: Boolean(stationView.data?.aggregated) }
+      ? { variable: station.colorName, shape: kindShape(station.kind), aggregated: Boolean(stationView.data?.aggregated) }
       : allStations && stationView.data
         ? { variable: null, shape: "triangle", aggregated: Boolean(stationView.data.aggregated), all: true }
         : null} />`);
@@ -532,9 +577,11 @@ export default function MapScreen({ route, embedded = false }) {
             <button type="button" class="btn ghost sm" onClick=${panel.onClear}>${L.area.clear}</button>
           </span>`
         : null}
-      <${FilterChips} filters=${filters} names=${names} stores=${stores} only=${stationMode ? STATION_FILTERS : FILTERS} />
-      ${stationMode
-        ? html`<${ColorChips} dataset=${station.dataset} color=${station.color}
+      <${FilterChips} filters=${filters} names=${names} stores=${stores} only=${stationMode ? STATION_FILTERS : FILTERS}
+        onRemove=${(name) => (name === "product" ? show({}) : setParams({ [name]: null }))} />
+      ${stationMode && station.color
+        ? html`<${VariableChips} label=${L.stations.color} title=${L.stations.color_title} className="color-chips"
+            variables=${station.dataset.variables} value=${station.color}
             onChoose=${(key) => setParams({ color: key })} />`
         : null}
       ${fanMode && !split
@@ -609,16 +656,16 @@ export default function MapScreen({ route, embedded = false }) {
 /**
  * The chips of the filters in the address, each removable.
  *
- * @param {{only: string[]}} props - `only`: the filters that apply (a station
- *   product takes the product, the store and the years).
+ * @param {{only: string[], onRemove: (name: string) => void}} props - `only`: the
+ *   filters that apply (a station product takes the product, the store and the years).
  */
-function FilterChips({ filters, names, stores, only }) {
+function FilterChips({ filters, names, stores, only, onRemove }) {
   const chips = [];
   if (filters.product) chips.push(["product", names.get(filters.product) ?? filters.product]);
   if (filters.store) {
     chips.push(["store", t(L.chips.store, { value: stores.find((item) => item.id === filters.store)?.name ?? filters.store })]);
   }
-  if (filters.country) chips.push(["country", t(L.chips.country, { value: filters.country })]);
+  if (filters.country) chips.push(["country", t(L.chips.country, { value: L.countries[filters.country] ?? filters.country })]);
   if (filters.years) chips.push(["years", t(L.chips.years, { value: filters.years })]);
   if (filters.unit) chips.push(["unit", t(L.chips.unit, { value: filters.unit })]);
   if (filters.versions) {
@@ -636,7 +683,7 @@ function FilterChips({ filters, names, stores, only }) {
       ([name, text]) => html`<li key=${name} class="chip static filter-chip">
         <span>${text}</span>
         <button type="button" class="chip-remove" aria-label=${t(L.filters.chip_remove, { name: text })}
-          title=${t(L.filters.chip_remove, { name: text })} onClick=${() => setParams(filterPatch({ [name]: null }, filters))}>
+          title=${t(L.filters.chip_remove, { name: text })} onClick=${() => onRemove(name)}>
           <${Icon} name="x" size=${12} />
         </button>
       </li>`,
@@ -708,29 +755,6 @@ function StaleChip({ answer }) {
 }
 
 /**
- * "Kolor punktów": the variables of the chosen dataset, the one whose
- * coverage colours the points (SPEC 6.7; its first by default).
- *
- * @param {{dataset: import("../types.js").StationDataset|null, color: string|null,
- *   onChoose: (key: string) => void}} props
- */
-function ColorChips({ dataset, color, onChoose }) {
-  const variables = dataset?.variables ?? [];
-  if (!variables.length) return null;
-  return html`<div class="chip-row color-chips" role="group" aria-label=${L.stations.color}>
-    <span class="color-chips-label" aria-hidden="true">${L.stations.color}:</span>
-    ${variables.map((item) => {
-      const on = item.key === color;
-      const variable = variableName(item.key);
-      const title = t(L.stations.color_title, { variable, unit: unitText(item.unit) });
-      return html`<button type="button" key=${item.key} class=${`chip${on ? " on" : ""}`}
-        aria-pressed=${on ? "true" : "false"} title=${title}
-        onClick=${() => onChoose(item.key)}>${item.key}</button>`;
-    })}
-  </div>`;
-}
-
-/**
  * A change of the filters: a year layer and the station choices belong to
  * their product, so another product leaves none of them chosen.
  *
@@ -797,10 +821,10 @@ function readFilters(params) {
   return Object.fromEntries(FILTERS.filter((name) => params[name]).map((name) => [name, params[name]]));
 }
 
-/** Whether an address names a map position and nothing else (`view` aside). */
+/** Whether an address names a map position and nothing else (`view` and „Pokaż wszystko” aside). */
 function onlyPosition(params) {
-  const names = Object.keys(params);
-  return names.some((name) => POSITION.includes(name)) && names.every((name) => POSITION.includes(name));
+  const names = Object.keys(params).filter((name) => name !== SHOW_PARAM);
+  return names.length > 0 && names.every((name) => POSITION.includes(name));
 }
 
 function columns(width) {

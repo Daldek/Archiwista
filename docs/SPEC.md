@@ -260,8 +260,8 @@ from the CLI.
 
 ### UC-02. "What do I already have?" without a network
 
-**Marek** is in the field without internet. He selects an area and chooses "Wszystkie
-produkty" (All products). Archiwista shows only the store (index): files intersecting the
+**Marek** is in the field without internet. He selects an area and chooses "Pokaż
+wszystko" (Show everything). Archiwista shows only the store (index): files intersecting the
 area, grouped by product and data year, with local coverage of the
 area. The check at the source is disabled with the message "Brak sieci —
 widać tylko magazyn"; if this area was checked earlier, the
@@ -1400,8 +1400,8 @@ H, Q and T; meteo: precipitation, air temperature (Tmax, Tmin, Tśr) and other v
 The interface shows them together and separately (station panel, "Zestawienie" (Summary),
 "Katalog" (Catalog), station card), and coverage filters apply to the indicated variable
 ("Q: ≥ 30 lat pełnych") and do not affect the others: a missing Q does not hide H.
-A variable row has the short form "brak danych (tylko H)", and without the variable
-name next to it — "brak danych Q (tylko H)". Definitions for a station
+A variable row has the short form "brak danych (tylko stan wody)": it names up to three
+variables that have a value and counts more of them. Definitions for a station
 and a variable:
 
 - **R** — the year range of the view in the selected kind of years (4.8.2); by default from the
@@ -1435,7 +1435,7 @@ and a variable:
 | "ciągły · 1951–2025" | y₁ = K₁, y₂ = K₂ and zero gaps; the label shows years y₁–y₂ |
 | "luki 3% · najdł. 1981.06.02–1982.12.31" | y₁ = K₁, y₂ = K₂ and gaps > 0. The gap share in percent is rounded **up** to a whole number (2.15% → "3%"); a nonzero share below 1% is "<1%", never "0%". Longest gap = the longest run of consecutive known units without a value (dates `RRRR.MM.DD`, for characteristics `RRRR.MM`) |
 | "częściowy · od 1972", "częściowy · do 1990", "częściowy · 1972–1990" | y₁ > K₁ or y₂ < K₂ — the station (or variable) starts or ends within the range; with gaps in years y₁–y₂ the suffix "· luki N%" is added |
-| "brak danych" (hydro: "brak danych Q (tylko H)" when H exists in those years) | known years of R without any value |
+| "brak danych" (hydro: "brak danych (tylko stan wody)" for the discharge when the water level exists in those years) | known years of R without any value |
 | "nieznane" | no year of R is known |
 
 When some years of R are unknown, the label gets the suffix "· nieznane:
@@ -1452,7 +1452,7 @@ filters nothing out: Obserwator downloads all archives of the range
 and builds series for all stations of the dataset (IMGW-7), and the map, "Zestawienie",
 "Oś czasu" (Timeline), "Katalog", station card, set, CSV export (IMGW-12)
 and assistant proposals cover every station and every series regardless of
-gaps, with a label ("luki 3%", "częściowy", "brak danych Q (tylko H)").
+gaps, with a label ("luki 3%", "częściowy", "brak danych (tylko stan wody)").
 Coverage filters ("≥ 30 lat pełnych", "etykieta: ciągły") work only
 when explicitly enabled, are visible as chips, and a counter says how many stations
 they hide ("ukryte filtrem: 4").
@@ -1780,9 +1780,9 @@ which producer wrote the file:
 | `command_for_version(version, *, root)` | optional (`VersionCommandAdapter`): the call that selects a stored version, from its metadata, offline; the producer's coded refusal is `unsupported` / `command_not_rebuildable` (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `command_for_file(sidecar)` (KB-6) | `command_for_version(version, root=…)` (IMGW-21) for a version of the raw root; a version of the data root (a series, a station catalog, analyses) is refused as `unsupported` / `command_not_rebuildable` with the text `source.obserwator_data_version`, which names the Obserwator command that builds it ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)) |
 | `current_call(call)` | optional (`RenamedCallAdapter`): a call kept in a project file, a schedule or a job by an earlier version, under the names of commands and options the installed producer has now; the values stay, offline, by the producer's own aliases ([A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md)) | `write_command_line(command, options=…)` | `parse_command` of a line with the old option |
 | `export_folder(product, dataset_key)` | optional (`ExportFolderAdapter`): the category folder of a version in a project's export (`NMT`, `BDOT`, `ORTO`…), a table in the adapter; without it the upper-cased product id (8.4, [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 1) | a table of Kartograf's products in the adapter | the provider of the dataset key's prefix: `IMGW` (PMAXTP too), `CHMU`, `SMHI`, `SYKE`, `FMI`, `CMEMS`, …; none for a key of no provider |
-| `product_name(product)` | optional (`ProductNameAdapter`): the Polish name of a product for people, offline; without it, or `None`, the product is named after its biggest segment (6.3) | a table in the adapter of the products that hold the data of several countries: „Numeryczny model terenu” (`nmt`), „Ortofotomapa” (`orto`), … | „Stacje hydrologiczne” (`hydro`), „Stacje meteorologiczne” (`meteo`) |
+| `product_name(product)` | optional (`ProductNameAdapter`): the name of a product for people in the language of the call, offline; without it, or `None`, the product is named after its biggest segment (6.3) | every product, from the one table of names in both languages (`messages/product.py`): „Numeryczny model terenu” (`nmt`), „Ortofotomapa” (`orto`), … | the same table: „Stacje hydrologiczne” (`hydro`), „Stacje hydrogeologiczne” (`groundwater`), … |
 | `data_origin(path, segment)` | optional (`DataOriginAdapter`): whose data a version holds and in what form (`DataOrigin`, a key of the producer's `ProviderCatalog.origins`), offline, no disk access; Archiwista takes the lines of the providers' terms by it (4.8.5); without it, or `None`, a version carries its sidecar's attribution alone ([A-ADR-055](decisions/0055-provider-attribution.md)) | — | by tree and the dataset's origins in Obserwator's registry (`dataset_origins`), `<origins>_<form>`: `archives/` → `…_file` (`imgw_file`, `smhi_file`); `series/` and `analyses/` → `…_processed` (`imgw_processed`, `imgw+imgw_hydro_processed`, `camels_pl+e_obs_processed`); `stations/` → the provider's `…_stations` (`imgw_stations` with hydro.imgw.pl's positions); `pmaxtp/` → `pmaxtp_processed` |
-| `provider_catalog()` | optional (`ProviderCatalogAdapter`): the producer's station providers, their names for people and the lines of each origin of their data with the order of every line (`ProviderCatalog`), offline; the registry hands it to `archiwista.providers` as it loads the plugin ([A-ADR-055](decisions/0055-provider-attribution.md) erratum 6) | — | every provider of `providers()` by its `short_name`, the lines of `attribution(…)` of `provider_origin` and `dataset_origins`, the order of `attribution` over every origin and the borders |
+| `provider_catalog()` | optional (`ProviderCatalogAdapter`): the producer's station providers, their names for people, the names of the stations' variables in both languages and the lines of each origin of their data with the order of every line (`ProviderCatalog`), offline; the registry hands it to `archiwista.providers` as it loads the plugin ([A-ADR-055](decisions/0055-provider-attribution.md) erratum 6) | — | every provider of `providers()` by its `short_name`, every variable of `list_variables()` by its `label`, the lines of `attribution(…)` of `provider_origin` and `dataset_origins`, the order of `attribution` over every origin and the borders |
 | `default_root()` | optional: the directory the producer uses when a call names no store, with the layer of the settings that gave it, whether it exists and whether it holds the marker; when it exists with its marker it is a directory of the default store `nogat` (5.5; [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md), which reverses [A-ADR-033](decisions/0033-offer-the-default-root-in-the-wizard.md) decision 2), and `archiwista doctor` prints it; a call still names its store's root and never relies on the producer's default | `store_root()` | `store_root(kind="raw")` of `obserwator` (`OBSERWATOR_RAW_ROOT`, `[obserwator] raw_root` of `nogat.toml`, else `<data_dir>/obserwator-raw`) |
 | `default_data_root()` | optional (`DataRootAdapter`): as `default_root()`, the producer's default data root and whether it holds the data marker; the data root of the default store when it exists with that marker ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md), [A-ADR-066](decisions/0066-default-store-and-projects-from-nogat-toml.md)) | — | `store_root(kind="data")` (`OBSERWATOR_ROOT`, `[obserwator] root` of `nogat.toml`, else `<data_dir>/obserwator`) |
 
@@ -2486,15 +2486,23 @@ the state of the sources and how to install the missing ones (`archiwista[obserw
    and the group "Pomiary IMGW" (IMGW measurements; datasets from 4.8: "Stany i przepływy dobowe", 
    "Charakterystyki miesięczne", "Charakterystyki półroczne i roczne",
    "Opad dobowy", "Temperatura powietrza dobowa"), with a short description
-   and countries. A product is named by its producer when the producer names it
-   (`ProductNameAdapter`; Obserwator's families: „Stacje hydrologiczne” for `hydro`,
-   whose datasets are daily, monthly and half-year data, „Stacje meteorologiczne” for
-   `meteo`; Kartograf's products with the data of several countries: „Numeryczny model
-   terenu” for `nmt`, the datasets named at the variants), the same in the Catalog, else after its biggest segment. The map offers a product of the station
+   and countries. A product has one name in every view, in the exports and in the
+   API (`product_name`, `name`): that of the table `messages/product.py`, English and
+   Polish, for every product of Kartograf and Obserwator („Numeryczny model terenu” for
+   `nmt`, „Stacje hydrologiczne” for `hydro`, whose datasets are daily, monthly and
+   half-year data); a dataset keeps its own name at the variants, and a product of
+   another producer is named by it (`ProductNameAdapter`), else after its biggest
+   segment. The key of a product is one click away. The map offers a product of the station
    producer only as a station kind (`hydro`, `meteo`): the station catalog holds the
-   stations of both and is listed in the Catalog. The item "Wszystkie produkty" (All
-   products) shows only the store (UC-02): the outlines of its files and its stations of
-   every kind, without a coverage colour.
+   stations of both and is listed in the Catalog. **The map shows nothing of
+   the store until a person chooses**: each product of the list is a switch, and so is
+   "Pokaż wszystko" (Show everything; `show=all` in the address), which shows only the
+   store (UC-02): the outlines of its files and its stations of every kind, without a
+   coverage colour. A note over the empty map says what to do in one line. A text, a unit
+   or a project among the filters names files, so it shows them by itself; the other
+   filters narrow what is switched on. The browser keeps the choice (`localStorage`, as the
+   widths of the panels), and a map opened without one starts with it. Outlines over one
+   another have one tint: they do not add up to a darker colour.
 3. **Check.** The local part (index, after refreshing the area's slots,
    4.4) appears immediately; the check at the source runs as a background
    job with progress in the panel ("Sprawdzam skorowidz GUGiK: 3/7 warstw
@@ -3161,7 +3169,7 @@ decided 2026-10-26, M11):
   all views until the next change; the `year_type` parameter in the URL
   takes precedence (the link opens the same view), but does not change the
   remembered choice. In a mixed view (comparison of hydro and meteo
-  stations, "Wszystkie produkty" (All products)) one year type applies — the choice
+  stations, "Pokaż wszystko" (Show everything)) one year type applies — the choice
   remembered for hydro. Exception: half-year and annual characteristics
   stay in hydrological years (4.8.2). The change recalculates labels
   from the gap lists, without reading the series, and headers always show
@@ -3214,7 +3222,7 @@ decided 2026-10-26, M11):
   a table of facts (period, gaps, full years, location source). No statistics or correlations (1.3).
 - **Linking with spatial data.** An area from a file — e.g. a catchment
   boundary from Hydrograf (`zlewnia.gpkg`, EPSG:2180) — selects Kartograf's
-  data and IMGW stations at the same time: "Wszystkie produkty" (All products) (UC-02) shows
+  data and IMGW stations at the same time: "Pokaż wszystko" (Show everything) (UC-02) shows
   the slots and stations of the area, and the set (8.4) combines the layers of both producers
   with the lines of both providers' terms (4.8.5). Optionally, later (M11 did not decide it): a common timeline of the years of
   NMT flights and series coverage.
@@ -4098,7 +4106,7 @@ and visual comparison); KF blocks v0.6, and so the MVP too (decided
 | `GET`/`POST /projects/{project}/files/{file_id}/preview` and `…/snapshots/{label}/preview` | previews of own data and snapshots; analogous `preview.png`, `features`, `members`, and `tiles` under `/api/projects/…` (the page's own, as a version's); only from a data folder the rules of its scan let be read now and that its last scan read, else `409 own_folder_invalid` (the preview cache answers nothing of it either; v0.4) |
 | `GET /projects/{project}/files/{file_id}/file`, `…/snapshots/{label}/file` | an own file or a file of a snapshot, as `GET …/versions/{version}/file` (`member`: one file of a set; a working file changed since its scan is `409 own_file_changed`; only from a data folder the rules of its scan let be read now, else `409 own_folder_invalid`), for those who can see the project (v0.4) |
 | `POST /availability` | availability of an area for a product → background job; result: local state, source report, rows with labels; Obserwator checks the availability of no area (`422 unsupported`, reason `no_availability`) |
-| `GET /availability` | last report for an area and product (no network) |
+| `GET /availability` | last report for an area and product (no network); `204` while there is none |
 | `GET /commands` | catalog of producers' data commands (KB-1, IMGW-11) |
 | `POST /commands/parse` | pasted command → `command`, `options` (KB-2) |
 | `POST /commands/validate` | validation without the network (KB-3, IMGW-11) |

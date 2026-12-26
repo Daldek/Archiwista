@@ -662,12 +662,13 @@ The panel "Wybór" (selection) leads through four steps:
    project you see whose area file is in order: chosen, it is the area of the
    next steps and its card names the project ("Obszar projektu Kamiennik"), so
    the local state, the check at the source and the downloads work on it.
-2. **Product and filters:** a product from the list (with the number of slots
-   and versions; Kartograf's product with the data of several countries has one name,
-   "Numeryczny model terenu", and each dataset its own under "Warianty (segmenty)"),
-   variants (segments) and filters: store, country, data
-   years, unit code, versions, file state, text. Active filters show above the
-   map.
+2. **Product and filters:** what the map shows. It opens empty: a click on a product
+   of the list (with the number of slots and versions) switches its outlines or stations
+   on, a second click off, and "Pokaż wszystko" (show everything) switches on all of the
+   store. The browser keeps the choice for the next time. Each dataset of a product has
+   its own name under "Warianty (segmenty)". The filters (store, country, data years,
+   unit code, versions, file state, text) narrow it; a unit code or a text shows the
+   files it finds without a product. Active filters show above the map.
 3. **Local state:** how much of the area the current versions of the product
    cover in the store, for example "lokalnie 30% obszaru" (30% of the area is
    local), with km² and the number of versions, separately for every country.
@@ -1468,11 +1469,11 @@ and `--end`, both included, with a time zone. An export is itself an entry of th
 ## IMGW stations
 
 A product of Obserwator chosen on the map („Stacje hydrologiczne”, „Stacje
-meteorologiczne” or, from 0.4.0, „Stacje wód podziemnych”) shows its stations in place of
+meteorologiczne” or, from 0.4.0, „Stacje hydrogeologiczne”) shows its stations in place of
 outlines. The shape of a point is the
 station type: a triangle for a water gauge, a square for a climatological or synoptic
 station, a circle for a precipitation post, a diamond for a groundwater station of ČHMÚ
-(„stacja wód podziemnych: otwór obserwacyjny” or „…: źródło”; brown in the legend and the
+(„stacja hydrogeologiczna: otwór obserwacyjny” or „…: źródło”; brown in the legend and the
 lists). Its colour and fill are the coverage of
 the variable chosen in "Kolor punktów" in the bar (green solid "ciągły", orange solid
 "luki", orange half "częściowy", grey hollow "brak danych", grey dashed "nieznane");
@@ -1559,8 +1560,8 @@ GG:MM UTC–…” and its gaps in UTC hours („2026.09.15 06:00–11:00 UTC”
 wholly known. Obserwator keeps such a series as one version per month, and Archiwista
 joins the months into one series: „Pochodzenie” names the months in the row „Miesiące
 szeregu” and gives the file and the series index of the latest month. Groundwater
-stations show `H_asl` as „rzędna zwierciadła wody” [m] and `spring_yield` as „wydajność
-źródła” [l/s], and their years follow the year type remembered for meteorological data.
+stations show „rzędna zwierciadła wody” [m] and „wydajność źródła” [l/s] (`H_asl`,
+`spring_yield`), and their years follow the year type remembered for meteorological data.
 Neither kind of series has a chart in Archiwista: „Wykres” draws the station's daily,
 monthly and annual series, also when the address names an hourly or weekly one, and the
 comparison of such a series shows the server's refusal (Obserwator's interface draws the

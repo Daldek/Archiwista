@@ -10,6 +10,7 @@ network; so is the plan a narrowed document reads back as.
 """
 
 from pathlib import Path
+from typing import Any
 
 import kartograf
 import pytest
@@ -32,6 +33,17 @@ from tests.fixtures.make_store import STORE_DIR, make_store
 from tests.fixtures.network import no_network
 
 NMT = {"product": "nmt", "sheet": "N-34-130-D-d-2"}
+# A cutout across the border: both countries hold the rectangle.
+BORDER = {
+    "product": "nmt",
+    "country": "auto",
+    "bbox": [18.4, 49.55, 18.8, 49.75],
+    "crs": "EPSG:4326",
+    "resolution": {"pl": "1m", "cz": "2m"},
+    "vertical_crs": {"pl": "EVRF2007", "cz": "Bpv"},
+    "horizontal_crs": "EPSG:5514",
+    "cutout": True,
+}
 SEGMENT = "nmt/pl_1992_1m_evrf2007"
 SHA = "ab" * 32
 STALE_TEXT = "The source changed since the plan was made: make a new plan."
@@ -233,6 +245,59 @@ def test_a_run_writes_the_store_root_with_archiwistas_cache_and_no_plain_files(
         (5, 10, None, "tiles"),
     ]
     assert progress[2].message == "2023"
+
+
+@pytest.mark.parametrize(
+    ("kind", "status"), [("download", "partial"), ("no_coverage", "ok")]
+)
+def test_a_run_in_two_countries_is_partial_when_the_file_of_one_is_missing(
+    adapter: ActionAdapter,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+    status: str,
+) -> None:
+    """Kartograf's own verdict on ``--country auto``: only a failure is partial.
+
+    A country without data in the rectangle is no failure (Kartograf ADR-051
+    erratum 2): the area reaches it only by the rectangles of the countries.
+    """
+    root = tmp_path / "data"
+    kartograf.init_store(root)
+    text = "CUZK 503"
+
+    def poland(task: Any, run: Any, *args: Any, **kwargs: Any) -> int:
+        run.files.append(_file(root, "wycinek", "new", "2023"))
+        return 0
+
+    def czechia(task: Any, run: Any, *args: Any, **kwargs: Any) -> int:
+        return int(run.fail("CZ", "CZ", text, kind))
+
+    monkeypatch.setattr("kartograf.download.data._download_pl_cutout", poland)
+    monkeypatch.setattr("kartograf.download.data._download_cz", czechia)
+    said: list[AvailabilityNotice] = []
+
+    with no_network() as attempts:
+        result = adapter.run(
+            "elevation download",
+            BORDER,
+            root=root,
+            plan=None,
+            upgrade=False,
+            on_progress=None,
+            on_notice=said.append,
+        )
+
+    assert result.status == status
+    assert [file.status for file in result.files] == ["new"]
+    missing = ActionItem("CZ", "failed", "source_unavailable", None, text)
+    assert [item.id for item in result.failed] == (
+        ["CZ"] if status == "partial" else []
+    )
+    if status == "partial":
+        assert result.failed == (missing,)
+    assert [notice.code for notice in said] == ["auto_partial_success"]
+    assert attempts == []
 
 
 def test_a_kept_plan_runs_as_an_upgrade_of_that_very_plan(

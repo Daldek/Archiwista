@@ -247,7 +247,7 @@ def test_basemap_button_top_right_lists_the_catalogue_then_own_then_none(
     with copies() as tiles:
         served = serve(online(tiles))
         page = open_session(tab, served)
-        document = page.goto(f"{served.base}/?view=map")
+        document = page.goto(f"{served.base}/?view=map&show=all")
         button = basemap_button(page)
         expect(button).to_have_attribute("aria-expanded", "false")
         corner = button.bounding_box()
@@ -285,7 +285,7 @@ def test_basemap_dialog_closes_by_esc_and_a_click_outside_and_gives_the_focus_ba
     with copies() as tiles:
         served = serve(online(tiles))
         page = open_session(tab, served)
-        page.goto(f"{served.base}/?view=map")
+        page.goto(f"{served.base}/?view=map&show=all")
         button = basemap_button(page)
         frame = map_box(page)
 
@@ -319,7 +319,7 @@ def test_basemap_default_drawn_within_the_csp_with_the_catalogues_credit(
             return f"{served.base}{GLYPHS}{part}.pbf"
 
         page = open_session(tab, served)
-        page.goto(f"{served.base}/?view=map")
+        page.goto(f"{served.base}/?view=map&show=all")
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         deadline = time.monotonic() + WAIT_S
         while not {glyphs(POLISH), glyphs(GEORGIAN)} <= set(tab.requests):
@@ -373,7 +373,7 @@ def test_basemap_switch_draws_under_the_data_and_none_asks_nothing(
         tab.settle()
         # A link naming the store keeps its position: the map stays on the outline.
         centred = f"store=zespol&center={lon:.5f},{lat:.5f}&zoom=12"
-        page.goto(f"{served.base}/?view=map&{centred}")
+        page.goto(f"{served.base}/?view=map&show=all&{centred}")
         expect(counter(page)).to_have_text(LOADED)
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         wait_still(page)
@@ -421,7 +421,7 @@ def test_basemap_choice_is_kept_in_the_browser_across_a_reload(
     with copies() as tiles:
         served = serve(online(tiles))
         page = open_session(tab, served)
-        page.goto(f"{served.base}/?view=map")
+        page.goto(f"{served.base}/?view=map&show=all")
         expect(radio(page, OPENFREEMAP)).to_be_checked()
 
         choose(page, GUGIK_ORTHO)
@@ -455,7 +455,7 @@ def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
         settings = online(tiles, stores=(zespol(store.root),))
         served = serve(settings)
         page = open_session(tab, served)
-        page.goto(f"{served.base}/?view=map")
+        page.goto(f"{served.base}/?view=map&show=all")
         choose(page, GUGIK_ORTHO)
         tab.settle()
 
@@ -474,7 +474,7 @@ def test_settings_mode_step_narrows_basemaps_and_a_remembered_one_falls_back(
         saved = served.settings()
         tab.settle()
 
-        document = page.goto(f"{served.base}/?view=map")
+        document = page.goto(f"{served.base}/?view=map&show=all")
         narrowed = [OPENFREEMAP, GUGIK_OSM, OWN, BROKEN, NO_BASEMAP]
         expect(labels(page)).to_have_text(narrowed)
         expect(radio(page, OPENFREEMAP)).to_be_checked()
@@ -497,7 +497,7 @@ def test_basemap_offline_has_no_button_and_the_legend_says_why(
     with copies() as tiles:
         served = serve(online(tiles).model_copy(update={"offline": True}))
         page = open_session(engine_tab, served)
-        document = page.goto(f"{served.base}/?view=map")
+        document = page.goto(f"{served.base}/?view=map&show=all")
         offline = page.locator("nogat-map-legend > section[data-part='offline']")
         expect(offline).to_have_text(
             "Tryb offline: bez podkładu i bez zapytań poza Archiwistę."
@@ -572,7 +572,7 @@ def test_basemap_tilejson_with_tiles_elsewhere_is_refused_before_any_tile(
             ),
         )
         open_session(tab, served)
-        page.goto(f"{served.base}/?view=map")
+        page.goto(f"{served.base}/?view=map&show=all")
         expect(page.locator(".map-note")).to_have_text(NOTE)
         expect(entry_row(page, OPENFREEMAP)).to_contain_text(FAILED)
         expect(radio(page, OPENFREEMAP)).to_be_checked()
@@ -597,7 +597,7 @@ def test_basemap_sheet_legend_and_credit_on_a_phone(serve: Serve, tab: Tab) -> N
         page = tab.page
         page.set_viewport_size(PHONE)
         open_session(tab, served)
-        page.goto(f"{served.base}/?view=map")
+        page.goto(f"{served.base}/?view=map&show=all")
         control = page.locator(".maplibregl-ctrl-attrib")
         expect(credit(page)).to_have_text(CREDITS[OPENFREEMAP])
         expect(control).to_have_class(re.compile(r"\bmaplibregl-compact-show\b"))

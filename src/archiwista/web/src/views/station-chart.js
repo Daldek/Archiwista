@@ -75,6 +75,7 @@ import {
   useRef,
   useState,
 } from "../ui.js";
+import { VariableSeg } from "./variable-choice.js";
 
 const C = L.chart;
 /** Address parameters of the chart: its range, its series and its variables. */
@@ -251,9 +252,8 @@ function SeriesChart({ station, charts, chosen, params, names, actions }) {
               label: chartName(item, charts, names),
             }))} />`
         : null}
-      <${Seg} small label=${C.variable} value=${keys[0]}
-        onChange=${(value) => chooseKeys(keys[1] && keys[1] !== value ? [value, keys[1]] : [value])}
-        options=${chosen.variables.map((item) => ({ value: item.key, label: item.key }))} />
+      <${VariableSeg} label=${C.variable} variables=${chosen.variables} value=${keys[0]}
+        onChoose=${(value) => chooseKeys(keys[1] && keys[1] !== value ? [value, keys[1]] : [value])} />
       <${SecondVariable} choice=${chosen} keys=${keys} onChange=${chooseKeys} />
       <span class="sch-spacer"></span>
       ${actions && chosen.time_unit === "day" ? actions({ dataset: chosen.dataset, keys }) : null}
@@ -331,7 +331,7 @@ function HandoffPanel({ station, charts, chosen, variable, names, from, to }) {
     kinds[0];
   const keys = kind.chart.variables.map((item) => item.key);
   const key = [picked.variable, variable].find((item) => keys.includes(item)) ?? keys[0];
-  const unit = kind.chart.variables.find((item) => item.key === key)?.unit;
+  const { name, unit } = variableOf(kind.chart, key);
   const ranged = kind.key === shown;
   const what = kind.annual ? H.what_annual : H.what_daily;
   const target = entries(gui).find(([name]) => name === HANDOFF_TARGET)?.[1];
@@ -393,18 +393,18 @@ function HandoffPanel({ station, charts, chosen, variable, names, from, to }) {
         onChange=${(event) => choose({ variable: event.currentTarget.value })}>
         ${kind.chart.variables.map(
           (item) => html`<option value=${item.key} key=${item.key}>
-            ${`${item.key} (${unitText(item.unit)})`}</option>`,
+            ${`${item.name} (${unitText(item.unit)})`}</option>`,
         )}
       </select>
     </label>
     <button type="button" class="btn ghost sm" disabled=${state.busy}
-      title=${t(H.copy_title, { what, variable: key, ...steps })} onClick=${() => act("copy")}>
+      title=${t(H.copy_title, { what, variable: name, ...steps })} onClick=${() => act("copy")}>
       <${Icon} name="copy" size=${13} />${HANDOFF.copyTo(HANDOFF_TARGET)}</button>
     <button type="button" class="btn ghost sm" disabled=${state.busy}
-      title=${t(H.file_title, { what, variable: key, ...steps })} onClick=${() => act("file")}>
+      title=${t(H.file_title, { what, variable: name, ...steps })} onClick=${() => act("file")}>
       <${Icon} name="download" size=${13} />${HANDOFF.file}</button>
     <span class="faint sch-handoff-what">
-      ${t(H.summary, { what, variable: key, unit: unitText(unit) })}
+      ${t(H.summary, { what, variable: name, unit: unitText(unit) })}
       ${ranged && (from || to) ? H.range_shown : ""}</span>
     ${state.note
       ? html`<span class="faint sch-handoff-note" role="status">${state.note}${target
@@ -434,7 +434,7 @@ function SecondVariable({ choice, keys, onChange }) {
       onChange=${(event) => onChange(event.currentTarget.value ? [keys[0], event.currentTarget.value] : [keys[0]])}>
       <option value="">${C.second_none}</option>
       ${others.map((item) => {
-        const text = `${item.key} (${unitText(item.unit)})`;
+        const text = `${item.name} (${unitText(item.unit)})`;
         return html`<option value=${item.key} key=${item.key}>${text}</option>`;
       })}
     </select>
@@ -569,11 +569,11 @@ function ChartFigure({ chart, width, extent, from, to, loading, whole, onPlot })
   const lines = chart.variables.map((variable, index) => ({ variable, color: index }));
   const markers = chart.variables.flatMap((variable) => variable.markers);
   const gaps = chart.variables.some((variable) => variable.gaps.length);
-  const keys = chart.variables.map((variable) => variable.key).join(", ");
+  const names = chart.variables.map((variable) => variable.name).join(", ");
   return html`<figure class=${`sch-figure${loading ? " busy" : ""}`}>
     <${PlotFigure} chart=${chart} lines=${lines} width=${width} extent=${extent}
       range=${rangeOf(from, to, extent)} onPlot=${onPlot}
-      title=${t(C.plot_label, { variables: keys, from: day(chart.from), to: day(chart.to) })} />
+      title=${t(C.plot_label, { variables: names, from: day(chart.from), to: day(chart.to) })} />
     <figcaption class="sch-caption">
       <p class="sch-note">${chartNote(chart, whole)}</p>
       <p class="sch-legend faint">
@@ -693,7 +693,7 @@ export function variableSummary(variable, forms, annual = false) {
   const gaps = variable.gaps.length
     ? t(C.summary_gaps, { gaps: count(variable.gaps.length, C.gaps), units: count(units, forms) })
     : C.summary_no_gaps;
-  return `${t(C.summary_variable, { key: variable.key, valued, points })}, ${gaps}`;
+  return `${t(C.summary_variable, { name: variable.name, valued, points })}, ${gaps}`;
 }
 
 /** The axes of the lines: the first variable's unit on the left, another on the right. */
@@ -760,7 +760,7 @@ export function plotSpec(chart, lines, options) {
   const marks = [];
   axes.forEach((axis, side) => {
     for (const { variable, color } of axis.lines) {
-      const key = variable.key;
+      const { key, name } = variable;
       const common = {
         cls: SERIES[color % SERIES.length],
         unit: unitText(variable.unit),
@@ -776,7 +776,7 @@ export function plotSpec(chart, lines, options) {
       }
       const broken = (value, low, high) => {
         const drawn = lineOf(variable.points, days, gaps, value, low, high);
-        for (const at of drawn.breaks) noteGap(info, at, key);
+        for (const at of drawn.breaks) noteGap(info, at, name);
         return drawn;
       };
       // Dots the readout steps over through the line they lie on, or not at all.
@@ -786,7 +786,7 @@ export function plotSpec(chart, lines, options) {
         for (const kind of ANNUAL_EXTREMES) {
           const { line } = broken((point) => point[kind]?.value ?? null);
           const cls = kind === "min" ? `${common.cls} sch-min` : common.cls;
-          const label = `${key} ${C.marker[kind]}`;
+          const label = `${name} ${C.marker[kind]}`;
           series.push({ ...common, id: `${key}:${kind}`, kind: "line", data: line, cls, label });
           const years = variable.points.flatMap((point, index) => {
             const extreme = point[kind];
@@ -803,10 +803,10 @@ export function plotSpec(chart, lines, options) {
         (point) => point.min ?? point.mean,
         (point) => point.max ?? point.mean,
       );
-      const label = banded ? t(C.readout_mean, { key }) : key;
+      const label = banded ? t(C.readout_mean, { name }) : name;
       series.push({ ...common, id: key, kind: "line", data: line, label });
       if (banded) {
-        const range = t(C.readout_band, { key });
+        const range = t(C.readout_band, { name });
         series.push({ ...common, id: `${key}:band`, kind: "band", data: band, label: range });
       }
       const lone = loneOf(line);
@@ -822,7 +822,10 @@ export function plotSpec(chart, lines, options) {
     }
   });
   const axisSpec = (axis) => ({
-    label: `${axis.lines.map(({ variable }) => variable.key).join(", ")} [${unitText(axis.unit)}]`,
+    // Without a legend the heading names the variable, and it stands beside the label.
+    label: legend
+      ? `${axis.lines.map(({ variable }) => variable.name).join(", ")} [${unitText(axis.unit)}]`
+      : `[${unitText(axis.unit)}]`,
     unit: unitText(axis.unit),
     zero: false,
     width: AXIS_WIDTH,
@@ -884,17 +887,17 @@ function spanText(span, monthly) {
 function pointRows(variable, index, span, annual) {
   const point = variable.points[index];
   const unit = unitText(variable.unit);
-  const key = variable.key;
-  const missing = () => t(inGap(variable, span) ? C.tip_gap : C.tip_unknown, { key });
+  const { name } = variable;
+  const missing = () => t(inGap(variable, span) ? C.tip_gap : C.tip_unknown, { name });
   if (annual) {
     const found = ANNUAL_EXTREMES.filter((kind) => point?.[kind]);
     if (!found.length) return [missing()];
-    return found.map((kind) => annualText(key, kind, point[kind], unit));
+    return found.map((kind) => annualText(name, kind, point[kind], unit));
   }
   const rows = !point || point.mean === null ? [missing()] : [];
   for (const marker of variable.markers) {
     const at = dayOf(marker.t);
-    if (at >= span.start && at <= span.end) rows.push(markerText(marker, key, unit));
+    if (at >= span.start && at <= span.end) rows.push(markerText(marker, name, unit));
   }
   return rows;
 }
@@ -909,14 +912,14 @@ function inGap(variable, span) {
  * 223 m³/s · 2024.03.02 (wartość opublikowana przez dostawcę)”.
  *
  * @param {import("../types.js").ChartMarker} marker
- * @param {string} key - The variable's.
+ * @param {string} name - The variable's.
  * @param {string} unit - As people write it.
  * @returns {string}
  */
-function markerText(marker, key, unit) {
+function markerText(marker, name, unit) {
   const value = NUMBER.format(marker.value);
   if (marker.kind === "accumulated") {
-    return `${key} ${t(C.accumulated, { value, unit, day: day(marker.t) })}`;
+    return `${name} ${t(C.accumulated, { value, unit, day: day(marker.t) })}`;
   }
   const last = marker.end && marker.end !== marker.t ? marker.end : null;
   const when = last ? `${day(marker.t)}–${day(last)}` : day(marker.t);
@@ -927,7 +930,7 @@ function markerText(marker, key, unit) {
     unit,
     when,
   });
-  return `${key} ${text}`;
+  return `${name} ${text}`;
 }
 
 /**
@@ -936,10 +939,10 @@ function markerText(marker, key, unit) {
  *
  * @param {Map<number, {heading: string, rows: string[]}>} info
  * @param {{x: number, gap: {from: string, to: string}}} at
- * @param {string} key
+ * @param {string} name
  */
-function noteGap(info, at, key) {
-  const row = t(C.tip_gap, { key });
+function noteGap(info, at, name) {
+  const row = t(C.tip_gap, { name });
   const known = info.get(at.x);
   if (known) known.rows.push(row);
   else {
@@ -1004,14 +1007,14 @@ function legendOf(lines, annual, banded) {
   for (const { variable, color } of lines) {
     const cls = SERIES[color % SERIES.length];
     const unit = unitText(variable.unit);
-    const key = variable.key;
+    const { name } = variable;
     if (annual) {
-      items.push({ label: `${key} ${C.marker.max} [${unit}]`, kind: "line", cls });
+      items.push({ label: `${name} ${C.marker.max} [${unit}]`, kind: "line", cls });
       const dashed = `${cls} sch-min`;
-      items.push({ label: `${key} ${C.marker.min} [${unit}]`, kind: "stroke", cls: dashed });
+      items.push({ label: `${name} ${C.marker.min} [${unit}]`, kind: "stroke", cls: dashed });
     } else {
-      items.push({ label: `${key} [${unit}]`, kind: "line", cls });
-      if (banded) items.push({ label: t(C.readout_band, { key }), kind: "band", cls });
+      items.push({ label: `${name} [${unit}]`, kind: "line", cls });
+      if (banded) items.push({ label: t(C.readout_band, { name }), kind: "band", cls });
     }
   }
   if (lines.some(({ variable }) => variable.gaps.length)) {
@@ -1025,20 +1028,20 @@ function legendOf(lines, annual, banded) {
  * (półrocze zimowe)”, its occurrences when more than one, and „niepełny rok:
  * brak półrocza letniego” when the other half has no value.
  *
- * @param {string} key
+ * @param {string} name
  * @param {"max"|"min"} kind
  * @param {import("../types.js").AnnualExtreme} extreme
  * @param {string} unit - As people write it.
  * @returns {string}
  */
-export function annualText(key, kind, extreme, unit) {
+export function annualText(name, kind, extreme, unit) {
   const number = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 3 });
   const { start, end } = extreme;
   let when = C.undated;
   if (start) when = !end || end === start ? day(start) : `${day(start)}–${day(end)}`;
   const half = extreme.halves.length > 1 ? C.halves_both : C.halves[extreme.halves[0]];
   const value = number.format(extreme.value);
-  const parts = [t(C.tip_annual, { key, kind: C.marker[kind], value, unit, when, half })];
+  const parts = [t(C.tip_annual, { name, kind: C.marker[kind], value, unit, when, half })];
   const times = extreme.occurrences;
   if (times !== null && times > 1) parts.push(count(times, C.occurrences));
   if (extreme.partial) parts.push(C.partial[extreme.partial]);
