@@ -99,6 +99,8 @@ export function mapStyle() {
   return {
     version: 8,
     glyphs: GLYPHS,
+    // No shading: the outlines' flat extrusions (canvas.js) keep their colour.
+    light: { anchor: "map", color: "white", intensity: 0 },
     sources: {},
     layers: [{ id: "background", type: "background", paint: { "background-color": mapColors().background } }],
   };

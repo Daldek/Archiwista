@@ -62,6 +62,7 @@
 .map-notes { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 3; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: min(620px, calc(100% - 24px)); }
 .map-hint-card { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; font-size: var(--text-base); }
 .map-hint-card > svg { flex: none; color: var(--text-2); }
+.map-hint-actions { display: flex; gap: 6px; }
 .map-problem { padding: 3px; max-width: 100%; }
 .map-note, .map-failure { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 3; margin: 0; padding: 7px 12px; font-size: var(--text-sm); color: var(--warn-ink); max-width: calc(100% - 24px); }
 .map-failure { top: 40%; bottom: auto; display: grid; gap: 6px; width: max-content; max-width: min(460px, calc(100% - 24px)); color: var(--text); }

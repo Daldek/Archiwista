@@ -245,7 +245,7 @@ function CardHeading({ card }) {
 function segmentValues(card) {
   const segment = card.segment;
   const values = [
-    ["name", segment.label],
+    ["name", segment.known ? segment.label : null],
     ["segment", segment.path],
     ["dataset_key", segment.dataset_key],
     ["product", card.product],

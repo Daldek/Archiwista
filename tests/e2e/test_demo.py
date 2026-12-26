@@ -101,6 +101,8 @@ def test_a_visitor_walks_the_demo(
     navigation.get_by_role("link", name="Katalog").click()
     row = page.get_by_text(f"{SHEET_NW}.asc").first
     expect(row).to_be_visible()
+    names = page.locator(".cat-rows .c-prod")
+    expect(names.last).to_contain_text("Numeryczny model terenu")
     assert_only_looks(page, files)
 
     row.click()

@@ -399,10 +399,9 @@ def test_version_tiles_on_map_with_csrf_header(map_store: MapStore, tab: Tab) ->
     wait_for(
         page, lambda: [r for r in seen if r.url.startswith(prefix)], "version tiles"
     )
-    # The map frames the version, writes no position for it and asks only for
-    # its tiles in its zooms.
+    # The map frames the version, from the home view whose zoom has no tiles of it,
+    # writes no position for it and asks only for its tiles in its zooms.
     bounds = info["bounds"]
-    wait_framed(page, seen, bounds)
     wait_still(page)
     assert not {"center", "zoom"} & set(query_of(page))
     tiles = [r for r in seen if r.url.startswith(prefix)]

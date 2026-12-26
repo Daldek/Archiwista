@@ -515,8 +515,10 @@ export default function MapScreen({ route, embedded = false }) {
   if (!tool && !grid.on && !shown && !previewRef && products.data?.items.length) {
     notes.push(html`<div key="empty" class="map-hint-card float-card" role="status">
       <span>${embedded ? L.empty.beside : L.empty.text}</span>
-      ${embedded || leftOpen ? null : html`<button type="button" class="btn sm" onClick=${chooseData}>${L.empty.choose}</button>`}
-      <button type="button" class="btn sm ghost" onClick=${() => show({ show: SHOW_ALL })}>${L.empty.all}</button>
+      <span class="map-hint-actions">
+        ${embedded || leftOpen ? null : html`<button type="button" class="btn sm" onClick=${chooseData}>${L.empty.choose}</button>`}
+        <button type="button" class="btn sm" onClick=${() => show({ show: SHOW_ALL })}>${L.empty.all}</button>
+      </span>
     </div>`);
   }
   const viewError = stationMode ? stationView.error : (view.error ?? (allStations ? stationView.error : null));
