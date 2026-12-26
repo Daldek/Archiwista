@@ -20,6 +20,9 @@ MESSAGES = {
     "label_partial": Text("partial · {percent}%", "częściowe · {percent}%"),
     "label_partial_below_one": Text("partial · <1%", "częściowe · <1%"),
     "label_partial_unmeasured": Text("partial", "częściowe"),
+    "label_partial_units": Text(
+        "partial · {units}/{of} units", "częściowe · {units}/{of} jedn."
+    ),
     "label_no_data": Text("no data", "brak danych"),
     "label_part": Text("{label} · {part}", "{label} · {part}"),
     "campaigns_one": Text("{count} campaign", "{count} kampania"),

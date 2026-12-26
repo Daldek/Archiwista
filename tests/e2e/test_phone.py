@@ -383,6 +383,8 @@ def test_the_active_filters_of_stations_are_named(
         "Dane hydrologiczne dobowe"
     )
     expect(chips.filter(has_text="Stacje")).to_contain_text("tylko czynne")
-    expect(chips.filter(has_text="Filtry pokrycia")).to_contain_text("ciągły, ")
+    expect(chips.filter(has_text="Filtry pokrycia")).to_contain_text(
+        "przepływ: ciągły, "
+    )
     assert chips.evaluate_all(OUTSIDE) == []
     tab.assert_clean()

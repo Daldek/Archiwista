@@ -152,8 +152,8 @@ class JobSpec:
         ``mode`` and ``segment``; ``link_check``: ``slot``; ``preview``:
         ``refs``, their ``contents`` and ``force``; ``own_scan``: optional
         ``project``; ``snapshot``: ``project``, ``file_id`` and ``note``;
-        ``availability``: ``area_id``, ``producer``, ``product`` and
-        ``force``; ``check``: ``producer`` and ``calls``, each a ``command``
+        ``availability``: ``area_id``, ``producer``, ``product``, ``force``
+        and ``all_years``; ``check``: ``producer`` and ``calls``, each a ``command``
         and its ``options``; ``download``: those of ``check`` and
         ``plan_job``; the ``PROJECT_KINDS``: ``project`` and ``groups``
         (names, ``None`` for every group; one for ``project_repin``), and

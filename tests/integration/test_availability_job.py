@@ -172,10 +172,17 @@ def test_a_check_joins_an_active_check_of_the_same_question(
         "availability", params={**PARAMS, "product": "laz"}, actor=LOCAL_OWNER
     )
 
-    assert (first.state, first.params) == ("queued", {**PARAMS, "force": False})
+    years = held.submit(
+        "availability", params={**PARAMS, "all_years": True}, actor=LOCAL_OWNER
+    )
+
+    assert (first.state, first.params) == (
+        "queued",
+        {**PARAMS, "force": False, "all_years": False},
+    )
     assert (same.id, forced_again.id, plain_again.id) == (first.id, forced.id, first.id)
-    assert len({first.id, forced.id, other.id}) == 3
-    assert len(held.list().items) == 3
+    assert len({first.id, forced.id, other.id, years.id}) == 4
+    assert len(held.list().items) == 4
 
 
 @pytest.mark.parametrize(
@@ -184,6 +191,7 @@ def test_a_check_joins_an_active_check_of_the_same_question(
         {"producer": "standin", "product": "dem"},
         {**PARAMS, "product": ""},
         {**PARAMS, "force": "yes"},
+        {**PARAMS, "all_years": 1},
         {**PARAMS, "store": "zespol"},
     ],
 )

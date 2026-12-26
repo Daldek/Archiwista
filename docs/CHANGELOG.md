@@ -5,6 +5,87 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Added
+
+- **Each file of a version kept as several can be downloaded** ([A-ADR-077](decisions/0077-a-version-of-several-files.md)): the
+  catchments of CAMELS-CZ are a Shapefile, whose files are listed under „Pliki zestawu” in the metadata of the
+  version. In the API, `members` of the version card and `member` of `GET /stores/{store}/versions/{version}/file`.
+- **The step "U źródła" checks the Polish orthophoto and the packages of counties and voivodeships** (BDOT10k with its
+  archive, BDOO, 3D buildings and trees) with a Kartograf that reports them: a later one than 0.17, which this release pins and
+  which offers NMT, NMPT and LAZ as before. An orthophoto row has its pixel and colour. A row of packages says how many units have one ("częściowe · 3/4 jedn.") and its
+  size; the store badge counts the format and the release that are shown. A variant without a download command is shown after those
+  that have one.
+- **BDOT10k is asked of its current edition and the last three years**, because a report takes at most 100 packages and all the
+  releases of four counties are more. "Wszystkie lata", `archiwista availability fetch --all-years` and `all_years` of `POST
+  /availability` ask of the older ones too; `since_year` of the answer says from which year a report is.
+- **`archiwista availability` and `GET /availability` have `color` and `lod`**, as filters and in the rows; `vertical_crs` is null
+  for data without heights, `coverage` has `units` and `of_units`.
+- **A station has `station_code`, `longitude` and `latitude`** in the API and in `--json`, the names every
+  tool of the ecosystem uses. `code`, `lon` and `lat` stay beside them with the same values, marked
+  deprecated, until 0.15.0.
+- **„Zadania” and „Dziennik” name a project by its name**, not by its folder. A project in
+  `GET /projects` has `id`, the stable id of its file, which is the `target` of the log's entries.
+- **The options of a producer's command have Polish names** in the Store view and in the schedule, with an
+  Obserwator that gives them (`label` in `GET /commands`); 3.15 shows `datasets` or `years` as before.
+- **Kartograf's data sets have Polish names** in the Catalog, on the map and on the cards, with a Kartograf that
+  gives them (`name_pl`), later than 0.17. The names change with the first scan after its update.
+- **The variables of stations have names, in Polish and in English**: „stan wody”, „największy przepływ, półrocze
+  zimowe” instead of `H` and `Q_max@winter` in „Kolor punktów”, the filters and the timeline of the Catalog, on
+  the station card, its chart and the comparison. The names are Obserwator's; the key is in the tooltip. In the
+  API each variable has `name`. More than six variables are a list to choose from. „Brak danych” names up to three
+  variables the station has and counts more of them.
+- **A station can be named with its provider**: `--station IMGW:149190310` and
+  `/stations/IMGW:149190310`, where the code alone means stations of several providers.
+- **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.
+  The alert command runs when the second try fails too, cannot start or falls away.
+- **A gauge's zero and a station's elevation name their height system** where the catalog gives it:
+  `gauge_zero_vertical_crs` and `vertical_crs` in the API, and beside the height on the station card.
+- The JSON Schema of the project file, `src/archiwista/schemas/archiwista-project-1.schema.json`, is part of
+  the package. The format does not change.
+- The metadata of files written by the coming releases of Kartograf is read: the provider's lines as
+  `attribution` and `terms_notice`, the writer as `producer` and `producer_version`.
+
+### Changed
+
+- **`archiwista version list-pinned` refuses to answer when the settings name no project directory**
+  (`data_error`, reason `no_project_dirs`, exit code 7) instead of printing an empty list with exit code 0.
+  Its JSON has `listed_at`, the time at which the reading of the projects began.
+- **The first scan of each store after the update reads all its files again**, once
+  ([A-ADR-076](decisions/0076-a-renamed-key-and-one-reading-again.md)): the index takes the ids of the providers
+  and the height systems of the stations. The same happens when Obserwator renames a dataset's key
+  (`xx.cmems.latest` to `eu.cmems.latest`). Links, projects and schedules with the old key keep working.
+- **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
+  spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
+- Archiwista reads Kartograf 0.17 and Obserwator 3.15 and later 3.x
+  (`>=0.17.0.dev0,<0.18`, `>=3.15.0.dev0,<4`), which give the names of the variables and
+  the height systems listed under Added.
+- **CORINE needs the key file of a CLMS account** (Kartograf 0.17): without it a download ends before any request with
+  `forbidden` and the name of the file. The preview, a picture without classes, is chosen by the format PNG; the command of a stored
+  preview has it.
+
+### Removed
+
+- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
+  `--bbox-crs`, `--since` …), which 0.12.0 still takes with a warning: they are refused as unknown.
+  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
+  table of 0.12.0 names what to write.
+
+### Fixed
+
+- The preview of an own file in a folder that may not be read says so (`unreadable`), not that the file is missing.
+- The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
+  file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK with one later than 0.17. Every size was
+  „rozmiar nieznany”.
+- **A map of soil contents names the unit of its values** (`g/kg`, `cg/kg`, `pH x 10`…) in the legend, and the `README.txt` of
+  an export names it with the divisor to the usual unit (g/kg divided by 10: %) and the number of cells of 0 that are areas
+  without data. The unit comes from the sidecar the index already holds: no new scan. Two contents of different units no
+  longer share one colour scale in a comparison.
+- **The badge „pobrane” finds LAZ tiles.** A tile that names its survey work (Kartograf later than 0.17) counts by it, one
+  stored before by the name of its file; the tiles need not be downloaded again. A report kept from before asks for a new
+  check („Sprawdź u źródła”) first.
+
 ## [0.13.0] - 2026-12-26
 
 ### Changed

@@ -64,7 +64,7 @@ parameter names and codes are English; texts for people (`title`, `detail`,
 | what the source has for an area and a product: the last report kept with its rows (labels, ranked variants, store badges), a check at the source (v0.3) | `archiwista availability show --area-id OBSZAR --product PRODUKT [--producer ID] [--store ID] [--horizontal …] [--resolution …] [--vertical-crs …]`, `availability fetch --area-id OBSZAR --product PRODUKT [--producer ID] [--force]` and the same options | `GET /availability`, `POST /availability` |
 | a job of a producer's calls on a configured store (all the lines of a row in one job, [ADR-044](decisions/0044-one-job-per-row.md)), kind `check` (the plan of a run of each call without its effects) or `download` (the run of each call, with the plans of a `check` job of the same calls if named; it writes the store; optionally pinning what it leaves into a new set of a project, closed or left in the making, or adding it to a set in the making), and the plans a `check` job kept (v0.3) | `archiwista jobs start --kind check --producer PRODUCENT --store MAGAZYN --call JSON [--call JSON …]`, `jobs start --kind download --producer PRODUCENT --store MAGAZYN --call JSON [--call JSON …] [--plan ZADANIE] [--pin PROJEKT --pin-group ZESTAW [--pin-add \| --pin-open]]` (each `--call` a `{"command": "…", "options": {…}}`; the job in the foreground, printed as it ended), `jobs plan --job ZADANIE` | `POST /jobs`, `GET /jobs/{job_id}/plan` |
 | the download schedule ([A-ADR-065](decisions/0065-download-schedule.md)): its entries with their next and last runs and state, an expression of `when` read, an entry added, replaced (paused, resumed) or removed, run now or checked (administrators), the file's schedule read again by a running server | `archiwista schedule list`, `schedule reload` | `GET /schedule`, `GET /schedule/{entry}`, `POST /schedule/when`, `POST /schedule`, `PUT`/`DELETE /schedule/{entry}`, `POST /schedule/{entry}/run`, `POST /schedule/{entry}/check` |
-| a file itself: a version's, an own file's or one file of its set, a snapshot's (v0.4) | — (HTTP only) | `GET /stores/{store}/versions/{version}/file`, `GET /projects/{project}/files/{file_id}/file`, `GET …/files/{file_id}/snapshots/{label}/file` (each also `HEAD`, a set's file by `?member=`) |
+| a file itself: a version's (or one of its files), an own file's or one file of its set, a snapshot's (v0.4) | — (HTTP only) | `GET /stores/{store}/versions/{version}/file`, `GET /projects/{project}/files/{file_id}/file`, `GET …/files/{file_id}/snapshots/{label}/file` (each also `HEAD`, a set's file by `?member=`) |
 | the action log: a page newest first, an export of every entry the filters select (v0.4, administrators) | `archiwista log list [filters] [--limit N] [--cursor ID]`, `log export [filters] [--format jsonl\|csv] [--output FILE]` (section 10) | `GET /log`, `GET /log/export` |
 
 The CLI reads the local index without a running server and calls the same
@@ -468,18 +468,21 @@ cursor is safe in a URL).
   the same routes, and a pin's `command` (`not_rebuildable` with
   `command_refusal`) tells beforehand which pins a check, a restore or a re-pin
   cannot reach (D5).
-- `archiwista version list-pinned --json` ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) prints `projects`, the count of the
+- `archiwista version list-pinned --json` ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)) prints `listed_at` (UTC, when
+  the reading began, `2026-12-25T06:30:00Z`), `projects`, the count of the
   projects read, and `items` (`store`, `root`, `producer`, `dataset`, `version`, the version's
   directory relative to `root`, `file`, `sha256`, `size_bytes`, `projects` with `id`, `name` and
   `path`) of every project, whoever sees it. `store` and `root` are `null` for a store that is
   not configured, `dataset` for a version the index does not hold. A project that cannot be read
   refuses the list: `data_error`, reason `projects_unreadable`, `details.places` (`path`,
-  `message`). Nothing is written.
+  `message`); so do settings without a project directory (reason `no_project_dirs`).
+  Nothing is written.
 - `archiwista project list` / `GET /projects` and `archiwista project show --project PROJEKT` /
   `GET /projects/{project}`: the projects visible to the actor; a hidden project
   answers like a missing one (`404`). A project is its directory, which holds
   `archiwista-project.json` (schema `archiwista-project/1`); a directory with
-  only a producer's manifest is no project. An item has `name`, `description`,
+  only a producer's manifest is no project. An item has `name`, `id` (the stable id of
+  its file, the `target` of the action log; `null` while the file has none), `description`,
   `state` (`ok`, `invalid`: the file breaks a rule, `unsupported_schema`: a
   newer format) with its `problem` code, `stores` (each producer's `root` as the
   file writes it, `null` when the file names none, and the configured `store` it
@@ -959,7 +962,12 @@ each variable's state and label when `dataset` is given, or a grid above `limit`
 `extent`, the box of every station counted (section 3, "The whole extent of a query"). A
 code that several stations share answers `400` with `details.reason`
 `ambiguous_station` and the stations in `details.stations`: ask again with `store`
-and `provider`. Without Obserwator every station route answers `503
+and `provider`, or with the provider before the code (`/stations/IMGW:149190310`,
+`--station IMGW:149190310`). A station has `station_code`, and its `location`
+`longitude` and `latitude`; `code`, `lon` and `lat` are the same values under the
+names of before 0.14, deprecated and gone in 0.15.0. `gauge_zero_vertical_crs` and
+`vertical_crs` are the systems of `gauge_zero_m` and `elevation_m` (`EPSG:9651`), `null`
+where the catalog names none. Without Obserwator every station route answers `503
 missing_dependency` (`source_unavailable`) with the fix in `hint`. `GET
 /stations/datasets` names the datasets with station series (`archiwista stations
 datasets`): each one's key, the producer's name of its segment, provider, family
@@ -1187,7 +1195,8 @@ of every producer whose plugin offers them (Kartograf's catalog, Obserwator's
 `store sync`, [A-ADR-050](decisions/0050-obserwator-commands.md) and [A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md); `?producer=`
 keeps one producer): each with its options (JSON type, whether required, the
 allowed values and their meanings, the default, bounds, the `group` of mutually
-exclusive options and the `path_role` of a file path), what a run does
+exclusive options, the `path_role` of a file path and the `label`, its name for a
+person, `null` when the producer gives none), what a run does
 (`read_only`, `writes`, `network`, `check`, `store`) and complete example lines;
 the summary and the description follow `Accept-Language`. `POST /commands/parse`
 reads a pasted line into a call (`command`, `options`, and `run`: the store root
@@ -1696,7 +1705,9 @@ with the queue's rules (above); a run the supervisor or the producer refuses is
 kept as the entry's `refusal` until a run starts. A run that ends `failed`, or
 `partial` after a run of the same entry that ended `partial`, runs the command of
 `[schedule_alert]` with `archiwista-schedule-alert/1` on its standard input; a
-run a person started sends none.
+run a person started sends none. A run of the scheduler that ends `failed` is made
+once more an hour later, as a second job with the same `params.schedule.due`, unless
+the entry's next elapse comes sooner; only the second failure alerts then.
 
 - `archiwista schedule list` / `GET /schedule` (any session; served with the
   jobs): `items`, each entry with its fields and `line` (the command line of the
@@ -1784,7 +1795,7 @@ server restart. This is a sampled audit, not a count of all failed requests.
   `count`) and holds every entry older than that one, newest first, as an
   attachment named `archiwista_log_<UTC date>_<time>Z.<format>`
   (`archiwista_log_2026-11-21_143022Z.jsonl`): JSON Lines (`format=jsonl`, the default; `application/jsonl`, an
-  `ActionEntryModel` per line) or CSV (`format=csv`; UTF-8 with a BOM, CRLF, a
+  `ActionEntryModel` per line) or CSV (`format=csv`; UTF-8 without a byte-order mark, CRLF, a
   header of the field names, the objects as JSON text, null as an empty cell). A
   CSV cell that starts with `=`, `+`, `-`, `@`, a tab, CR or LF begins with `'`, so
   a spreadsheet shows it as text: drop that `'` to read the value. `archiwista log

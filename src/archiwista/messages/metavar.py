@@ -34,6 +34,7 @@ MESSAGES = {
     "target": Text("TARGET", "OBIEKT"),
     "text": Text("TEXT", "TEKST"),
     "time": Text("TIME", "CZAS"),
+    "color": Text("COLOUR", "BARWA"),
     "vertical_crs": Text("HEIGHT_SYSTEM", "UKŁAD_WYSOKOŚCI"),
     "version": Text("VERSION", "WERSJA"),
 }

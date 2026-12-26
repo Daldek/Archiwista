@@ -121,6 +121,7 @@
 .fc-path p { margin: 0; }
 .fc-path-head { font-size: var(--text-base); line-height: 1.45; }
 .fc-path-head .faint { display: block; font-size: var(--text-sm); }
+.fc-set-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .fc-path-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 4px 8px; max-width: 100%; }
 .fc-path-row code { overflow-wrap: anywhere; }
 /* The server's path beside the person's own (cards.js `ServerPath`), on a line of its own. */

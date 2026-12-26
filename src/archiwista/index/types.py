@@ -35,6 +35,7 @@ from archiwista.sources import (
     GeoJSONGeometry,
     LocationKind,
     PlanStatus,
+    RasterValues,
     SourceEntry,
     TimeUnit,
     YearType,
@@ -504,6 +505,7 @@ class VersionDetail:
     native_crs: str | None
     footprint: GeoJSONGeometry | None
     has_meta: bool
+    values: RasterValues | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1128,6 +1130,8 @@ class StationRow:
     gauge_zero_m: float | None
     river_km: float | None
     elevation_m: float | None
+    gauge_zero_vertical_crs: str | None
+    vertical_crs: str | None
     catalog: str | None
     catalog_version: str | None
     catalog_attribution: str | None

@@ -52,6 +52,7 @@ from archiwista.projects.files import (
     folder_permissions,
     give_permissions,
 )
+from archiwista.sources.types import RasterValues
 
 README = "README.txt"
 # The lines the providers' terms require, one a line (Nogat DEV-20.5).
@@ -79,7 +80,8 @@ class ExportItem:
     ``file`` is the version's file as the server reads it, inside its store;
     ``folder`` its category (``ExportFolderAdapter``, cleaned here);
     ``sets`` the names of the groups that pin it; ``lines`` what its data's
-    providers require (``archiwista.attribution``).
+    providers require (``archiwista.attribution``); ``values`` the unit of a raster's
+    numbers, which its copy does not name.
     """
 
     file: Path
@@ -92,6 +94,7 @@ class ExportItem:
     crs: str | None
     vertical_crs: str | None
     lines: Attribution
+    values: RasterValues | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -502,6 +505,8 @@ def _readme(
         for key, field, value in facts:
             if value is not None:
                 lines.append(f"  {text(key, **{field: value})}")
+        if item.values is not None:
+            lines += [f"  {line}" for line in _value_lines(text, item.values)]
         lines.append(f"  {text('readme_size', size=size)}")
         lines.append(f"  {text('readme_sha256', sha256=sha256)}")
         lines.append(f"  {text('readme_sets', sets=', '.join(item.sets))}")
@@ -523,6 +528,21 @@ def _readme(
     else:
         lines.append(text("readme_no_sources"))
     return _text(lines)
+
+
+def _value_lines(text: Callable[..., str], values: RasterValues) -> list[str]:
+    """Return what the numbers of a raster mean."""
+    lines = [text("readme_unit", unit=values.unit)]
+    if values.conventional is not None and values.divisor is not None:
+        converted = text(
+            "readme_unit_converted",
+            divisor=f"{values.divisor:g}",
+            unit=values.conventional,
+        )
+        lines[0] += converted
+    if values.zero_pixels:
+        lines.append(text("readme_zero_pixels", count=values.zero_pixels))
+    return lines
 
 
 def _xyz_note(text: Callable[..., str], item: ExportItem) -> str:

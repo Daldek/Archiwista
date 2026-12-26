@@ -69,6 +69,7 @@ from obserwator import (
     get_dataset,
     get_provider,
     iter_store,
+    list_variables,
     provider_origin,
     providers,
     read_catalog,
@@ -87,7 +88,7 @@ from archiwista.errors import (
     SourceUnavailableError,
     UnsupportedError,
 )
-from archiwista.messages import message, with_detail
+from archiwista.messages import both, message, with_detail
 from archiwista.product_names import product_name
 from archiwista.sources import (
     ActionPlan,
@@ -130,6 +131,7 @@ from archiwista.sources.markers import (
     foreign_markers,
 )
 from archiwista.values import as_mapping, as_polish, as_text
+from archiwista.vocabulary import height_system
 
 # The marker of each root, and the schema of the marker, by whether it is the
 # data root (Obserwator ADR-017).
@@ -520,6 +522,7 @@ class ObserwatorAdapter:
         kind, _, dataset = slot_key.partition(":")
         if kind != "catalog":
             return None
+        dataset = _current_key(dataset)
         for provider in providers():
             if dataset == f"{provider.key_prefix}.{_CATALOG}":
                 return str(provider.id)
@@ -585,7 +588,7 @@ class ObserwatorAdapter:
         if kind != _SERIES:
             return None
         try:
-            return str(get_dataset(rest.partition(":")[0]).key)
+            return str(get_dataset(_current_key(rest.partition(":")[0])).key)
         except ObserwatorError:
             return None
 
@@ -635,7 +638,7 @@ class ObserwatorAdapter:
         path = root / version
         try:
             index = read_series_index(path)
-            dataset = get_dataset(index.dataset)
+            dataset = get_dataset(_current_key(index.dataset))
         except OSError as error:
             raise _unavailable(str(path), str(error)) from error
         except ObserwatorError as error:
@@ -856,6 +859,7 @@ class ObserwatorAdapter:
         Obserwator does not list has its provider's origin. A path outside
         these trees, or a dataset of no provider, has none.
         """
+        segment = None if segment is None else _current_key(segment)
         tree = PurePosixPath(path).parts[:1]
         if tree == (_PMAXTP_TREE,):
             return _origin_key(dataset_origins(_PMAXTP_DATASET), _PROCESSED)
@@ -903,6 +907,7 @@ class ObserwatorAdapter:
         area_file: Path,
         countries: tuple[str, ...],
         force: bool = False,
+        all_years: bool = False,
         on_notice: Callable[[AvailabilityNotice], None] | None = None,
     ) -> AvailabilityReport:
         """Refuse a report of an area (``no_availability``)."""
@@ -955,8 +960,15 @@ class ObserwatorAdapter:
         return actions.narrow(plan, paths)
 
     def current_call(self, call: CommandCall) -> CommandCall:
-        """Return a call under Obserwator's names now (``parse_command``)."""
-        return actions.current_call(call)
+        """Return a call under Obserwator's names now (``parse_command``).
+
+        The keys of datasets among its values too (``current_key``).
+        """
+        return actions.current_call(call, _current_key)
+
+    def current_key(self, key: str) -> str:
+        """Return the key a dataset has now, by its provider's prefix."""
+        return _current_key(key)
 
     def with_area(
         self,
@@ -1183,7 +1195,28 @@ def _dataset(slot: str | None) -> str | None:
     kind, _, rest = (slot or "").partition(":")
     if kind not in _SLOT_KINDS or not rest:
         return None
-    return rest.partition(":")[0]
+    return _current_key(rest.partition(":")[0])
+
+
+def _current_key(key: str) -> str:
+    """Return the key the installed Obserwator gives a dataset.
+
+    A dataset keeps its provider and its name when the scope of the provider's keys
+    changes (Nogat DAT-2.2): ``xx.cmems.latest`` is ``eu.cmems.latest`` once
+    the provider's prefix is ``eu.cmems``. Any other key comes back as it is.
+    """
+    _, dot, rest = key.partition(".")
+    provider, _, name = rest.partition(".")
+    if not (dot and name):
+        return key
+    return next(
+        (
+            f"{item.key_prefix}.{name}"
+            for item in providers()
+            if item.key_prefix.partition(".")[2] == provider
+        ),
+        key,
+    )
 
 
 def _slot_path(kind: str, relative: Path, slot: str | None) -> Path | None:
@@ -1391,8 +1424,13 @@ def _station(feature: StationFeature) -> Station:
         active=_flag(properties.get("active")),
         established_year=_year(properties.get("established_year")),
         gauge_zero_m=_number(properties.get("gauge_zero_m")),
+        gauge_zero_vertical_crs=height_system(
+            as_text(properties.get("gauge_zero_vertical_crs"))
+            or as_text(properties.get("gauge_zero_datum"))
+        ),
         river_km=_number(properties.get("river_km")),
         elevation_m=_number(properties.get("elevation_m")),
+        vertical_crs=height_system(as_text(properties.get("vertical_crs"))),
         groundwater_kind=as_text(properties.get("groundwater_kind")),
     )
 
@@ -1408,7 +1446,7 @@ def _series_listing(
     ``month`` is the month a version of a sub-daily series holds (ADR-031).
     """
     return SeriesListing(
-        dataset=index.dataset,
+        dataset=dataset.key,
         provider=dataset.provider,
         kind=dataset.kind,
         time_unit=unit,
@@ -1553,6 +1591,7 @@ def _provider_of(dataset_key: str | None) -> str | None:
     """Return the id of the provider whose key prefix the dataset key has."""
     if dataset_key is None:
         return None
+    dataset_key = _current_key(dataset_key)
     return next(
         (
             str(item.id)
@@ -1576,7 +1615,7 @@ def _origin_key(origins: Sequence[str], form: str) -> DataOrigin:
 
 @cache
 def _catalog() -> ProviderCatalog:
-    """Return the providers of Obserwator's registry and the lines of their data.
+    """Return Obserwator's providers, the lines of their data and its variables.
 
     Every line is ``obserwator.attribution``'s: each provider's own origin and
     each dataset's origins as published and processed, each provider's
@@ -1613,7 +1652,18 @@ def _catalog() -> ProviderCatalog:
         series=MappingProxyType(series),
         order=lines.attribution,
         terms_order=lines.terms_notice,
+        variables=MappingProxyType(
+            {item.id: _in_both(item.label) for item in list_variables().variables}
+        ),
     )
+
+
+def _in_both(text: str) -> str:
+    """Return a text of Obserwator's catalog as a message in both languages."""
+    localized = getattr(text, "localized", None)
+    if not callable(localized):
+        return text
+    return both(str(localized("en")), str(localized("pl")))
 
 
 def _source_files(value: object) -> tuple[str, ...]:

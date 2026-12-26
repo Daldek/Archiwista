@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Archiwista/raw/main/src/archiwista/schemas/archiwista-project-1.schema.json",
+  "title": "archiwista-project/1",
+  "description": "archiwista-project.json, the file of a project of Archiwista: its area, the stores it uses and its sets of pinned versions. Only Archiwista writes it. A reader passes over a member it does not know (DAT-6.1). What a schema cannot say: names are compared as Unicode NFC without surrounding white space, the names of the sets case-folded, and are unique; a producer has one entry in `stores`; a set pins a version once; the pins of a set of kind `plan` have its producer, and their `calls` are ascending places in `origin.calls`",
+  "type": "object",
+  "required": ["schema", "name", "created_at", "created_by", "stores", "groups"],
+  "properties": {
+    "schema": {"const": "archiwista-project/1"},
+    "id": {
+      "description": "The project's stable id, wherever its directory lies: a UUID; absent in a file written before 0.11.0",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+    },
+    "layout": {
+      "description": "`en`: the folders are `areas/`, `exports/` and `data/` with `.versions/`; absent: `obszary/`, `eksport/`, `dane/` and `.wersje/`",
+      "const": "en"
+    },
+    "name": {"$ref": "#/$defs/name", "maxLength": 200},
+    "description": {"type": "string", "maxLength": 2000},
+    "created_at": {"$ref": "#/$defs/time"},
+    "created_by": {"$ref": "#/$defs/account"},
+    "area": {
+      "description": "The GeoJSON of the project's area, WGS84",
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["path", "sha256"],
+          "properties": {
+            "path": {
+              "description": "Relative to the project's directory",
+              "$ref": "#/$defs/path",
+              "pattern": "^(areas|obszary)/"
+            },
+            "sha256": {"$ref": "#/$defs/sha256"}
+          }
+        }
+      ]
+    },
+    "stores": {
+      "description": "The store of each producer's pins",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["producer"],
+        "properties": {
+          "producer": {"$ref": "#/$defs/producer"},
+          "root": {
+            "description": "The producer's directory: relative to the project's directory, or absolute; absent or null: this host's store of the producer",
+            "type": ["string", "null"],
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "groups": {
+      "description": "The sets of pinned versions, in the order people see them",
+      "type": "array",
+      "items": {"$ref": "#/$defs/group"}
+    }
+  },
+  "$defs": {
+    "name": {
+      "description": "A text for people, with a character besides white space and without a control character",
+      "type": "string",
+      "pattern": "^\\s*[^\\s\\u0000-\\u001f\\u007f-\\u009f]([^\\u0000-\\u001f\\u007f-\\u009f]*[^\\s\\u0000-\\u001f\\u007f-\\u009f])?\\s*$"
+    },
+    "text": {
+      "description": "A text without a control character",
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+    },
+    "account": {
+      "description": "The account that did it; `local` is the owner of a local installation",
+      "$ref": "#/$defs/text",
+      "minLength": 1
+    },
+    "time": {
+      "description": "UTC, whole seconds",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "producer": {
+      "description": "The tool whose store holds the version: `kartograf`, `obserwator`",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "path": {
+      "description": "A relative path with `/`, without an empty part, `.` or `..`",
+      "type": "string",
+      "not": {"pattern": "(^|/)(\\.{0,2})(/|$)|\\\\|^[A-Za-z]:|[\\u0000-\\u001f\\u007f-\\u009f]"}
+    },
+    "group": {
+      "type": "object",
+      "required": ["name", "origin", "pins"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name", "maxLength": 80, "not": {"pattern": "/"}},
+        "state": {
+          "description": "`open`: a set in the making; `closed`, and a set without `state`: a frozen one",
+          "enum": ["open", "closed"]
+        },
+        "closed_at": {"$ref": "#/$defs/time"},
+        "closed_by": {"$ref": "#/$defs/account"},
+        "pins_sha256": {
+          "description": "The SHA-256 of the lines `<producer>\\t<version>\\t<sha256>\\n` of the pins, sorted by producer and version",
+          "$ref": "#/$defs/sha256"
+        },
+        "origin": {
+          "description": "`plan`: what the producer's calls downloaded; `local`: versions the store already held",
+          "type": "object",
+          "required": ["kind"],
+          "properties": {"kind": {"enum": ["plan", "local"]}},
+          "if": {"properties": {"kind": {"const": "plan"}}},
+          "then": {
+            "required": ["producer", "calls"],
+            "properties": {
+              "producer": {"$ref": "#/$defs/producer"},
+              "calls": {
+                "description": "The calls of the producer's command line, their options by name; a call may have the producer's earlier names",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "required": ["command", "options"],
+                  "properties": {
+                    "command": {"$ref": "#/$defs/text", "minLength": 1},
+                    "options": {"type": "object"}
+                  }
+                }
+              },
+              "selections": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/selections"}]}
+            }
+          },
+          "else": {
+            "required": ["selections"],
+            "properties": {"selections": {"$ref": "#/$defs/selections"}}
+          }
+        },
+        "pins": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/pin"}}
+      },
+      "dependentRequired": {
+        "closed_at": ["closed_by", "pins_sha256"],
+        "closed_by": ["closed_at", "pins_sha256"],
+        "pins_sha256": ["closed_at", "closed_by"]
+      },
+      "if": {"required": ["state"], "properties": {"state": {"const": "open"}}},
+      "then": {"not": {"anyOf": [{"required": ["closed_at"]}, {"required": ["closed_by"]}, {"required": ["pins_sha256"]}]}}
+    },
+    "selections": {
+      "description": "The requests that added the pins: a record, never run again",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from"],
+        "properties": {
+          "from": {"enum": ["local_state", "catalog", "file"]},
+          "query": {"description": "The parameters of `GET /api/v1/slots` that chose the versions", "type": ["object", "null"]}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"from": {"const": "file"}}},
+            "then": {"properties": {"query": {"type": "null"}}}
+          },
+          {
+            "if": {"properties": {"from": {"const": "catalog"}}},
+            "then": {"required": ["query"], "properties": {"query": {"type": "object"}}}
+          }
+        ]
+      }
+    },
+    "pin": {
+      "type": "object",
+      "required": ["producer", "version", "sha256", "size_bytes", "unit", "label", "pinned_at", "pinned_by"],
+      "properties": {
+        "producer": {"$ref": "#/$defs/producer"},
+        "version": {"description": "The version's file, relative to the producer's directory of the store", "$ref": "#/$defs/path"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "content_sha256": {"description": "The digest of the canonical content", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+        "size_bytes": {"type": "integer", "minimum": 0},
+        "unit": {"description": "The version's unit: a sheet, a TERYT code", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/text"}]},
+        "label": {"description": "The version's label, often its date", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/text"}]},
+        "pinned_at": {"$ref": "#/$defs/time"},
+        "pinned_by": {"$ref": "#/$defs/account"},
+        "calls": {
+          "description": "In a set of kind `plan`: the places in `origin.calls`, from 0, of the calls that pinned it; empty: pinned by hand",
+          "type": ["array", "null"],
+          "items": {"type": "integer", "minimum": 0},
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

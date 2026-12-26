@@ -328,9 +328,9 @@ export const catalog = {
       coverage: "Filtry pokrycia",
       coverage_need_dataset: "Wybierz zbiór danych, aby filtrować po pokryciu zmiennych.",
       coverage_hint: "Wystarczy jeden z zaznaczonych stanów zmiennej; gdy filtrujesz kilka zmiennych, pasować muszą wszystkie.",
-      coverage_variable: "Pokrycie {variable}",
+      coverage_variable: "Pokrycie: {variable}",
       min_years: "pełne lata ≥",
-      min_years_label: "Najmniej pełnych lat {variable}",
+      min_years_label: "Najmniej pełnych lat: {variable}",
       min_complete_years: "Najmniej pełnych lat",
       states: {
         continuous: "ciągły",

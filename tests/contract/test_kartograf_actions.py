@@ -302,6 +302,7 @@ def test_availability_asks_kartograf_with_archiwistas_cache_and_the_area_file(
                         True,
                         "2023-04-01",
                         "2023-06-01",
+                        "1.asc",
                     ),
                 ),
                 campaign_coverage=(
@@ -316,6 +317,31 @@ def test_availability_asks_kartograf_with_archiwistas_cache_and_the_area_file(
     )
     assert AvailabilityReport.from_json(report.to_json()) == report
     assert attempts == []
+
+
+def test_bdot10k_is_asked_of_its_last_three_years_unless_of_all(
+    adapter: ActionAdapter, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An open range, so that Kartograf has the current edition in it; no country."""
+    received: list[dict[str, object]] = []
+
+    def recording(**kwargs: object) -> kartograf.AvailabilityReport:
+        received.append(kwargs)
+        return _kartograf_report()
+
+    names = dict.fromkeys(("bdot10k", "bdoo"), "landcover availability")
+    monkeypatch.setattr(actions_module, "_check_units", recording)
+    monkeypatch.setattr(actions_module, "_availability_commands", lambda: names)
+    area_file = tmp_path / "area.geojson"
+
+    for product, every in (("bdot10k", False), ("bdot10k", True), ("bdoo", False)):
+        adapter.availability(
+            product, area_file=area_file, countries=("PL",), all_years=every
+        )
+
+    first = datetime.now(UTC).year - 2
+    assert [call.get("years") for call in received] == [f"{first}-", None, None]
+    assert all("country" not in call for call in received)
 
 
 @pytest.mark.parametrize(
@@ -450,8 +476,13 @@ def test_kartograf_refuses_a_product_or_an_area_before_the_network(
 def test_availability_products_are_the_elevation_products(
     adapter: ActionAdapter,
 ) -> None:
-    """Kartograf reports the availability of NMT, NMPT and LAZ (SPEC 6.3)."""
-    assert adapter.availability_products() == ("nmt", "nmpt", "laz")
+    """Kartograf reports the availability of NMT, NMPT and LAZ (SPEC 6.3).
+
+    A release after 0.15 adds the orthophoto and the packages of units.
+    """
+    products = adapter.availability_products()
+    assert products[:3] == ("nmt", "nmpt", "laz")
+    assert products[3:] in ((), ("orto", "bdot10k", "bdoo", "buildings", "trees"))
 
 
 # A WGS84 area in Poland alone (Kraków), as the index keeps it.

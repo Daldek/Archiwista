@@ -5,10 +5,14 @@ A run the scheduler started (a ``download`` of the actor ``scheduler`` whose
 ``partial`` when the entry's run before it ended ``partial`` too, runs the
 command of ``[schedule_alert]`` with the run's summary as JSON on its standard
 input (``archiwista-schedule-alert/1``): e.g. a script that sends it to a
-chat. A run a person started (``Uruchom teraz``, a retry) sends no alert,
-but it counts as the run before the next one. The command runs without a
-shell, in a thread of its own, for at most ``ALERT_TIMEOUT_S``; its outcome
-goes to the server's log, never back to the job.
+chat. The alert of a failed run that will be tried once more
+(``downloads.second_try_at``) is held back: its second try reports, and where
+that try is refused or falls away (the entry paused, removed or given another
+time) the held alert is sent. A run a person started (``Uruchom teraz``,
+a retry) sends no alert, but it counts as the run before the next one. The
+command runs without a shell, in a thread of its own, for at most
+``ALERT_TIMEOUT_S``; its outcome goes to the server's log, never back to the
+job.
 """
 
 import json
@@ -19,9 +23,16 @@ import subprocess
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Literal
 
-from archiwista.config import ScheduleEntry, SettingsService
+from archiwista.config import (
+    AppSettings,
+    ScheduleAlert,
+    ScheduleEntry,
+    SettingsService,
+)
+from archiwista.jobs.downloads import second_try_at
 from archiwista.jobs.supervisor import JobEvent, JobRecord, JobSupervisor
 
 logger = logging.getLogger(__name__)
@@ -135,13 +146,34 @@ class ScheduleAlerts:
         self._settings = settings
         self._summarize = summarize
         self._timeout_s = timeout_s
-        self._ended: queue.Queue[str | None] = queue.Queue()
+        # What to do in the alerts' thread: a job that ended, a change of the
+        # schedule, a run refused; ``None`` stops it.
+        self._todo: queue.Queue[Callable[[], object] | None] = queue.Queue()
+        # The failed runs whose alert waits for their second try, by entry.
+        self._held: dict[str, str] = {}
         self._thread: threading.Thread | None = None
-        self._unsubscribe: Callable[[], None] | None = None
+        self._unsubscribe: list[Callable[[], None]] = []
 
     def start(self) -> None:
-        """Follow the ends of jobs; alerts are sent from a thread of their own."""
-        self._unsubscribe = self._jobs.subscribe(self._event)
+        """Follow the ends of jobs; alerts are sent from a thread of their own.
+
+        The second tries still to come are taken from the job history, so a
+        restart within the hour loses no alert.
+        """
+        entries = {entry.id: entry for entry in self._settings.get().schedule}
+        for entry_id, runs in self._jobs.schedule_runs().items():
+            entry = entries.get(entry_id)
+            run, before = (*runs, None)[:2]
+            if (
+                entry is not None
+                and run is not None
+                and second_try_at(entry, run, before) is not None
+            ):
+                self._held[entry_id] = run.id
+        self._unsubscribe = [
+            self._jobs.subscribe(self._event),
+            self._settings.subscribe(self._changed),
+        ]
         self._thread = threading.Thread(
             target=self._run, name="archiwista-alerts", daemon=True
         )
@@ -149,27 +181,29 @@ class ScheduleAlerts:
 
     def stop(self) -> None:
         """Stop following; an alert being sent may finish within its timeout."""
-        if self._unsubscribe is not None:
-            self._unsubscribe()
-            self._unsubscribe = None
+        for unsubscribe in self._unsubscribe:
+            unsubscribe()
+        self._unsubscribe = []
         if self._thread is not None:
-            self._ended.put(None)
+            self._todo.put(None)
             self._thread.join(self._timeout_s + 5)
             self._thread = None
 
-    def handle(self, job_id: str) -> AlertOutcome | None:
+    def handle(self, job_id: str, *, last: bool = False) -> AlertOutcome | None:
         """Send the alert a job that ended calls for, if any.
 
         Parameters
         ----------
         job_id : str
             The job that ended.
+        last : bool, default False
+            Its second try was refused: a failed run is reported now.
 
         Returns
         -------
         AlertOutcome or None
-            How the command ended; ``None`` when no alert was due or no
-            command is configured.
+            How the command ended; ``None`` when no alert was due, when the run
+            will be tried once more, or when no command is configured.
         """
         alert = self._settings.get().schedule_alert
         job = self._jobs.get(job_id)
@@ -187,6 +221,50 @@ class ScheduleAlerts:
             (item for item in self._settings.get().schedule if item.id == entry_id),
             None,
         )
+        if (
+            reason == "failed"
+            and not last
+            and entry is not None
+            and second_try_at(entry, job, previous) is not None
+        ):
+            self._held[entry_id] = job.id
+            return None
+        self._held.pop(entry_id, None)
+        return self._send(alert, job, entry_id, entry, reason, previous)
+
+    def refused(self, entry_id: str) -> None:
+        """Note that a run of an entry could not start (``DownloadScheduler``)."""
+        self._todo.put(partial(self.review, refused=entry_id))
+
+    def review(self, *, refused: str | None = None) -> None:
+        """Send the held alerts whose second try will not come.
+
+        Parameters
+        ----------
+        refused : str or None, optional
+            The entry whose run was just refused; ``None`` after a change of the
+            settings, which may take the second try from any entry.
+        """
+        runs = self._jobs.schedule_runs()
+        for entry_id, job_id in list(self._held.items()):
+            newest = runs.get(entry_id, ())[:1]
+            if not newest or newest[0].id != job_id:
+                del self._held[entry_id]  # a later run reports for itself
+            elif refused is None:
+                self.handle(job_id)
+            elif refused == entry_id:
+                self.handle(job_id, last=True)
+
+    def _send(
+        self,
+        alert: ScheduleAlert,
+        job: JobRecord,
+        entry_id: str,
+        entry: ScheduleEntry | None,
+        reason: AlertReason,
+        previous: JobRecord | None,
+    ) -> AlertOutcome:
+        """Run the alert's command for a run and log how it ended."""
         document = alert_document(reason, self._summarize(job), entry, previous)
         outcome = run_alert(alert.argv(), document, timeout_s=self._timeout_s)
         log = logger.info if outcome.status == 0 else logger.warning
@@ -202,17 +280,20 @@ class ScheduleAlerts:
     def _event(self, event: JobEvent) -> None:
         # Called under the supervisor's lock: only note the job.
         if event.type == "state" and event.data.get("state") in _ALERT_STATES:
-            self._ended.put(event.job_id)
+            self._todo.put(partial(self.handle, event.job_id))
+
+    def _changed(self, _previous: AppSettings, _current: AppSettings) -> None:
+        self._todo.put(self.review)
 
     def _run(self) -> None:
         while True:
-            job_id = self._ended.get()
-            if job_id is None:
+            act = self._todo.get()
+            if act is None:
                 return
             try:
-                self.handle(job_id)
+                act()
             except Exception:  # an alert never stops the next one
-                logger.exception("The alert of job %s failed", job_id)
+                logger.exception("An alert failed: %s", act)
 
 
 def run_alert(

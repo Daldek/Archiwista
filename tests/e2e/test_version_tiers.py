@@ -153,7 +153,9 @@ def test_hourly_series_shows_its_coverage_in_utc_hours_and_draws_no_chart(
     station = f"{STORE}/IMGW/{RABA}"
     card = page.get_by_role("dialog", name="Raba Górna")
     block = card.locator(".sc-series").nth(series.index(hourly))
-    line = block.locator(".sc-var").filter(has=page.locator(".sc-key", has_text="H"))
+    line = block.locator(".sc-var").filter(
+        has=page.locator(".sc-key", has_text="stan wody")
+    )
 
     # Act
     page.goto(

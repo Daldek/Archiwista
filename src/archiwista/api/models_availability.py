@@ -30,6 +30,7 @@ from archiwista.services.availability import (
     CoverageLabel,
     StoreBadge,
     VariantFilter,
+    since_year,
 )
 from archiwista.sources import (
     AvailabilityArea,
@@ -127,6 +128,8 @@ _COVERAGE_EXAMPLE: dict[str, Any] = {
     "below_one": False,
     "partial_sheets": 0,
     "missing_sheets": 0,
+    "units": None,
+    "of_units": None,
 }
 _BADGE_EXAMPLE: dict[str, Any] = {
     "store": "zespol",
@@ -139,6 +142,8 @@ _VARIANT_EXAMPLE: dict[str, Any] = {
     "horizontal": "PL-2000",
     "resolution": "1m",
     "vertical_crs": "EVRF2007",
+    "color": None,
+    "lod": None,
     "campaigns": ["DFT.7211.1.2023"],
     "formats": ["ASC"],
     "default_format": "ASC",
@@ -168,8 +173,15 @@ AVAILABILITY_EXAMPLE: dict[str, Any] = {
     "product": "nmt",
     "checked_at": _CHECKED_AT,
     "job_id": "3f9c1a7e5b2d4c60",
+    "since_year": None,
     "store": "zespol",
-    "variant": {"horizontal": None, "resolution": "1m", "vertical_crs": None},
+    "variant": {
+        "horizontal": None,
+        "resolution": "1m",
+        "vertical_crs": None,
+        "color": None,
+        "lod": None,
+    },
     "rows": [_ROW_EXAMPLE],
     "report": _REPORT_EXAMPLE,
 }
@@ -210,7 +222,8 @@ class AvailabilityQuery(BaseModel):
         min_length=1,
         description=(
             "Product whose availability the producer checks (Kartograf: `nmt`,"
-            " `nmpt`, `laz`)."
+            " `nmpt`, `laz`; from its next release also `orto`, `bdot10k`, `bdoo`,"
+            " `buildings` and `trees`): `availability` of `GET /sources`."
         ),
         examples=["nmt"],
     )
@@ -242,6 +255,16 @@ class AvailabilityQuery(BaseModel):
         min_length=1,
         description="Only variants of this height system (`EVRF2007`).",
     )
+    color: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Only images of this colour (`RGB`, `CIR`, `B/W`).",
+    )
+    lod: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Only 3D models of this level of detail (`1`).",
+    )
 
     def fixed(self) -> VariantFilter:
         """Return the dimensions the request fixes."""
@@ -249,6 +272,8 @@ class AvailabilityQuery(BaseModel):
             horizontal=self.horizontal,
             resolution=self.resolution,
             vertical_crs=self.vertical_crs,
+            color=self.color,
+            lod=self.lod,
         )
 
 
@@ -274,6 +299,14 @@ class AvailabilityRequest(AvailabilityQuery):
         description=(
             "Ask the source even when a report younger than seven days is kept;"
             " the producer does not answer from its metadata cache either."
+        ),
+    )
+    all_years: bool = Field(
+        default=False,
+        description=(
+            "Ask of every release. By default BDOT10k is asked of its current edition"
+            " and the last three years; with all of them a report takes at most three"
+            " counties. The other products are always asked of every year."
         ),
     )
 
@@ -364,7 +397,22 @@ class AvailabilityCombinationItem(BaseModel):
     resolution: str | None = Field(
         description="Resolution (`1m`); null for point clouds."
     )
-    vertical_crs: str = Field(description="Height system (`EVRF2007`).")
+    vertical_crs: str | None = Field(
+        description="Height system (`EVRF2007`); null for data without heights."
+    )
+    color: str | None = Field(description="Colour of images (`RGB`); null otherwise.")
+    lod: str | None = Field(
+        description="Level of detail of 3D models (`1`); null otherwise."
+    )
+    segment: str | None = Field(
+        description="Store segment a download writes into; null when not named."
+    )
+    units: bool = Field(
+        description=(
+            "The sheets are units with a package each (TERYT codes of counties or"
+            " voivodeships), not map sheets."
+        )
+    )
     format: str = Field(description="File format (`ASC`).")
     campaigns: list[str] = Field(
         description="Every survey work among its records, complete or not."
@@ -409,6 +457,10 @@ class AvailabilityCombinationItem(BaseModel):
             horizontal=item.horizontal,
             resolution=item.resolution,
             vertical_crs=item.vertical_crs,
+            color=item.color,
+            lod=item.lod,
+            segment=item.segment,
+            units=item.units,
             format=item.format,
             campaigns=list(item.campaigns),
             complete=item.complete,
@@ -538,7 +590,15 @@ class CoverageItem(BaseModel):
         description="A partial share above zero that is below 1% (`<1%`)."
     )
     partial_sheets: int = Field(description="Sheets with partial records only.")
-    missing_sheets: int = Field(description="Sheets without a file (CZ).")
+    missing_sheets: int = Field(
+        description="Sheets without a file (CZ), units without a package."
+    )
+    units: int | None = Field(
+        description="Units with a package, of `of_units`; null for sheets."
+    )
+    of_units: int | None = Field(
+        description="Units of the area, for a product of packages; null for sheets."
+    )
 
     @classmethod
     def of(cls, label: CoverageLabel) -> Self:
@@ -551,6 +611,8 @@ class CoverageItem(BaseModel):
             below_one=label.below_one,
             partial_sheets=label.partial_sheets,
             missing_sheets=label.missing_sheets,
+            units=None if label.units is None else label.units[0],
+            of_units=None if label.units is None else label.units[1],
         )
 
 
@@ -593,15 +655,22 @@ class AvailabilityVariantItem(BaseModel):
 
     horizontal: str = Field(description="Sheet system or horizontal CRS (`PL-1992`).")
     resolution: str | None = Field(description="Resolution (`1m`); null for LAZ.")
-    vertical_crs: str = Field(description="Height system (`EVRF2007`).")
+    vertical_crs: str | None = Field(
+        description="Height system (`EVRF2007`); null for data without heights."
+    )
+    color: str | None = Field(description="Colour of images (`RGB`); null otherwise.")
+    lod: str | None = Field(
+        description="Level of detail of 3D models (`1`); null otherwise."
+    )
     campaigns: list[str] = Field(description="The campaigns of the set.")
     formats: list[str] = Field(
         description="The set's formats (its badges), in the report's order."
     )
     default_format: str | None = Field(
         description=(
-            "The format a download takes unless another is chosen: ASC, then"
-            " TIFF; null when the set has neither, so the plan asks for a choice."
+            "The format a download takes unless another is chosen: ASC, then TIFF,"
+            " GPKG, SHP, GML; null when the set has none, so the plan asks for a"
+            " choice."
         )
     )
     size_bytes: int | None = Field(
@@ -630,6 +699,8 @@ class AvailabilityVariantItem(BaseModel):
             horizontal=combination.horizontal,
             resolution=combination.resolution,
             vertical_crs=combination.vertical_crs,
+            color=combination.color,
+            lod=combination.lod,
             campaigns=list(combination.campaigns),
             formats=list(variant.formats),
             default_format=variant.default_format,
@@ -653,7 +724,11 @@ class AvailabilityRowItem(BaseModel):
     model_config = ConfigDict(json_schema_extra={"examples": [_ROW_EXAMPLE]})
 
     country: str = Field(description="Country code.")
-    year: int | None = Field(description="Year of the data; null for CZ.")
+    year: int | None = Field(
+        description=(
+            "Year of the data; null for CZ and the current edition of BDOT10k."
+        )
+    )
     label: str = Field(
         description="The label of the first variant, else `no data`, for a person."
     )
@@ -665,8 +740,8 @@ class AvailabilityRowItem(BaseModel):
     variants: list[AvailabilityVariantItem] = Field(
         description=(
             "The year's variants with the fixed dimensions, best first: complete,"
-            " larger full share, fewer campaigns, finer resolution, the report's"
-            " order; empty for `no_data`."
+            " with a command, larger full share, fewer campaigns, finer resolution,"
+            " the report's order; empty for `no_data`."
         )
     )
 
@@ -690,6 +765,8 @@ class VariantFilterItem(BaseModel):
     horizontal: str | None = Field(description="Sheet system or horizontal CRS.")
     resolution: str | None = Field(description="Resolution.")
     vertical_crs: str | None = Field(description="Height system.")
+    color: str | None = Field(description="Colour of images.")
+    lod: str | None = Field(description="Level of detail of 3D models.")
 
 
 class AvailabilityInfo(BaseModel):
@@ -708,6 +785,12 @@ class AvailabilityInfo(BaseModel):
     )
     job_id: str | None = Field(
         description="The `availability` job that asked; it may be pruned since."
+    )
+    since_year: int | None = Field(
+        description=(
+            "The report was asked of this year and later (`all_years` asks of every"
+            " year); null when of every year."
+        )
     )
     store: str | None = Field(description="The store of the badges, if requested.")
     variant: VariantFilterItem = Field(description="The dimensions of the request.")
@@ -733,11 +816,14 @@ class AvailabilityInfo(BaseModel):
             product=stored.product,
             checked_at=stored.checked_at,
             job_id=stored.job_id,
+            since_year=since_year(stored.report),
             store=store,
             variant=VariantFilterItem(
                 horizontal=fixed.horizontal,
                 resolution=fixed.resolution,
                 vertical_crs=fixed.vertical_crs,
+                color=fixed.color,
+                lod=fixed.lod,
             ),
             rows=[AvailabilityRowItem.of(row) for row in rows],
             report=AvailabilityReportItem.of(stored.report),
@@ -749,7 +835,8 @@ def coverage_text(label: CoverageLabel) -> str:
 
     "pełne", "pełne · 2 kampanie", "częściowe · 58% · 1 ark. niepełny" and
     "brak danych" in Polish (SPEC 6.4); a partial label names its partial
-    sheets and its sheets without a file.
+    sheets and its sheets without a file, that of a product of packages its
+    units ("częściowe · 3/4 jedn.", "brak danych" without any).
     """
     if label.kind == "no_data":
         return message("availability.label_no_data")
@@ -759,6 +846,11 @@ def coverage_text(label: CoverageLabel) -> str:
         count = label.campaigns
         campaigns = message(f"availability.campaigns_{plural_form(count)}", count=count)
         return message("availability.label_full_campaigns", campaigns=campaigns)
+    if label.units is not None:
+        units, of = label.units
+        if not units:
+            return message("availability.label_no_data")
+        return message("availability.label_partial_units", units=units, of=of)
     if label.percent is None:
         text = message("availability.label_partial_unmeasured")
     elif label.below_one:

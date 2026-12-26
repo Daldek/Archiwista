@@ -92,10 +92,18 @@ class Served:
         return self.owner.request("GET", path + query)
 
     def json(self, path: str, params: Params | None = None) -> Any:
-        """Return the body of a ``200`` answer of ``GET path``."""
+        """Return the body of a ``200`` answer of ``GET path``.
+
+        A gap is ``null``: ``NaN`` is no JSON (Nogat DAT-6.3).
+        """
         response = self.get(path, params)
         assert response.status_code == 200, response.text
-        return response.json()
+        return response.json(parse_constant=_no_json)
+
+
+def _no_json(constant: str) -> float:
+    """Refuse ``NaN`` and the infinities, which ``json`` would read."""
+    raise AssertionError(f"{constant} in an answer")
 
 
 def _serve(stores: Stores, base: Path, variant: str) -> Iterator[Served]:

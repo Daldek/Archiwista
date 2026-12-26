@@ -183,6 +183,9 @@ class PreviewSource:
         Product and dataset key of the version: the default style.
     nodata : float or None, optional
         ``nodata`` of the version's metadata.
+    unit : str or None, optional
+        Unit of the raster's numbers its metadata names (soil contents). The legend
+        takes it here, not from the probe: a probe in the cache may be older.
     mutable : bool, optional
         An own-data file whose state and content must match its indexed key
         before any preview is published.
@@ -203,6 +206,7 @@ class PreviewSource:
     product: str | None = None
     dataset_key: str | None = None
     nodata: float | None = None
+    unit: str | None = None
     mutable: bool = False
     stat: SourceStat | None = None
     content_method: ContentMethod | None = None
@@ -253,6 +257,7 @@ class PreviewSource:
             "product": self.product,
             "dataset_key": self.dataset_key,
             "nodata": self.nodata,
+            "unit": self.unit,
             "mutable": self.mutable,
             "stat": None if self.stat is None else _stat_json(self.stat),
             "content_method": self.content_method,
@@ -283,6 +288,7 @@ class PreviewSource:
                 product=_optional(value.get("product"), str),
                 dataset_key=_optional(value.get("dataset_key"), str),
                 nodata=_optional(value.get("nodata"), float),
+                unit=_optional(value.get("unit"), str),
                 mutable=bool(value.get("mutable", False)),
                 stat=None if stat is None else _stat_of(stat),
                 content_method=cast(

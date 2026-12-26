@@ -142,7 +142,6 @@ section[data-part="stations"] > .nogat-map-legend-label + .legend-sub { margin-t
 .station-symbol { flex: none; display: block; }
 .station-tip-boundary { color: var(--warn-ink); }
 .color-chips { gap: 4px; flex-wrap: nowrap; }
-.color-chips-label { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
 
 /* ---------- „Wybór” panel (panel.js, coverage.js, source.js) ---------- */
 .station-fields { display: grid; gap: 10px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }

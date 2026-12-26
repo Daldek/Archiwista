@@ -9,6 +9,7 @@ first byte.
 """
 
 import hashlib
+import json
 import socket
 import threading
 import time
@@ -27,6 +28,7 @@ from archiwista.index import own_file_id
 from archiwista.services.files import FileDownload, open_download, version_file
 from tests.fixtures.api_session import PORT, Caller, assert_problem
 from tests.fixtures.api_store import STORE, served_store
+from tests.fixtures.make_store import StoreManifest
 from tests.fixtures.own_data import write_snapshot_fixture
 from tests.fixtures.own_data_api import own_data_api
 from tests.fixtures.permissions import last_entry, log_entries, share
@@ -49,13 +51,14 @@ def fetch(
     method: str = "GET",
     csrf: bool = True,
     headers: dict[str, str] | None = None,
+    params: dict[str, str] | None = None,
 ) -> httpx.Response:
     """Send a request of ``caller``'s session to ``/api/v1{url}``."""
     sent = {"cookie": f"archiwista_session={caller.session_id}", **(headers or {})}
     if csrf:
         sent["x-archiwista-csrf"] = caller.csrf
     response: httpx.Response = caller.client.request(
-        method, f"/api/v1{url}", headers=sent
+        method, f"/api/v1{url}", headers=sent, params=params
     )
     return response
 
@@ -106,6 +109,43 @@ def test_a_version_streams_whole_and_in_parts_and_is_logged_once(
     ]
     assert_problem(unknown, 404, "not_found")
     assert_problem(refused, 403, "forbidden", "path_outside_root")
+
+
+def test_a_version_of_several_files_gives_each_by_its_name(tmp_path: Path) -> None:
+    """A Shapefile of a producer: the sidecar of the main file names the others."""
+    names = ("sheet.dbf", "../outside.txt")
+
+    def add_table(store: StoreManifest) -> None:
+        main = store.root / entry_of(store, "tif_sheet", "regular").path
+        sidecar = main.with_name(f"{main.name}.meta.json")
+        meta = json.loads(sidecar.read_text("utf-8"))
+        meta["extra"]["companions"] = [{"name": name} for name in names]
+        main.parent.chmod(0o755)
+        sidecar.chmod(0o644)
+        sidecar.write_text(json.dumps(meta), "utf-8")
+        main.with_name("sheet.dbf").write_bytes(b"table")
+        main.with_name("other.dbf").write_bytes(b"not of the version")
+
+    with served_store(tmp_path, before_scan=add_table) as served:
+        path = entry_of(served.store, "tif_sheet", "regular").path
+        url = f"/stores/{STORE}/versions/{path}"
+
+        card = fetch(served.owner, url).json()
+        main = fetch(served.owner, f"{url}/file")
+        same = fetch(served.owner, f"{url}/file", params={"member": card["members"][0]})
+        table = fetch(served.owner, f"{url}/file", params={"member": "sheet.dbf"})
+        refused = [
+            fetch(served.owner, f"{url}/file", params={"member": name})
+            for name in ("other.dbf", "../outside.txt")
+        ]
+
+    assert card["members"] == [path.rsplit("/", 1)[1], "sheet.dbf"]
+    assert main.content == same.content
+    assert (table.status_code, table.content) == (200, b"table")
+    disposition = table.headers["content-disposition"]
+    assert disposition == 'attachment; filename="sheet.dbf"'
+    for answer in refused:
+        assert_problem(answer, 404, "not_found")
 
 
 def test_every_answer_that_sends_the_first_byte_is_logged(tmp_path: Path) -> None:

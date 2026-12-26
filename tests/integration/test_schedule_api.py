@@ -6,10 +6,11 @@ stays queued and nothing is downloaded.
 """
 
 import json
+import sqlite3
 import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -296,6 +297,81 @@ def test_schedule_scheduler_follows_a_change_without_a_restart(paths: AppPaths) 
         "due": ELAPSE.isoformat(),
     }
     assert again == ()
+
+
+def test_schedule_scheduler_tries_a_failed_run_once_more(paths: AppPaths) -> None:
+    """An hour after its failure, as a run of the same elapse, and never again."""
+    with _api(paths) as (api, jobs, registry):
+        app = api.client.app
+        scheduler = DownloadScheduler(
+            jobs,
+            app.state.settings,  # type: ignore[attr-defined]
+            registry,
+            paths=paths,
+            authorizer=app.state.authorizer,  # type: ignore[attr-defined]
+            clock=lambda: ELAPSE - timedelta(hours=1),
+        )
+        scheduler.start(run=False)
+        try:
+            api.session(LOCAL_OWNER).request("POST", "/schedule", json=ENTRY)
+            (first,) = scheduler.tick(ELAPSE)
+            _fail(paths, first.id, ELAPSE + timedelta(minutes=10))
+
+            # Act
+            early = scheduler.tick(ELAPSE + timedelta(minutes=69))
+            second = scheduler.tick(ELAPSE + timedelta(minutes=70))
+            while_it_waits = scheduler.tick(ELAPSE + timedelta(minutes=71))
+            _fail(paths, second[0].id, ELAPSE + timedelta(minutes=80))
+            third = scheduler.tick(ELAPSE + timedelta(hours=9))
+        finally:
+            scheduler.stop()
+
+    # Assert
+    assert (early, while_it_waits, third) == ((), (), ())
+    assert [job.params["schedule"] for job in second] == [first.params["schedule"]]
+
+
+def test_schedule_scheduler_says_when_a_second_try_is_refused(paths: AppPaths) -> None:
+    """Without its store the run becomes no job; the alerts are told, once."""
+    with _api(paths) as (api, jobs, registry):
+        app = api.client.app
+        settings = app.state.settings  # type: ignore[attr-defined]
+        refused: list[str] = []
+        scheduler = DownloadScheduler(
+            jobs,
+            settings,
+            registry,
+            paths=paths,
+            authorizer=app.state.authorizer,  # type: ignore[attr-defined]
+            on_refused=refused.append,
+            clock=lambda: ELAPSE - timedelta(hours=1),
+        )
+        scheduler.start(run=False)
+        try:
+            api.session(LOCAL_OWNER).request("POST", "/schedule", json=ENTRY)
+            (first,) = scheduler.tick(ELAPSE)
+            _fail(paths, first.id, ELAPSE + timedelta(minutes=10))
+            settings.update(settings.get().model_copy(update={"stores": ()}))
+
+            # Act
+            started = scheduler.tick(ELAPSE + timedelta(minutes=70))
+            again = scheduler.tick(ELAPSE + timedelta(minutes=71))
+        finally:
+            scheduler.stop()
+
+    # Assert
+    assert (started, again) == ((), ())
+    assert refused == ["stacja"]
+
+
+def _fail(paths: AppPaths, job_id: str, ended: datetime) -> None:
+    """End a job as one whose provider did not answer."""
+    with sqlite3.connect(paths.index_file) as connection:
+        connection.execute(
+            "UPDATE jobs SET state = 'failed', finished_at = ? WHERE id = ?",
+            (ended.isoformat(), job_id),
+        )
+    connection.close()
 
 
 def _cli(

@@ -929,7 +929,9 @@ def _as_0_3_3(path: Path) -> None:
     try:
         connection.execute("ALTER TABLE versions DROP COLUMN publication")
         connection.execute("ALTER TABLE versions DROP COLUMN tier")
-        connection.execute("ALTER TABLE stations DROP COLUMN groundwater_kind")
+        for column in ("vertical_crs", "gauge_zero_vertical_crs", "groundwater_kind"):
+            connection.execute(f"ALTER TABLE stations DROP COLUMN {column}")
+        connection.execute("DROP TABLE producer_readings")
         connection.execute("DROP TABLE skipped_series")
         connection.execute("DROP TABLE series_catalogs")
         connection.execute(_SERIES_CATALOGS_0_3_3)
@@ -981,7 +983,11 @@ def test_index_of_0_3_3_is_completed_in_place_keeping_its_rows(
         ("pl.imgw.hydro_subdaily", "hour", None),
     ]
     assert columns["versions"][-2:] == ["tier", "publication"]
-    assert columns["stations"][-1] == "groundwater_kind"
+    assert columns["stations"][-3:] == [
+        "groundwater_kind",
+        "gauge_zero_vertical_crs",
+        "vertical_crs",
+    ]
     assert columns["skipped_series"][:2] == ["store_id", "slot_path"]
     assert tiers == [(None, None)]
 

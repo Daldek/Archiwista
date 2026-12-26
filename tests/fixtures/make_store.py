@@ -1738,7 +1738,16 @@ class _StoreWriter:
                 "EPSG:4326",
                 nodata=float(store_files.SOIL_NODATA),
             ),
-            [_Spec(label="2.0", label_source="edition", data_year=None)],
+            [
+                _Spec(
+                    label="2.0",
+                    label_source="edition",
+                    data_year=None,
+                    extra={
+                        "units": {"mapped": "g/kg", "conventional": "%", "divisor": 10}
+                    },
+                )
+            ],
             body=lambda nonce: store_files.geotiff_wgs84(degrees, nonce),
             request={"bbox": list(bounds), "bbox_crs": "EPSG:2180"},
             unit=code,

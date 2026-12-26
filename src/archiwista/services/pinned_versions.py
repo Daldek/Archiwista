@@ -9,11 +9,14 @@ refused: a project that cannot be read may pin what the list would not name
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from archiwista.config import AppSettings
+from archiwista.errors import ProjectsUnreadableError
 from archiwista.index import IndexQueries
 from archiwista.index.projects import match_store, read_every_project
+from archiwista.messages import message
 from archiwista.projects import Pin
 
 
@@ -54,8 +57,13 @@ class PinnedVersionUse:
 
 @dataclass(frozen=True, slots=True)
 class PinnedVersionList:
-    """The versions, by store, producer, dataset and path, and the projects read."""
+    """The versions, by store, producer, dataset and path, and the projects read.
 
+    ``listed_at`` is the moment before the first project file was read (UTC, whole
+    seconds): a pin made while they were read makes the list older, never newer.
+    """
+
+    listed_at: datetime
     projects: int
     versions: tuple[PinnedVersionUse, ...]
 
@@ -73,8 +81,17 @@ def pinned_versions(settings: AppSettings, queries: IndexQueries) -> PinnedVersi
     Raises
     ------
     ProjectsUnreadableError
-        A project or a project directory cannot be read.
+        A project or a project directory cannot be read, or the settings name no
+        project directory (reason ``no_project_dirs``): a list of nothing would
+        read as "nothing is pinned".
     """
+    if not settings.project_dirs:
+        raise ProjectsUnreadableError(
+            message("project.no_dirs"),
+            reason="no_project_dirs",
+            hint=message("fix.no_project_dirs"),
+        )
+    listed_at = datetime.now(UTC).replace(microsecond=0)
     read = read_every_project(settings.project_dirs, settings.stores)
     uses: dict[_Key, tuple[Pin, dict[Path, PinningProject]]] = {}
     for directory, document in read:
@@ -107,7 +124,7 @@ def pinned_versions(settings: AppSettings, queries: IndexQueries) -> PinnedVersi
             )
         )
     found.sort(key=_order)
-    return PinnedVersionList(len(read), tuple(found))
+    return PinnedVersionList(listed_at, len(read), tuple(found))
 
 
 def _datasets(
