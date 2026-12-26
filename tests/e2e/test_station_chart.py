@@ -183,7 +183,7 @@ def test_the_gaps_are_grey_bands_the_line_never_crosses(
         assert all(not start <= x <= start + width for start, width in spans)
     expect(card.locator(".sch-note")).to_have_text("wartości dobowe")
     expect(card.locator(".sch-summary")).to_have_text(
-        "2023.11.01–2024.10.31 (366 dni) · H: 2 z 366 punktów z wartością,"
+        "2023.11.01–2024.10.31 (366 dni) · stan wody: 2 z 366 punktów z wartością,"
         " 4 luki (333 dni)"
     )
     engine_tab.assert_clean()
@@ -253,7 +253,7 @@ def test_a_request_rewritten_to_30_points_shows_the_note_of_a_simplified_chart(
     expect(series(card, "H:band")).to_have_count(1)
     expect(gap_spans(card, "H")).to_have_count(4)
     expect(card.locator(".sch-summary")).to_contain_text(
-        "H: 2 z 29 punktów z wartością"
+        "stan wody: 2 z 29 punktów z wartością"
     )
     engine_tab.assert_clean()
 
@@ -291,7 +291,8 @@ def test_a_selection_narrows_the_whole_series_to_daily_values_and_writes_the_ran
     assert (month["from"], month["to"]) == ("2024-05-01", "2024-05-31")
     assert [len(run) for run in runs] == [31]
     expect(card.locator(".sch-summary")).to_have_text(
-        "2024.05.01–2024.05.31 (31 dni) · H: 31 z 31 punktów z wartością, bez luk"
+        "2024.05.01–2024.05.31 (31 dni) · stan wody: 31 z 31 punktów z wartością,"
+        " bez luk"
     )
     engine_tab.assert_clean()
 
@@ -394,7 +395,7 @@ def test_a_monthly_chart_draws_the_mean_inside_the_band_of_the_minimum_and_maxim
     )
     expect(card.locator(".sch-note")).to_have_text("wartości miesięczne")
     expect(card.locator(".sch-summary")).to_have_text(
-        "2022.11.01–2024.10.31 (24 miesiące) · Q: 23 z 24 punktów z wartością,"
+        "2022.11.01–2024.10.31 (24 miesiące) · przepływ: 23 z 24 punktów z wartością,"
         " 1 luka (1 miesiąc)"
     )
     engine_tab.assert_clean()
@@ -452,7 +453,7 @@ def test_a_station_with_half_year_characteristics_only_opens_on_the_annual_chart
         "Wykres roczny: zawsze lata hydrologiczne"
     )
     expect(card.locator(".sch-summary")).to_have_text(
-        "2019.11.01–2024.10.31 (5 lat) · Q: 5 z 5 lat z wartością, bez luk"
+        "2019.11.01–2024.10.31 (5 lat) · przepływ: 5 z 5 lat z wartością, bez luk"
     )
     engine_tab.assert_clean()
 
