@@ -5,7 +5,7 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.14.0] - 2026-12-26
 
 ### Added
 
@@ -59,7 +59,7 @@ command-line interface may change.
 - **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
   spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
 - Archiwista reads Kartograf 0.17 and Obserwator 3.15 and later 3.x
-  (`>=0.17.0.dev0,<0.18`, `>=3.15.0.dev0,<4`), which give the names of the variables and
+  (`>=0.17.0,<0.18`, `>=3.15.0,<4`) and pins their tags `v0.17.0` and `v3.15.0`, which give the names of the variables and
   the height systems listed under Added.
 - **CORINE needs the key file of a CLMS account** (Kartograf 0.17): without it a download ends before any request with
   `forbidden` and the name of the file. The preview, a picture without classes, is chosen by the format PNG; the command of a stored
@@ -68,7 +68,7 @@ command-line interface may change.
 ### Removed
 
 - **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
-  `--bbox-crs`, `--since` …), which 0.12.0 still takes with a warning: they are refused as unknown.
+  `--bbox-crs`, `--since` …), which 0.12.0 and 0.13.0 take with a warning: they are refused as unknown.
   `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
   table of 0.12.0 names what to write.
 
