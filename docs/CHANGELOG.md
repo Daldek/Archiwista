@@ -53,6 +53,33 @@ command-line interface may change.
   (`xx.cmems.latest` to `eu.cmems.latest`). Links, projects and schedules with the old key keep working.
 - **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
   spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
+- Archiwista reads Kartograf 0.17 and Obserwator 3.15 and later 3.x
+  (`>=0.17.0.dev0,<0.18`, `>=3.15.0.dev0,<4`), which give what is listed under Added.
+
+### Removed
+
+- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
+  `--bbox-crs`, `--since` …), which 0.12.0 still takes with a warning: they are refused as unknown.
+  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
+  table of 0.12.0 names what to write.
+
+### Fixed
+
+- The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
+  file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK from its next release. Every size was
+  „rozmiar nieznany”.
+- **A map of soil contents names the unit of its values** (`g/kg`, `cg/kg`, `pH x 10`…) in the legend, and the `README.txt` of
+  an export names it with the divisor to the usual unit (g/kg divided by 10: %) and the number of cells of 0 that are areas
+  without data. The unit comes from the sidecar the index already holds: no new scan. Two contents of different units no
+  longer share one colour scale in a comparison.
+- **The badge „pobrane” finds LAZ tiles.** A tile that names its survey work (Kartograf from its next release) counts by it, one
+  stored before by the name of its file; the tiles need not be downloaded again. A report kept from before asks for a new
+  check („Sprawdź u źródła”) first.
+
+## [0.12.0] - 2026-12-26
+
+### Changed
+
 - **`NOGAT_LOG_LEVEL` and `log_level` of `nogat.toml` set the level of a command's log**, after
   `--verbose` and `--quiet` and `ARCHIWISTA_LOG_LEVEL`; a value that names no level is refused
   (Nogat AGI-3.18). `interface/cli.json` names the release that removes each old name.
@@ -113,31 +140,12 @@ command-line interface may change.
   in Polish, as a preview does.
 - „Polecenia producenta” of the Store view sets each data set beside its checkbox, as the
   schedule does; the boxes stood in the middle, above the names.
-- With this release Archiwista reads Kartograf 0.17 and Obserwator 3.15 and later 3.x
-  (`>=0.17.0.dev0,<0.18`, `>=3.15.0.dev0,<4`), which give what is listed under Added.
-- Archiwista reads Kartograf `>=0.16.0.dev0,<0.17` and Obserwator `>=3.14.0.dev0,<4`: the releases it
-  is written for and, until they are out, their development versions. An older or a newer one is
+- Archiwista reads Kartograf `>=0.16.0,<0.17` and Obserwator `>=3.14.0,<4`, the releases it is written
+  for, and pins their tags `v0.16.0` and `v3.14.0`. An older or a newer one is
   `incompatible`, as before.
-
-### Removed
-
-- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
-  `--bbox-crs`, `--since` …), which 0.13.0 still took with a warning: they are refused as unknown.
-  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
-  table of 0.13.0 names what to write.
 
 ### Fixed
 
-- The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
-  file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK from its next release. Every size was
-  „rozmiar nieznany”.
-- **A map of soil contents names the unit of its values** (`g/kg`, `cg/kg`, `pH x 10`…) in the legend, and the `README.txt` of
-  an export names it with the divisor to the usual unit (g/kg divided by 10: %) and the number of cells of 0 that are areas
-  without data. The unit comes from the sidecar the index already holds: no new scan. Two contents of different units no
-  longer share one colour scale in a comparison.
-- **The badge „pobrane” finds LAZ tiles.** A tile that names its survey work (Kartograf from its next release) counts by it, one
-  stored before by the name of its file; the tiles need not be downloaded again. A report kept from before asks for a new
-  check („Sprawdź u źródła”) first.
 - **A scan that reads the series again takes less time**, as the first one after an update does and
   every one after a new day of hourly data. The years of a variable with thousands of gaps were
   counted by walking all its gaps once for each year; now once. On a share the monthly indexes of

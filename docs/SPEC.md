@@ -1,7 +1,7 @@
 # Archiwista — specification
 
 **Date:** 2026-10-17
-**Status:** living specification of release 0.11.1 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
+**Status:** living specification of release 0.12.0 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
 [`docs/DECISIONS.md`](DECISIONS.md); interface mockup: the `mockup/` directory
 (section 16)
 **Dependency:** Kartograf 0.15 (tag `v0.15.3` in release 0.11.1) — public API
@@ -2268,11 +2268,12 @@ Kartograf `v0.12.0` and Obserwator `v3.9.7`, release 0.7.3 Kartograf `v0.12.0` a
 `v3.9.8`, releases 0.8.0 to 0.8.2 Kartograf `v0.12.0` and Obserwator `v3.10.0`, release 0.8.3
 Obserwator `v3.10.1`, release 0.9.0 Kartograf `v0.13.0` and Obserwator `v3.11.1`, release
 0.10.0 Kartograf `v0.14.0` and Obserwator `v3.12.0`, release 0.11.0 Kartograf `v0.15.0` and
-Obserwator `v3.13.0`, release 0.11.1 Kartograf `v0.15.3` and Obserwator `v3.13.1`;
+Obserwator `v3.13.0`, release 0.11.1 Kartograf `v0.15.3` and Obserwator `v3.13.1`,
+release 0.12.0 Kartograf `v0.16.0` and Obserwator `v3.14.0`;
 the adapters read Kartograf `>=0.17.0.dev0,<0.18` (from 0.7.0 Kartograf's `UnitExtent` and a
 footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.15.0.dev0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
-REL-5.6 (release 0.11.0 reads Kartograf `>=0.15.0,<0.16` and Obserwator
+REL-5.6 (release 0.12.0 reads Kartograf `>=0.16.0,<0.17` and Obserwator `>=3.14.0,<4`, release 0.11.0 Kartograf `>=0.15.0,<0.16` and Obserwator
 `>=3.13.0,<4`, release 0.10.0 Kartograf `>=0.14.0,<0.15` and Obserwator `>=3.12.0,<4`, release
 0.9.0 Kartograf `>=0.13.0,<0.14` and Obserwator `>=3.11.1,<4`, releases
 0.7.1 to 0.8.3 Obserwator `>=3.9.0,<4`; of Kartograf, releases 0.7.2 to 0.8.3 read
