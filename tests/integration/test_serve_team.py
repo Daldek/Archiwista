@@ -246,7 +246,10 @@ def test_serve_team_starts_through_the_proxy_without_a_password(
         ADMIN_ACCOUNT, roles=["admin"], actor=LOCAL_OWNER
     )
     trust = ssl.create_default_context(cafile=site.tls.ca_file)
-    proxy = {"trusted_proxies": ["127.0.0.1"], "proxy_user_header": "X-Remote-User"}
+    proxy: dict[str, Any] = {
+        "trusted_proxies": ["127.0.0.1"],
+        "proxy_user_header": "X-Remote-User",
+    }
 
     with (
         team_serving(paths, site, admin=False, **proxy) as (server, _),
