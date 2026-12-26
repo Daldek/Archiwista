@@ -501,7 +501,7 @@ KRAKOW = _box(19.9, 50.0, 20.0, 50.05)
         ("landcover download --product bdot10k --teryt 1465", ("teryt",), {}),
         (
             "elevation download --product nmt --country pl"
-            " --bbox 500000,250000,501000,251000 --bbox-crs EPSG:2180"
+            " --bbox 500000,250000,501000,251000 --crs EPSG:2180"
             " --sheet-system 1992 --resolution 1m --vertical-crs EVRF2007 --year 2023",
             ("bbox", "crs"),
             {},
@@ -553,7 +553,7 @@ def test_an_area_takes_the_place_of_the_area_a_call_names(
 def test_a_call_kept_under_earlier_names_reads_under_the_names_of_now(
     adapter: ActionAdapter, tmp_path: Path
 ) -> None:
-    """The names are Kartograf's own (``write_command_line``), the values stay."""
+    """Kartograf 0.18 has none of them and takes the call; the values stay."""
     assert isinstance(adapter, RenamedCallAdapter)
     box = [566470, 241565, 569430, 245685]
     kept = CommandCall(

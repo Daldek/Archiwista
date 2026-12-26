@@ -313,6 +313,8 @@ def command_with_area(
 def format_command(registry: PluginRegistry, call: CommandCall) -> str:
     """Return the producer's command line of a call; it reads back into the call.
 
+    A call kept under earlier names has a line of the names of now (``current_call``).
+
     Raises
     ------
     ProducerError
@@ -320,7 +322,8 @@ def format_command(registry: PluginRegistry, call: CommandCall) -> str:
     SourceUnavailableError, SourceIncompatibleError, UnsupportedError
         As ``actions``.
     """
-    return actions(registry, call.producer).format(call)
+    adapter = actions(registry, call.producer)
+    return adapter.format(current_call(adapter, call))
 
 
 def actions(registry: PluginRegistry, producer: str) -> ActionAdapter:
