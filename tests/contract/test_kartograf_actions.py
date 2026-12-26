@@ -447,7 +447,7 @@ def test_an_area_reaches_kartograf_as_its_polygon_not_its_box(
 @pytest.mark.parametrize(
     ("product", "area", "countries", "option"),
     [
-        ("bdot10k", _box(19.9, 50.0, 20.0, 50.05), ("PL",), "product"),
+        ("corine", _box(19.9, 50.0, 20.0, 50.05), ("PL",), "product"),
         ("nmt", _box(10.0, 50.0, 10.1, 50.05), (), "geometry"),
     ],
 )

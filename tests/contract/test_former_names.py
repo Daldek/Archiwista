@@ -6,6 +6,7 @@ The tables (``archiwista.adapter.former_names``) outlive the producers' own: Kar
 
 from collections.abc import Mapping
 from functools import cache
+from typing import Any
 
 import kartograf
 import obserwator
@@ -15,6 +16,8 @@ from archiwista.adapter.former_names import KARTOGRAF, OBSERWATOR, FormerNames
 from archiwista.sources import CommandCall, RenamedCallAdapter
 from archiwista.sources.registry import load_registry
 
+type Options = dict[str, object]
+
 TABLES = {"kartograf": KARTOGRAF, "obserwator": OBSERWATOR}
 
 
@@ -22,9 +25,10 @@ TABLES = {"kartograf": KARTOGRAF, "obserwator": OBSERWATOR}
 def catalog(producer: str) -> Mapping[str, frozenset[str]]:
     """Return the names of the options of each command of the installed producer."""
     if producer == "obserwator":
+        document: Any = obserwator.command_schema()
         return {
             entry["name"]: frozenset(option["name"] for option in entry["options"])
-            for entry in obserwator.command_schema()["commands"]
+            for entry in document["commands"]
         }
     names = [row.name for row in kartograf.list_commands().commands]
     entries = [kartograf.command_schema(name).commands[0] for name in names]
@@ -41,21 +45,21 @@ def current(producer: str, command: str, options: dict[str, object]) -> CommandC
     return adapter.current_call(CommandCall(producer, command, options))
 
 
-def renamed(names: FormerNames) -> list[tuple[dict[str, object], dict[str, object]]]:
+def renamed(names: FormerNames) -> list[tuple[Options, Options]]:
     """Return a former option with a value, each with what it is now."""
     first, last = names.year_bounds
-    return [
-        *(({old: "x"}, {new: "x"}) for old, new in names.options.items()),
-        *(
-            ({old: value}, {new: True})
-            for old, modes in names.modes.items()
-            for value, new in modes.items()
-        ),
+    pairs: list[tuple[Options, Options]] = [
         ({first: 2018}, {"years": "2018-"}),
         ({last: 2022}, {"years": "-2022"}),
         ({last: 2022, first: 2018}, {"years": "2018-2022"}),
         ({first: 2020, last: 2020}, {"years": "2020"}),
     ]
+    for old, new in names.options.items():
+        pairs.append(({old: "x"}, {new: "x"}))
+    for old, modes in names.modes.items():
+        for value, mode in modes.items():
+            pairs.append(({old: value}, {mode: True}))
+    return pairs
 
 
 @pytest.mark.parametrize(
