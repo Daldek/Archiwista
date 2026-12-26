@@ -312,6 +312,8 @@ class Station:
     ``river_order`` the station's place on that list. ``kind`` is the family
     (``hydro``, ``meteo``, ``groundwater``: a bore or a spring, whose
     ``groundwater_kind`` is ``bore`` or ``spring``, Obserwator ADR-032).
+    ``gauge_zero_vertical_crs`` and ``vertical_crs`` are the keys of the systems
+    of ``gauge_zero_m`` and ``elevation_m`` (``EPSG:9651``, Nogat DAT-5.2).
     ``None`` is what the catalog does not say.
     """
 
@@ -333,6 +335,8 @@ class Station:
     river_km: float | None = None
     elevation_m: float | None = None
     groundwater_kind: str | None = None
+    gauge_zero_vertical_crs: str | None = None
+    vertical_crs: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,6 +380,9 @@ class ProviderCatalog:
         Every attribution line in the order of DEV-20.4.
     terms_order : tuple of str
         Every terms line in the order of DEV-20.7.
+    variables : Mapping[str, str]
+        By its id, the name of a variable of the stations for a person
+        (``Q_max``: ``highest discharge``), a message in both languages.
     """
 
     names: Mapping[str, str]
@@ -384,6 +391,7 @@ class ProviderCatalog:
     series: Mapping[str, DataOrigin]
     order: tuple[str, ...]
     terms_order: tuple[str, ...]
+    variables: Mapping[str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -609,6 +617,9 @@ class CommandOption:
     path_role : {"input", "output"} or None
         Its value is a path the command reads (``input``) or writes (``output``).
         Archiwista accepts no such path from a request (SPEC 10.1).
+    label : str or None
+        Its name for a person, in the language of ``description``; ``None`` when the
+        producer gives none.
     """
 
     name: str
@@ -622,6 +633,7 @@ class CommandOption:
     items: OptionType | None = None
     group: str | None = None
     path_role: PathRole | None = None
+    label: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -754,6 +766,42 @@ class AvailabilityArea:
 
 
 @dataclass(frozen=True, slots=True)
+class RasterValues:
+    """What a version's sidecar says of the numbers in its raster.
+
+    ``unit`` is that of the stored numbers (``g/kg``); divided by ``divisor`` they are
+    in ``conventional`` (``%``). ``zero_pixels``: how many of them are 0 for want of
+    data, not a measurement; ``None`` when the sidecar does not say.
+    """
+
+    unit: str
+    conventional: str | None = None
+    divisor: float | None = None
+    zero_pixels: int | None = None
+
+    @classmethod
+    def of_extra(cls, units: object, zero_pixels: object) -> "RasterValues | None":
+        """Read ``extra.units`` and ``extra.zero_pixels``; ``None`` without a unit."""
+        found = units if isinstance(units, dict) else {}
+        unit = found.get("mapped")
+        if not isinstance(unit, str) or not unit:
+            return None
+        other, divisor = found.get("conventional"), found.get("divisor")
+        known = (
+            isinstance(other, str)
+            and isinstance(divisor, int | float)
+            and not isinstance(divisor, bool)
+            and divisor > 0
+        )
+        return cls(
+            unit,
+            other if known else None,
+            divisor if known else None,
+            zero_pixels if isinstance(zero_pixels, int) else None,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class AvailabilitySheet:
     """A record of the source a download of a combination takes (SPEC 12.4 KD-1).
 
@@ -767,6 +815,9 @@ class AvailabilitySheet:
         Whether the record fills its sheet; ``None`` when the source does not say.
     acquisition_date, published : str or None
         Date of the survey and of the publication (ISO dates).
+    file_name : str or None
+        Name of the record's file at the source; ``None`` in a report kept before
+        Archiwista read it.
     """
 
     sheet: str
@@ -774,6 +825,7 @@ class AvailabilitySheet:
     full_sheet: bool | None
     acquisition_date: str | None = None
     published: str | None = None
+    file_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -813,8 +865,9 @@ class AvailabilityCombination:
         Sheet system or horizontal CRS (``PL-1992``).
     resolution : str or None
         Resolution label (``1m``); ``None`` for point clouds.
-    vertical_crs : str
-        Height system (``EVRF2007``).
+    vertical_crs : str or None
+        Height system (``EVRF2007``); ``None`` for data without heights
+        (images, maps).
     format : str
         File format (``ASC``).
     campaigns : tuple[str, ...]
@@ -839,6 +892,15 @@ class AvailabilityCombination:
         The producer's command lines that download it, without the program
         name and the store (Kartograf: ``download_hint``); the adapter's
         ``parse`` reads each into a call. Empty when the producer names none.
+    color : str or None
+        Colour of images (``RGB``, ``CIR``, ``B/W``).
+    lod : str or None
+        Level of detail of 3D models.
+    segment : str or None
+        The store segment a download writes into; ``None`` when the producer
+        names none.
+    units : bool
+        The sheets are units with a package each (TERYT codes), not map sheets.
     """
 
     country: str
@@ -847,7 +909,7 @@ class AvailabilityCombination:
     year: int | None
     horizontal: str
     resolution: str | None
-    vertical_crs: str
+    vertical_crs: str | None
     format: str
     campaigns: tuple[str, ...]
     complete: bool
@@ -861,6 +923,10 @@ class AvailabilityCombination:
     sheet_records: tuple[AvailabilitySheet, ...] = ()
     campaign_coverage: tuple[AvailabilityCampaign, ...] = ()
     commands: tuple[str, ...] = ()
+    color: str | None = None
+    lod: str | None = None
+    segment: str | None = None
+    units: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -39,6 +39,8 @@ collect_ignore = (
         "contract/test_obserwator_stations.py",
         "contract/test_obserwator_tiers.py",
         "contract/test_obserwator_values.py",
+        "contract/test_product_names.py",
+        "contract/test_variable_names.py",
         "e2e/test_station_chart.py",
         "e2e/test_stations_map.py",
         "e2e/test_store_commands.py",
@@ -61,6 +63,7 @@ collect_ignore = (
         "integration/test_team_permissions.py",
         "integration/test_team_projects.py",
         "integration/test_year_types.py",
+        "unit/test_key_rescan.py",
     ]
 )
 

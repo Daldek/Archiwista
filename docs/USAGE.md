@@ -76,8 +76,9 @@ top bar opens a short guide in Polish with pictures, `/guide` of the running ser
 The first start after an update that changes the schema of the local index
 (`SCHEMA_VERSION = 1`; 0.2.0 has 6, so the first start of 0.3.0 rebuilds it) runs a full
 scan: with a disconnected store, wait with the update or connect the store before the scan.
-An addition within version 1 (0.4.0's, 0.7.0's) is made in place on the first start, keeping
-everything the index holds, and needs no scan.
+An addition within version 1 (0.4.0's, 0.7.0's, 0.14.0's) is made in place on the first start and
+keeps everything the index holds. After the update to 0.14.0 the next scan of each store reads all
+its files once, so it takes as long as a full scan.
 
 **Upgrading to 0.12.0.** Install the release with `uv sync --locked --all-extras`, which brings
 Kartograf 0.16.0 and Obserwator 3.14.0; older ones are reported incompatible. The commands of
@@ -661,12 +662,13 @@ The panel "Wybór" (selection) leads through four steps:
    project you see whose area file is in order: chosen, it is the area of the
    next steps and its card names the project ("Obszar projektu Kamiennik"), so
    the local state, the check at the source and the downloads work on it.
-2. **Product and filters:** a product from the list (with the number of slots
-   and versions; Kartograf's product with the data of several countries has one name,
-   "Numeryczny model terenu", and each dataset its own under "Warianty (segmenty)"),
-   variants (segments) and filters: store, country, data
-   years, unit code, versions, file state, text. Active filters show above the
-   map.
+2. **Product and filters:** what the map shows. It opens empty: a click on a product
+   of the list (with the number of slots and versions) switches its outlines or stations
+   on, a second click off, and "Pokaż wszystko" (show everything) switches on all of the
+   store. The browser keeps the choice for the next time. Each dataset of a product has
+   its own name under "Warianty (segmenty)". The filters (store, country, data years,
+   unit code, versions, file state, text) narrow it; a unit code or a text shows the
+   files it finds without a product. Active filters show above the map.
 3. **Local state:** how much of the area the current versions of the product
    cover in the store, for example "lokalnie 30% obszaru" (30% of the area is
    local), with km² and the number of versions, separately for every country.
@@ -682,6 +684,13 @@ The panel "Wybór" (selection) leads through four steps:
    availability a producer checks and the target store ("Magazyn docelowy").
    "Sprawdź u źródła" asks the source (a background job); a report younger
    than seven days is shown with its date, and "Sprawdź ponownie" asks again.
+   With a Kartograf newer than 0.15 the products also include the Polish
+   orthophoto and the packages of counties and voivodeships (BDOT10k, BDOO, 3D
+   buildings and trees); a row of packages counts units ("częściowe · 3/4 jedn.").
+   A report asks about at most 100 packages. BDOT10k is therefore asked of its
+   current edition and the last three years, which is enough for at least twelve
+   counties; "Wszystkie lata" (`--all-years`) asks of the older releases too, for at
+   most three counties. A larger area is refused with the reason.
    A row is a year: its coverage label ("pełne", "częściowe · 58% · 1 ark.
    niepełny"), its best variant with the formats, the size (or "rozmiar
    nieznany") and the store badge ("niepobrane", "pobrane 5/12"); "+1 wariant"
@@ -1127,7 +1136,8 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   the old ones, the new ones, or, as a warning, both mixed.
 - **What the projects pin, for a copy of a store** ([A-ADR-072](decisions/0072-the-pinned-versions-from-the-project-files.md)): `archiwista version list-pinned`
   lists every version any project pins, once, by store and dataset, with the names of the
-  projects; `--json` gives `projects`, how many were read, and `items`, each with `store`, `root`
+  projects; `--json` gives `listed_at`, the time (UTC) at which the reading began, `projects`, how
+  many were read, and `items`, each with `store`, `root`
   (the producer's directory on this computer), `producer`, `dataset`, `version` (the version's
   directory relative to `root`), `file`, `sha256`, `size_bytes` and `projects`. A copy that keeps
   only the current and the pinned versions takes the directories of both lists, e.g. of
@@ -1143,7 +1153,8 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
 
   It reads the project files as they are now and writes nothing. A project or a project
   directory that cannot be read refuses the whole list, exit code 7, and is named, because a
-  shorter list would lose versions from the copy: stop there. A version whose store is not in
+  shorter list would lose versions from the copy: stop there. So does an installation whose settings
+  name no project directory. A version whose store is not in
   the settings has `store` and `root` `null`.
 - **Pinning what the store holds** (the owner or an administrator): `archiwista
   project pin --project PROJEKT --group ZESTAW --version-id MAGAZYN:WERSJA` pins a version, an older one
@@ -1372,6 +1383,10 @@ above).
   entry it runs after), "błędny" (a run would be refused now; the reason and its fix stand
   under it) or "bez dalszych uruchomień" (no further runs). A run the scheduler could not
   start (offline mode, a store that is gone) is named under the state until a run starts.
+- A run of the schedule that failed is made once more an hour later, unless the entry's next
+  time comes sooner. The alert command runs after the second failure, not after the first;
+  when the second try cannot start, or the entry is paused, removed or given another time
+  meanwhile, it runs then.
 - The tab says when an alert command is configured (`[schedule_alert]`), and is read
   again as the queue is: every 2 seconds while a run waits or runs, else every 15 seconds.
 - **Changing the schedule is an administrator's** (the role `admin`, permission
@@ -1454,11 +1469,11 @@ and `--end`, both included, with a time zone. An export is itself an entry of th
 ## IMGW stations
 
 A product of Obserwator chosen on the map („Stacje hydrologiczne”, „Stacje
-meteorologiczne” or, from 0.4.0, „Stacje wód podziemnych”) shows its stations in place of
+meteorologiczne” or, from 0.4.0, „Stacje hydrogeologiczne”) shows its stations in place of
 outlines. The shape of a point is the
 station type: a triangle for a water gauge, a square for a climatological or synoptic
 station, a circle for a precipitation post, a diamond for a groundwater station of ČHMÚ
-(„stacja wód podziemnych: otwór obserwacyjny” or „…: źródło”; brown in the legend and the
+(„stacja hydrogeologiczna: otwór obserwacyjny” or „…: źródło”; brown in the legend and the
 lists). Its colour and fill are the coverage of
 the variable chosen in "Kolor punktów" in the bar (green solid "ciągły", orange solid
 "luki", orange half "częściowy", grey hollow "brak danych", grey dashed "nieznane");
@@ -1545,8 +1560,8 @@ GG:MM UTC–…” and its gaps in UTC hours („2026.09.15 06:00–11:00 UTC”
 wholly known. Obserwator keeps such a series as one version per month, and Archiwista
 joins the months into one series: „Pochodzenie” names the months in the row „Miesiące
 szeregu” and gives the file and the series index of the latest month. Groundwater
-stations show `H_asl` as „rzędna zwierciadła wody” [m] and `spring_yield` as „wydajność
-źródła” [l/s], and their years follow the year type remembered for meteorological data.
+stations show „rzędna zwierciadła wody” [m] and „wydajność źródła” [l/s] (`H_asl`,
+`spring_yield`), and their years follow the year type remembered for meteorological data.
 Neither kind of series has a chart in Archiwista: „Wykres” draws the station's daily,
 monthly and annual series, also when the address names an hourly or weekly one, and the
 comparison of such a series shows the server's refusal (Obserwator's interface draws the
@@ -2162,10 +2177,6 @@ A call is `archiwista <group> <command>` with every value after the flag of its 
 - A box names its reference system: `--bbox 19,49,20,50 --crs EPSG:4326`.
 - What removes a project, an account or a group needs `--yes`; nothing asks. `users password` asks for
   the password at a terminal, and a script gives it on standard input with `--stdin`.
-
-The old names still work until 0.14.0: `archiwista project-init KATALOG` does what `archiwista project
-init --project-dir KATALOG` does and names the new form in a warning on standard error, unless `--quiet`
-is given. `--help` lists the old names of each command, `interface/cli.json` marks them.
 
 `archiwista commands list` lists the commands of the producers, Kartograf and Obserwator, that Archiwista runs
 and schedules, not its own: those are in `archiwista --help` and `interface/cli.json`.

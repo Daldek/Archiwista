@@ -103,20 +103,6 @@ MESSAGES = {
             " docs/USAGE.md Obserwatora"
         ),
     ),
-    "kartograf_product_nmt": Text("Digital terrain model", "Numeryczny model terenu"),
-    "kartograf_product_nmpt": Text(
-        "Digital surface model", "Numeryczny model pokrycia terenu"
-    ),
-    "kartograf_product_laz": Text("LIDAR point cloud", "Chmura punktów LIDAR"),
-    "kartograf_product_orto": Text("Orthophoto", "Ortofotomapa"),
-    "kartograf_product_admin": Text(
-        "Administrative boundaries", "Granice administracyjne"
-    ),
-    "kartograf_product_map": Text("Cadastral map", "Mapa ewidencyjna"),
-    "kartograf_product_geographic": Text("Geographic names", "Nazwy geograficzne"),
-    "kartograf_product_topographic": Text("Topographic maps", "Mapy topograficzne"),
-    "kartograf_product_control": Text("Geodetic control", "Osnowa geodezyjna"),
-    "kartograf_product_geoid": Text("Quasi-geoid model", "Model quasi-geoidy"),
     "obserwator_data_version": Text(
         (
             "Obserwator builds this version in its data root from the raw root"
@@ -137,14 +123,6 @@ MESSAGES = {
         "Station analyses of {provider}",
         "Analizy stacji {provider}",
     ),
-    "obserwator_product_hydro": Text("Hydrological stations", "Stacje hydrologiczne"),
-    "obserwator_product_meteo": Text(
-        "Meteorological stations", "Stacje meteorologiczne"
-    ),
-    "obserwator_product_groundwater": Text(
-        "Groundwater stations", "Stacje wód podziemnych"
-    ),
-    "obserwator_product_analyses": Text("Station analyses", "Analizy stacji"),
     "obserwator_series_unit": Text(
         (
             "The series of {dataset} are kept by the unit {unit}, which Archiwista"

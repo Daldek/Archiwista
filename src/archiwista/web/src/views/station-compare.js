@@ -38,7 +38,6 @@ import {
   Icon,
   loadStylesheet,
   ProblemView,
-  Seg,
   Spinner,
   Tech,
   useEffect,
@@ -57,6 +56,7 @@ import {
   samePlot,
 } from "./station-chart.js";
 import { parseStation } from "./station.js";
+import { VariableSeg } from "./variable-choice.js";
 
 await loadStylesheet(new URL("./station-compare.css", import.meta.url));
 
@@ -98,6 +98,7 @@ export default function StationCompare({ route }) {
   const described = datasets.data?.items.find((item) => item.dataset === dataset) ?? null;
   const keys = (described?.variables ?? []).map((item) => item.key);
   const variable = params.variable ?? null;
+  const variableName = described?.variables.find((item) => item.key === variable)?.name ?? variable;
   // A dataset without a variable in the address compares its first one.
   useEffect(() => {
     if (!variable && keys.length) setParams({ variable: keys[0] }, { replace: true });
@@ -113,7 +114,7 @@ export default function StationCompare({ route }) {
       <h1 class="view-title" id="scmp-title">${C.title}</h1>
       ${described && variable
         ? html`<p class="scmp-lead faint">${t(C.lead, {
-            variable,
+            variable: variableName,
             dataset: name,
             year_type: L.year_types[params.year_type ?? described.year_type] ?? "",
           })}</p>`
@@ -121,9 +122,8 @@ export default function StationCompare({ route }) {
     </header>
     <div class="scmp-tools">
       ${keys.length > 1
-        ? html`<${Seg} small label=${C.variable} value=${variable}
-            onChange=${(value) => setParams({ variable: value, from: null, to: null })}
-            options=${keys.map((key) => ({ value: key, label: key }))} />`
+        ? html`<${VariableSeg} label=${C.variable} variables=${described.variables} value=${variable}
+            onChoose=${(value) => setParams({ variable: value, from: null, to: null })} />`
         : null}
       <${AddStation} dataset=${dataset} stations=${stations} onAdd=${add} />
     </div>
@@ -154,7 +154,7 @@ function useLoneName(stations) {
   );
   const station = lone ? (card.data?.station ?? null) : null;
   if (!station || stationAddress(station) !== stations[0]) return new Map();
-  return new Map([[stations[0], station.name ?? station.code]]);
+  return new Map([[stations[0], station.name ?? station.station_code]]);
 }
 
 /** The stations of the address as chips with „×”, by name once it is known. */
@@ -199,8 +199,8 @@ function AddStation({ dataset, stations, onAdd }) {
                   setText("");
                   onAdd(stationAddress(item));
                 }}>
-                <b>${item.name ?? item.code}</b>
-                <span class="faint">${item.code} · ${providerName(item.provider)}${item.river ? ` · ${item.river}` : ""}</span>
+                <b>${item.name ?? item.station_code}</b>
+                <span class="faint">${item.station_code} · ${providerName(item.provider)}${item.river ? ` · ${item.river}` : ""}</span>
               </button>
             </li>`,
           )}
@@ -250,7 +250,7 @@ function Comparison({ params, stations, dataset, datasetName, variable, onRemove
   const extent = extentOf(data, whole.current?.key === key ? whole.current : null);
   const onPlot = (next) => setMeasured((now) => (samePlot(now, next) ? now : next));
   const api = `/api/v1/stations/compare?${searchOf(query)}`;
-  const names = new Map((data?.stations ?? []).map((item) => [stationAddress(item), item.name ?? item.code]));
+  const names = new Map((data?.stations ?? []).map((item) => [stationAddress(item), item.name ?? item.station_code]));
   return html`
     <${Chosen} stations=${stations} names=${names} onRemove=${onRemove} />
     ${data ? html`<${StaleNote} stores=${data.stale_stores} />` : null}
@@ -307,8 +307,8 @@ function Panels({ answer, datasetName, width, extent, range, loading, whole, onP
   return html`<figure class=${`scmp-figure${loading ? " busy" : ""}`}>
     <div class="scmp-panels">
       ${answer.stations.map((item, index) => {
-        const name = item.name ?? item.code;
-        const title = `${name} · ${item.code}`;
+        const name = item.name ?? item.station_code;
+        const title = `${name} · ${item.station_code}`;
         const missing = item.series === null ? C.no_series : C.no_variable;
         return html`<div class=${`scmp-panel${item.chart ? "" : " missing"}`} key=${stationAddress(item)}
           data-station=${stationAddress(item)}>
@@ -319,12 +319,12 @@ function Panels({ answer, datasetName, width, extent, range, loading, whole, onP
                   legend=${false}
                   onPlot=${onPlot} title=${t(C.panel_label, {
                     name,
-                    variable: `${answer.variable} (${unitText(item.chart.unit)})`,
+                    variable: `${item.chart.name} (${unitText(item.chart.unit)})`,
                     from: day(answer.from),
                     to: day(answer.to),
                   })} />`
             : html`<p class="scmp-missing"><b>${title}</b> <span class="faint">${t(missing, {
-                variable: answer.variable,
+                variable: charts[0]?.name ?? answer.variable,
                 dataset: datasetName,
               })}</span></p>`}
         </div>`;
@@ -374,8 +374,8 @@ function Facts({ answer }) {
             const years = valued ? spanText(valued.from, valued.to, String) : "–";
             const longest = gap ? `${spanText(gap.from, gap.to, day)} (${count(gap.units, forms)})` : "–";
             return html`<tr key=${stationAddress(item)} data-station=${stationAddress(item)}>
-              <th scope="row"><span class="scmp-name">${item.name ?? item.code}</span>
-                <span class="faint mono"> ${item.code} · ${providerName(item.provider)}</span></th>
+              <th scope="row"><span class="scmp-name">${item.name ?? item.station_code}</span>
+                <span class="faint mono"> ${item.station_code} · ${providerName(item.provider)}</span></th>
               ${coverage
                 ? html`<td class="tabular" data-fact="years">${years}</td>
                     <td data-fact="label">${coverage.label}</td>

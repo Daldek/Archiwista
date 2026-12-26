@@ -354,8 +354,8 @@ def test_an_administrator_pages_filters_opens_and_exports_the_log(
         lines = export(page, "Eksportuj JSON Lines", tmp_path, "jsonl").splitlines()
 
         # Assert: the same two entries, newest first.
-        assert data.startswith(b"\xef\xbb\xbf") and data.endswith(b"\r\n")
-        table = list(csv.reader(io.StringIO(data.decode("utf-8-sig"), newline="")))
+        assert data.startswith(b"id,at,") and data.endswith(b"\r\n")
+        table = list(csv.reader(io.StringIO(data.decode("utf-8"), newline="")))
         assert table[0] == list(FIELDS)
         assert [row[0] for row in table[1:]] == ["53", "52"]
         documents = [json.loads(line) for line in lines]

@@ -355,6 +355,7 @@ class ObjectResolver:
             product=detail.product,
             dataset_key=detail.dataset_key,
             nodata=detail.nodata,
+            unit=None if detail.values is None else detail.values.unit,
             on_disk=on_disk,
         )
 
@@ -444,8 +445,8 @@ class ObjectResolver:
             if _reachable(root):
                 raise own_file_changed(ref) from None
             raise PreviewUnavailableError("missing_file") from None
-        except OSError:  # a folder out of reach, a stale share
-            raise PreviewUnavailableError("missing_file") from None
+        except OSError as error:  # a folder out of reach, a stale share
+            raise _out_of_reach(error) from None
         reals = tuple(Path(os.path.realpath(member)) for member in members)
         if not all(member.is_relative_to(root) for member in reals):
             text = message("ref.path_outside_root", path=detail.file.path)
@@ -518,6 +519,7 @@ def _version_source(
     dataset_key: str | None,
     nodata: float | None,
     on_disk: bool,
+    unit: str | None = None,
 ) -> PreviewSource:
     """Return a version's source: on disk, or located by its ``sha256``.
 
@@ -543,6 +545,7 @@ def _version_source(
         product=product,
         dataset_key=dataset_key,
         nodata=nodata,
+        unit=unit,
     )
 
 
@@ -562,7 +565,8 @@ def _snapshot_source(
     NotFoundError
         The file has no snapshot of that label.
     PreviewUnavailableError
-        ``unreadable``: the snapshot is not valid (``invalid``, ``modified``);
+        ``unreadable``: the snapshot is not valid (``invalid``, ``modified``) or a
+        file of it may not be read;
         ``missing_file``: its directory or a file of it is gone.
     PathOutsideRootError
         A file of it resolves outside its directory.
@@ -597,8 +601,8 @@ def _snapshot_source(
             paths = tuple(resolve_indexed_path(directory, name) for name, _ in files)
             state = _source_stat(paths[0])
             size_bytes = state.main.size_bytes
-        except OSError:  # gone, or a folder out of reach
-            raise PreviewUnavailableError("missing_file") from None
+        except OSError as error:  # gone, or a folder out of reach
+            raise _out_of_reach(error) from None
     else:
         directory = indexed_path(root, place)
         paths = tuple(indexed_path(directory, name) for name, _ in files)
@@ -611,6 +615,12 @@ def _snapshot_source(
         stat=state if on_disk else None,
         content_method=cast(ContentMethod, snapshot.content_method),
     )
+
+
+def _out_of_reach(error: OSError) -> PreviewUnavailableError:
+    """Return why an own file cannot be read: it may not be, or it is not there."""
+    denied = isinstance(error, PermissionError)
+    return PreviewUnavailableError("unreadable" if denied else "missing_file")
 
 
 def snapshot_files(snapshot: SnapshotRecord) -> list[tuple[str, int]]:

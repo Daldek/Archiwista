@@ -30,6 +30,7 @@ import { segmentVariantNames } from "../variant.js";
 import { LocalState } from "./coverage.js";
 import { bboxText } from "./geo.js";
 import { productTitle } from "./products.js";
+import { SHOW_ALL } from "./shown.js";
 import { scaleLabel, SHEET_GRIDS } from "./sheets.js";
 import { BOUNDARY_PARAM, isMapProduct, METEO_KINDS } from "./stations.js";
 import { ProjectAreaSelect, projectsOfArea } from "../views/project-areas.js";
@@ -93,8 +94,7 @@ export function SelectionPanel(props) {
       stores=${props.stores} names=${props.names} indexKey=${props.indexKey} layer=${props.mapLayer}
       onRefreshed=${props.onRefreshed} />
     <${SourceStep} area=${props.area} areaLabel=${props.area ? areaName(props.area) : null}
-      projectAreas=${props.projectAreas} filters=${props.filters} stores=${props.stores}
-      names=${props.names} />
+      projectAreas=${props.projectAreas} filters=${props.filters} stores=${props.stores} />
   </div>`;
 }
 
@@ -339,51 +339,60 @@ function AreaToProject({ area, onChanged }) {
  * @param {import("../types.js").ProductList|undefined} props.products
  * @param {import("../api.js").ApiError|undefined} props.productsError
  * @param {MapFilters} props.filters
+ * @param {string|null} props.shown - What the map shows: a product, `SHOW_ALL` or nothing.
+ * @param {(choice: import("./shown.js").Shown) => void} props.onShow - A product or
+ *   everything switched on, or off (`{}`).
  * @param {(patch: Object<string, string|null>) => void} props.onFilters
+ * @param {import("preact").RefObject<HTMLElement>} props.productRef - The step, to focus
+ *   on „Wybierz dane”.
  * @param {import("../types.js").StoreSettings[]} props.stores
  * @param {StationPanel|null} [props.station] - A station product: its
  *   choices in place of the variants and the filters of files.
  */
-function ProductStep({ products, productsError, filters, onFilters, stores, station = null }) {
+function ProductStep({ products, productsError, filters, shown, onShow, onFilters, productRef, stores, station = null }) {
   const [search, setSearch] = useState("");
-  const [listOpen, setListOpen] = useState(!filters.product);
+  const [listOpen, setListOpen] = useState(null);
   const items = products?.items ?? [];
   const known = items.filter((item) => item.product);
   const unknown = items.filter((item) => !item.product);
   // The map's products: a station product only as a station kind (stations.js `isMapProduct`).
   const mapped = known.filter(isMapProduct);
   const chosen = mapped.find((item) => item.product === filters.product);
-  const open = listOpen || !chosen;
+  // Unless a person opened or closed it, the list is open while no product is chosen.
+  const open = (listOpen ?? !filters.product) || !chosen;
   const needle = search.trim().toLowerCase();
-  const shown = needle
+  const listed = needle
     ? mapped.filter((item) =>
         [item.product, productTitle(item), ...item.segments.map((s) => s.segment.label)].some((text) =>
           text.toLowerCase().includes(needle),
         ),
       )
     : mapped;
-  const pick = (product) => {
-    setListOpen(!product);
-    onFilters({ product });
+  // A switch: what is on goes off, and the map is empty again.
+  const pick = (choice, on) => {
+    setListOpen(on || !choice.product);
+    onShow(on ? {} : choice);
   };
   const slots = known.reduce((sum, item) => sum + item.slots, 0);
-  const item = (product) => html`<button type="button" key=${product.product}
-    class=${`product-item ${product.product === filters.product ? "on" : ""}`}
-    aria-pressed=${product.product === filters.product ? "true" : "false"} onClick=${() => pick(product.product)}>
-    <span class="product-name" title=${productTitle(product)}>${productTitle(product)}</span>
-    <span class="product-meta">
-      <code>${product.product}</code>${` · ${[
-        product.countries.join(", ") || T.common.empty,
-        count(product.slots, L.units.slots),
-        count(product.versions, T.common.units.versions),
-      ].join(" · ")}`}
-    </span>
+  const toggle = (choice, on, name, meta) => html`<button type="button" key=${choice.product ?? SHOW_ALL}
+    class=${`product-item ${on ? "on" : ""}`} aria-pressed=${on ? "true" : "false"} onClick=${() => pick(choice, on)}>
+    <span class="product-name">${name}</span>
+    <span class="product-meta">${meta}</span>
   </button>`;
+  const item = (product) => {
+    const meta = [
+      product.countries.map((code) => L.countries[code] ?? code).join(", ") || T.common.empty,
+      count(product.slots, L.units.slots),
+      count(product.versions, T.common.units.versions),
+    ].join(" · ");
+    return toggle({ product: product.product }, product.product === shown, productTitle(product), meta);
+  };
   const aside = open
     ? null
     : html`<button type="button" class="btn ghost sm step-aside" aria-expanded="false"
         onClick=${() => setListOpen(true)}>${L.product.change}</button>`;
-  return html`<${Step} number="2" done=${Boolean(filters.product)} title=${L.steps.product} aside=${aside}>
+  return html`<div ref=${productRef} tabindex="-1" class="step-anchor">
+  <${Step} number="2" done=${Boolean(shown)} title=${L.steps.product} aside=${aside}>
     ${productsError ? html`<${ProblemView} problem=${productsError.problem} compact />` : null}
     ${!products && !productsError ? html`<${Spinner} />` : null}
     ${products && !items.length ? html`<p class="hint">${L.product.empty}</p>` : null}
@@ -394,12 +403,8 @@ function ProductStep({ products, productsError, filters, onFilters, stores, stat
     ${!open ? html`<div class="product-list">${item(chosen)}</div>` : null}
     ${open && items.length
       ? html`<div class="product-list" role="group" aria-label=${L.product.list}>
-          <button type="button" class=${`product-item ${filters.product ? "" : "on"}`}
-            aria-pressed=${filters.product ? "false" : "true"} onClick=${() => pick(null)}>
-            <span class="product-name">${L.product.all}</span>
-            <span class="product-meta">${t(L.product.all_hint, { slots: count(slots, L.units.slots) })}</span>
-          </button>
-          ${shown.map(item)}
+          ${toggle({ show: SHOW_ALL }, shown === SHOW_ALL, L.product.all, t(L.product.all_hint, { slots: count(slots, L.units.slots) }))}
+          ${listed.map(item)}
           ${unknown.length
             ? html`<div class="product-item static" title=${L.product.unknown_hint}>
                 <span class="product-name">${L.product.unknown}</span>
@@ -414,7 +419,8 @@ function ProductStep({ products, productsError, filters, onFilters, stores, stat
       ? html`<${StationFields} station=${station} />`
       : html`${chosen ? html`<${Variants} product=${chosen} stores=${stores} />` : null}
           <${FilterFields} filters=${filters} onFilters=${onFilters} stores=${stores} products=${known} />`}
-  <//>`;
+  <//>
+  </div>`;
 }
 
 /**

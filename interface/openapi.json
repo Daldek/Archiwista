@@ -1300,6 +1300,18 @@
             "title": "Campaigns",
             "type": "array"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Colour of images (`RGB`); null otherwise.",
+            "title": "Color"
+          },
           "commands": {
             "description": "The producer's command lines that download it, without the program name and the store (Kartograf's `download_hint`): `POST /commands/parse` reads each into a call for `POST /jobs`. Empty when the producer names none.",
             "items": {
@@ -1333,6 +1345,18 @@
             "title": "Horizontal",
             "type": "string"
           },
+          "lod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level of detail of 3D models (`1`); null otherwise.",
+            "title": "Lod"
+          },
           "product": {
             "description": "Product id.",
             "title": "Product",
@@ -1364,6 +1388,18 @@
             ],
             "description": "Resolution (`1m`); null for point clouds.",
             "title": "Resolution"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Store segment a download writes into; null when not named.",
+            "title": "Segment"
           },
           "sheet_records": {
             "description": "The records a download takes, by sheet (KD-1).",
@@ -1419,10 +1455,22 @@
             "title": "Uncovered M2",
             "type": "number"
           },
+          "units": {
+            "description": "The sheets are units with a package each (TERYT codes of counties or voivodeships), not map sheets.",
+            "title": "Units",
+            "type": "boolean"
+          },
           "vertical_crs": {
-            "description": "Height system (`EVRF2007`).",
-            "title": "Vertical Crs",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Height system (`EVRF2007`); null for data without heights.",
+            "title": "Vertical Crs"
           },
           "year": {
             "anyOf": [
@@ -1445,6 +1493,10 @@
           "horizontal",
           "resolution",
           "vertical_crs",
+          "color",
+          "lod",
+          "segment",
+          "units",
           "format",
           "campaigns",
           "complete",
@@ -1708,6 +1760,18 @@
             "title": "Rows",
             "type": "array"
           },
+          "since_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The report was asked of this year and later (`all_years` asks of every year); null when of every year.",
+            "title": "Since Year"
+          },
           "store": {
             "anyOf": [
               {
@@ -1731,6 +1795,7 @@
           "product",
           "checked_at",
           "job_id",
+          "since_year",
           "store",
           "variant",
           "rows",
@@ -1957,6 +2022,12 @@
           }
         ],
         "properties": {
+          "all_years": {
+            "default": false,
+            "description": "Ask of every release. By default BDOT10k is asked of its current edition and the last three years; with all of them a report takes at most three counties. The other products are always asked of every year.",
+            "title": "All Years",
+            "type": "boolean"
+          },
           "area_id": {
             "description": "Area id (`POST /areas`).",
             "examples": [
@@ -1965,6 +2036,19 @@
             "minLength": 1,
             "title": "Area Id",
             "type": "string"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only images of this colour (`RGB`, `CIR`, `B/W`).",
+            "title": "Color"
           },
           "force": {
             "default": false,
@@ -1985,6 +2069,19 @@
             "description": "Only variants of this sheet system or horizontal CRS (`PL-1992`); a year without one is `no_data`. Null: the ranking chooses per year.",
             "title": "Horizontal"
           },
+          "lod": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only 3D models of this level of detail (`1`).",
+            "title": "Lod"
+          },
           "producer": {
             "default": "kartograf",
             "description": "Producer id.",
@@ -1993,7 +2090,7 @@
             "type": "string"
           },
           "product": {
-            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`).",
+            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`; from its next release also `orto`, `bdot10k`, `bdoo`, `buildings` and `trees`): `availability` of `GET /sources`.",
             "examples": [
               "nmt"
             ],
@@ -2145,7 +2242,7 @@
             "type": "integer"
           },
           "variants": {
-            "description": "The year's variants with the fixed dimensions, best first: complete, larger full share, fewer campaigns, finer resolution, the report's order; empty for `no_data`.",
+            "description": "The year's variants with the fixed dimensions, best first: complete, with a command, larger full share, fewer campaigns, finer resolution, the report's order; empty for `no_data`.",
             "items": {
               "$ref": "#/components/schemas/AvailabilityVariantItem"
             },
@@ -2161,7 +2258,7 @@
                 "type": "null"
               }
             ],
-            "description": "Year of the data; null for CZ.",
+            "description": "Year of the data; null for CZ and the current edition of BDOT10k.",
             "title": "Year"
           }
         },
@@ -2300,6 +2397,18 @@
             "title": "Campaigns",
             "type": "array"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Colour of images (`RGB`); null otherwise.",
+            "title": "Color"
+          },
           "commands": {
             "additionalProperties": {
               "items": {
@@ -2324,7 +2433,7 @@
                 "type": "null"
               }
             ],
-            "description": "The format a download takes unless another is chosen: ASC, then TIFF; null when the set has neither, so the plan asks for a choice.",
+            "description": "The format a download takes unless another is chosen: ASC, then TIFF, GPKG, SHP, GML; null when the set has none, so the plan asks for a choice.",
             "title": "Default Format"
           },
           "formats": {
@@ -2356,6 +2465,18 @@
             ],
             "description": "The store badge; null without a store in the request."
           },
+          "lod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level of detail of 3D models (`1`); null otherwise.",
+            "title": "Lod"
+          },
           "resolution": {
             "anyOf": [
               {
@@ -2381,15 +2502,24 @@
             "title": "Size Bytes"
           },
           "vertical_crs": {
-            "description": "Height system (`EVRF2007`).",
-            "title": "Vertical Crs",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Height system (`EVRF2007`); null for data without heights.",
+            "title": "Vertical Crs"
           }
         },
         "required": [
           "horizontal",
           "resolution",
           "vertical_crs",
+          "color",
+          "lod",
           "campaigns",
           "formats",
           "default_format",
@@ -2922,10 +3052,11 @@
                   "country": "PL",
                   "dataset_key": "pl.gugik.nmt_1m",
                   "known": true,
-                  "label": "NMT 1 m · PL-1992 · EVRF2007",
+                  "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
                   "path": "nmt/pl_1992_1m_evrf2007",
                   "producer": "kartograf",
-                  "product": "nmt"
+                  "product": "nmt",
+                  "product_name": "Digital terrain model"
                 },
                 "slot": "nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
                 "status": "ok",
@@ -3088,6 +3219,7 @@
             "first": "1950-11-01",
             "key": "Q",
             "last": "2025-10-31",
+            "name": "discharge",
             "unit": "m3/s"
           }
         ],
@@ -3123,6 +3255,11 @@
             "description": "Its last day with a value.",
             "title": "Last"
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "unit": {
             "description": "Unit of its values, e.g. `m3/s`.",
             "title": "Unit",
@@ -3131,6 +3268,7 @@
         },
         "required": [
           "key",
+          "name",
           "unit",
           "first",
           "last"
@@ -3298,6 +3436,11 @@
             "title": "Markers",
             "type": "array"
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "points": {
             "anyOf": [
               {
@@ -3328,6 +3471,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "points",
@@ -3821,6 +3965,18 @@
             ],
             "description": "Type of the items of an `array`."
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its name for a person, in the language of `description`; null when the producer gives none.",
+            "title": "Label"
+          },
           "maximum": {
             "anyOf": [
               {
@@ -3888,7 +4044,8 @@
           "maximum",
           "items",
           "group",
-          "path_role"
+          "path_role",
+          "label"
         ],
         "title": "CommandOptionItem",
         "type": "object"
@@ -3952,6 +4109,7 @@
                   "value": 412.0
                 }
               ],
+              "name": "discharge",
               "points": [
                 {
                   "max": 5.1,
@@ -3984,6 +4142,7 @@
                 "units": 578
               },
               "missing_share": 0.0215,
+              "name": "discharge",
               "only": [],
               "percent": 3,
               "state": "gaps",
@@ -4004,7 +4163,9 @@
             "location": {
               "kind": "point",
               "lat": 49.7963,
+              "latitude": 49.7963,
               "lon": 19.9247,
+              "longitude": 19.9247,
               "on_boundary": false,
               "source": "pl.imgw.hydro_now",
               "uncertainty_m": 150.0
@@ -4015,6 +4176,7 @@
             "series": "2026-08-31",
             "series_version": "series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/series.json",
             "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
+            "station_code": "149190310",
             "store": "zespol",
             "years": {
               "from": 1951,
@@ -4047,7 +4209,9 @@
             "description": "The variable's points, gaps and markers in the range."
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -4175,6 +4339,11 @@
             "description": "SHA-256 of the station's series file.",
             "title": "Sha256"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
@@ -4193,9 +4362,9 @@
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "river",
@@ -4209,7 +4378,8 @@
           "license",
           "attribution",
           "coverage",
-          "chart"
+          "chart",
+          "code"
         ],
         "title": "ComparedStation",
         "type": "object"
@@ -4648,9 +4818,21 @@
             "description": "`full`: complete, one campaign covers the land alone; `full_campaigns`: complete from `campaigns` campaigns together; `partial`; `no_data`: no variant of the year has the fixed dimensions."
           },
           "missing_sheets": {
-            "description": "Sheets without a file (CZ).",
+            "description": "Sheets without a file (CZ), units without a package.",
             "title": "Missing Sheets",
             "type": "integer"
+          },
+          "of_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Units of the area, for a product of packages; null for sheets.",
+            "title": "Of Units"
           },
           "partial_sheets": {
             "description": "Sheets with partial records only.",
@@ -4668,6 +4850,18 @@
             ],
             "description": "`full_share` in whole percent rounded down, at most 99 if partial.",
             "title": "Percent"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Units with a package, of `of_units`; null for sheets.",
+            "title": "Units"
           }
         },
         "required": [
@@ -4677,7 +4871,9 @@
           "percent",
           "below_one",
           "partial_sheets",
-          "missing_sheets"
+          "missing_sheets",
+          "units",
+          "of_units"
         ],
         "title": "CoverageItem",
         "type": "object"
@@ -4764,6 +4960,7 @@
         "examples": [
           {
             "key": "Q",
+            "name": "discharge",
             "unit": "m3/s",
             "variable": "Q"
           }
@@ -4772,6 +4969,11 @@
           "key": {
             "description": "Key in the series index: `Q`, `Q_max@winter`.",
             "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
+            "title": "Name",
             "type": "string"
           },
           "period": {
@@ -4799,6 +5001,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "period"
@@ -5740,15 +5943,15 @@
             },
             "sources": [
               {
-                "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
-                "package_version": "0.16.0",
+                "message": "Wtyczka kartograf: wersja 0.17.0 (wspierane >=0.17.0.dev0,<0.18; schematy: kartograf-meta/1, kartograf-store/1)",
+                "package_version": "0.17.0",
                 "producer": "kartograf",
                 "schemas": [
                   "kartograf-meta/1",
                   "kartograf-store/1"
                 ],
                 "status": "available",
-                "supported_versions": ">=0.16.0,<0.17"
+                "supported_versions": ">=0.17.0.dev0,<0.18"
               }
             ],
             "stores": [
@@ -9942,10 +10145,11 @@
                   "country": "PL",
                   "dataset_key": "pl.gugik.nmt_1m",
                   "known": true,
-                  "label": "NMT 1 m · PL-1992 · EVRF2007",
+                  "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
                   "path": "nmt/pl_1992_1m_evrf2007",
                   "producer": "kartograf",
-                  "product": "nmt"
+                  "product": "nmt",
+                  "product_name": "Digital terrain model"
                 },
                 "slots": 31000,
                 "store": "zespol",
@@ -9973,7 +10177,7 @@
                 "type": "null"
               }
             ],
-            "description": "The producer's name of the product (Obserwator: `Stacje hydrologiczne` for `hydro`; Kartograf: a product of several countries, `Numeryczny model terenu` for `nmt`); null when it names none, and the product is named after its biggest segment.",
+            "description": "Name of the product, in the language of the request (`nmt`: `Digital terrain model`, `Numeryczny model terenu`); null when its producer names none, and the product is named after its biggest segment.",
             "title": "Name"
           },
           "product": {
@@ -10035,10 +10239,11 @@
                       "country": "PL",
                       "dataset_key": "pl.gugik.nmt_1m",
                       "known": true,
-                      "label": "NMT 1 m · PL-1992 · EVRF2007",
+                      "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
                       "path": "nmt/pl_1992_1m_evrf2007",
                       "producer": "kartograf",
-                      "product": "nmt"
+                      "product": "nmt",
+                      "product_name": "Digital terrain model"
                     },
                     "slots": 31000,
                     "store": "zespol",
@@ -10096,10 +10301,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "slots": 31000,
             "store": "zespol",
@@ -10528,6 +10734,7 @@
                 "state": "closed"
               }
             ],
+            "id": "7c2e9f4a1b3d5e60",
             "layout": "en",
             "missing_pins": 0,
             "name": "Raba",
@@ -10610,6 +10817,18 @@
             },
             "title": "Groups",
             "type": "array"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stable id in the project's file, which the entries of the action log name it by (`target`); null while the file has none or cannot be read.",
+            "title": "Id"
           },
           "layout": {
             "$ref": "#/components/schemas/Layout",
@@ -10708,6 +10927,7 @@
           "stale",
           "stale_stores",
           "project",
+          "id",
           "name",
           "description",
           "state",
@@ -11081,6 +11301,7 @@
             },
             "description": "Zlewnia Raby do Dobczyc",
             "groups": 2,
+            "id": "7c2e9f4a1b3d5e60",
             "layout": "en",
             "missing_pins": 0,
             "name": "Raba",
@@ -11118,6 +11339,18 @@
             "description": "Groups of pinned versions.",
             "title": "Groups",
             "type": "integer"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stable id in the project's file, which the entries of the action log name it by (`target`); null while the file has none or cannot be read.",
+            "title": "Id"
           },
           "layout": {
             "$ref": "#/components/schemas/Layout",
@@ -11186,6 +11419,7 @@
         },
         "required": [
           "project",
+          "id",
           "name",
           "description",
           "state",
@@ -11302,6 +11536,7 @@
                 },
                 "description": "Zlewnia Raby do Dobczyc",
                 "groups": 2,
+                "id": "7c2e9f4a1b3d5e60",
                 "layout": "en",
                 "missing_pins": 0,
                 "name": "Raba",
@@ -12579,10 +12814,11 @@
             "country": "PL",
             "dataset_key": "pl.gugik.nmt_1m",
             "known": true,
-            "label": "NMT 1 m · PL-1992 · EVRF2007",
+            "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
             "path": "nmt/pl_1992_1m_evrf2007",
             "producer": "kartograf",
-            "product": "nmt"
+            "product": "nmt",
+            "product_name": "Digital terrain model"
           }
         ],
         "properties": {
@@ -12616,7 +12852,7 @@
             "type": "boolean"
           },
           "label": {
-            "description": "Producer's human-readable name of the segment.",
+            "description": "Producer's human-readable name of the segment, in Polish.",
             "title": "Label",
             "type": "string"
           },
@@ -12648,6 +12884,18 @@
             ],
             "description": "Product, e.g. `nmt`.",
             "title": "Product"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of the product, in the language of the request; null for a segment not recognised or a producer whose products Archiwista does not name.",
+            "title": "Product Name"
           }
         },
         "required": [
@@ -12655,6 +12903,7 @@
           "label",
           "producer",
           "product",
+          "product_name",
           "country",
           "dataset_key",
           "known"
@@ -13577,10 +13826,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "slot": "nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
             "stale": false,
@@ -13992,10 +14242,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "slot": "nmt/pl_1992_1m_evrf2007/N-34/130/D/d/2/4/N-34-130-D-d-2-4.asc",
             "status": "ok",
@@ -14382,15 +14633,15 @@
         "description": "A producer plugin: state, versions, schemas and how to fix it (SPEC 5.8).",
         "examples": [
           {
-            "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
-            "package_version": "0.16.0",
+            "message": "Wtyczka kartograf: wersja 0.17.0 (wspierane >=0.17.0.dev0,<0.18; schematy: kartograf-meta/1, kartograf-store/1)",
+            "package_version": "0.17.0",
             "producer": "kartograf",
             "schemas": [
               "kartograf-meta/1",
               "kartograf-store/1"
             ],
             "status": "available",
-            "supported_versions": ">=0.16.0,<0.17"
+            "supported_versions": ">=0.17.0.dev0,<0.18"
           },
           {
             "detail": "missing module obserwator",
@@ -14495,6 +14746,11 @@
                   "nmpt",
                   "laz"
                 ],
+                "availability_names": {
+                  "laz": "LIDAR point cloud",
+                  "nmpt": "Digital surface model",
+                  "nmt": "Digital terrain model"
+                },
                 "default_root": {
                   "exists": true,
                   "marked": true,
@@ -14502,15 +14758,15 @@
                   "path": "/srv/nogat/kartograf",
                   "source": "default"
                 },
-                "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
-                "package_version": "0.16.0",
+                "message": "Wtyczka kartograf: wersja 0.17.0 (wspierane >=0.17.0.dev0,<0.18; schematy: kartograf-meta/1, kartograf-store/1)",
+                "package_version": "0.17.0",
                 "producer": "kartograf",
                 "schemas": [
                   "kartograf-meta/1",
                   "kartograf-store/1"
                 ],
                 "status": "available",
-                "supported_versions": ">=0.16.0,<0.17"
+                "supported_versions": ">=0.17.0.dev0,<0.18"
               }
             ]
           }
@@ -14539,6 +14795,11 @@
               "nmpt",
               "laz"
             ],
+            "availability_names": {
+              "laz": "LIDAR point cloud",
+              "nmpt": "Digital surface model",
+              "nmt": "Digital terrain model"
+            },
             "default_root": {
               "exists": true,
               "marked": true,
@@ -14546,15 +14807,15 @@
               "path": "/srv/nogat/kartograf",
               "source": "default"
             },
-            "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
-            "package_version": "0.16.0",
+            "message": "Wtyczka kartograf: wersja 0.17.0 (wspierane >=0.17.0.dev0,<0.18; schematy: kartograf-meta/1, kartograf-store/1)",
+            "package_version": "0.17.0",
             "producer": "kartograf",
             "schemas": [
               "kartograf-meta/1",
               "kartograf-store/1"
             ],
             "status": "available",
-            "supported_versions": ">=0.16.0,<0.17"
+            "supported_versions": ">=0.17.0.dev0,<0.18"
           }
         ],
         "properties": {
@@ -14565,6 +14826,14 @@
             },
             "title": "Availability",
             "type": "array"
+          },
+          "availability_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Name of each product of `availability`, in the language of the request; the product itself when its producer names none.",
+            "title": "Availability Names",
+            "type": "object"
           },
           "default_data_root": {
             "anyOf": [
@@ -14668,7 +14937,8 @@
           "fix",
           "default_root",
           "default_data_root",
-          "availability"
+          "availability",
+          "availability_names"
         ],
         "title": "SourceListItem",
         "type": "object"
@@ -14770,6 +15040,7 @@
                     "first": "1950-11-01",
                     "key": "Q",
                     "last": "2025-10-31",
+                    "name": "discharge",
                     "unit": "m3/s"
                   }
                 ]
@@ -14792,12 +15063,15 @@
               "code": "149190310",
               "established_year": 1951,
               "gauge_zero_m": 296.47,
+              "gauge_zero_vertical_crs": "EPSG:9650",
               "hydrographic_code": "2138",
               "kind": "hydro",
               "location": {
                 "kind": "point",
                 "lat": 49.7963,
+                "latitude": 49.7963,
                 "lon": 19.9247,
+                "longitude": 19.9247,
                 "on_boundary": false,
                 "source": "pl.imgw.hydro_now",
                 "uncertainty_m": 150.0
@@ -14831,6 +15105,7 @@
                         "units": 578
                       },
                       "missing_share": 0.0215,
+                      "name": "discharge",
                       "only": [],
                       "percent": 3,
                       "state": "gaps",
@@ -14861,6 +15136,7 @@
                   }
                 }
               ],
+              "station_code": "149190310",
               "store": "zespol"
             },
             "terms_notice": [
@@ -14953,6 +15229,7 @@
             "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
             "stale": false,
             "stale_stores": [],
+            "station_code": "149190310",
             "store": "zespol",
             "terms_notice": [
               "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
@@ -14979,6 +15256,7 @@
                     "value": 412.0
                   }
                 ],
+                "name": "discharge",
                 "points": [
                   {
                     "max": 5.1,
@@ -15013,6 +15291,7 @@
             "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
             "stale": false,
             "stale_stores": [],
+            "station_code": "152160140",
             "store": "zespol",
             "terms_notice": [
               "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
@@ -15025,6 +15304,7 @@
                 "gaps": [],
                 "key": "Q",
                 "markers": [],
+                "name": "discharge",
                 "points": [
                   {
                     "max": {
@@ -15066,7 +15346,9 @@
             "type": "array"
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -15183,6 +15465,11 @@
             "title": "Stale Stores",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
@@ -15233,9 +15520,9 @@
         "required": [
           "stale",
           "stale_stores",
+          "station_code",
           "store",
           "provider",
-          "code",
           "dataset",
           "kind",
           "time_unit",
@@ -15253,7 +15540,8 @@
           "variables",
           "license",
           "attribution",
-          "terms_notice"
+          "terms_notice",
+          "code"
         ],
         "title": "StationChart",
         "type": "object"
@@ -15270,6 +15558,7 @@
                 "first": "1950-11-01",
                 "key": "Q",
                 "last": "2025-10-31",
+                "name": "discharge",
                 "unit": "m3/s"
               }
             ]
@@ -15342,6 +15631,7 @@
                       "value": 412.0
                     }
                   ],
+                  "name": "discharge",
                   "points": [
                     {
                       "max": 5.1,
@@ -15374,6 +15664,7 @@
                     "units": 578
                   },
                   "missing_share": 0.0215,
+                  "name": "discharge",
                   "only": [],
                   "percent": 3,
                   "state": "gaps",
@@ -15394,7 +15685,9 @@
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -15405,6 +15698,7 @@
                 "series": "2026-08-31",
                 "series_version": "series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/series.json",
                 "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
+                "station_code": "149190310",
                 "store": "zespol",
                 "years": {
                   "from": 1951,
@@ -15421,7 +15715,9 @@
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -15432,6 +15728,7 @@
                 "series": "2026-08-31",
                 "series_version": "series/versions/imgw_hydro_daily/2026-08-31_ab12cd34/series.json",
                 "sha256": "fdd30535e8085f861a106824ba4401a7e96187a6c54abc33511803acd87b4623",
+                "station_code": "149200090",
                 "store": "zespol",
                 "years": {
                   "from": 1951,
@@ -15631,16 +15928,19 @@
             "variables": [
               {
                 "key": "H",
+                "name": "water level",
                 "unit": "cm",
                 "variable": "H"
               },
               {
                 "key": "Q",
+                "name": "discharge",
                 "unit": "m3/s",
                 "variable": "Q"
               },
               {
                 "key": "T",
+                "name": "water temperature",
                 "unit": "degC",
                 "variable": "T"
               }
@@ -15784,16 +16084,19 @@
                 "variables": [
                   {
                     "key": "H",
+                    "name": "water level",
                     "unit": "cm",
                     "variable": "H"
                   },
                   {
                     "key": "Q",
+                    "name": "discharge",
                     "unit": "m3/s",
                     "variable": "Q"
                   },
                   {
                     "key": "T",
+                    "name": "water temperature",
                     "unit": "degC",
                     "variable": "T"
                   }
@@ -15935,12 +16238,15 @@
             "code": "149190310",
             "established_year": 1951,
             "gauge_zero_m": 296.47,
+            "gauge_zero_vertical_crs": "EPSG:9650",
             "hydrographic_code": "2138",
             "kind": "hydro",
             "location": {
               "kind": "point",
               "lat": 49.7963,
+              "latitude": 49.7963,
               "lon": 19.9247,
+              "longitude": 19.9247,
               "on_boundary": false,
               "source": "pl.imgw.hydro_now",
               "uncertainty_m": 150.0
@@ -15974,6 +16280,7 @@
                       "units": 578
                     },
                     "missing_share": 0.0215,
+                    "name": "discharge",
                     "only": [],
                     "percent": 3,
                     "state": "gaps",
@@ -16004,6 +16311,7 @@
                 }
               }
             ],
+            "station_code": "149190310",
             "store": "zespol"
           }
         ],
@@ -16044,7 +16352,9 @@
             "title": "Catalog Version"
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -16082,6 +16392,18 @@
             ],
             "description": "Gauge zero elevation, metres.",
             "title": "Gauge Zero M"
+          },
+          "gauge_zero_vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of `gauge_zero_m`: `EPSG:9651`, or the provider's name of one without a key; `null` when the catalog does not name it.",
+            "title": "Gauge Zero Vertical Crs"
           },
           "groundwater_kind": {
             "anyOf": [
@@ -16193,16 +16515,33 @@
             "title": "Series",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
             "type": "string"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of `elevation_m`, as `gauge_zero_vertical_crs`.",
+            "title": "Vertical Crs"
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "meteo_kind",
@@ -16213,12 +16552,15 @@
           "active",
           "established_year",
           "gauge_zero_m",
+          "gauge_zero_vertical_crs",
           "river_km",
           "elevation_m",
+          "vertical_crs",
           "catalog",
           "catalog_version",
           "location",
-          "series"
+          "series",
+          "code"
         ],
         "title": "StationItem",
         "type": "object"
@@ -16253,12 +16595,15 @@
                 "code": "149190310",
                 "established_year": 1951,
                 "gauge_zero_m": 296.47,
+                "gauge_zero_vertical_crs": "EPSG:9650",
                 "hydrographic_code": "2138",
                 "kind": "hydro",
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -16292,6 +16637,7 @@
                           "units": 578
                         },
                         "missing_share": 0.0215,
+                        "name": "discharge",
                         "only": [],
                         "percent": 3,
                         "state": "gaps",
@@ -16322,6 +16668,7 @@
                     }
                   }
                 ],
+                "station_code": "149190310",
                 "store": "zespol"
               }
             ],
@@ -16423,7 +16770,9 @@
           {
             "kind": "point",
             "lat": 49.7963,
+            "latitude": 49.7963,
             "lon": 19.9247,
+            "longitude": 19.9247,
             "on_boundary": false,
             "source": "pl.imgw.hydro_now",
             "uncertainty_m": 150.0
@@ -16448,8 +16797,22 @@
                 "type": "null"
               }
             ],
-            "description": "Latitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `latitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lat"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees north, WGS84.",
+            "title": "Latitude"
           },
           "lon": {
             "anyOf": [
@@ -16460,8 +16823,22 @@
                 "type": "null"
               }
             ],
-            "description": "Longitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `longitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lon"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degrees east, WGS84.",
+            "title": "Longitude"
           },
           "on_boundary": {
             "description": "Closer to the area's boundary than its uncertainty (SPEC 6.7); `false` without an area.",
@@ -16507,12 +16884,14 @@
         },
         "required": [
           "kind",
-          "lon",
-          "lat",
+          "longitude",
+          "latitude",
           "reason",
           "source",
           "uncertainty_m",
-          "on_boundary"
+          "on_boundary",
+          "lon",
+          "lat"
         ],
         "title": "StationLocationItem",
         "type": "object"
@@ -16550,11 +16929,14 @@
                 },
                 "kind": "hydro",
                 "lat": 49.7963,
+                "latitude": 49.7963,
                 "lon": 19.9247,
+                "longitude": 19.9247,
                 "name": "STROZA",
                 "on_boundary": false,
                 "provider": "IMGW",
                 "river": "Raba",
+                "station_code": "149190310",
                 "store": "zespol",
                 "uncertainty_m": 150.0
               }
@@ -16672,17 +17054,23 @@
             },
             "kind": "hydro",
             "lat": 49.7963,
+            "latitude": 49.7963,
             "lon": 19.9247,
+            "longitude": 19.9247,
             "name": "STROZA",
             "on_boundary": false,
             "provider": "IMGW",
             "river": "Raba",
+            "station_code": "149190310",
             "store": "zespol",
             "uncertainty_m": 150.0
           }
         ],
         "properties": {
           "code": {
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -16718,13 +17106,27 @@
             "title": "Kind"
           },
           "lat": {
-            "description": "Latitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `latitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lat",
             "type": "number"
           },
+          "latitude": {
+            "description": "Degrees north, WGS84.",
+            "title": "Latitude",
+            "type": "number"
+          },
           "lon": {
-            "description": "Longitude, WGS84.",
+            "deprecated": true,
+            "description": "The old name of `longitude`, until 0.15.0.",
+            "readOnly": true,
             "title": "Lon",
+            "type": "number"
+          },
+          "longitude": {
+            "description": "Degrees east, WGS84.",
+            "title": "Longitude",
             "type": "number"
           },
           "meteo_kind": {
@@ -16769,6 +17171,11 @@
             ],
             "title": "River"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "title": "Store",
             "type": "string"
@@ -16787,19 +17194,22 @@
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "meteo_kind",
           "groundwater_kind",
           "river",
-          "lon",
-          "lat",
+          "longitude",
+          "latitude",
           "uncertainty_m",
           "on_boundary",
-          "coverage"
+          "coverage",
+          "code",
+          "lon",
+          "lat"
         ],
         "title": "StationPoint",
         "type": "object"
@@ -16830,6 +17240,7 @@
                   "units": 578
                 },
                 "missing_share": 0.0215,
+                "name": "discharge",
                 "only": [],
                 "percent": 3,
                 "state": "gaps",
@@ -17024,6 +17435,7 @@
                       "to": "1982-12-31",
                       "units": 578
                     },
+                    "name": "discharge",
                     "state": "gaps",
                     "unit": "m3/s",
                     "variable": "Q",
@@ -17061,6 +17473,7 @@
             ],
             "stale": false,
             "stale_stores": [],
+            "station_code": "149190310",
             "store": "zespol",
             "terms_notice": [
               "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
@@ -17077,6 +17490,9 @@
             "type": "array"
           },
           "code": {
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -17115,6 +17531,11 @@
             "title": "Stale Stores",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "title": "Store",
             "type": "string"
@@ -17131,13 +17552,14 @@
         "required": [
           "stale",
           "stale_stores",
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "series",
           "attribution",
-          "terms_notice"
+          "terms_notice",
+          "code"
         ],
         "title": "StationTimeline",
         "type": "object"
@@ -17153,7 +17575,9 @@
             "location": {
               "kind": "point",
               "lat": 49.7963,
+              "latitude": 49.7963,
               "lon": 19.9247,
+              "longitude": 19.9247,
               "on_boundary": false,
               "source": "pl.imgw.hydro_now",
               "uncertainty_m": 150.0
@@ -17177,6 +17601,7 @@
                       "to": "1982-12-31",
                       "units": 578
                     },
+                    "name": "discharge",
                     "state": "gaps",
                     "unit": "m3/s",
                     "variable": "Q",
@@ -17212,6 +17637,7 @@
                 }
               }
             ],
+            "station_code": "149190310",
             "store": "zespol"
           }
         ],
@@ -17228,7 +17654,9 @@
             "title": "Active"
           },
           "code": {
-            "description": "Station code, as text.",
+            "deprecated": true,
+            "description": "The old name of `station_code`, until 0.15.0.",
+            "readOnly": true,
             "title": "Code",
             "type": "string"
           },
@@ -17318,6 +17746,11 @@
             "title": "Series",
             "type": "array"
           },
+          "station_code": {
+            "description": "Station code, as its provider writes it.",
+            "title": "Station Code",
+            "type": "string"
+          },
           "store": {
             "description": "Store id.",
             "title": "Store",
@@ -17325,9 +17758,9 @@
           }
         },
         "required": [
+          "station_code",
           "store",
           "provider",
-          "code",
           "name",
           "kind",
           "meteo_kind",
@@ -17336,7 +17769,8 @@
           "hydrographic_code",
           "active",
           "location",
-          "series"
+          "series",
+          "code"
         ],
         "title": "StationTimelineItem",
         "type": "object"
@@ -17364,7 +17798,9 @@
                 "location": {
                   "kind": "point",
                   "lat": 49.7963,
+                  "latitude": 49.7963,
                   "lon": 19.9247,
+                  "longitude": 19.9247,
                   "on_boundary": false,
                   "source": "pl.imgw.hydro_now",
                   "uncertainty_m": 150.0
@@ -17388,6 +17824,7 @@
                           "to": "1982-12-31",
                           "units": 578
                         },
+                        "name": "discharge",
                         "state": "gaps",
                         "unit": "m3/s",
                         "variable": "Q",
@@ -17423,6 +17860,7 @@
                     }
                   }
                 ],
+                "station_code": "149190310",
                 "store": "zespol"
               }
             ],
@@ -17617,6 +18055,7 @@
                 },
                 "description": "Zlewnia Raby do Dobczyc",
                 "groups": 2,
+                "id": "7c2e9f4a1b3d5e60",
                 "layout": "en",
                 "missing_pins": 0,
                 "name": "Raba",
@@ -18195,6 +18634,7 @@
                   "to": "1982-12-31",
                   "units": 578
                 },
+                "name": "discharge",
                 "state": "gaps",
                 "unit": "m3/s",
                 "variable": "Q",
@@ -18307,6 +18747,7 @@
               "to": "1982-12-31",
               "units": 578
             },
+            "name": "discharge",
             "state": "gaps",
             "unit": "m3/s",
             "variable": "Q",
@@ -18359,6 +18800,11 @@
               }
             ]
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "period": {
             "anyOf": [
               {
@@ -18392,6 +18838,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "period",
@@ -18846,6 +19293,7 @@
               "units": 578
             },
             "missing_share": 0.0215,
+            "name": "discharge",
             "only": [],
             "percent": 3,
             "state": "gaps",
@@ -18957,6 +19405,11 @@
             "title": "Missing Share",
             "type": "number"
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "only": {
             "description": "For `no_data` of a hydro series: the station's variables with a value (\"no data (only H)\").",
             "items": {
@@ -19028,6 +19481,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "period",
@@ -19056,6 +19510,18 @@
       "VariantFilterItem": {
         "description": "The dimensions the rows are fixed to; null: chosen per year by the ranking.",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Colour of images.",
+            "title": "Color"
+          },
           "horizontal": {
             "anyOf": [
               {
@@ -19067,6 +19533,18 @@
             ],
             "description": "Sheet system or horizontal CRS.",
             "title": "Horizontal"
+          },
+          "lod": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Level of detail of 3D models.",
+            "title": "Lod"
           },
           "resolution": {
             "anyOf": [
@@ -19096,7 +19574,9 @@
         "required": [
           "horizontal",
           "resolution",
-          "vertical_crs"
+          "vertical_crs",
+          "color",
+          "lod"
         ],
         "title": "VariantFilterItem",
         "type": "object"
@@ -19388,6 +19868,9 @@
             },
             "has_meta": true,
             "license": "cc-by-4.0",
+            "members": [
+              "N-34-130-D-d-2-4.asc"
+            ],
             "native_crs": "EPSG:2180",
             "nodata": -9999.0,
             "paths": {
@@ -19404,10 +19887,11 @@
               "country": "PL",
               "dataset_key": "pl.gugik.nmt_1m",
               "known": true,
-              "label": "NMT 1 m · PL-1992 · EVRF2007",
+              "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
               "path": "nmt/pl_1992_1m_evrf2007",
               "producer": "kartograf",
-              "product": "nmt"
+              "product": "nmt",
+              "product_name": "Digital terrain model"
             },
             "sidecar": {
               "schema": "kartograf-meta/1",
@@ -19558,6 +20042,14 @@
               }
             ],
             "title": "License"
+          },
+          "members": {
+            "description": "Names of the version's files, the main one first: the `member` of its download. More than one for a file kept as several (a Shapefile).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Members",
+            "type": "array"
           },
           "native_crs": {
             "anyOf": [
@@ -19734,6 +20226,7 @@
           "attribution",
           "terms_notice",
           "source_files",
+          "members",
           "resolution",
           "nodata",
           "native_crs",
@@ -20087,7 +20580,7 @@
   "info": {
     "description": "HTTP API of Archiwista, a local browser of Kartograf data stores (read only\nin v0.1). The browser interface uses the same API.\n\n**Paths.** Every path of this document is relative to the base `/api/v1` that\n`servers` names, `../v1` from this document's address: `/slots` is served at\n`/api/v1/slots`.\n\n**Session.** Exchange a one-time token (`archiwista serve` prints it in the\naddress fragment; `archiwista token create` issues one for an agent) with\n`POST /api/v1/session`; keep the `archiwista_session` cookie and the\nanswer's `csrf_token`, which only this answer holds. Every other request,\nreads included, sends the header `X-Archiwista-CSRF` equal to `csrf_token`.\nWithout a session every route answers `401 session_required`, without the\nheader (or with another token) `403 csrf_rejected`. `DELETE /api/v1/session`\nends the session. `GET /api/v1/server` (Nogat's `nogat-server/1`: the version,\nthe API's base, the interface's address and what this server serves) and\n`GET /api/v1/session/methods` answer without a session. This document,\n`GET /api/v1/openapi.json`, needs the session's cookie only; the page\n`/api/v1/docs/` shows it to a person.\n\n**Identifiers.** Stores are named by their configured id, slots and versions\nby their path in the store, projects by their id; only the file card's\n`paths` (copy path) and the settings hold absolute paths.\n\n**Lists.** `GET /slots` pages with `limit` (at most 200) and the opaque\n`next_cursor`; filters keep the names of the interface's filters, and\nunknown parameters are refused. Answers from the index carry `stale` and\n`stale_stores`: an unavailable store (a disconnected share) is answered as of\nits last complete pass, never as an empty result.\n\n**Background jobs.** `POST /stores/{store}/scan`, `…/footprints` and\n`…/link-check` answer `202` with the job and `Location: /api/v1/jobs/{job_id}`;\nwhile another job writes the store's index they answer `409 conflict` naming\nit in `job`. `GET /jobs/{job_id}/events` streams the job's `progress`, `notice`\nand `state` events as Server-Sent Events (`id` = event number), resumes after\n`Last-Event-ID` and ends after the final state. The stream needs the CSRF\nheader too, so read it with an HTTP client or `fetch`, not `EventSource`.\n\n**Areas.** `POST /areas` keeps an area: GeoJSON in WGS84 as\n`application/json`, or a GeoJSON, GeoPackage or zipped Shapefile as the raw\nbody (at most 50 MB, an archive at most 200 MB unpacked, 100 000 vertices,\nread in a process killed after 30 s); its `id` is used by `GET /slots`,\n`GET /local-coverage`, which rescans the area's slots first and measures the\nshare in the planar CRS of each country, and `/availability`: `POST` asks the\nsource what it has for the area and a product (a report younger than seven\ndays answers at once with `200`, else the job with `202`; offline `409`), and\n`GET` returns the last report without the network.\n\n**Errors** are RFC 9457 problems (`application/problem+json`) with a stable\n`code` and a `detail`; see the `ProblemDetails` schema. The texts for a person\n(`title`, `detail`, `hint`, the messages of invalid values) are English, and\nPolish when the request says `Accept-Language: pl`; `Content-Language` names\nthe language of the answer. The texts a job or a scan stores while it runs\n(notices, a store's status) are Polish.\n",
     "title": "Archiwista",
-    "version": "0.12.0"
+    "version": "0.14.0.dev0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -20477,7 +20970,7 @@
     },
     "/availability": {
       "get": {
-        "description": "Return the last report of what the source has for an area and a product.\n\nRead from the index, never from the network: `checked_at` says when the\nsource was asked. Its rows rank the variants of each year; the fixed\ndimensions (`horizontal`, `resolution`, `vertical_crs`) leave a year without\nthem `no_data`, and a `store` gives each variant its store badge. An\nunknown area, a store that is not configured, and an area without a report\nof the product, are `404`.",
+        "description": "Return the last report of what the source has for an area and a product.\n\nRead from the index, never from the network: `checked_at` says when the\nsource was asked. Its rows rank the variants of each year; the fixed\ndimensions (`horizontal`, `resolution`, `vertical_crs`) leave a year without\nthem `no_data`, and a `store` gives each variant its store badge. An area\nwithout a report of the product answers `204` with no body; an unknown area\nand a store that is not configured are `404`.",
         "operationId": "get_availability",
         "parameters": [
           {
@@ -20496,12 +20989,12 @@
             }
           },
           {
-            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`).",
+            "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`; from its next release also `orto`, `bdot10k`, `bdoo`, `buildings` and `trees`): `availability` of `GET /sources`.",
             "in": "query",
             "name": "product",
             "required": true,
             "schema": {
-              "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`).",
+              "description": "Product whose availability the producer checks (Kartograf: `nmt`, `nmpt`, `laz`; from its next release also `orto`, `bdot10k`, `bdoo`, `buildings` and `trees`): `availability` of `GET /sources`.",
               "examples": [
                 "nmt"
               ],
@@ -20601,6 +21094,44 @@
               "description": "Only variants of this height system (`EVRF2007`).",
               "title": "Vertical Crs"
             }
+          },
+          {
+            "description": "Only images of this colour (`RGB`, `CIR`, `B/W`).",
+            "in": "query",
+            "name": "color",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only images of this colour (`RGB`, `CIR`, `B/W`).",
+              "title": "Color"
+            }
+          },
+          {
+            "description": "Only 3D models of this level of detail (`1`).",
+            "in": "query",
+            "name": "lod",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only 3D models of this level of detail (`1`).",
+              "title": "Lod"
+            }
           }
         ],
         "responses": {
@@ -20613,6 +21144,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "204": {
+            "description": "The index has no report of the area and the product yet."
           },
           "400": {
             "content": {
@@ -20708,7 +21242,7 @@
         ]
       },
       "post": {
-        "description": "Ask what the source has for an area and a product.\n\nA report younger than seven days answers `200` with `AvailabilityInfo`\n(its rows read as `GET` reads them) unless `force` is set. Otherwise `202`\nwith the `availability` job and `Location: /api/v1/jobs/{job_id}`; follow it\nwith `GET /jobs/{job_id}/events`. In offline mode that is `409 offline_mode`,\nand nothing is recorded. An unknown area or a store that is not configured\nis `404`; a producer whose plugin is missing `503`; a product the producer\ndoes not check `422 unsupported`.",
+        "description": "Ask what the source has for an area and a product.\n\nA report younger than seven days answers `200` with `AvailabilityInfo`\n(its rows read as `GET` reads them) unless `force` is set, or `all_years` is and\nthe report has only the last years (`since_year`). Otherwise `202`\nwith the `availability` job and `Location: /api/v1/jobs/{job_id}`; follow it\nwith `GET /jobs/{job_id}/events`. In offline mode that is `409 offline_mode`,\nand nothing is recorded. An unknown area or a store that is not configured\nis `404`; a producer whose plugin is missing `503`; a product the producer\ndoes not check `422 unsupported`.",
         "operationId": "check_availability",
         "requestBody": {
           "content": {
@@ -24931,7 +25465,7 @@
               "application/jsonl": {},
               "text/csv": {}
             },
-            "description": "Every entry the filters select, newest first, as an attachment (`archiwista_log_<UTC date>_<time>Z.jsonl` or `.csv`, Nogat DEV-19.21): JSON Lines, or CSV in UTF-8 with a BOM, a header of the field names and CRLF, a cell that starts with `=`, `+`, `-`, `@`, a tab, CR or LF prefixed with `'`."
+            "description": "Every entry the filters select, newest first, as an attachment (`archiwista_log_<UTC date>_<time>Z.jsonl` or `.csv`, Nogat DEV-19.21): JSON Lines, or CSV in UTF-8 without a byte-order mark, a header of the field names and CRLF, a cell that starts with `=`, `+`, `-`, `@`, a tab, CR or LF prefixed with `'`."
           },
           "400": {
             "content": {
@@ -38347,12 +38881,12 @@
         "operationId": "get_station",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],
@@ -38596,12 +39130,12 @@
         "operationId": "get_station_coverage",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],
@@ -38864,12 +39398,12 @@
         "operationId": "get_station_handoff",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],
@@ -39163,12 +39697,12 @@
         "operationId": "get_station_series",
         "parameters": [
           {
-            "description": "Station code as its provider gives it (text).",
+            "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
             "in": "path",
             "name": "code",
             "required": true,
             "schema": {
-              "description": "Station code as its provider gives it (text).",
+              "description": "Station code as its provider gives it (text), alone or after the provider's id: `IMGW:149190310`.",
               "examples": [
                 "149190310"
               ],
@@ -40953,7 +41487,7 @@
     },
     "/stores/{store}/versions/{version}/file": {
       "get": {
-        "description": "Download a version's file (also `HEAD`); `Range` gives a part.\n\nA version the index knows, resolved inside its store; a link of the\ninterface needs no `X-Archiwista-CSRF` (`Sec-Fetch-Site: same-origin`).",
+        "description": "Download a version's file (also `HEAD`); `Range` gives a part.\n\nA version the index knows, resolved inside its store, or one file of a\nversion of several (`member`, a name of the card's `members`); a link of the\ninterface needs no `X-Archiwista-CSRF` (`Sec-Fetch-Site: same-origin`).",
         "operationId": "download_version_file",
         "parameters": [
           {
@@ -40982,6 +41516,28 @@
               ],
               "title": "Version",
               "type": "string"
+            }
+          },
+          {
+            "description": "One file of the set by its name (`members` of the card); the main file when omitted.",
+            "in": "query",
+            "name": "member",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One file of the set by its name (`members` of the card); the main file when omitted.",
+              "examples": [
+                "dzialki.dbf"
+              ],
+              "title": "Member"
             }
           }
         ],

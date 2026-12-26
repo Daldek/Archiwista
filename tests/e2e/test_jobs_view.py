@@ -62,7 +62,43 @@ from tests.fixtures.permissions import (
 )
 
 STORE = "pomiary"
+# Olga's project in the directory ``tajny``.
+PROJECT_NAME = "Zlewnia Raby"
 WAIT_S = 60.0
+# What a run of ``--country auto`` leaves when the file of one country is missing.
+PARTIAL_DOWNLOAD = {
+    "counts": {"new": 1},
+    "failed": 1,
+    "files": [
+        {
+            "call": 0,
+            "path": "nmt/pl_1992_1m_evrf2007/wycinek.tif",
+            "version_path": None,
+            "sha256": "ab" * 32,
+            "status": "new",
+            "size_bytes": 4096,
+        }
+    ],
+    "items": [
+        {
+            "call": 0,
+            "id": "CZ",
+            "status": "failed",
+            "code": "source_unavailable",
+            "reason": None,
+            "message": "CUZK 503",
+        }
+    ],
+    "calls": [],
+}
+# The summary the plan window and „Szczegóły” show, drawn by the page's own module.
+DOWNLOAD_SUMMARY = """async (result) => {
+  const { downloadSummary } = await import("/static/src/views/cards.js");
+  const { render } = await import("/static/src/ui.js");
+  const place = Object.assign(document.createElement("div"), { id: "partial" });
+  document.querySelector("main").append(place);
+  render(downloadSummary({ result }), place);
+}"""
 FINISHED = ("succeeded", "partial", "failed", "interrupted", "cancelled")
 # Stations: Olga's and Igor's planned downloads share the first; the second is
 # only Igor's plan; the third his download without a plan.
@@ -118,7 +154,7 @@ def team_paths(
     change_project_file(
         directory,
         create=ProjectDocument(
-            name="tajny",
+            name=PROJECT_NAME,
             description="",
             created_at=datetime(2026, 10, 1, 9, 0, tzinfo=UTC),
             created_by=OWNER,
@@ -455,6 +491,44 @@ def test_an_open_log_of_a_running_job_shows_its_new_lines(
     engine_tab.assert_clean()
 
 
+def test_the_jobs_and_the_log_name_a_project_not_its_id(
+    engine_tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """The scan and the change of a project say „Zlewnia Raby”, not ``tajny``."""
+    # Arrange
+    paths, _, key = team_paths(tmp_path, "public")
+    StateStore(paths.state_file).add_group(key, name="Raba", actor=LOCAL_OWNER)
+    page = engine_tab.page
+    with serving(paths, registry=load_registry(cache_dir=paths.cache_dir)) as (
+        server,
+        _,
+    ):
+        served = Served(server, paths)
+        open_jobs(page, served, served.token_url())
+        call(page, "PATCH", f"/projects/{key}", {"description": "do Dobczyc"})
+        scan = call(page, "POST", f"/projects/{key}/scan")["id"]
+        ended(page, scan)
+
+        # Assert
+        expect(row(page, scan)).to_contain_text(f"projekt „{PROJECT_NAME}”")
+
+        # Act
+        page.get_by_role("navigation", name="Widoki").get_by_role(
+            "link", name="Dziennik"
+        ).click()
+
+        # Assert
+        entries = page.get_by_role("table", name="Wpisy dziennika").get_by_role("row")
+        change = entries.filter(has_text="zmiana nazwy lub opisu projektu")
+        expect(change.locator(".log-target")).to_contain_text(PROJECT_NAME)
+        started = entries.filter(has_text=scan)
+        expect(started).to_contain_text(f"projekt „{PROJECT_NAME}”")
+        # a group with the id of the project's address is no project
+        group = entries.filter(has_text="dodanie grupy").filter(has_text=key)
+        expect(group.locator(".log-target")).to_have_text(key)
+    engine_tab.assert_clean()
+
+
 def test_retry_of_a_job_only_an_administrator_retries_is_disabled_with_its_reason(
     engine_tab: Tab, tmp_path: Path, standin: ModuleType
 ) -> None:
@@ -514,3 +588,22 @@ def test_retry_of_a_job_only_an_administrator_retries_is_disabled_with_its_reaso
         assert retried["id"] != jobs["scan"]
         assert (retried["actor"], retried["params"]["mode"]) == ("local", "full")
     engine_tab.assert_clean()
+
+
+def test_the_missing_country_of_a_partial_download_is_named(
+    tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """One country's file is there, the other one's failed: its name and the reason."""
+    paths, _, _ = team_paths(tmp_path)
+    registry = load_registry(cache_dir=paths.cache_dir)
+    page = tab.page
+    with serving(paths, registry=registry) as (server, _):
+        served = Served(server, paths)
+        open_jobs(page, served, served.token_url())
+        page.evaluate(DOWNLOAD_SUMMARY, PARTIAL_DOWNLOAD)
+
+        summary = page.locator("#partial")
+        expect(summary).to_contain_text("nmt/pl_1992_1m_evrf2007/wycinek.tif")
+        expect(summary.locator(".job-failed")).to_contain_text("Czechy")
+        expect(summary.locator(".job-failed")).to_contain_text("CUZK 503")
+    tab.assert_clean()

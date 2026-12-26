@@ -110,9 +110,9 @@ def row_of(item: dict[str, Any]) -> Row:
         "code": item["code"],
         "name": item["name"],
         "lines": [
-            [key, variable["label"]]
+            [variable["name"], variable["label"]]
             for series in item["series"]
-            for key, variable in series["coverage"].items()
+            for variable in series["coverage"].values()
         ],
         "location": None if located else REASONS[item["location"]["reason"]],
         "map": located,
@@ -332,7 +332,7 @@ def test_river_and_coverage_filters_change_the_address_and_the_rows(
     covered, counts = expected(page, **chip)
     open_list(page, served, product="hydro")
     code = page.get_by_label("Kod hydrograficzny rzeki")
-    variable = page.get_by_role("group", name="Pokrycie Q")
+    variable = page.get_by_role("group", name="Pokrycie: przepływ")
 
     # Act
     code.fill("21")
@@ -456,7 +456,7 @@ def test_keys_move_through_the_rows_fold_the_group_open_the_card_and_the_map(
     assert card == f"{first['store']}/{first['provider']}/{first['code']}"
     lon, lat = (float(value) for value in opened["center"].split(","))
     located = first["location"]
-    assert (round(lon, 4), round(lat, 4)) == (located["lon"], located["lat"])
+    assert (round(lon, 4), round(lat, 4)) == (located["longitude"], located["latitude"])
     assert (opened["product"], float(opened["zoom"])) == ("stations", 11)
     engine_tab.assert_clean()
 

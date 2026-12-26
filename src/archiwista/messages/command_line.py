@@ -1,4 +1,4 @@
-"""Reading the command line: its help, its refusals and its old names (AGI §3)."""
+"""Reading the command line: its help and its refusals (AGI §3)."""
 
 from archiwista.messages import Text
 
@@ -25,16 +25,6 @@ MESSAGES: dict[str, Text] = {
         "wypisz wynik jako jeden dokument JSON, model trasy API, gdy polecenie daje"
         " wynik",
     ),
-    "old_names": Text(
-        "old names, still taken (deprecated):",
-        "dawne nazwy, jeszcze przyjmowane (deprecated):",
-    ),
-    "old_names_item": Text(
-        "{old}: use {new}; version {version} removes it",
-        "{old}: użyj {new}; usunie ją wersja {version}",
-    ),
-    "bare_value": Text("a value without a flag", "wartość bez flagi"),
-    "without": Text("a call without {flag}", "wywołanie bez {flag}"),
     # The groups.
     "group_project": Text(
         "Projects: their area, groups of pinned versions, exports and sharing.",
@@ -185,24 +175,5 @@ MESSAGES: dict[str, Text] = {
     "did_you_mean": Text(
         "Did you mean: {names}? See {command} --help.",
         "Czy chodziło o: {names}? Zobacz {command} --help.",
-    ),
-    # The old names of a call.
-    "old_name": Text(
-        'Warning (deprecated): "{old}" is an old name: use "{new}"; version {version}'
-        " removes it.",
-        "Ostrzeżenie (deprecated): „{old}” to dawna nazwa: użyj „{new}”; usunie ją"
-        " wersja {version}.",
-    ),
-    "old_values": Text(
-        "Warning (deprecated): a value without the flag of its option: use {new};"
-        " version {version} takes no such value.",
-        "Ostrzeżenie (deprecated): wartość bez flagi swojej opcji: użyj {new};"
-        " wersja {version} takiej wartości nie przyjmie.",
-    ),
-    "old_missing": Text(
-        "Warning (deprecated): the call leaves out an option it needs: add {new};"
-        " version {version} refuses the call without it.",
-        "Ostrzeżenie (deprecated): w wywołaniu brakuje potrzebnej opcji: dodaj {new};"
-        " wersja {version} odmówi wywołania bez niej.",
     ),
 }

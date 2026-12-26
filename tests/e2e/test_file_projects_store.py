@@ -190,7 +190,7 @@ def test_human_labels_expose_raw_values(serve: Serve, tab: Tab, tmp_path: Path) 
     vertical = reveal(value(card, "Układ wysokości"))
     sha = reveal(value(card, "SHA-256"))
 
-    expect(product).to_contain_text(segment.name)
+    expect(product).to_contain_text("Numeryczny model terenu")
     expect(raw(product, current.segment)).to_be_visible()
     expect(raw(product, str(current.dataset_key))).to_be_visible()
     expect(value(card, "Rok danych")).to_have_text(str(current.data_year))
@@ -373,7 +373,9 @@ def test_two_links_counted_once(serve: Serve, tab: Tab, tmp_path: Path) -> None:
     slot = standard[shared[0].version_path]
 
     page.goto(f"{served.base}/?view=store")
-    row = page.get_by_role("row").filter(has=page.get_by_text("nmt", exact=True))
+    row = page.get_by_role("row").filter(
+        has=page.get_by_text("Numeryczny model terenu", exact=True)
+    )
     cells = row.get_by_role("cell")
     expect(cells.nth(0)).to_have_text(str(len(versions) + len(plain)))
     reveal(cells.nth(1))

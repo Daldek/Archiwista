@@ -13,6 +13,7 @@ import hashlib
 import os
 import stat
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,7 @@ from archiwista.projects.exports import (
     list_exports,
     write_export,
 )
+from archiwista.sources import RasterValues
 from archiwista.sources.registry import load_registry
 from tests.fixtures.provider_lines import (
     CHMU_PROCESSED,
@@ -153,6 +155,25 @@ def test_exports_write_export_copies_each_file_with_its_companions(
     copied = os.stat(target / "BDOT" / "0261.gpkg")
     assert copied.st_ino != os.stat(roads).st_ino
     assert copied.st_nlink == 1
+
+
+def test_exports_readme_names_the_unit_of_a_rasters_values(tmp_path: Path) -> None:
+    """The copy has no sidecar, so only the readme says what its numbers are."""
+    file = _version(tmp_path, "v1", "clay.tif", b"abc")
+    values = RasterValues("g/kg", "%", 10, zero_pixels=7)
+
+    result = write_export(
+        _project(tmp_path),
+        "raba",
+        [replace(_item(file, "GLEBY"), values=values)],
+        project="Raba",
+        with_zip=False,
+        layout="en",
+    )
+
+    readme = (result.path / README).read_text(encoding="utf-8")
+    assert "  jednostka wartości: g/kg; po podzieleniu przez 10: %\n" in readme
+    assert "  komórki o wartości 0 bez danych, nie pomiar: 7\n" in readme
 
 
 def test_exports_write_export_tells_apart_files_of_one_name_by_their_labels(

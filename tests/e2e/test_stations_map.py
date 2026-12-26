@@ -97,8 +97,8 @@ def located(page: Page) -> list[dict[str, Any]]:
 
 def between(first: dict[str, Any], second: dict[str, Any]) -> tuple[float, float]:
     """Return the position of two stations' cluster: their Mercator middle."""
-    lon = (float(first["lon"]) + float(second["lon"])) / 2
-    return lon, mercator_lat(float(first["lat"]), float(second["lat"]))
+    lon = (float(first["longitude"]) + float(second["longitude"])) / 2
+    return lon, mercator_lat(float(first["latitude"]), float(second["latitude"]))
 
 
 def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_card(
@@ -110,7 +110,7 @@ def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_c
     page = open_session(tab, served)
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     (gauge,) = api(page, query)["items"]
-    centre = f"{gauge['lon']},{gauge['lat']}"
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
 
     # Act
     open_stations(page, served, product="hydro", center=centre, zoom="9")
@@ -119,7 +119,7 @@ def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_c
     expect(counter(page)).to_have_text("1 stacja w widoku")
     expect_tooltip(
         page,
-        screen_point(page, gauge["lon"], gauge["lat"]),
+        screen_point(page, gauge["longitude"], gauge["latitude"]),
         tooltip(page),
         "Raba Górna"
         "wodowskaz · Raba"
@@ -132,23 +132,27 @@ def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_c
 def test_all_products_draw_the_stations_of_every_kind_without_a_fill(
     serve: Serve, tab: Tab, obserwator_store: Stores, tmp_path: Path
 ) -> None:
-    """„Wszystkie produkty” shows the stations beside the outlines (Chromium)."""
+    """„Pokaż wszystko” shows the stations beside the outlines (Chromium)."""
     # Arrange
     served = serve(station_settings(obserwator_store("complete"), tmp_path))
     page = open_session(tab, served)
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     (gauge,) = api(page, query)["items"]
-    centre = f"{gauge['lon']},{gauge['lat']}"
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
 
     # Act: a link naming the store keeps its position (a position alone frames all).
     with page.expect_response(lambda response: bool(STATIONS.search(response.url))):
-        page.goto(address(served, view="map", store=STORE, center=centre, zoom="9"))
-    point = screen_point(page, gauge["lon"], gauge["lat"])
+        page.goto(
+            address(
+                served, view="map", show="all", store=STORE, center=centre, zoom="9"
+            )
+        )
+    point = screen_point(page, gauge["longitude"], gauge["latitude"])
 
     # Assert
     expect_tooltip(page, point, tooltip(page), re.compile("Raba Górna"))
     stations = page.locator("nogat-map-legend > section[data-part='stations']")
-    expect(stations).to_contain_text("Stacje wszystkich typów, bez koloru pokrycia")
+    expect(stations).to_contain_text("stacja dowolnego typu, bez koloru pokrycia")
     tab.assert_clean()
 
 
@@ -184,7 +188,7 @@ def test_stations_at_one_position_spread_around_their_cluster(
     served = serve(station_settings(obserwator_store("complete"), tmp_path))
     page = open_session(tab, served)
     first, second = located(page)
-    lon, lat = float(first["lon"]), float(first["lat"])
+    lon, lat = float(first["longitude"]), float(first["latitude"])
 
     def one_position(route: Route) -> None:
         # Both stations, wherever the view is, at the first one's position.
@@ -192,7 +196,7 @@ def test_stations_at_one_position_spread_around_their_cluster(
         answer = route.fetch(url=url)
         body = answer.json()
         for item in body["items"]:
-            item["lon"], item["lat"] = lon, lat
+            item["longitude"], item["latitude"] = lon, lat
         route.fulfill(response=answer, body=json.dumps(body))
 
     page.route("**/api/v1/map/stations?*", one_position)
@@ -293,7 +297,7 @@ def test_legend_counter_and_chips_stand_beside_the_map(
     rows = [
         text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()
     ]
-    colours.get_by_role("button", name="Q", exact=True).click()
+    colours.get_by_role("button", name="przepływ", exact=True).click()
     coloured = query_of(page)
     with page.expect_response(lambda response: of_daily(response.request)):
         page.get_by_role("button", name="Dane hydrologiczne dobowe", exact=True).click()
@@ -326,7 +330,7 @@ def test_map_screen_station_lines_stand_in_a_strip_under_the_map(
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     view = api(page, query)
     (gauge,) = view["items"]
-    centre = f"{gauge['lon']},{gauge['lat']}"
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
 
     # Act
     open_stations(page, served, product="hydro", center=centre, zoom="9")

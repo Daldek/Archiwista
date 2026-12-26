@@ -181,8 +181,8 @@ INSERT INTO stations (
     store_id, provider, code, kind, meteo_kind, name, river, hydrographic_code,
     river_order, location, location_reason, location_source, location_uncertainty_m,
     lon, lat, active, established_year, gauge_zero_m, river_km, elevation_m,
-    groundwater_kind
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    groundwater_kind, gauge_zero_vertical_crs, vertical_crs
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (store_id, provider, code) DO NOTHING
 """
 # A station's variable met again in one series index keeps its first row.
@@ -620,6 +620,67 @@ class IndexWriter:
             )
 
     # Scan passes.
+
+    def segment_names(self, store: str, producer: str) -> tuple[str, ...]:
+        """Return the segments the index holds of a producer in a store."""
+        return tuple(
+            str(row[0])
+            for row in self._connection.execute(
+                "SELECT segment FROM segments WHERE store_id = ? AND producer = ?",
+                (self._store_id(store), producer),
+            )
+        )
+
+    def rename_segment(self, store: str, producer: str, old: str, new: str) -> None:
+        """Give a segment the key its producer renamed its dataset to.
+
+        Its slots, versions, observations and problems stay with it, and go to the
+        segment ``new`` where the store has one already.
+        """
+        store_id = self._store_id(store)
+        with self._transaction() as connection:
+            ids = {
+                str(segment): int(segment_id)
+                for segment, segment_id in connection.execute(
+                    "SELECT segment, id FROM segments WHERE store_id = ?"
+                    " AND producer = ? AND segment IN (?, ?)",
+                    (store_id, producer, old, new),
+                )
+            }
+            if new in ids:
+                for table in ("slots", "versions", "observations", "issues"):
+                    connection.execute(
+                        f"UPDATE {table} SET segment_id = ? WHERE segment_id = ?",
+                        (ids[new], ids[old]),
+                    )
+                connection.execute("DELETE FROM segments WHERE id = ?", (ids[old],))
+            else:
+                connection.execute(
+                    "UPDATE segments SET segment = ?,"
+                    " dataset_key = iif(dataset_key = segment, ?, dataset_key)"
+                    " WHERE id = ?",
+                    (new, new, ids[old]),
+                )
+            self._carry_segments(connection, store_id, producer, [new])
+
+    def reading(self, store: str, producer: str) -> int:
+        """Return with which reading a producer's whole store was read last, or 0."""
+        row = self._connection.execute(
+            "SELECT reading FROM producer_readings WHERE store_id = ? AND producer = ?",
+            (self._store_id(store), producer),
+        ).fetchone()
+        return 0 if row is None else int(row[0])
+
+    def record_reading(self, store: str, producer: str, reading: int) -> None:
+        """Keep with which reading a producer's whole store was just read."""
+        store_id = self._store_id(store)
+        with self._transaction() as connection:
+            connection.execute(
+                "INSERT INTO producer_readings (store_id, producer, reading)"
+                " VALUES (?, ?, ?) ON CONFLICT (store_id, producer)"
+                " DO UPDATE SET reading = excluded.reading",
+                (store_id, producer, reading),
+            )
 
     def begin_pass(
         self,
@@ -2836,6 +2897,8 @@ def _station_row(store_id: int, provider: str, station: Station) -> tuple[object
         station.river_km,
         station.elevation_m,
         station.groundwater_kind,
+        station.gauge_zero_vertical_crs,
+        station.vertical_crs,
     )
 
 

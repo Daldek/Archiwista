@@ -97,10 +97,6 @@ export const common = {
     "Stan publikacji źródła wersji (publication: {publication}); zalogowane osoby " +
     "mogą pobrać także wersję prywatną",
   // Names of station variables for people, by key; a key without one is shown as it is.
-  variables: {
-    H_asl: "rzędna zwierciadła wody",
-    spring_yield: "wydajność źródła",
-  },
   problem: {
     network_title: "Brak połączenia",
     network:

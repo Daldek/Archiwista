@@ -18,7 +18,7 @@ the command line prints the same models (``--json``).
 
 import math
 import re
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Annotated, Any, Literal, Self
@@ -105,6 +105,7 @@ from archiwista.index.geometry import polygon_bounds
 from archiwista.jobs import JobKind, JobPage, JobRecord, JobState, LogTail, ScanHistory
 from archiwista.messages import current_language, message, with_detail
 from archiwista.previews.cache import CacheUsage
+from archiwista.product_names import product_name
 from archiwista.project_layout import ENGLISH, POLISH, Layout
 from archiwista.projects import (
     MAX_DESCRIPTION_CHARS,
@@ -116,6 +117,7 @@ from archiwista.projects import (
 )
 from archiwista.refs import version_ref
 from archiwista.services import Problem, ProjectDetail, StoreSummary
+from archiwista.services.files import version_members
 from archiwista.services.log import ExportFormat, LogPage, entry_document
 from archiwista.services.pins import PinResult, SkipReason
 from archiwista.sources import (
@@ -160,9 +162,10 @@ _POLYGON: Geometry = {
 }
 _SEGMENT_EXAMPLE = {
     "path": _SEGMENT,
-    "label": "NMT 1 m · PL-1992 · EVRF2007",
+    "label": "Numeryczny model terenu 1 m (siatka ASC) · PL-1992 · EVRF2007",
     "producer": "kartograf",
     "product": "nmt",
+    "product_name": "Digital terrain model",
     "country": "PL",
     "dataset_key": "pl.gugik.nmt_1m",
     "known": True,
@@ -317,12 +320,12 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.16.0",
-    "supported_versions": ">=0.16.0,<0.17",
+    "package_version": "0.17.0",
+    "supported_versions": ">=0.17.0.dev0,<0.18",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17;"
+        "Wtyczka kartograf: wersja 0.17.0 (wspierane >=0.17.0.dev0,<0.18;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
@@ -347,6 +350,11 @@ _LISTED_SOURCE_EXAMPLE = {
     "default_root": _DEFAULT_ROOT_EXAMPLE,
     "default_data_root": None,
     "availability": ["nmt", "nmpt", "laz"],
+    "availability_names": {
+        "nmt": "Digital terrain model",
+        "nmpt": "Digital surface model",
+        "laz": "LIDAR point cloud",
+    },
 }
 _PROJECT_STORE_EXAMPLE = {
     "producer": "kartograf",
@@ -361,6 +369,7 @@ _PROJECT_AREA_EXAMPLE = {
 }
 _PROJECT_EXAMPLE = {
     "project": "raba",
+    "id": "7c2e9f4a1b3d5e60",
     "name": "Raba",
     "description": "Zlewnia Raby do Dobczyc",
     "state": "ok",
@@ -375,6 +384,10 @@ _PROJECT_EXAMPLE = {
     "layout": "en",
     "project_write": True,
 }
+_PROJECT_ID = (
+    "The stable id in the project's file, which the entries of the action log name"
+    " it by (`target`); null while the file has none or cannot be read."
+)
 _PROJECT_LAYOUT = (
     "The names of the project's folders, as its file's member `layout` marks"
     f" them: `en` (`{ENGLISH.areas}/`, `{ENGLISH.exports}/`, `{ENGLISH.data}/`,"
@@ -1059,9 +1072,17 @@ class Segment(BaseModel):
     path: str | None = Field(
         description="Segment path in the store; null for a producer without segments."
     )
-    label: str = Field(description="Producer's human-readable name of the segment.")
+    label: str = Field(
+        description="Producer's human-readable name of the segment, in Polish."
+    )
     producer: str = Field(description="Producer id, e.g. `kartograf`.")
     product: str | None = Field(description="Product, e.g. `nmt`.")
+    product_name: str | None = Field(
+        description=(
+            "Name of the product, in the language of the request; null for a segment"
+            " not recognised or a producer whose products Archiwista does not name."
+        )
+    )
     country: str | None = Field(description="Country code, e.g. `PL`.")
     dataset_key: str | None = Field(description="Producer's source key.")
     known: bool = Field(description="Whether the producer recognises the segment.")
@@ -1074,6 +1095,7 @@ class Segment(BaseModel):
             label=segment.name,
             producer=segment.producer,
             product=segment.product,
+            product_name=product_name(segment.producer, segment.product),
             country=segment.country,
             dataset_key=segment.dataset_key,
             known=segment.known,
@@ -1495,6 +1517,7 @@ class VersionCard(IndexAnswer):
             "attribution": ["Główny Urząd Geodezji i Kartografii"],
             "terms_notice": [],
             "source_files": [],
+            "members": ["N-34-130-D-d-2-4.asc"],
             "resolution": "1m",
             "nodata": -9999.0,
             "native_crs": "EPSG:2180",
@@ -1538,6 +1561,12 @@ class VersionCard(IndexAnswer):
     source_files: list[str] = Field(
         description="Store paths of the input versions of a derived file."
     )
+    members: list[str] = Field(
+        description=(
+            "Names of the version's files, the main one first: the `member` of"
+            " its download. More than one for a file kept as several (a Shapefile)."
+        )
+    )
     resolution: str | None
     nodata: float | None
     native_crs: str | None = Field(description="CRS of the native outline.")
@@ -1579,6 +1608,7 @@ class VersionCard(IndexAnswer):
             license=detail.license,
             **lines.fields(),
             source_files=list(detail.source_files),
+            members=version_members(detail.summary.path, sidecar),
             resolution=detail.resolution,
             nodata=detail.nodata,
             native_crs=detail.native_crs,
@@ -1672,10 +1702,9 @@ class Product(BaseModel):
     name: str | None = Field(
         default=None,
         description=(
-            "The producer's name of the product (Obserwator: `Stacje"
-            " hydrologiczne` for `hydro`; Kartograf: a product of several"
-            " countries, `Numeryczny model terenu` for `nmt`); null when it names"
-            " none, and the product is named after its biggest segment."
+            "Name of the product, in the language of the request (`nmt`: `Digital"
+            " terrain model`, `Numeryczny model terenu`); null when its producer"
+            " names none, and the product is named after its biggest segment."
         ),
     )
     countries: list[str]
@@ -2004,6 +2033,12 @@ class SourceListItem(SourceInfo):
             " available or checks none."
         )
     )
+    availability_names: dict[str, str] = Field(
+        description=(
+            "Name of each product of `availability`, in the language of the request;"
+            " the product itself when its producer names none."
+        )
+    )
 
     @classmethod
     def listed(
@@ -2011,7 +2046,7 @@ class SourceListItem(SourceInfo):
         info: SourceInfo,
         root: DefaultRootInfo | None,
         data_root: DefaultRootInfo | None,
-        availability: tuple[str, ...],
+        availability: Mapping[str, str],
     ) -> Self:
         """Return the listing of a plugin: its state, default roots and products."""
         return cls(
@@ -2019,6 +2054,7 @@ class SourceListItem(SourceInfo):
             default_root=root,
             default_data_root=data_root,
             availability=list(availability),
+            availability_names=dict(availability),
         )
 
 
@@ -2689,6 +2725,7 @@ class ProjectItem(BaseModel):
     model_config = _examples(_PROJECT_EXAMPLE)
 
     project: str = Field(description="Project id: /projects/{project}.")
+    id: str | None = Field(description=_PROJECT_ID)
     name: str = Field(
         description="The file's name; the directory's when the file is invalid."
     )
@@ -2729,6 +2766,7 @@ def _project_fields(
     """Return what a listed project and its card share."""
     return {
         "project": project.key,
+        "id": None if project.access_key == project.directory else project.access_key,
         "name": project.name,
         "description": project.description,
         "state": project.state,
@@ -3151,6 +3189,7 @@ class ProjectCard(IndexAnswer):
     )
 
     project: str = Field(description="Project id: /projects/{project}.")
+    id: str | None = Field(description=_PROJECT_ID)
     name: str = Field(
         description="The file's name; the directory's when the file is invalid."
     )

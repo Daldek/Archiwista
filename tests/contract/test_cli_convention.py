@@ -2,8 +2,8 @@
 
 The checks are Nogat's reference module, ``scripts/nogat_cli.py`` (a byte-for-byte
 copy, DEV-15.6), which runs the program as a user does. Archiwista is an ``app``: its
-``--json`` is the model of a route, not a result envelope (AGI-4.1), so the two checks
-that read the envelope have tests of their own here.
+``--json`` is the model of a route, not a result envelope (AGI-4.1), so the check that
+reads the envelope has a test of its own here.
 """
 
 import importlib.util
@@ -40,14 +40,9 @@ PROGRAM = CLI.Program(
     call=("jobs", "list", "--limit", "5"),
     single=("--limit", "5"),
     missing_file=("state", "import", "--input-file", "none.json"),
+    box=("slot", "find", "--bbox", "19,49,20,50"),
     settings=False,  # an app keeps no settings of a tool (DEV-18.6)
-    waits={
-        "json": _NO_ENVELOPE,
-        "plan": _NO_ENVELOPE,
-        "old_names": _NO_ENVELOPE,
-        "box": "slot find and stations list read --bbox as EPSG:4326, with a warning, "
-        "until 0.14.0",
-    },
+    waits={"json": _NO_ENVELOPE, "plan": _NO_ENVELOPE},
 )
 
 
@@ -77,31 +72,3 @@ def test_json_is_one_document_on_one_line(capsys: pytest.CaptureFixture[str]) ->
     assert status == 0
     assert out.count("\n") == 1 and out.endswith("\n")
     assert json.loads(out) == {"items": [], "next_cursor": None}
-
-
-@pytest.mark.parametrize(
-    ("call", "old", "new"),
-    [
-        (("projects",), "projects", "project list"),
-        (("slot", "find", "--bbox-crs", "EPSG:2180"), "--bbox-crs", "--crs"),
-        (("search",), "search", "slot find"),
-    ],
-)
-def test_an_old_name_warns_in_the_output_the_help_and_a_failed_run(
-    capsys: pytest.CaptureFixture[str], call: tuple[str, ...], old: str, new: str
-) -> None:
-    """The result is there and the warning beside it, on standard error (AGI-3.20)."""
-    status = main([*call, "--json"])
-    printed = capsys.readouterr()
-    failed = main([*call, "--no-such-option"])
-    refused = capsys.readouterr()
-    main([*call, "--help"])
-    shown = capsys.readouterr().out
-
-    assert status == 0
-    assert isinstance(json.loads(printed.out), dict)
-    assert failed == 2
-    for err in (printed.err, refused.err):
-        first = err.splitlines()[0]
-        assert "deprecated" in first and f"„{old}”" in first and f"„{new}”" in first
-    assert f"  {old}: użyj {new};" in shown

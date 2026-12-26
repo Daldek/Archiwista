@@ -183,7 +183,7 @@ def test_the_gaps_are_grey_bands_the_line_never_crosses(
         assert all(not start <= x <= start + width for start, width in spans)
     expect(card.locator(".sch-note")).to_have_text("wartości dobowe")
     expect(card.locator(".sch-summary")).to_have_text(
-        "2023.11.01–2024.10.31 (366 dni) · H: 2 z 366 punktów z wartością,"
+        "2023.11.01–2024.10.31 (366 dni) · stan wody: 2 z 366 punktów z wartością,"
         " 4 luki (333 dni)"
     )
     engine_tab.assert_clean()
@@ -197,7 +197,7 @@ def test_the_bands_are_the_gaps_of_the_cards_label_in_its_year_type(
     served = serve(station_settings(obserwator_store("complete_pl_cz"), tmp_path))
     page = open_session(engine_tab, served)
     card = page.get_by_role("dialog", name="Špindlerův Mlýn")
-    key = page.locator(".sc-key", has_text="T")
+    key = page.locator(".sc-key", has_text="temperatura wody")
     label = card.locator(".sc-var").filter(has=key).locator(".sc-label")
     bands = gap_spans(card, "T")
 
@@ -253,7 +253,7 @@ def test_a_request_rewritten_to_30_points_shows_the_note_of_a_simplified_chart(
     expect(series(card, "H:band")).to_have_count(1)
     expect(gap_spans(card, "H")).to_have_count(4)
     expect(card.locator(".sch-summary")).to_contain_text(
-        "H: 2 z 29 punktów z wartością"
+        "stan wody: 2 z 29 punktów z wartością"
     )
     engine_tab.assert_clean()
 
@@ -291,7 +291,8 @@ def test_a_selection_narrows_the_whole_series_to_daily_values_and_writes_the_ran
     assert (month["from"], month["to"]) == ("2024-05-01", "2024-05-31")
     assert [len(run) for run in runs] == [31]
     expect(card.locator(".sch-summary")).to_have_text(
-        "2024.05.01–2024.05.31 (31 dni) · H: 31 z 31 punktów z wartością, bez luk"
+        "2024.05.01–2024.05.31 (31 dni) · stan wody: 31 z 31 punktów z wartością,"
+        " bez luk"
     )
     engine_tab.assert_clean()
 
@@ -390,11 +391,11 @@ def test_a_monthly_chart_draws_the_mean_inside_the_band_of_the_minimum_and_maxim
     )
     expect(readout.locator(".readout-head")).to_have_text("2023.01")
     expect(readout.locator(".readout-text")).to_have_text(
-        ["Q śr.: 2,5 m³/s", "Q min.–maks.: 1,5–3,5 m³/s"]
+        ["przepływ śr.: 2,5 m³/s", "przepływ min.–maks.: 1,5–3,5 m³/s"]
     )
     expect(card.locator(".sch-note")).to_have_text("wartości miesięczne")
     expect(card.locator(".sch-summary")).to_have_text(
-        "2022.11.01–2024.10.31 (24 miesiące) · Q: 23 z 24 punktów z wartością,"
+        "2022.11.01–2024.10.31 (24 miesiące) · przepływ: 23 z 24 punktów z wartością,"
         " 1 luka (1 miesiąc)"
     )
     engine_tab.assert_clean()
@@ -452,7 +453,7 @@ def test_a_station_with_half_year_characteristics_only_opens_on_the_annual_chart
         "Wykres roczny: zawsze lata hydrologiczne"
     )
     expect(card.locator(".sch-summary")).to_have_text(
-        "2019.11.01–2024.10.31 (5 lat) · Q: 5 z 5 lat z wartością, bez luk"
+        "2019.11.01–2024.10.31 (5 lat) · przepływ: 5 z 5 lat z wartością, bez luk"
     )
     engine_tab.assert_clean()
 
@@ -587,7 +588,7 @@ def test_the_hand_off_takes_the_kind_and_variable_chosen_beside_any_chart(
     assert (payload["step"], payload["variable"]) == ("day", "H")
     assert doc["provenance"]["series"]["dataset"] == "pl.imgw.hydro_daily"
     expect(panel.locator(".sch-handoff-what")).to_have_text(
-        "przekazanie: maksima roczne pełnych lat hydrologicznych H [cm]"
+        "przekazanie: maksima roczne pełnych lat hydrologicznych, stan wody [cm]"
     )
     engine_tab.assert_clean()
 
@@ -627,14 +628,14 @@ def test_an_incomplete_year_is_a_hollow_dot_whose_readout_names_the_missing_half
         "rok hydrologiczny 2023"
     )
     expect(plot.locator(".readout .readout-text")).to_have_text(
-        ["Q maks.: 63 m³/s", "Q min.: 7 m³/s"]
+        ["przepływ maks.: 63 m³/s", "przepływ min.: 7 m³/s"]
     )
     expect(line.locator("b")).to_have_text("rok hydrologiczny 2023")
     expect(line.locator(".sch-readout-row")).to_have_text(
         [
-            "Q maks.: 63 m³/s · 2023.02.01 (półrocze zimowe)"
+            "przepływ maks.: 63 m³/s · 2023.02.01 (półrocze zimowe)"
             " · niepełny rok: brak półrocza letniego",
-            "Q min.: 7 m³/s · 2023.07.01 (półrocze letnie)",
+            "przepływ min.: 7 m³/s · 2023.07.01 (półrocze letnie)",
         ]
     )
     engine_tab.assert_clean()

@@ -470,7 +470,7 @@ def _station_line(item: StationItem | StationTimelineItem | ComparedStation) -> 
     groundwater = None if isinstance(item, ComparedStation) else item.groundwater_kind
     return message(
         "cli.station_line",
-        code=item.code,
+        code=item.station_code,
         name=_value(item.name),
         kind=_kind(item.kind, groundwater),
         provider=_provider(item.provider),
@@ -548,7 +548,7 @@ def _card_text(card: StationCard) -> str:
     lines: list[str] = [
         message(
             "cli.station_title",
-            code=item.code,
+            code=item.station_code,
             name=_value(item.name),
             provider=_provider(item.provider),
             store=item.store,
@@ -561,6 +561,9 @@ def _card_text(card: StationCard) -> str:
             active=_active(item.active),
             established=_value(item.established_year),
             gauge_zero=_value(item.gauge_zero_m),
+            system=f" ({item.gauge_zero_vertical_crs})"
+            if item.gauge_zero_vertical_crs
+            else "",
             river_km=_value(item.river_km),
         ),
     ]
@@ -568,8 +571,8 @@ def _card_text(card: StationCard) -> str:
         lines.append(
             message(
                 "cli.station_located",
-                lon=_value(location.lon),
-                lat=_value(location.lat),
+                lon=_value(location.longitude),
+                lat=_value(location.latitude),
                 source=_value(location.source),
                 uncertainty=_value(location.uncertainty_m),
                 catalog=_value(item.catalog),
@@ -613,7 +616,7 @@ def _chart_text(chart: StationChart) -> str:
     lines: list[str] = [
         message(
             "cli.station_chart_title",
-            code=chart.code,
+            code=chart.station_code,
             dataset=chart.dataset,
             series=_value(chart.series),
             year_type=label("series.year_type", chart.year_type),
@@ -698,7 +701,7 @@ def _annual_extreme(kind: str, extreme: AnnualExtreme) -> str:
         when,
         message("cli.station_halves_both")
         if len(halves) > 1
-        else label("cli.station_period", halves[0]),
+        else label("series.period", halves[0]),
     ]
     count = extreme["occurrences"]
     if count is not None and count > 1:
@@ -813,7 +816,7 @@ def _chart_variable_lines(variable: ChartVariable, time_unit: str) -> list[str]:
                 message(
                     "cli.station_chart_extreme",
                     kind=label("cli.station_marker", marker["kind"]),
-                    period=label("cli.station_period", marker["period"] or "annual"),
+                    period=label("series.period", marker["period"] or "annual"),
                     day=marker["t"],
                     value=marker["value"],
                 )

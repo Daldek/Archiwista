@@ -39,9 +39,10 @@ REPORT_TTL = timedelta(days=7)
 
 # The formats a download takes unless the person chooses another one, first
 # found first: the raster formats ready for a mosaic, ASC, then GeoTIFF
-# (Kartograf's ``TIFF``; SPEC 6.4, ADR-017). A set in none of them has no
-# default format, so its plan asks for an explicit choice.
-DEFAULT_FORMATS = ("ASC", "TIFF")
+# (Kartograf's ``TIFF``; SPEC 6.4, ADR-017); then those of the packages of a unit:
+# a GeoPackage, a shapefile, GML. A set in none of them has no default format, so
+# its plan asks for an explicit choice.
+DEFAULT_FORMATS = ("ASC", "TIFF", "GPKG", "SHP", "GML")
 
 type CoverageKind = Literal["full", "full_campaigns", "partial", "no_data"]
 type BadgeState = Literal["all", "some", "none"]
@@ -67,6 +68,7 @@ def check(
     product: str,
     producer: str,
     force: bool,
+    all_years: bool = False,
     actor: Principal,
 ) -> AreaAvailability | JobRecord:
     """Return the area's fresh report of a product, else the job that asks the source.
@@ -87,6 +89,8 @@ def check(
         Producer id.
     force : bool
         Ask the source even when a report younger than ``REPORT_TTL`` is kept.
+    all_years : bool
+        Ask of every year: a kept report of the last years does not answer.
     actor : Principal
         Who asks: the job's actor.
 
@@ -124,15 +128,26 @@ def check(
         )
     if not force:
         found = queries.availability(area_id, product, producer=producer)
-        if found is not None and datetime.now(UTC) - found.checked_at < REPORT_TTL:
+        if (
+            found is not None
+            and datetime.now(UTC) - found.checked_at < REPORT_TTL
+            and not (all_years and since_year(found.report) is not None)
+        ):
             return AreaAvailability(record, found)
     params = {
         "area_id": area_id,
         "producer": producer,
         "product": product,
         "force": force,
+        "all_years": all_years,
     }
     return jobs.submit("availability", params=params, actor=actor)
+
+
+def since_year(report: AvailabilityReport) -> int | None:
+    """Return the first year a report was asked of; ``None`` for every year."""
+    year = report.request.get("min_year")
+    return year if isinstance(year, int) else None
 
 
 def stored(
@@ -146,15 +161,29 @@ def stored(
         The index keeps no area ``area_id``, or no report of its ``product``
         by ``producer``.
     """
-    record = _area(queries, area_id)
-    found = queries.availability(area_id, product, producer=producer)
+    found = last_report(queries, area_id=area_id, product=product, producer=producer)
     if found is None:
         raise NotFoundError(
             message(
                 "availability.none", area=area_id, product=product, producer=producer
             )
         )
-    return AreaAvailability(record, found)
+    return found
+
+
+def last_report(
+    queries: IndexQueries, *, area_id: str, product: str, producer: str
+) -> AreaAvailability | None:
+    """Return what ``stored`` does, ``None`` for an area nobody has asked about yet.
+
+    Raises
+    ------
+    NotFoundError
+        The index keeps no area ``area_id``.
+    """
+    record = _area(queries, area_id)
+    found = queries.availability(area_id, product, producer=producer)
+    return None if found is None else AreaAvailability(record, found)
 
 
 def _area(queries: IndexQueries, area_id: str) -> AreaRecord:
@@ -195,6 +224,9 @@ class CoverageLabel:
         A partial share above zero that is below 1%.
     partial_sheets, missing_sheets : int
         Sheets with partial records only, and sheets without a file (CZ).
+    units : tuple[int, int] or None
+        The units with a package and the units of the area, for a product of
+        packages ("częściowe · 3/4 jedn."); ``None`` for sheets.
     """
 
     kind: CoverageKind
@@ -204,6 +236,7 @@ class CoverageLabel:
     below_one: bool
     partial_sheets: int
     missing_sheets: int
+    units: tuple[int, int] | None = None
 
 
 NO_DATA = CoverageLabel(
@@ -228,6 +261,8 @@ class VariantFilter:
     horizontal: str | None = None
     resolution: str | None = None
     vertical_crs: str | None = None
+    color: str | None = None
+    lod: str | None = None
 
     def admits(self, combination: AvailabilityCombination) -> bool:
         """Return whether a combination has each fixed value."""
@@ -237,6 +272,8 @@ class VariantFilter:
                 (self.horizontal, combination.horizontal),
                 (self.resolution, combination.resolution),
                 (self.vertical_crs, combination.vertical_crs),
+                (self.color, combination.color),
+                (self.lod, combination.lod),
             )
         )
 
@@ -272,7 +309,8 @@ class AvailabilityVariant:
     """One set of the source in each of its formats: a row or a card (ADR-017).
 
     A set is the combinations of one country, product, year, horizontal
-    system, resolution, height system and campaigns; the format is not part
+    system, resolution, height system, colour, level of detail and campaigns;
+    the format is not part
     of it, so the formats are the set's badges. Its label and sheets are
     those of `combination`.
 
@@ -355,7 +393,8 @@ def rows(
 
     The rows follow the report's order of countries and years. A year's
     variants are those with the ``fixed`` dimensions, ranked: complete before
-    partial, then the larger share of full sheets, fewer campaigns (fewer
+    partial, one the producer has a command for before one it only names (CIR of
+    the orthophoto), then the larger share of full sheets, fewer campaigns (fewer
     seams between flights), the finer resolution and the report's order. A
     year of the report without such a variant is a row of "brak danych".
     """
@@ -393,9 +432,13 @@ def summary(
     combination without a year or campaigns asks for none. A report names a
     campaign by its survey work (Kartograf's ``nr_zglosz``), so a version
     counts by its ``survey_work_id``, never by its ``campaign`` (the id of
-    the producer's file, which no report names). A combination names its height
+    the producer's file, which no report names). A version whose sidecar names no survey
+    work, a LAZ tile written before Kartograf recorded it, counts by the name of its
+    file, which the report's records give. A combination names its height
     system as the source does (``EVRF2007``), a version's sidecar by its EPSG code
-    (``_HEIGHT_CODES``): a version in another height system does not count.
+    (``_HEIGHT_CODES``): a version in another height system does not count. Images
+    and packages of units differ in what a dataset does not say (the colour, the
+    format, the release): their versions count in the segment the producer names.
     Without ``store`` no variant has a badge.
     """
     found = rows(report, fixed=fixed)
@@ -442,13 +485,22 @@ def _badge(
     units = tuple(
         dict.fromkeys((*combination.sheets_full, *combination.sheets_partial))
     )
+    heights = combination.vertical_crs
+    # the segment of a package names its release, that of an image its colour
+    by_segment = combination.units or combination.color is not None
     held = queries.held_units(
         store,
         dataset=combination.source,
         units=units,
-        year=combination.year,
+        year=None if combination.units else combination.year,
         survey_works=combination.campaigns,
-        vertical_crs=_HEIGHT_CODES.get(combination.vertical_crs, ()),
+        vertical_crs=() if heights is None else _HEIGHT_CODES.get(heights, ()),
+        segment=combination.segment if by_segment else None,
+        file_names=[
+            record.file_name
+            for record in combination.sheet_records
+            if record.file_name is not None
+        ],
     )
     return StoreBadge(store=store, units=len(held), of=len(units))
 
@@ -465,6 +517,8 @@ def variants(report: AvailabilityReport) -> tuple[AvailabilityVariant, ...]:
             item.horizontal,
             item.resolution,
             item.vertical_crs,
+            item.color,
+            item.lod,
             tuple(sorted(set(item.campaigns))),
         )
         sets.setdefault(key, []).append(item)
@@ -499,6 +553,7 @@ def coverage_label(
             if record.campaign is not None
         }
     )
+    full = len(combination.sheets_full)
     share = combination.full_m2 / land_m2 if land_m2 else None
     percent = None if share is None else _percent(share)
     kind: CoverageKind
@@ -518,6 +573,9 @@ def coverage_label(
         below_one=kind == "partial" and bool(share) and percent == 0,
         partial_sheets=len(combination.sheets_partial),
         missing_sheets=len(combination.sheets_missing),
+        units=(full, full + len(combination.sheets_missing))
+        if combination.units
+        else None,
     )
 
 
@@ -533,12 +591,13 @@ def _shown(
 
 def _rank(
     order: int, variant: AvailabilityVariant
-) -> tuple[bool, float, int, float, int]:
+) -> tuple[bool, bool, float, int, float, int]:
     """Return the sort key of a year's variant, best first (SPEC 6.4)."""
     label = variant.label
     share = 0.0 if label.share is None else round(label.share * 100, 6)
     return (
         not variant.combination.complete,
+        not any(item.commands for item in variant.combinations),
         -share,
         label.campaigns,
         _metres(variant.combination.resolution),

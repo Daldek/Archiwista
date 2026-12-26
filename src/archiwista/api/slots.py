@@ -67,8 +67,8 @@ from archiwista.paths import indexed_path
 from archiwista.security import current_principal
 from archiwista.services import commands as command_service
 from archiwista.services import issue_problem
-from archiwista.sources import GeoAdapter, ProductNameAdapter, SourceState
-from archiwista.sources.registry import PluginRegistry
+from archiwista.sources import GeoAdapter, SourceState
+from archiwista.sources.registry import PluginRegistry, read_product_name
 
 router = APIRouter(tags=["catalog"])
 
@@ -180,16 +180,9 @@ def _product_name(registry: PluginRegistry, product: ProductSummary) -> str | No
     """Return the name the producer of a product's segments gives it, if any."""
     if product.product is None:
         return None
-    for producer in sorted({item.segment.producer for item in product.segments}):
-        try:
-            adapter = registry.adapter(producer)
-        except SourceStateError:
-            continue
-        if isinstance(adapter, ProductNameAdapter):
-            named = adapter.product_name(product.product)
-            if named:
-                return named
-    return None
+    producers = sorted({item.segment.producer for item in product.segments})
+    names = (read_product_name(registry, name, product.product) for name in producers)
+    return next(filter(None, names), None)
 
 
 def slot_card(

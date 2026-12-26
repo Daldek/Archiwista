@@ -84,6 +84,7 @@ from archiwista.index.writer import IndexWriter
 from archiwista.messages import message, with_detail
 from archiwista.sources import (
     CurrentVersionAdapter,
+    DatasetKeyAdapter,
     Footprint,
     GeoAdapter,
     GeoJSONGeometry,
@@ -106,6 +107,10 @@ type ScanMode = Literal["incremental", "full"]
 type NoticeLevel = Literal["info", "warning"]
 
 SCAN_MODES: tuple[ScanMode, ...] = ("incremental", "full")
+# What Archiwista takes from the producers' files. Raised when it takes more or
+# names it otherwise: the next pass over a store reads its files again, once
+# (A-ADR-076). 1: the ids of the providers and the systems of stations' heights.
+READING = 1
 # A batch of entries written in one transaction: this many entries, or what
 # arrived within this many seconds of its first entry.
 BATCH_ENTRIES = 1000
@@ -182,7 +187,8 @@ class ScanSummary:
     store, producer : str
         Configured store id and the adapter's producer.
     mode : {"incremental", "full"}
-        Kind of the scan.
+        How the files were read: ``full`` also where an incremental pass had to read
+        all of them again (``scan_store``).
     segment : str or None
         The only segment scanned; ``None`` for the whole store.
     started_at : datetime
@@ -273,7 +279,9 @@ def scan_store(
         index's settled version directories nor lists those directories
         (``IndexWriter.known_versions``); ``full`` reads everything again
         and removes versions an earlier pass marked missing that are still
-        not there.
+        not there. An ``incremental`` pass over the whole store is ``full``
+        where the index was filled with an earlier reading (``READING``) or
+        under a dataset key the producer has renamed since.
     segment : str or None, optional
         Scan only this segment of a ``SegmentedAdapter``; nothing outside it
         is marked and no project is scanned.
@@ -312,7 +320,9 @@ def scan_store(
     emit: ScanListener = on_event or _ignore
     started_at = datetime.now(UTC)
     clock = time.perf_counter()
-    full = mode == "full"
+    full = mode == "full" or (
+        segment is None and writer.reading(store, adapter.producer) < READING
+    )
     try:
         listed = _reachable_segments(adapter, target.directories)
     except SourceUnavailableError as error:
@@ -326,6 +336,9 @@ def scan_store(
             adapter.producer,
             [adapter.describe_segment(name) for name in listed if name in segments],
         )
+    if segment is None and isinstance(adapter, DatasetKeyAdapter):
+        # The slots' keys and the metadata name it too: the files are read again.
+        full = _rename_keys(adapter, writer, store) or full
     totals = _Totals()
     footprints = _Footprints(adapter, writer, store, target.footprint_threads)
     with _rare_collections():
@@ -375,6 +388,8 @@ def scan_store(
                 _index_stations(adapter, writer, store, target, full=full, emit=emit)
             if segment is None and isinstance(adapter, SeriesIndexAdapter):
                 _index_series(adapter, writer, store, target, full=full, emit=emit)
+            if segment is None and full:
+                writer.record_reading(store, adapter.producer, READING)
         except SourceUnavailableError as error:
             writer.abandon_pass()
             writer.set_store_status(store, "unavailable", detail=str(error))
@@ -410,7 +425,7 @@ def scan_store(
     return ScanSummary(
         store=store,
         producer=adapter.producer,
-        mode=mode,
+        mode="full" if full else mode,
         segment=segment,
         started_at=started_at,
         seconds=time.perf_counter() - clock,
@@ -1162,6 +1177,18 @@ def _unit_batches(units: Sequence[str], threads: int) -> list[tuple[str, ...]]:
     count = max(1, min(threads, len(units)))
     size = -(-len(units) // count)
     return [tuple(units[start : start + size]) for start in range(0, len(units), size)]
+
+
+def _rename_keys(adapter: DatasetKeyAdapter, writer: IndexWriter, store: str) -> bool:
+    """Give the segments the keys the producer has now; whether one was renamed."""
+    renamed = {
+        name: key
+        for name in writer.segment_names(store, adapter.producer)
+        if (key := adapter.current_key(name)) != name
+    }
+    for old, new in renamed.items():
+        writer.rename_segment(store, adapter.producer, old, new)
+    return bool(renamed)
 
 
 def _reachable_segments(

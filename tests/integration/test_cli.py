@@ -301,7 +301,7 @@ def test_search_options_match_slots_parameters(served: ServedStore) -> None:
         {"product": "nmt", "years": "2019-2021", "versions": "all", "limit": "4"},
         {"q": "nmt", "status": "ok", "limit": "5"},
         {"location": "none", "store": "zespol"},
-        {"bbox": KRAKOW, "location": "with", "limit": "3"},
+        {"bbox": KRAKOW, "bbox_crs": "EPSG:4326", "location": "with", "limit": "3"},
         {"versions": "noncurrent_unpinned", "limit": "200"},
     ],
 )
@@ -338,7 +338,7 @@ def test_search_cli_equals_http(
         {"years": "2022-2020"},
         {"years": "rok"},
         {"store": "brak"},
-        {"bbox": "1,2,3"},
+        {"bbox": "1,2,3", "bbox_crs": "EPSG:4326"},
         {"product": "nmt", "cursor": "obcy"},
     ],
 )
@@ -587,7 +587,7 @@ def _preview(
 ) -> Any:
     """Run ``archiwista preview show … --json``; a refusal gives its error document."""
     capsys.readouterr()
-    code = main(["preview", "show", *argv, "--json"], paths=previews.api.paths)
+    code = main(["preview", "show", "--ref", *argv, "--json"], paths=previews.api.paths)
     captured = capsys.readouterr()
     assert code == status, captured.err
     if status == 0:

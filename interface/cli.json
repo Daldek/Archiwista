@@ -71,18 +71,24 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "availability check",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "availability fetch"
-        },
-        {
           "name": "availability fetch",
           "options": [
             {
+              "default": false,
+              "name": "--all-years",
+              "negative": "--no-all-years",
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "name": "--area-id",
               "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--color",
+              "required": false,
               "type": "string"
             },
             {
@@ -110,6 +116,12 @@
                 "pl"
               ],
               "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lod",
               "required": false,
               "type": "string"
             },
@@ -168,6 +180,12 @@
             },
             {
               "default": null,
+              "name": "--color",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
               "name": "--horizontal",
               "required": false,
               "type": "string"
@@ -184,6 +202,12 @@
                 "pl"
               ],
               "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lod",
               "required": false,
               "type": "string"
             },
@@ -518,13 +542,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "compare",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "version compare"
-        },
-        {
           "name": "doctor",
           "options": [
             {
@@ -559,14 +576,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "entry",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "slot show"
-        },
-        {
-          "deprecated": true,
           "name": "file",
           "options": [
             {
@@ -598,9 +607,7 @@
               "short": "-v",
               "type": "boolean"
             }
-          ],
-          "removed_in": "0.14.0",
-          "replaced_by": "file show"
+          ]
         },
         {
           "name": "file list",
@@ -635,14 +642,6 @@
             {
               "name": "--project",
               "required": true,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--q",
-              "removed_in": "0.14.0",
-              "replaced_by": "--query",
-              "required": false,
               "type": "string"
             },
             {
@@ -794,14 +793,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--plan",
-              "removed_in": "0.14.0",
-              "replaced_by": "--check",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "name": "--project",
               "required": true,
               "type": "string"
@@ -821,13 +812,6 @@
               "type": "boolean"
             }
           ]
-        },
-        {
-          "deprecated": true,
-          "name": "files",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "file list"
         },
         {
           "name": "groups",
@@ -1624,13 +1608,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "layers",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "layer list"
-        },
-        {
           "name": "log",
           "options": [
             {
@@ -1735,14 +1712,6 @@
               "type": "boolean"
             },
             {
-              "deprecated": true,
-              "name": "--since",
-              "removed_in": "0.14.0",
-              "replaced_by": "--start",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": null,
               "name": "--start",
               "required": false,
@@ -1751,14 +1720,6 @@
             {
               "default": null,
               "name": "--target",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--until",
-              "removed_in": "0.14.0",
-              "replaced_by": "--end",
               "required": false,
               "type": "string"
             },
@@ -1838,14 +1799,6 @@
               "type": "boolean"
             },
             {
-              "deprecated": true,
-              "name": "--since",
-              "removed_in": "0.14.0",
-              "replaced_by": "--start",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": null,
               "name": "--start",
               "required": false,
@@ -1854,14 +1807,6 @@
             {
               "default": null,
               "name": "--target",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--until",
-              "removed_in": "0.14.0",
-              "replaced_by": "--end",
               "required": false,
               "type": "string"
             },
@@ -1875,21 +1820,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "own-scan",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "file scan"
-        },
-        {
-          "deprecated": true,
-          "name": "pinned-versions",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "version list-pinned"
-        },
-        {
-          "deprecated": true,
           "name": "preview",
           "options": [
             {
@@ -1921,9 +1851,7 @@
               "short": "-v",
               "type": "boolean"
             }
-          ],
-          "removed_in": "0.14.0",
-          "replaced_by": "preview show"
+          ]
         },
         {
           "name": "preview build",
@@ -2054,14 +1982,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "preview-warm",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "preview build"
-        },
-        {
-          "deprecated": true,
           "name": "project",
           "options": [
             {
@@ -2093,9 +2013,7 @@
               "short": "-v",
               "type": "boolean"
             }
-          ],
-          "removed_in": "0.14.0",
-          "replaced_by": "project show"
+          ]
         },
         {
           "name": "project activity",
@@ -3197,153 +3115,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "project-activity",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project activity"
-        },
-        {
-          "deprecated": true,
-          "name": "project-area",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project area"
-        },
-        {
-          "deprecated": true,
-          "name": "project-check",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project compare"
-        },
-        {
-          "deprecated": true,
-          "name": "project-close",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project close"
-        },
-        {
-          "deprecated": true,
-          "name": "project-delete",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project delete"
-        },
-        {
-          "deprecated": true,
-          "name": "project-draft",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project draft"
-        },
-        {
-          "deprecated": true,
-          "name": "project-edit",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project edit"
-        },
-        {
-          "deprecated": true,
-          "name": "project-export",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project export"
-        },
-        {
-          "deprecated": true,
-          "name": "project-exports",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project list-exports"
-        },
-        {
-          "deprecated": true,
-          "name": "project-init",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project init"
-        },
-        {
-          "deprecated": true,
-          "name": "project-migrate",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project migrate"
-        },
-        {
-          "deprecated": true,
-          "name": "project-pin",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project pin"
-        },
-        {
-          "deprecated": true,
-          "name": "project-reopen",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project reopen"
-        },
-        {
-          "deprecated": true,
-          "name": "project-repin",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project repin"
-        },
-        {
-          "deprecated": true,
-          "name": "project-restore",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project restore"
-        },
-        {
-          "deprecated": true,
-          "name": "project-store",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project store"
-        },
-        {
-          "deprecated": true,
-          "name": "project-uncall",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project uncall"
-        },
-        {
-          "deprecated": true,
-          "name": "project-unpin",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project unpin"
-        },
-        {
-          "deprecated": true,
-          "name": "project-verify",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project verify"
-        },
-        {
-          "deprecated": true,
-          "name": "projects",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project list"
-        },
-        {
-          "deprecated": true,
-          "name": "reindex",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "index build"
-        },
-        {
           "name": "schedule",
           "options": [
             {
@@ -3446,13 +3217,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "search",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "slot find"
-        },
-        {
           "name": "serve",
           "options": [
             {
@@ -3506,13 +3270,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "share",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "project share"
-        },
-        {
           "name": "slot",
           "options": [
             {
@@ -3558,14 +3315,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.14.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -3729,13 +3478,6 @@
           ]
         },
         {
-          "deprecated": true,
-          "name": "snapshot",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "file snapshot"
-        },
-        {
           "name": "source",
           "options": [
             {
@@ -3802,13 +3544,6 @@
               "type": "boolean"
             }
           ]
-        },
-        {
-          "deprecated": true,
-          "name": "sources",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "source list"
         },
         {
           "name": "state",
@@ -4013,14 +3748,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--from",
-              "removed_in": "0.14.0",
-              "replaced_by": "--start",
-              "required": false,
-              "type": "string"
-            },
-            {
               "name": "--json",
               "negative": null,
               "required": false,
@@ -4059,14 +3786,6 @@
               "name": "--station",
               "required": false,
               "type": "array"
-            },
-            {
-              "deprecated": true,
-              "name": "--to",
-              "removed_in": "0.14.0",
-              "replaced_by": "--end",
-              "required": false,
-              "type": "string"
             },
             {
               "default": null,
@@ -4145,14 +3864,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--from",
-              "removed_in": "0.14.0",
-              "replaced_by": "--start",
-              "required": false,
-              "type": "string"
-            },
-            {
               "name": "--json",
               "negative": null,
               "required": false,
@@ -4204,14 +3915,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--to",
-              "removed_in": "0.14.0",
-              "replaced_by": "--end",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": null,
               "name": "--variable",
               "required": false,
@@ -4245,14 +3948,6 @@
             {
               "default": null,
               "name": "--bbox",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.14.0",
-              "replaced_by": "--crs",
               "required": false,
               "type": "string"
             },
@@ -4339,14 +4034,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--q",
-              "removed_in": "0.14.0",
-              "replaced_by": "--query",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": null,
               "name": "--query",
               "required": false,
@@ -4426,14 +4113,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--from",
-              "removed_in": "0.14.0",
-              "replaced_by": "--start",
-              "required": false,
-              "type": "string"
-            },
-            {
               "name": "--json",
               "negative": null,
               "required": false,
@@ -4487,14 +4166,6 @@
             {
               "default": null,
               "name": "--store",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--to",
-              "removed_in": "0.14.0",
-              "replaced_by": "--end",
               "required": false,
               "type": "string"
             },
@@ -4617,14 +4288,6 @@
               "type": "string"
             },
             {
-              "deprecated": true,
-              "name": "--bbox-crs",
-              "removed_in": "0.14.0",
-              "replaced_by": "--crs",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": null,
               "name": "--boundary",
               "negative": "--no-boundary",
@@ -4703,14 +4366,6 @@
             {
               "default": null,
               "name": "--provider",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "deprecated": true,
-              "name": "--q",
-              "removed_in": "0.14.0",
-              "replaced_by": "--query",
               "required": false,
               "type": "string"
             },
@@ -4813,7 +4468,6 @@
           ]
         },
         {
-          "deprecated": true,
           "name": "token",
           "options": [
             {
@@ -4845,9 +4499,7 @@
               "short": "-v",
               "type": "boolean"
             }
-          ],
-          "removed_in": "0.14.0",
-          "replaced_by": "token create"
+          ]
         },
         {
           "name": "token create",
@@ -5290,7 +4942,6 @@
           ]
         },
         {
-          "deprecated": true,
           "name": "version",
           "options": [
             {
@@ -5322,9 +4973,7 @@
               "short": "-v",
               "type": "boolean"
             }
-          ],
-          "removed_in": "0.14.0",
-          "replaced_by": "version show"
+          ]
         },
         {
           "name": "version command",
@@ -5491,13 +5140,6 @@
               "type": "string"
             }
           ]
-        },
-        {
-          "deprecated": true,
-          "name": "version-command",
-          "options": [],
-          "removed_in": "0.14.0",
-          "replaced_by": "version command"
         }
       ],
       "name": "archiwista"

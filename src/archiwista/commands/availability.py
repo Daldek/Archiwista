@@ -9,7 +9,8 @@ otherwise the ``availability`` job runs in the foreground
 (``archiwista.jobs.foreground``) and the command prints the report it kept,
 as ``GET /availability`` returns it. Both print a row for each year with its
 coverage label; ``--store ID`` adds the store badges, and ``--horizontal``,
-``--resolution`` and ``--vertical-crs`` fix those dimensions of the variants.
+``--resolution``, ``--vertical-crs``, ``--color`` and ``--lod`` fix those
+dimensions of the variants.
 Both call ``archiwista.services.availability`` without HTTP, as the owner of
 the installation (``LOCAL_OWNER``); ``--json`` prints the route's model,
 ``AvailabilityInfo``. A check that does not succeed prints its ``JobDetail``
@@ -48,6 +49,7 @@ from archiwista.index import IndexQueries, IndexUnsupportedError
 from archiwista.jobs import FINISHED_STATES, JobEvent, JobRecord, JobSupervisor
 from archiwista.jobs.foreground import exit_status, run_foreground
 from archiwista.messages import label, message, with_detail
+from archiwista.product_names import product_name
 from archiwista.services.availability import (
     AreaAvailability,
     check,
@@ -82,6 +84,12 @@ def add_commands(commands: Commands) -> None:
     _request(asked)
     asked.add_argument(
         "--force", action="store_true", help=message("cli.availability_force_help")
+    )
+    asked.add_argument(
+        "--all-years",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help=message("cli.availability_all_years_help"),
     )
 
 
@@ -205,6 +213,16 @@ def _request(parser: CommandParser) -> None:
         metavar=message("metavar.vertical_crs"),
         help=message("cli.availability_vertical_crs_help"),
     )
+    parser.add_argument(
+        "--color",
+        metavar=message("metavar.color"),
+        help=message("cli.availability_color_help"),
+    )
+    parser.add_argument(
+        "--lod",
+        metavar="N",
+        help=message("cli.availability_lod_help"),
+    )
 
 
 def _validated(args: argparse.Namespace) -> AvailabilityRequest | AvailabilityQuery:
@@ -223,9 +241,13 @@ def _validated(args: argparse.Namespace) -> AvailabilityRequest | AvailabilityQu
         "horizontal": args.horizontal,
         "resolution": args.resolution,
         "vertical_crs": args.vertical_crs,
+        "color": args.color,
+        "lod": args.lod,
     }
     if args.action == "fetch":
-        return AvailabilityRequest.model_validate({**given, "force": args.force})
+        return AvailabilityRequest.model_validate(
+            {**given, "force": args.force, "all_years": args.all_years}
+        )
     return AvailabilityQuery.model_validate(given)
 
 
@@ -251,6 +273,7 @@ def _check(
             product=request.product,
             producer=request.producer,
             force=request.force,
+            all_years=request.all_years,
             actor=LOCAL_OWNER,
         )
         return None if isinstance(found, AreaAvailability) else found
@@ -313,7 +336,7 @@ def _report_text(info: AvailabilityInfo) -> str:
     lines = [
         message(
             "cli.availability_report",
-            product=info.product,
+            product=product_name(info.producer, info.product) or info.product,
             area=info.area.name or info.area.id,
             producer=info.producer,
             checked_at=info.checked_at.astimezone().strftime("%Y-%m-%d %H:%M"),
@@ -337,6 +360,8 @@ def _report_text(info: AvailabilityInfo) -> str:
         lines.append(line)
     if not info.rows:
         lines.append(message("cli.availability_nothing"))
+    if info.since_year is not None:
+        lines.append(message("cli.availability_since_year", year=info.since_year))
     lines.extend(
         message("cli.availability_not_checked", part=item.part, detail=item.detail)
         for item in info.report.failed
@@ -349,7 +374,9 @@ def _variant_text(variant: AvailabilityVariantItem) -> str:
     parts = (
         variant.horizontal,
         variant.resolution,
+        None if variant.lod is None else f"LOD{variant.lod}",
         variant.vertical_crs,
+        variant.color,
         ", ".join(variant.formats),
     )
     return " · ".join(part for part in parts if part)

@@ -323,10 +323,10 @@
  * A producer plugin of `GET /sources`: its state, its default store root, its default
  * data root (null for a producer without one, as Kartograf, or an unavailable plugin) and
  * the products whose availability at the source it checks (`POST /availability`), in
- * its order; none when the plugin is not available or checks none.
+ * its order, with their names; none when the plugin is not available or checks none.
  *
  * @typedef {SourceInfo & {default_root: DefaultRoot|null, default_data_root: DefaultRoot|null,
- *   availability: string[]}} SourceListItem
+ *   availability: string[], availability_names: Object<string, string>}} SourceListItem
  */
 
 /**
@@ -613,6 +613,8 @@
  * @property {string} label - Producer's human-readable name of the segment.
  * @property {string} producer - Producer id, e.g. `kartograf`.
  * @property {string|null} product - Product, e.g. `nmt`.
+ * @property {string|null} product_name - Name of the product; null for a segment not
+ *   recognised or a producer whose products Archiwista does not name.
  * @property {string|null} country - Country code, e.g. `PL`.
  * @property {string|null} dataset_key - Producer's source key.
  * @property {boolean} known - Whether the producer recognises the segment.
@@ -754,6 +756,8 @@
  * @property {string[]} terms_notice
  * @property {string[]} source_files - Store paths of the input versions of a derived
  *   file.
+ * @property {string[]} members - Names of the version's files, the main one first: the
+ *   `member` of its download.
  * @property {string|null} resolution
  * @property {number|null} nodata
  * @property {string|null} native_crs - CRS of the native outline.
@@ -937,6 +941,7 @@
  *
  * @typedef {object} DatasetVariable
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable - `H`, `Q`, `T`, `P`, `Tmax`…
  * @property {string} unit - Unit of its values, e.g. `m3/s`.
  * @property {string|null} period - Half-year period of a characteristic.
@@ -988,14 +993,14 @@
  * @typedef {object} StationPoint
  * @property {string} store
  * @property {string} provider - `IMGW` or `CHMU`.
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {StationKind|null} kind
  * @property {string|null} meteo_kind - `synoptic`, `climate` or `precipitation`.
  * @property {GroundwaterKind|null} groundwater_kind - Of a groundwater station.
  * @property {string|null} river
- * @property {number} lon - WGS84.
- * @property {number} lat
+ * @property {number} longitude - WGS84.
+ * @property {number} latitude
  * @property {number|null} uncertainty_m - Uncertainty of the position, m.
  * @property {boolean} on_boundary - On the area's boundary (with `area_id`).
  * @property {Object<string, PointCoverage>} coverage - With `dataset`: each variable
@@ -1061,6 +1066,7 @@
  *
  * @typedef {object} VariableCoverage
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {string|null} period - Half-year period of a characteristic.
@@ -1099,8 +1105,8 @@
  *
  * @typedef {object} StationLocation
  * @property {"point"|"none"} kind
- * @property {number|null} lon - WGS84.
- * @property {number|null} lat
+ * @property {number|null} longitude - WGS84.
+ * @property {number|null} latitude
  * @property {string|null} reason - Without a position: `none`, `zero`,
  *   `outside_country`.
  * @property {string|null} source - Source of the position in the catalog: the key
@@ -1116,7 +1122,7 @@
  * @typedef {object} StationItem
  * @property {string} store
  * @property {string} provider - `IMGW` or `CHMU`; a code is its provider's.
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {StationKind|null} kind
  * @property {string|null} meteo_kind
@@ -1127,8 +1133,10 @@
  * @property {boolean|null} active
  * @property {number|null} established_year
  * @property {number|null} gauge_zero_m - Gauge zero elevation, m.
+ * @property {string|null} gauge_zero_vertical_crs - Its system: `EPSG:9651`.
  * @property {number|null} river_km - River kilometre.
  * @property {number|null} elevation_m - Elevation, m.
+ * @property {string|null} vertical_crs - Its system.
  * @property {string|null} catalog - Label of the catalog version (its date).
  * @property {string|null} catalog_version - The catalog version's file, relative to
  *   the store.
@@ -1153,6 +1161,7 @@
  *
  * @typedef {object} ChartChoiceVariable
  * @property {string} key - The `variable` of the chart (`Q`).
+ * @property {string} name - For a person, in the request's language.
  * @property {string} unit
  * @property {string|null} first - Its first day with a value.
  * @property {string|null} last - Its last day with a value.
@@ -1253,6 +1262,7 @@
  *
  * @typedef {object} ChartVariable
  * @property {string} key
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {ChartPoint[]|AnnualPoint[]} points - One a unit, or one an interval;
@@ -1269,7 +1279,7 @@
  * @property {StaleStore[]} stale_stores
  * @property {string} store
  * @property {string} provider
- * @property {string} code
+ * @property {string} station_code
  * @property {string} dataset
  * @property {string} time_unit - `day` or `month`; `half_year` of an annual chart.
  * @property {string} year_type - `hydrological` or `calendar`: of the labels whose
@@ -1313,7 +1323,7 @@
  * @typedef {object} ComparedStation
  * @property {string} store
  * @property {string} provider
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {string|null} kind
  * @property {string|null} river
@@ -1415,6 +1425,7 @@
  *
  * @typedef {object} TimelineVariable
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {string|null} period - Half-year period of a characteristic.
@@ -1444,7 +1455,7 @@
  * @typedef {object} StationTimelineItem
  * @property {string} store
  * @property {string} provider
- * @property {string} code
+ * @property {string} station_code
  * @property {string|null} name
  * @property {StationKind|null} kind
  * @property {string|null} meteo_kind
@@ -1503,6 +1514,8 @@
  *
  * @typedef {object} ProjectItem
  * @property {string} project - Project id: /projects/{project}.
+ * @property {string|null} id - The stable id the action log names the project by;
+ *   null while its file has none.
  * @property {string} name - The file's name; the directory's when the file is invalid.
  * @property {string} description
  * @property {"ok"|"invalid"|"unsupported_schema"} state - `invalid`: the file breaks a
@@ -2717,7 +2730,7 @@
 /**
  * Body of `POST /availability`.
  *
- * @typedef {AvailabilityQuery & {force?: boolean}} AvailabilityRequest - `force`: ask
+ * @typedef {AvailabilityQuery & {force?: boolean, all_years?: boolean}} AvailabilityRequest - `force`: ask
  *   the source even when a report younger than seven days is kept.
  */
 
@@ -2732,6 +2745,8 @@
  * @property {boolean} below_one - A share above zero below 1% (`<1%`).
  * @property {number} partial_sheets
  * @property {number} missing_sheets
+ * @property {number|null} units - Units with a package, of `of_units`; null for sheets.
+ * @property {number|null} of_units
  */
 
 /**
@@ -2751,11 +2766,13 @@
  * @typedef {object} AvailabilityVariant
  * @property {string} horizontal - Sheet system or horizontal CRS (`PL-2000`).
  * @property {string|null} resolution - Null for point clouds.
- * @property {string} vertical_crs
+ * @property {string|null} vertical_crs - Null for data without heights.
+ * @property {string|null} color - Of images: `RGB`, `CIR`, `B/W`.
+ * @property {string|null} lod - Level of detail of 3D models.
  * @property {string[]} campaigns
  * @property {string[]} formats - Its badges, in the report's order.
- * @property {string|null} default_format - ASC, then TIFF; null: the plan asks for a
- *   choice.
+ * @property {string|null} default_format - ASC, then TIFF, GPKG, SHP, GML; null: the
+ *   plan asks for a choice.
  * @property {number|null} size_bytes - Of the default format; null when unknown.
  * @property {string} label - The coverage label for people.
  * @property {CoverageInfo} coverage
@@ -2786,6 +2803,7 @@
  * @property {string} product
  * @property {string} checked_at - When the source was asked.
  * @property {string|null} job_id - The `availability` job that asked.
+ * @property {number|null} since_year - Asked of this year and later; null: of every year.
  * @property {string|null} store - The store of the badges.
  * @property {{horizontal: string|null, resolution: string|null, vertical_crs:
  *   string|null}} variant - The dimensions of the request.

@@ -7,15 +7,13 @@ the HTTP routes (``read_health``, ``search_slots``, ``slot_card``,
 local installation (``LOCAL_OWNER``), whose project visibility comes from the same
 ``Authorizer`` as ``current_principal`` gives a session, so the answers pass
 the same visibility filter (A-ADR-029). ``--json`` prints exactly the
-response model of the matching route on stdout; a failure prints the route's
-RFC 9457 problem there instead and exits with status 1, the Polish text
-always going to stderr. The options of ``slot find`` are generated from
-``CatalogFilters``, the query model of ``GET /slots``: one option per
-parameter, validated by the same model.
+response model of the matching route on stdout; a failure prints nothing there: the
+text for the person and the error document go to stderr (``refuse``). The options of
+``slot find`` are generated from ``CatalogFilters``, the query model of
+``GET /slots``: one option per parameter, validated by the same model.
 """
 
 import argparse
-import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -191,8 +189,8 @@ def read_main(
     Returns
     -------
     int
-        ``0`` on success, ``1`` when the request fails or the settings, the
-        index or the state database cannot be used.
+        ``0`` on success, else the exit code of ``refuse``: the request fails or the
+        settings, the index or the state database cannot be used.
     """
     try:
         settings = load_settings(paths, registry)
@@ -238,10 +236,6 @@ def search_filters(args: argparse.Namespace) -> CatalogFilters:
     except ValidationError as error:
         located = ({**item, "loc": ("query", *item["loc"])} for item in error.errors())
         raise _InvalidQuery(validation_problem(located)) from None
-
-
-def _json_line(data: dict[str, object]) -> str:
-    return json.dumps(data, ensure_ascii=False) + "\n"
 
 
 # Commands.
@@ -441,7 +435,7 @@ def _slot_text(card: SlotCard) -> str:
             "cli.entry_facts",
             segment=card.segment.label,
             unit=_value(card.unit),
-            product=_value(card.product),
+            product=_value(card.segment.product_name or card.product),
             country=_value(card.country),
             status=card.status,
         ),

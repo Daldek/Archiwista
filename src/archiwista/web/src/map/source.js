@@ -61,16 +61,20 @@ const BADGE_TONES = { all: "done", some: "some", none: "no" };
  * @param {{items: import("../views/project-areas.js").UsableProjectArea[]}} props.projectAreas
  * @param {import("./panel.js").MapFilters} props.filters
  * @param {import("../types.js").StoreSettings[]} props.stores
- * @param {Map<string, string>} props.names - Product names by key.
  */
-export function SourceStep({ area, areaLabel, projectAreas, filters, stores, names }) {
+export function SourceStep({ area, areaLabel, projectAreas, filters, stores }) {
   const { settings } = useApp();
   const { openPlan } = useDownloadActions();
   const id = useId();
   const offline = Boolean(settings?.offline);
   const sources = useResource((signal) => listSources({ signal }), []);
   const offered = (sources.data?.items ?? []).flatMap((item) =>
-    item.availability.map((product) => ({ producer: item.producer, product, key: `${item.producer}/${product}` })),
+    item.availability.map((product) => ({
+      producer: item.producer,
+      product,
+      name: item.availability_names[product],
+      key: `${item.producer}/${product}`,
+    })),
   );
   const [pickedProduct, setPickedProduct] = useState(null);
   const choice =
@@ -87,7 +91,7 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
       : null;
   const queryKey = query ? JSON.stringify(query) : "";
   const [round, setRound] = useState(0);
-  const report = useResource((signal) => (query ? readReport(query, signal) : Promise.resolve(null)), [queryKey, round]);
+  const report = useResource((signal) => (query ? getAvailability(query, { signal }) : Promise.resolve(null)), [queryKey, round]);
   const info = report.data && query && sameQuery(report.data, query) ? report.data : null;
   const job = useJob({
     onEnd: (end) => {
@@ -98,11 +102,12 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState(null);
   const busy = starting || job.running;
-  const check = async (force) => {
+  // „Sprawdź ponownie” of a report of every year asks of every year again.
+  const check = async (force, allYears = Boolean(info) && info.since_year === null) => {
     setStarting(true);
     setProblem(null);
     try {
-      const answer = await checkAvailability({ ...query, force });
+      const answer = await checkAvailability({ ...query, force, all_years: allYears });
       if ("id" in answer) job.follow(answer.id, answer.kind);
       else setRound((n) => n + 1);
     } catch (error) {
@@ -112,7 +117,6 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
       setStarting(false);
     }
   };
-  const productName = (item) => names.get(item.product) ?? item.product;
   const several = new Set(offered.map((item) => item.producer)).size > 1;
   const aside =
     info && !offline
@@ -135,8 +139,8 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
           <select class="select-sm" value=${choice.key} onChange=${(event) => setPickedProduct(event.currentTarget.value)}>
             ${offered.map(
               (item) => html`<option key=${item.key} value=${item.key}>${several
-                ? t(L.product_value, { product: productName(item), producer: item.producer })
-                : productName(item)}</option>`,
+                ? t(L.product_value, { product: item.name, producer: item.producer })
+                : item.name}</option>`,
             )}
           </select>
         </label>`
@@ -163,12 +167,12 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
     ${problem ? html`<${ProblemView} problem=${problem} compact />` : null}
     <${JobStatus} job=${job} />
     ${info
-      ? html`<${Report} info=${info} offline=${offline}
+      ? html`<${Report} info=${info} offline=${offline} busy=${busy} onAllYears=${() => check(false, true)}
           onDownload=${(row, variant) =>
             openPlan({
               producer: info.producer,
               store: { id: store.id, name: store.name },
-              title: planTitle(productName(choice), row, variant, areaLabel),
+              title: planTitle(choice.name, row, variant, areaLabel),
               area: {
                 id: area.id,
                 name: areaLabel,
@@ -342,16 +346,6 @@ function PasteCommand({ store, producers, fallback, area, areaLabel, projectArea
   </form>`;
 }
 
-/** The kept report of a query, or `null` while the index keeps none (`404`). */
-async function readReport(query, signal) {
-  try {
-    return await getAvailability(query, { signal });
-  } catch (error) {
-    if (error.problem?.status === 404) return null;
-    throw error;
-  }
-}
-
 function sameQuery(info, query) {
   return (
     info.area.id === query.area_id &&
@@ -362,13 +356,18 @@ function sameQuery(info, query) {
 }
 
 /** The rows of a report with its date and the parts the producer could not check. */
-function Report({ info, offline, onDownload }) {
+function Report({ info, offline, busy, onAllYears, onDownload }) {
   const countries = new Set(info.rows.map((row) => row.country)).size > 1;
   return html`<div class="src-report">
     <p class="src-checked faint">
       <${Tech} value=${[["checked_at", info.checked_at], ["job", info.job_id ?? "–"]]}>
         ${t(L.checked, { date: stamp(info.checked_at) })}</${Tech}>
     </p>
+    ${info.since_year !== null
+      ? html`<p class="hint">${t(L.since_year, { year: info.since_year })}${" "}
+          <button type="button" class="btn ghost sm" disabled=${busy || offline}
+            title=${offline ? L.offline_title : L.all_years_title} onClick=${onAllYears}>${L.all_years}</button></p>`
+      : null}
     ${info.report.failed.map(
       (failure) => html`<p key=${failure.part} class="hint warn">${t(L.failed_part, { part: failure.part, detail: failure.detail })}</p>`,
     )}
@@ -440,7 +439,9 @@ function StoreBadge({ badge }) {
 }
 
 function dimensions(variant) {
-  return [variant.horizontal, variant.resolution, variant.vertical_crs].filter(Boolean).join(" · ");
+  const detail = variant.lod === null ? null : `LOD${variant.lod}`;
+  return [variant.horizontal, variant.resolution, detail, variant.vertical_crs, variant.color]
+    .filter(Boolean).join(" · ");
 }
 
 function variantKey(variant) {

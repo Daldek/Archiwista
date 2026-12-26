@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archiwista"
-version = "0.12.0"
+version = "0.14.0.dev0"
 description = "Local web application for browsing the spatial-data stores that Kartograf writes: catalog, map, file previews, projects with snapshots. Web interface, HTTP API and CLI; never writes to a store."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -27,8 +27,9 @@ dependencies = [
     # memory of `file_footprint` (Kartograf ADR-065; A-ADR-064); 0.12.0 adds the group `sea`
     # and the state territories of five countries and changes nothing the adapter calls
     # (A-ADR-024 erratum 11). The versions the adapter reads are `SUPPORTED_VERSIONS` in
-    # `archiwista.adapter.kartograf` (REL-5.6), `>=0.16.0,<0.17`, from the minor pinned.
-    "kartograf @ git+https://github.com/Daldek/Kartograf@v0.16.0",
+    # `archiwista.adapter.kartograf` (REL-5.6), `>=0.17.0.dev0,<0.18`, from the minor pinned.
+    # While its release is pending: its commit in Nogat's candidate-35 (REL-5.3).
+    "kartograf @ git+https://github.com/Daldek/Kartograf@84f850d96b6e759dd19ced7af3b115b84a2504c2",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.
@@ -81,11 +82,11 @@ dependencies = [
 # adapter's actions, A-ADR-065), and 3.10.1 changes nothing the adapter calls. `[store]`
 # brings `pyarrow` for the
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
-# `archiwista.adapter.obserwator` (REL-5.6), `>=3.14.0,<4`, from the minor pinned (0.9.0 read
+# `archiwista.adapter.obserwator` (REL-5.6), `>=3.15.0.dev0,<4`, from the minor pinned (0.9.0 read
 # `>=3.11.1,<4`: an Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one
 # below 3.11.1 spends hours on FMI's refusals).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.14.0",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@371527d9464e2ffff184901cff9e31a56cdcade5",
 ]
 
 [dependency-groups]
@@ -103,7 +104,7 @@ dev = [
     # A test certificate authority for team mode over TLS (tests/fixtures/team_server.py).
     "trustme>=1.2,<2",
     # The conformance suite of a server (Nogat AGI-6.13).
-    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git@v0.1.0",
+    "tuga[testing] @ git+https://github.com/Daldek/Tuga.git@f8d81baa920f53b2eea13e48db4d48c263012cc9",
 ]
 
 [project.scripts]
@@ -124,6 +125,8 @@ where = ["src"]
 include = ["archiwista*"]
 
 [tool.setuptools.package-data]
+# Nogat's field names (DEV-15.6) and the schemas of Archiwista's own documents.
+"archiwista" = ["vocabulary.json", "schemas/*.schema.json"]
 "archiwista.web" = ["**/*"]
 # The kit's API page of /api/v1/docs/ (Nogat AGI-6.12), byte for byte.
 "archiwista.api" = ["nogat/*"]

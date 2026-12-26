@@ -669,6 +669,7 @@ def run_availability(spec: JobSpec, emit: Emitter) -> JsonObject:
         area_file=area_file,
         countries=area.countries,
         force=bool(spec.params["force"]),
+        all_years=bool(spec.params.get("all_years")),
         on_notice=lambda notice: emit.notice(notice.level, notice.code, notice.message),
     )
     with IndexWriter(spec.index_path) as writer:
@@ -1532,9 +1533,11 @@ def _scan_result(
         "issues_resolved",
     )
     projects = [summary.projects for summary in summaries if summary.projects]
+    # Of every producer's files read again whatever the job asked for (A-ADR-076)
+    full = bool(summaries) and all(summary.mode == "full" for summary in summaries)
     return {
         "store": store,
-        "mode": mode,
+        "mode": "full" if full else mode,
         "segment": segment,
         "seconds": round(sum(summary.seconds for summary in summaries), 3),
         **{name: sum(getattr(s, name) for s in summaries) for name in counts},

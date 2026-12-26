@@ -1044,10 +1044,10 @@ def pages(caller: Caller, query: str) -> list[dict[str, Any]]:
 
 
 def csv_rows(data: bytes) -> list[list[str]]:
-    """Return the rows of a CSV export: UTF-8 with a BOM, CRLF, a header first."""
+    """Return the rows of a CSV export: UTF-8 without a BOM, CRLF, a header first."""
     text = data.decode("utf-8")
-    assert text.startswith("\ufeff") and text.endswith("\r\n")
-    rows = list(csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline="")))
+    assert text.startswith("id,at,") and text.endswith("\r\n")
+    rows = list(csv.reader(io.StringIO(text, newline="")))
     assert rows[0] == list(FIELDS)
     return rows[1:]
 
@@ -1123,12 +1123,16 @@ def test_an_entry_of_a_project_says_where_the_project_lies(tmp_path: Path) -> No
         # Act
         by_place = made.owner.request("GET", f"/log?target={quote(place)}").json()
         by_id = made.owner.request("GET", f"/log?target={project_id(made.directory)}")
+        listed = made.owner.request("GET", "/projects").json()["items"]
 
     # Assert
     assert by_place["items"][0]["action"] == "project.update"
     assert {
         (item["target"], item["target_path"]) for item in by_id.json()["items"]
     } == {(project_id(made.directory), place)}
+    assert {item["project"]: item["id"] for item in listed}[made.project] == (
+        project_id(made.directory)
+    )
 
 
 def test_only_administrators_read_and_export_the_log(tmp_path: Path) -> None:

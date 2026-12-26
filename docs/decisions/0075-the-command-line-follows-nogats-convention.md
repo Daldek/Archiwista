@@ -25,3 +25,5 @@
    file keeps the call as written until its own change.
 
 **Consequences:** A script written for 0.12 works with 0.13 and reads the new form in the warning; `--quiet` leaves the warning out. `--end` of `log list` and `log export` counts the moment itself, where `until` of the route leaves it out.
+
+**Erratum 1 (0.14.0):** the time of the old names is over. `old_names.py`, their reading and their marks in `interface/cli.json` are gone; point 2 describes 0.13. A later renaming brings a table back in the same place.

@@ -13,6 +13,7 @@ import { useApp } from "../context.js";
 import { count, int, plural, size, stamp } from "../format.js";
 import { cards as L } from "../labels/cards.js";
 import { T, t } from "../labels/index.js";
+import { map as M } from "../labels/map.js";
 import { pins } from "../labels/pins.js";
 import { Link, useRoute } from "../router.js";
 import {
@@ -215,6 +216,27 @@ export function DownloadLink({ address, reason = null, member = null }) {
   }
   return html`<a class="btn sm" href=${address} download title=${title}>
     <${Icon} name="download" size=${13} />${label}</a>`;
+}
+
+/**
+ * „Pliki zestawu”: each file of a set (a Shapefile, a MapInfo TAB) to download;
+ * nothing for a single file.
+ *
+ * @param {{members: string[], reason: string|null, address: (member: string) =>
+ *   string}} props - `members`: the names, the main file first; `reason`: as of
+ *   `DownloadLink`.
+ */
+export function SetFiles({ members, reason, address }) {
+  if (members.length < 2) return null;
+  return html`<div class="fc-block">
+    <h4 class="section-title">${L.download.set_files}</h4>
+    <p class="fc-set-files">
+      ${members.map(
+        (name) => html`<${DownloadLink} key=${name} address=${address(name)} reason=${reason}
+          member=${name} />`,
+      )}
+    </p>
+  </div>`;
 }
 
 /**
@@ -561,7 +583,7 @@ function defaultSummary(events) {
 
 /**
  * The summary of a download (`download`): its files by status, each with its
- * size, its failed units and the lines of a row it failed or skipped
+ * size, its failed units (a country of a run in two by its name) and the lines of a row it failed or skipped
  * (`result.calls`, ADR-044), as `archiwista jobs show` says them; with `pin`
  * whether it pinned into its project's group (A-ADR-049 decision 9).
  *
@@ -595,8 +617,8 @@ export function downloadSummary(events) {
       ? html`<div class="job-failed">
           <span class="section-title">${L.job.download_failed}</span>
           <ul>${failed.map(
-            (item) => html`<li key=${`${item.call}/${item.id}`}><${Tech} value=${[["code", item.code ?? "–"], ["reason", item.reason ?? "–"]]}>
-              <span class="mono">${item.id}</span></${Tech}>${item.message ? ` ${item.message}` : ""}</li>`,
+            (item) => html`<li key=${`${item.call}/${item.id}`}><${Tech} value=${[["unit", item.id], ["code", item.code ?? "–"], ["reason", item.reason ?? "–"]]}>
+              ${M.countries[item.id] ?? html`<span class="mono">${item.id}</span>`}</${Tech}>${item.message ? ` ${item.message}` : ""}</li>`,
           )}</ul>
         </div>`
       : null}

@@ -28,6 +28,11 @@ elapse it was due at in ``params.schedule`` (A-ADR-065).
   a new entry, a changed ``when`` and a resumed entry start from the time of
   the change, so a change never starts a run of the past.
 
+A run that failed is tried once more, an hour later, unless the entry's next
+elapse comes sooner (``second_try_at``, Nogat DAT-9.3): the provider's outage of
+a night does not cost a day. The second try is a run of the same elapse
+(``params.schedule.due``), so the job history says that it was made.
+
 ``DownloadScheduler`` runs the planner in a thread beside the scans'
 ``ScanScheduler``: it plans every ``tick_s`` (a minute), follows the changes
 of the settings (``PUT``, ``POST`` and ``DELETE`` of ``/schedule``) and, every
@@ -60,6 +65,7 @@ from archiwista.index import IndexQueries
 from archiwista.jobs.oncalendar import CalendarEvent, parse_calendar
 from archiwista.jobs.supervisor import ACTIVE_STATES, JobRecord, JobSupervisor
 from archiwista.messages import message
+from archiwista.nogat_http import second_try
 from archiwista.services.actions import start
 from archiwista.sources import CommandCall
 from archiwista.sources.registry import PluginRegistry
@@ -152,6 +158,44 @@ class Refusal:
 
     due: datetime
     detail: str
+
+
+def second_try_at(
+    entry: ScheduleEntry, run: JobRecord, before: JobRecord | None
+) -> datetime | None:
+    """Return when a failed run of an entry is tried once more.
+
+    Parameters
+    ----------
+    entry : ScheduleEntry
+        The entry of the schedule in effect.
+    run : JobRecord
+        Its newest run.
+    before : JobRecord or None
+        The run asked for before that one.
+
+    Returns
+    -------
+    datetime or None
+        An hour after the failure; ``None`` for a run that did not fail, that a
+        person started or that was the second try itself, for a paused entry, and
+        when the entry's next elapse comes no later.
+    """
+    if (
+        not entry.enabled
+        or run.actor_kind != "scheduler"
+        or run.state != "failed"
+        or run.finished_at is None
+        or (before is not None and _due(before) == _due(run))
+    ):
+        return None
+    ended = run.finished_at
+    return second_try(ended, parse_calendar(entry.when).next_after(ended))
+
+
+def _due(run: JobRecord) -> object:
+    """Return the elapse a run of a schedule entry was due at, as the job names it."""
+    return run.params["schedule"].get("due")
 
 
 class RunPlanner:
@@ -304,6 +348,8 @@ class DownloadScheduler:
         the request of ``archiwista schedule reload``.
     authorizer : Authorizer
         Decides the scheduler's permission to write the stores.
+    on_refused : Callable[[str], None] or None, optional
+        Called with the id of an entry whose run could not start.
     state : StateStore or None, optional
         The action log, which gets a reload of the file (``schedule.update``
         of the scheduler); nothing is logged without it.
@@ -323,6 +369,7 @@ class DownloadScheduler:
         *,
         paths: AppPaths,
         authorizer: Authorizer,
+        on_refused: Callable[[str], None] | None = None,
         state: StateStore | None = None,
         tick_s: float = TICK_S,
         poll_s: float = POLL_S,
@@ -333,6 +380,7 @@ class DownloadScheduler:
         self._registry = registry
         self._paths = paths
         self._authorizer = authorizer
+        self._on_refused = on_refused
         self._state = state
         self._tick_s = tick_s
         self._poll_s = poll_s
@@ -391,6 +439,7 @@ class DownloadScheduler:
             The jobs started.
         """
         moment = now or self._clock()
+        entries = self._settings.get().schedule
         runs = self._jobs.schedule_runs()
         active = {
             entry
@@ -398,13 +447,46 @@ class DownloadScheduler:
             if found and found[0].state in ACTIVE_STATES
         }
         with self._lock:
-            planned = self._planner.due(moment, active)
+            planned = [
+                *self._planner.due(moment, active),
+                *self._second_tries(entries, runs, active, moment),
+            ]
         started = []
         for run in planned:
             job = self._start_run(run)
             if job is not None:
                 started.append(job)
         return tuple(started)
+
+    def _second_tries(
+        self,
+        entries: Sequence[ScheduleEntry],
+        runs: Mapping[str, tuple[JobRecord, ...]],
+        active: Collection[str],
+        now: datetime,
+    ) -> list[PlannedRun]:
+        """Return the failed runs whose second try is due at ``now``.
+
+        A try the supervisor or the producer refused is not asked for again, and
+        one whose time passed while the server was down gives way to the elapse
+        that came since. An entry waits while a run of its ``after`` goes on.
+        """
+        planned = []
+        for entry in entries:
+            run, before = (*runs.get(entry.id, ()), None, None)[:2]
+            at = None if run is None else second_try_at(entry, run, before)
+            if run is None or at is None or at > now or entry.after in active:
+                continue
+            due = datetime.fromisoformat(str(_due(run)))
+            refused = self._refusals.get(entry.id)
+            following = parse_calendar(entry.when).next_after(at)
+            if (refused is not None and refused.due == due) or (
+                following is not None and following <= now
+            ):
+                continue
+            logger.info("Run of %s that failed is tried once more", entry.id)
+            planned.append(PlannedRun(entry, due))
+        return planned
 
     def waiting(self) -> Mapping[str, datetime]:
         """Return the entries due but waiting for their ``after``, and since when."""
@@ -459,6 +541,8 @@ class DownloadScheduler:
             logger.warning("Scheduled run of %s not started: %s", entry.id, error)
             with self._lock:
                 self._refusals[entry.id] = Refusal(run.due, str(error))
+            if self._on_refused is not None:
+                self._on_refused(entry.id)
             return None
         logger.info("Scheduled run of %s started as job %s", entry.id, job.id)
         with self._lock:

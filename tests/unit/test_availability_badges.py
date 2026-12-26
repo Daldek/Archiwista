@@ -7,6 +7,7 @@ survey work, which a version keeps as ``survey_work_id``. The expected
 counts are worked out from the versions each test writes.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -77,7 +78,7 @@ def _version(
     seed: int,
     *,
     year: int = 2022,
-    work: str = "D",
+    work: str | None = "D",
     dataset: str = DATASET,
     vertical_crs: str | None = None,
 ) -> SourceEntry:
@@ -161,6 +162,36 @@ def test_summary_badge_is_all_or_none_and_absent_without_a_store(
     assert [row.local for row in unasked] == [None, None]
 
 
+def test_summary_counts_a_tile_without_a_survey_work_by_its_file(
+    index: tuple[IndexWriter, IndexQueries],
+) -> None:
+    """LAZ tiles written before Kartograf recorded the survey work name none.
+
+    S1 is the file of the report's record; S2 one of another flight of the year.
+    """
+    writer, queries = index
+    combination = _combination(2022, "D")
+    asked = replace(
+        combination,
+        sheet_records=tuple(
+            replace(record, file_name=f"{record.sheet}.asc")
+            if record.sheet == "S1"
+            else replace(record, file_name=f"other_{record.sheet}.asc")
+            for record in combination.sheet_records
+        ),
+    )
+    write_pass(
+        writer,
+        [_version("S1", 1, work=None), _version("S2", 2, work=None)],
+        full=True,
+    )
+
+    (row,) = summary(queries, _report(asked), store=STORE)
+
+    assert row.local is not None
+    assert (row.local.units, row.local.of) == (1, 4)
+
+
 @pytest.mark.parametrize(
     ("asked", "held"),
     [("EVRF2007", 3), ("Bpv", 2), ("KRON86", 1), ("Amsterdam", 4)],
@@ -190,3 +221,49 @@ def test_summary_counts_no_version_in_another_height_system(
 
     assert row.local is not None
     assert row.local.units == held
+
+
+def test_summary_counts_a_package_in_the_segment_of_its_format(
+    index: tuple[IndexWriter, IndexQueries],
+) -> None:
+    """The GPKG and the SHP of a county are one dataset, so the segment decides.
+
+    1261 has the GeoPackage, 1206 only the SHP, 1219 nothing: 1 of 3 units.
+    """
+    writer, queries = index
+    dataset = "pl.gugik.bdot10k"
+    write_pass(
+        writer,
+        [
+            version(
+                f"landcover/pl_bdot10k_{kind}/teryt/{unit}.{ext}",
+                f"2026-05-01_{seed}",
+                seed,
+                dataset=dataset,
+                data_year=2026,
+            )
+            for seed, (kind, unit, ext) in enumerate(
+                (("gpkg", "1261", "gpkg"), ("shp", "1206", "zip")), start=1
+            )
+        ],
+        full=True,
+    )
+    current = replace(
+        _combination(2022, "D"),
+        product="bdot10k",
+        source=dataset,
+        year=None,
+        vertical_crs=None,
+        format="GPKG",
+        campaigns=(),
+        sheets_full=("1261", "1206", "1219"),
+        sheets_partial=(),
+        sheet_records=(),
+        segment="landcover/pl_bdot10k_gpkg",
+        units=True,
+    )
+
+    (row,) = summary(queries, _report(current), store=STORE)
+
+    assert row.local is not None
+    assert (row.local.units, row.local.of) == (1, 3)

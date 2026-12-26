@@ -99,10 +99,10 @@ def test_a_point_of_the_map_opens_its_card(
     query = f"/map/stations?bbox={WORLD}&dataset={DAILY}&kind=hydro"
     (gauge,) = api(page, query)["items"]
     answer = card_answer(page, RABA)
-    centre = f"{gauge['lon']},{gauge['lat']}"
+    centre = f"{gauge['longitude']},{gauge['latitude']}"
     page.goto(address(served, view="map", product="hydro", center=centre, zoom="9"))
     expect(page.locator(".map-count")).to_have_text("1 stacja w widoku")
-    point = screen_point(page, gauge["lon"], gauge["lat"])
+    point = screen_point(page, gauge["longitude"], gauge["latitude"])
     tooltip = page.locator(".map-tooltip")
 
     # Act
@@ -266,7 +266,7 @@ def test_a_station_without_a_position_has_its_reason_and_no_map_action(
     assert reason.startswith("Bez położenia: źródło podaje 0,0\n")
     assert actions == 0
     lon, lat = (float(value) for value in opened["center"].split(","))
-    assert (round(lon, 4), round(lat, 4)) == (located["lon"], located["lat"])
+    assert (round(lon, 4), round(lat, 4)) == (located["longitude"], located["latitude"])
     assert (opened["product"], opened["store"], float(opened["zoom"])) == (
         "hydro",
         STORE,

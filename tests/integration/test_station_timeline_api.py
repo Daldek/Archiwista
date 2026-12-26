@@ -42,6 +42,7 @@ RABA = "149190310"
 STATION_FIELDS = (
     "store",
     "provider",
+    "station_code",
     "code",
     "name",
     "kind",

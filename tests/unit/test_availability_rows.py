@@ -5,10 +5,14 @@ areas of the report the test builds (SPEC 13 v0.3 criterion 3), so a test
 never asks the code under test what to expect.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 
+from archiwista.api.models_availability import coverage_text
+from archiwista.messages import language
 from archiwista.services.availability import (
     NO_DATA,
     AvailabilityRow,
@@ -590,3 +594,73 @@ def test_rows_of_a_border_area_measure_each_country_on_its_own_land() -> None:
         "TIFF",
         5_000_000,
     )
+
+
+def _units(
+    year: int | None, file_format: str, full: int, missing: int, **fields: Any
+) -> AvailabilityCombination:
+    """Return a combination of packages: ``full`` counties have one, others none."""
+    codes = tuple(f"12{number:02d}" for number in range(1, full + missing + 1))
+    item = _combination(
+        year,
+        "PL-1992",
+        complete=not missing,
+        full_m2=LAND_M2 * full / (full + missing),
+        records=(),
+        resolution=None,
+        file_format=file_format,
+        sheets_missing=codes[full:],
+        size_bytes=100 * full,
+    )
+    return replace(
+        item, sheets_full=codes[:full], vertical_crs=None, units=True, **fields
+    )
+
+
+def test_rows_of_packages_count_units_and_take_a_ready_format() -> None:
+    """3 of 4 counties have the GML of 2024 and all the SHP; one has 2023, none 2022."""
+    found = rows(
+        _report(
+            _units(None, "GPKG", 4, 0),
+            _units(None, "SHP", 4, 0),
+            _units(2024, "GML", 3, 1),
+            _units(2023, "GML", 1, 3),
+            _units(2022, "GML", 0, 4),
+        )
+    )
+
+    with language("pl"):
+        texts = [(row.year, coverage_text(row.label)) for row in found]
+    assert texts == [
+        (None, "pełne"),
+        (2024, "częściowe · 3/4 jedn."),
+        (2023, "częściowe · 1/4 jedn."),
+        (2022, "brak danych"),
+    ]
+    current = found[0].variants[0]
+    assert (current.formats, current.default_format) == (("GPKG", "SHP"), "GPKG")
+    assert (found[1].variants[0].default_format, found[1].variants[0].size_bytes) == (
+        "GML",
+        300,
+    )
+
+
+def test_rows_of_images_keep_colours_apart_and_prefer_one_with_a_command() -> None:
+    """CIR at 0.1 m is finer, but the producer downloads only RGB."""
+    image = _combination(
+        2024,
+        "PL-1992",
+        complete=True,
+        full_m2=LAND_M2,
+        records=_records("A", "S1"),
+        resolution="0.25m",
+        file_format="TIFF",
+    )
+    rgb = replace(image, vertical_crs=None, color="RGB", commands=("imagery download",))
+    cir = replace(image, vertical_crs=None, color="CIR", resolution="0.1m")
+
+    (row,) = rows(_report(cir, rgb))
+    (only,) = rows(_report(cir, rgb), fixed=VariantFilter(color="CIR"))
+
+    assert [item.combination.color for item in row.variants] == ["RGB", "CIR"]
+    assert [item.combination.color for item in only.variants] == ["CIR"]

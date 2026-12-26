@@ -28,11 +28,23 @@ MESSAGES = {
         "no data (only {variables})",
         "brak danych (tylko {variables})",
     ),
+    "label_no_data_others_few": Text(
+        "no data ({count} other variables have some)",
+        "brak danych (mają je {count} inne zmienne)",
+    ),
+    "label_no_data_others_many": Text(
+        "no data ({count} other variables have some)",
+        "brak danych (ma je {count} innych zmiennych)",
+    ),
     "label_unknown": Text("unknown", "nieznane"),
     "label_unknown_years": Text(
         "{label} · unknown: {years}",
         "{label} · nieznane: {years}",
     ),
+    "variable_of_period": Text("{name}, {period}", "{name}, {period}"),
+    "period_winter": Text("winter half-year", "półrocze zimowe"),
+    "period_summer": Text("summer half-year", "półrocze letnie"),
+    "period_annual": Text("year", "rok"),
     "years_one": Text("{count} year", "{count} rok"),
     "years_few": Text("{count} years", "{count} lata"),
     "years_many": Text("{count} years", "{count} lat"),

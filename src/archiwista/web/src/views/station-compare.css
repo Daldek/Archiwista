@@ -1,6 +1,8 @@
 /* The comparison of stations (views/station-compare.js): panels stacked one above another,
    the time axis's labels under the last; the plots are the chart's (station.css, `sch-*`). */
 .scmp { max-width: 1200px; display: grid; gap: 10px; align-content: start; }
+/* The table of facts scrolls in its own frame; the page stays as wide as a phone. */
+.scmp > * { min-width: 0; }
 .scmp-head { display: grid; gap: 2px; }
 .scmp-head .view-title { margin: 0; font-size: var(--text-lg); }
 .scmp-lead { margin: 0; font-size: var(--text-base); }

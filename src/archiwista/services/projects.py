@@ -63,11 +63,13 @@ from archiwista.index import (
     ProjectPinRef,
     ProjectRecord,
     ProjectRef,
+    SegmentRef,
 )
 from archiwista.index.projects import MAX_PROJECT_DEPTH, record_project
 from archiwista.jobs import JobSupervisor
 from archiwista.messages import label, message
 from archiwista.paths import resolve_indexed_path
+from archiwista.product_names import product_name
 from archiwista.project_layout import LAYOUT_MEMBER, layout_of
 from archiwista.projects import (
     PROJECT_FILE,
@@ -883,7 +885,7 @@ def _export_items(
                 label=version.label or pin.label,
                 sha256=version.sha256 or pin.sha256,
                 sets=tuple(sets[identity]),
-                product=_product_text(product, summary.name),
+                product=_product_text(pin.producer, product, summary),
                 year=version.data_year,
                 crs=version.horizontal_crs or detail.native_crs,
                 vertical_crs=version.vertical_crs,
@@ -891,6 +893,7 @@ def _export_items(
                     origins.of(pin.producer, pin.version, detail.segment.segment),
                     detail.attribution,
                 ),
+                values=detail.values,
             )
         )
     return items, no_store, missing
@@ -920,13 +923,14 @@ class _ExportFolders:
         return folder_name(named or product, producer)
 
 
-def _product_text(product: str | None, name: str | None) -> str | None:
-    """Return a product as ``README.txt`` names it: its id and name for people."""
-    if product is None:
+def _product_text(
+    producer: str, product: str | None, segment: SegmentRef
+) -> str | None:
+    """Return a product as ``README.txt`` names it: its Polish name and its segment."""
+    name = product_name(producer, product, "pl") or segment.name
+    if segment.segment is None or segment.segment == name:
         return name
-    if name is None or name == product:
-        return product
-    return f"{product} ({name})"
+    return f"{name} ({segment.segment})"
 
 
 def written_root(store_root: Path, directory: Path, *, relative: bool) -> str:

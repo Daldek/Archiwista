@@ -21,8 +21,9 @@ import { int, stamp } from "../format.js";
 import { useResource } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { log as L } from "../labels/log.js";
+import { useProjectNames } from "../project-names.js";
 import { setParams } from "../router.js";
-import { html, Icon, loadStylesheet, ProblemView, Spinner, useEffect, useId, useState } from "../ui.js";
+import { html, Icon, loadStylesheet, ProblemView, Spinner, Tech, useEffect, useId, useState } from "../ui.js";
 import { actorName, Badge, loadCardStyles } from "./cards.js";
 
 await Promise.all([loadCardStyles(), loadStylesheet(new URL("./log.css", import.meta.url))]);
@@ -59,11 +60,12 @@ export default function LogView({ route }) {
     (signal) => getLog({ ...filters, limit: PAGE, cursor }, { signal }).then((data) => ({ ...data, depth })),
     [key, cursor],
   );
+  const projectNames = useProjectNames();
   const refused = page.error?.problem?.status === 403;
   let body;
   if (page.error) body = html`<${ProblemView} problem=${page.error.problem} />`;
   else if (page.data) {
-    body = html`<${Entries} page=${page.data} busy=${page.loading}
+    body = html`<${Entries} page=${page.data} busy=${page.loading} projectNames=${projectNames}
       retention=${settings?.action_log_retention_days ?? null}
       onOlder=${() => setPaging({ key, cursors: [...cursors, page.data.next_cursor] })}
       onNewer=${() => setPaging({ key, cursors: cursors.slice(0, -1) })} />`;
@@ -180,10 +182,11 @@ function Export({ filters, onExported }) {
  * · starsze niż 365 dni są usuwane” with „Wstecz” and „Dalej”.
  *
  * @param {{page: import("../types.js").ActionPage & {depth: number}, busy: boolean,
- *   retention: number|null, onOlder: () => void, onNewer: () => void}} props -
- *   `depth`: the pages before this one.
+ *   projectNames: ReturnType<typeof useProjectNames>, retention: number|null,
+ *   onOlder: () => void, onNewer: () => void}} props - `depth`: the pages before
+ *   this one.
  */
-function Entries({ page, busy, retention, onOlder, onNewer }) {
+function Entries({ page, busy, projectNames, retention, onOlder, onNewer }) {
   const [open, setOpen] = useState(null);
   const first = page.depth * PAGE + 1;
   const line = [
@@ -204,7 +207,7 @@ function Entries({ page, busy, retention, onOlder, onNewer }) {
               <th scope="col">${L.table.client}</th>
             </tr></thead>
             <tbody>${page.items.map(
-              (entry) => html`<${Row} key=${entry.id} entry=${entry} open=${open === entry.id}
+              (entry) => html`<${Row} key=${entry.id} entry=${entry} projectNames=${projectNames} open=${open === entry.id}
                 onToggle=${() => setOpen(open === entry.id ? null : entry.id)} />`,
             )}</tbody>
           </table>
@@ -229,9 +232,10 @@ function Entries({ page, busy, retention, onOlder, onNewer }) {
 /**
  * An entry of the log and, opened, what it changed.
  *
- * @param {{entry: import("../types.js").ActionEntry, open: boolean, onToggle: () => void}} props
+ * @param {{entry: import("../types.js").ActionEntry, projectNames: ReturnType<typeof useProjectNames>,
+ *   open: boolean, onToggle: () => void}} props
  */
-function Row({ entry, open, onToggle }) {
+function Row({ entry, projectNames, open, onToggle }) {
   const detailsId = `log-entry-${entry.id}`;
   const label = t(L.table.open, { id: entry.id });
   return html`<tr class=${open ? "log-row open" : "log-row"} data-entry=${entry.id}
@@ -247,13 +251,27 @@ function Row({ entry, open, onToggle }) {
       </td>
       <td>${who(entry)}</td>
       <td>${what(entry)}</td>
-      <td class="mono log-target">${entry.target_path ?? entry.target}</td>
+      <td class="log-target"><${Target} entry=${entry} projectNames=${projectNames} /></td>
       <td><${Badge} level=${LEVELS[entry.outcome] ?? "plain"}>${L.outcomes[entry.outcome] ?? entry.outcome}</${Badge}></td>
       <td class="mono nw">${origin(entry)}</td>
     </tr>
     ${open
       ? html`<tr class="log-details-row" id=${detailsId}><td colspan="6"><${Details} entry=${entry} /></td></tr>`
       : null}`;
+}
+
+/**
+ * What an action was about: a project by its name, with its directory one click away,
+ * else the target as the log has it; of a job also the project it works on.
+ */
+function Target({ entry, projectNames }) {
+  const target = entry.target_path ?? entry.target;
+  const name = projectNames.byId(entry.target);
+  if (name) return html`<${Tech} value=${[["target", target]]}>${name}</${Tech}>`;
+  const project = entry.details?.project;
+  if (typeof project !== "string") return html`<span class="mono">${target}</span>`;
+  const about = t(L.table.project, { project: projectNames.byAddress(project) ?? project });
+  return html`<span class="mono">${target}</span> <span class="faint">${about}</span>`;
 }
 
 /** What a row opens: the state before and after, the details, the session, the kind and the address. */

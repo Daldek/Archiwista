@@ -117,29 +117,11 @@ def _app(directory: Path) -> Any:
 
 
 def _cli(reference: ModuleType) -> dict[str, Any]:
-    """Read the tree of ``archiwista``, the old names of AGI-3.20 marked in it."""
+    """Read the tree of ``archiwista``."""
     from archiwista.cli import build_parser
-    from archiwista.command_line import choices
-    from archiwista.old_names import OLD_COMMANDS, OLD_FORMS, REMOVED_IN
 
-    program = build_parser()
-    for name, form in OLD_FORMS.items():
-        parser: argparse.ArgumentParser = program
-        for word in name.split(" "):
-            parser = choices(parser)[word]
-        for old, new in form.options.items():
-            if old in parser._option_string_actions:
-                continue  # ``--version`` is also the program's
-            boolean = parser._option_string_actions[new].nargs == 0
-            action: Any = parser.add_argument(
-                old, action="store_true" if boolean else "store", help=argparse.SUPPRESS
-            )
-            action.old_names = {old: new}
     snapshot: dict[str, Any] = reference.read_cli(
-        "archiwista",
-        argparse_programs={"archiwista": program},
-        old_commands={"archiwista": OLD_COMMANDS},
-        removed_in=REMOVED_IN,
+        "archiwista", argparse_programs={"archiwista": build_parser()}
     )
     return snapshot
 
@@ -183,28 +165,26 @@ def calls(openapi: dict[str, Any]) -> dict[str, Any]:
     written by a person, so no fixed list of them exists; Archiwista's API shows
     their forms as the examples of its OpenAPI document (a set's calls, an action, a
     schedule entry), which are taken here. Beside them are the commands
-    Archiwista's adapters name in their code: Kartograf's availability report with
+    Archiwista's adapters name in their code: Kartograf's availability reports with
     the options it passes, and Obserwator's download into a raw root with the options
     Archiwista sets beside a person's.
     """
-    from archiwista.adapter.kartograf.actions import AVAILABILITY_COMMAND
+    from archiwista.adapter.kartograf.actions import availability_calls
     from archiwista.adapter.obserwator.actions import BESIDE_OPTIONS, STORE_COMMANDS
 
     commands = [
         {"producer": line.split(" ", 1)[0], "line": line}
         for line in _example_lines(openapi)
     ]
-    # The options of ``check_availability`` (``adapter/kartograf/actions.py``).
-    availability = ("product", "country", "geometry")
-    commands.append(
+    commands += [
         {
             "producer": "kartograf",
             "line": " ".join(
-                ["kartograf", AVAILABILITY_COMMAND]
-                + [f"--{name.replace('_', '-')}" for name in availability]
+                ["kartograf", command] + [f"--{option}" for option in options]
             ),
         }
-    )
+        for command, options in availability_calls()
+    ]
     for command in STORE_COMMANDS:
         options = [f"--{name.replace('_', '-')}" for name in sorted(BESIDE_OPTIONS)]
         commands.append(

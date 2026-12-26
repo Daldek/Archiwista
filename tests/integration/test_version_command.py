@@ -11,6 +11,7 @@ the project files, or refuses when one of them cannot be read (A-ADR-072).
 """
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
@@ -306,6 +307,7 @@ def test_pinned_versions_lists_exactly_what_the_projects_pin(
     paths = _pinning_projects(tmp_path)
     projects = tmp_path / "projekty"
     before = {path: path.read_bytes() for path in projects.rglob("*") if path.is_file()}
+    started = datetime.now(UTC).replace(microsecond=0)
 
     # Act
     code, out, err = _pinned(capsys, paths, "--json")
@@ -314,6 +316,8 @@ def test_pinned_versions_lists_exactly_what_the_projects_pin(
     # Assert
     assert code == 0, err
     listed = json.loads(out)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", listed["listed_at"])
+    assert started <= datetime.fromisoformat(listed["listed_at"]) <= datetime.now(UTC)
     raba, skawa = (
         {"id": None, "name": name, "path": str(projects / name)}
         for name in ("raba", "skawa")
@@ -378,6 +382,26 @@ def test_pinned_versions_of_a_store_not_configured_here_are_listed_too(
     ]
     assert (elsewhere["store"], elsewhere["root"]) == (None, None)
     assert f"{elsewhere['version']}/{elsewhere['file']}" == SERIES
+
+
+def test_pinned_versions_without_a_project_directory_are_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An empty list would tell a script that nothing is pinned."""
+    paths = _pinning_projects(tmp_path)
+    store = ConfigStore(paths.config_file)
+    store.save(store.load().model_copy(update={"project_dirs": ()}))
+
+    code, out, err = _pinned(capsys, paths, "--json")
+
+    document = refusal(out, err, code)
+    assert out == ""
+    assert (document["code"], document["details"]["reason"], document["exit_code"]) == (
+        "data_error",
+        "no_project_dirs",
+        7,
+    )
+    assert "project_dirs" in document["hint"]
 
 
 @pytest.mark.parametrize("broken", ["invalid", "newer", "linked out", "out of reach"])

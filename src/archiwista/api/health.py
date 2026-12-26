@@ -44,6 +44,7 @@ from archiwista.sources.registry import (
     PluginRegistry,
     read_availability_products,
     read_default_root,
+    read_product_name,
 )
 
 router = APIRouter(tags=["health"])
@@ -84,7 +85,10 @@ def source_list(registry: PluginRegistry) -> SourceList:
                 None
                 if data_root is None
                 else _root_info(producer, data_root, data=True),
-                read_availability_products(registry, producer),
+                {
+                    product: read_product_name(registry, producer, product) or product
+                    for product in read_availability_products(registry, producer)
+                },
             )
         )
     return SourceList(items=items)

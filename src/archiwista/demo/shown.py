@@ -55,7 +55,7 @@ _STALE = _fields("stale", stale_stores=_fields("store status indexed_at"))
 _LINES = _fields("attribution terms_notice")
 _CRS = _fields("horizontal vertical")
 _LOCATION = _fields("kind reason source")
-_SEGMENT = _fields("country dataset_key known label path producer product")
+_SEGMENT = _fields("country dataset_key known label path producer product product_name")
 _VERSION = _fields(
     "data_date data_year full_sheet is_current is_full_sheet label label_source path"
     " publication ref resolution sha256 size_bytes state tier",

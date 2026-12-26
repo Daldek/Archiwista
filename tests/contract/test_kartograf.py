@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import fields, replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import kartograf
@@ -279,6 +280,34 @@ def test_kartograf_exports_store_records_with_fields(name: str) -> None:
     assert STORE_RECORDS[name] <= names
 
 
+@pytest.mark.parametrize(
+    ("polish", "name"),
+    [
+        ({"name_pl": "BDOT10k - baza danych"}, "BDOT10k - baza danych"),
+        ({}, "BDOT10k - database"),
+    ],
+)
+def test_a_segment_has_the_polish_name_of_a_kartograf_that_gives_one(
+    adapter: KartografAdapter,
+    monkeypatch: pytest.MonkeyPatch,
+    polish: dict[str, str],
+    name: str,
+) -> None:
+    """An older Kartograf names a segment in English alone."""
+    info = SimpleNamespace(
+        segment="landcover/pl_bdot10k_gpkg",
+        product="bdot10k",
+        country="PL",
+        dataset_key="pl.gugik.bdot10k",
+        name="BDOT10k - database",
+        known=True,
+        **polish,
+    )
+    monkeypatch.setattr(adapter_module, "describe_segment", lambda _: info)
+
+    assert adapter.describe_segment(info.segment).name == name
+
+
 def test_kartograf_bbox_and_pinned_transform_shape() -> None:
     """BBox keeps its five values; a pinned operation names its accuracy."""
     pinned = kartograf.pinned_transform("EPSG:2180", "EPSG:4326")
@@ -296,19 +325,19 @@ def test_installed_kartograf_within_supported_range() -> None:
     assert supported.contains(Version(kartograf.__version__), prereleases=True)
 
 
-def test_the_supported_range_is_kartograf_0_16() -> None:
-    """Kartograf 0.16.x is inside the range; 0.15.x and 0.16's dev builds are not.
+def test_the_supported_range_is_kartograf_0_17() -> None:
+    """Kartograf 0.17 and its development versions are inside the range, no other.
 
     Kartograf 0.10 has no ``UnitExtent`` and no footprint ``unit`` and ``outline``
-    (A-ADR-064); Archiwista pins a tag of 0.16, so the range starts at
-    0.16.0 (REL-5.6).
+    (A-ADR-064); while the release of 0.17 is pending the range starts at its
+    development versions (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("0.15.4"), prereleases=True)
-    assert not supported.contains(Version("0.16.0.dev0"), prereleases=True)
-    assert supported.contains(Version("0.16.0"), prereleases=True)
-    assert not supported.contains(Version("0.17.0.dev0"), prereleases=True)
+    assert not supported.contains(Version("0.16.0"), prereleases=True)
+    assert supported.contains(Version("0.17.0.dev0"), prereleases=True)
+    assert supported.contains(Version("0.17.0"), prereleases=True)
+    assert not supported.contains(Version("0.18.0.dev0"), prereleases=True)
 
 
 def test_adapter_entries_match_iter_store(
@@ -363,12 +392,13 @@ def test_adapter_carries_the_common_core_of_the_sidecar(
     for path, meta in found.items():
         sidecar = raw[path].sidecar
         assert sidecar is not None
-        assert (meta.provider, meta.producer_version) == (
-            sidecar.provider,
-            sidecar.kartograf_version,
+        assert meta.producer_version == sidecar.kartograf_version
+        parts = (meta.dataset_key or "").split(".")
+        assert meta.provider == (
+            parts[1].upper() if len(parts) == 3 else sidecar.provider
         )
         assert meta.written_by == ("kartograf" if sidecar.kartograf_version else None)
-    assert {meta.provider for meta in found.values()} >= {"GUGiK", "CUZK"}
+    assert {meta.provider for meta in found.values()} >= {"GUGIK", "CUZK"}
     assert {meta.producer_version for meta in found.values()} >= {
         kartograf.__version__,
         LEGACY_KARTOGRAF,
@@ -783,23 +813,16 @@ def test_sheet_grid_outlines_each_zone_on_its_own_side(
     )
 
 
-def test_every_product_of_several_countries_has_a_name(
+def test_a_segment_is_named_in_polish_with_the_words_of_its_variant(
     adapter: KartografAdapter,
 ) -> None:
-    """Kartograf's own list of sources: none is left to be named after a dataset."""
-    listing = " list-sources"
-    commands = [command.name for command in kartograf.list_commands().commands]
-    groups = [name.removesuffix(listing) for name in commands if name.endswith(listing)]
-    countries: dict[str, set[str]] = {}
-    for group in groups:
-        for source in kartograf.list_sources(group=group).sources:
-            countries.setdefault(source.product, set()).add(source.country)
-    shared = {product for product, held in countries.items() if len(held) > 1}
+    """Kartograf's Polish name of the dataset; ``clay`` and ``mean`` in words."""
+    clay = adapter.describe_segment("soil/global_soilgrids_clay_0-5cm_mean")
+    topography = adapter.describe_segment("landcover/pl_bdot10k_gpkg")
 
-    named = {product for product in countries if adapter.product_name(product)}
-
-    assert "nmt" in shared
-    assert named == shared
+    assert clay.name.startswith("SoilGrids - ")
+    assert clay.name.endswith(" · zawartość iłu · 0–5 cm · średnia")
+    assert topography.name == "BDOT10k - baza danych obiektów topograficznych · GPKG"
 
 
 def test_countries_of_a_border_area(adapter: KartografAdapter) -> None:
