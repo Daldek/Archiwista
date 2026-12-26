@@ -228,17 +228,17 @@ def test_installed_obserwator_within_supported_range() -> None:
     )
 
 
-def test_the_supported_range_starts_at_the_builds_of_obserwator_3_14() -> None:
-    """Obserwator below 3.14 is outside the range, its 3.x from it on inside.
+def test_the_supported_range_starts_at_obserwator_3_14_0() -> None:
+    """Obserwator below 3.14.0 is outside the range, its 3.x from it on inside.
 
     An Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one below
-    3.11.1 spends hours on FMI's refusals; while the release of 3.14 is pending the
-    range starts at its development versions (REL-5.6).
+    3.11.1 spends hours on FMI's refusals; Archiwista pins a tag of 3.14, so the
+    range starts at 3.14.0 (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("3.13.0"), prereleases=True)
-    assert supported.contains(Version("3.14.0.dev0"), prereleases=True)
+    assert not supported.contains(Version("3.13.1"), prereleases=True)
+    assert not supported.contains(Version("3.14.0.dev0"), prereleases=True)
     assert supported.contains(Version("3.14.0"), prereleases=True)
     assert not supported.contains(Version("4.0.0.dev0"), prereleases=True)
 

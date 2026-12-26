@@ -5,7 +5,7 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.12.0] - 2026-12-26
 
 ### Changed
 
@@ -69,8 +69,8 @@ command-line interface may change.
   in Polish, as a preview does.
 - „Polecenia producenta” of the Store view sets each data set beside its checkbox, as the
   schedule does; the boxes stood in the middle, above the names.
-- Archiwista reads Kartograf `>=0.16.0.dev0,<0.17` and Obserwator `>=3.14.0.dev0,<4`: the releases it
-  is written for and, until they are out, their development versions. An older or a newer one is
+- Archiwista reads Kartograf `>=0.16.0,<0.17` and Obserwator `>=3.14.0,<4`, the releases it is written
+  for, and pins their tags `v0.16.0` and `v3.14.0`. An older or a newer one is
   `incompatible`, as before.
 
 ### Fixed
