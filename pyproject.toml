@@ -86,7 +86,7 @@ dependencies = [
 # `>=3.11.1,<4`: an Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one
 # below 3.11.1 spends hours on FMI's refusals).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@b27e5380f5322f07a41ed2cdcb999b73a914ab0f",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@201fba993f2a686dbff42c8f4e64fee8fbb48a07",
 ]
 
 [dependency-groups]
