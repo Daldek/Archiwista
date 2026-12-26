@@ -145,7 +145,7 @@ class KartografAdapter:
     ``actions.py``), ``AreaCommandAdapter`` (an area of Archiwista as a
     command's ``geometry``, ``actions.py``), ``VersionCommandAdapter``
     (``command_for_file``, ``actions.py``), ``ExportFolderAdapter`` and
-    ``ProductNameAdapter`` and ``RenamedCallAdapter`` (``write_command_line``,
+    ``ProductNameAdapter`` and ``RenamedCallAdapter`` (``former_names``,
     ``actions.py``). All methods may run in several threads at once; one
     iterator of ``iter_entries`` belongs to one thread.
     """
@@ -614,7 +614,7 @@ class KartografAdapter:
         return actions.command_for_version(version, root=root)
 
     def current_call(self, call: CommandCall) -> CommandCall:
-        """Return a call under Kartograf's names now (``write_command_line``)."""
+        """Return a call under Kartograf's names now (``former_names``)."""
         return actions.current_call(call)
 
     def with_area(

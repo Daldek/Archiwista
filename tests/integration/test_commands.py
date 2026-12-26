@@ -547,6 +547,35 @@ def _cli(
     return refusal(captured.out, captured.err, code)
 
 
+@pytest.mark.parametrize(
+    ("command", "options"),
+    [
+        ("soil hsg", {"depth": "0-5cm"}),
+        ("landcover download", {"product": "bdot10k"}),
+    ],
+)
+def test_a_call_a_project_kept_under_former_names_is_checked_and_written(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    options: dict[str, object],
+) -> None:
+    """``bbox_crs`` of a project of 0.12: ``validate`` passes, ``format`` has a line."""
+    paths = _kartograf_paths(tmp_path)
+    registry = load_registry(cache_dir=paths.cache_dir)
+    box = {"bbox": [566470, 241565, 569430, 245685]}
+    kept = json.dumps({**options, **box, "bbox_crs": "EPSG:2180"})
+    call = ("--producer", "kartograf", "--command", command, "--options", kept)
+
+    with no_network() as attempts:
+        checked = _cli(capsys, paths, registry, "validate", *call, "--store", "zespol")
+        line = _cli(capsys, paths, registry, "format", *call)["line"]
+
+    assert checked["options"] == {**options, **box, "crs": "EPSG:2180"}
+    assert "--crs EPSG:2180" in line
+    assert attempts == []
+
+
 def test_commands_cli_json_equals_http(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -269,7 +269,7 @@ class ObserwatorAdapter:
     (the download into the raw root, ``actions.py``),
     ``AreaCommandAdapter`` (which refuses every area: the archives are
     national files), ``RenamedCallAdapter`` (the names of a call of an earlier
-    version, ``parse_command``) and ``ProductNameAdapter`` (a family is named
+    version, ``former_names``) and ``ProductNameAdapter`` (a family is named
     after its stations); no other optional capability. ``cache_dir`` is the
     plugin's local directory (``SourceContext.cache_dir``): a run of a kept
     plan hands Obserwator its plan file there, outside every store.
@@ -960,7 +960,7 @@ class ObserwatorAdapter:
         return actions.narrow(plan, paths)
 
     def current_call(self, call: CommandCall) -> CommandCall:
-        """Return a call under Obserwator's names now (``parse_command``).
+        """Return a call under Obserwator's names now (``former_names``).
 
         The keys of datasets among its values too (``current_key``).
         """

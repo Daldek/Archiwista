@@ -35,8 +35,8 @@ offline; Kartograf's refusal ``command_not_rebuildable`` is ``UnsupportedError``
 with its text. ``with_area`` gives a call an area of Archiwista in place of the
 area it names (A-ADR-049 erratum 5): the area's GeoJSON as ``geometry``, or the
 box that encloses it for a command without one; offline, no disk access.
-``current_call`` gives a call kept by an earlier version the names Kartograf has now
-(``write_command_line``, which knows its old ones).
+``current_call`` gives a call kept by an earlier version the names Kartograf has now, by
+Archiwista's own table (``former_names``): Kartograf forgets a name after a release.
 """
 
 import functools
@@ -70,10 +70,10 @@ from kartograf import (
     read_sidecar,
     run_command,
     validate_command,
-    write_command_line,
 )
 from shapely.geometry import shape
 
+from archiwista.adapter.former_names import KARTOGRAF
 from archiwista.adapter.kartograf import PACKAGE, PRODUCER
 from archiwista.errors import BrokenContractError, ProducerError, UnsupportedError
 from archiwista.messages import both, current_language, message
@@ -233,19 +233,16 @@ def parse(line: str) -> CommandCall:
 def current_call(call: CommandCall) -> CommandCall:
     """Return a call under the names Kartograf has now (``RenamedCallAdapter``).
 
-    Only a call whose command or option the schema does not name goes through
-    ``write_command_line``, which reads the old names and leaves the values as they
-    are. A call it refuses comes back unchanged: ``validate`` says why.
+    By Archiwista's table; the values stay as they are. A command Kartograf does not
+    have comes back unchanged: ``validate`` says why.
     """
     try:
-        entry = command_schema(call.command).commands[0]
-        names = {option.name for option in entry.options}
-        if entry.name == call.command and names.issuperset(call.options):
-            return call
-        line = write_command_line(call.command, options=dict(call.options))
+        entry = command_schema(KARTOGRAF.command(call.command)).commands[0]
     except KartografError:
         return call
-    return replace(call, command=line.command, options={**line.options, **line.run})
+    names = {option.name for option in entry.options}
+    options = KARTOGRAF.current_options(call.options, names)
+    return replace(call, command=entry.name, options=options)
 
 
 def validate(

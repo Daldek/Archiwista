@@ -86,6 +86,11 @@ command-line interface may change.
 
 ### Fixed
 
+- **Projects and schedules with the former names of Kartograf's options keep working.** Kartograf 0.18 no longer
+  knows `bbox_crs`, `min_year`, `max_year`, `min_density` and the other names of its releases before 0.16, and a
+  project's saved call with one ended in „nieznana opcja”. Archiwista reads them itself now, for good, those of
+  Obserwator too; the project file and the settings are not rewritten. The project card and the schedule show the
+  command line of such a call.
 - An open „Źródła i warunki” stays open when the lines of other data arrive; it closed.
 - **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
   top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
