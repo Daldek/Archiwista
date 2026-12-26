@@ -23,7 +23,7 @@ export const station = {
   year_type_annual: "Wykres roczny: zawsze lata hydrologiczne",
   year_type_failed: "Nie udało się zapamiętać wyboru lat.",
   // The remembered year type of groundwater data is meteo's (`YearTypes.of_kind`).
-  families: { hydro: "hydrologicznych", meteo: "meteorologicznych i wód podziemnych" },
+  families: { hydro: "hydrologicznych", meteo: "meteorologicznych i hydrogeologicznych" },
   location: {
     point: "Położenie: {lat}° N, {lon}° E",
     source: "źródło: {source}",

@@ -106,6 +106,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
 /* the account of a team session (shell.js AccountMenu) */
 .account { position: relative; flex: none; }
 .account-toggle { max-width: 240px; }
+.account-icon { display: none; }
 .account-toggle span { overflow: hidden; text-overflow: ellipsis; }
 .account-toggle[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--accent-soft); }
 .account-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; width: 300px; max-width: calc(100vw - 24px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 6px; display: grid; gap: 2px; }
@@ -468,6 +469,14 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
   .topbar { gap: 10px; padding: 0 10px; }
   .crumbs, .env-tag, .session-chip, .guide-link-text { display: none; }
   .btn.sm.guide-link { width: 32px; padding: 0; }
+  /* The buttons keep their place: the account is its icon alone, and the name of the
+     application gives way first. */
+  .top-actions { flex: none; gap: 6px; }
+  .brand { flex: 0 1 auto; min-width: 24px; }
+  .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .btn.sm.account-toggle { width: 32px; padding: 0; }
+  .account-toggle > :not(.account-icon) { display: none; }
+  .account-icon { display: block; }
   .demo-chip-text { display: none; }
   .btn.sm.demo-chip { width: 32px; padding: 0; }
   .shell-main { grid-column: 1; grid-row: 2; }

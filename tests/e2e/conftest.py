@@ -128,18 +128,26 @@ def team_serve(
     """Start a team server over TLS over ``tmp_path``: ``team_serve(base, **team)``.
 
     ``base`` holds the other settings (stores, project directories), the
-    defaults without it; ``team`` adds values of the table ``[team]``. The
-    server has the installed producers, as ``serve``; the administrator
-    ``ADMIN_ACCOUNT`` exists; passwords are hashed at the lowest cost.
+    defaults without it; ``gui`` is the menu „Aplikacje”; ``team`` adds values
+    of the table ``[team]``. The server has the installed producers, as
+    ``serve``; the administrator ``ADMIN_ACCOUNT`` exists; passwords are hashed
+    at the lowest cost.
     """
     monkeypatch.setattr(passwords, "HASHER", cheap_hasher())
     with ExitStack() as stack:
 
-        def start(base: AppSettings | None = None, /, **team: object) -> TeamServed:
+        def start(
+            base: AppSettings | None = None,
+            /,
+            gui: dict[str, str] | None = None,
+            **team: object,
+        ) -> TeamServed:
             paths = local_paths(tmp_path)
             site = team_site(tmp_path / "tls")
             registry = load_registry(cache_dir=paths.cache_dir)
-            served = team_serving(paths, site, base, registry, admin=True, **team)
+            served = team_serving(
+                paths, site, base, registry, admin=True, gui=gui, **team
+            )
             server, _ = stack.enter_context(served)
             return TeamServed(server, paths, site.origin)
 

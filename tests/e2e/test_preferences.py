@@ -167,7 +167,7 @@ def open_map(page: Page, served: TeamServed) -> None:
     leaving above the map would move it from under the pointer between the
     press and the release, and the click would change nothing.
     """
-    page.goto(f"{served.origin}/?view=map")
+    page.goto(f"{served.origin}/?view=map&show=all")
     expect(page.get_by_role("region", name="Stan indeksu")).to_have_count(0)
     legend = page.locator(".maplibregl-ctrl-bottom-left nogat-map-legend")
     expect(legend.get_by_text(STATION_SHAPES, exact=True)).to_be_visible()

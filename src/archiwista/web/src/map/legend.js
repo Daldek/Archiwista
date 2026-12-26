@@ -68,6 +68,7 @@ export function SwatchRow({ kind, children }) {
  * grid and offline mode's note.
  *
  * @param {object} props
+ * @param {boolean} props.files - Outlines of files are shown.
  * @param {import("../types.js").MapView|undefined} props.view
  * @param {string} props.versions - The versions filter (`current` by default).
  * @param {{on: boolean, system: string, scale: string}} props.grid
@@ -78,12 +79,12 @@ export function SwatchRow({ kind, children }) {
  * @param {{variable: string|null, shape: string, aggregated: boolean, all?: boolean}|null}
  *   [props.stations] - The stations drawn: the "Kolor punktów" variable (none: points without
  *   a coverage colour), the shape its fills are drawn with, whether the view is the grid; `all`
- *   („Wszystkie produkty”): beside the files, without a fill.
+ *   („Pokaż wszystko”): beside the files, without a fill.
  */
-export function MapParts({ view, versions, grid, area, offline, layer = null, stations = null }) {
+export function MapParts({ files, view, versions, grid, area, offline, layer = null, stations = null }) {
   const P = L.legend.parts;
   return [
-    stations && !stations.all
+    !files
       ? null
       : html`<${LegendPart} key="files" id="files" label=${P.files}><ul>
           ${view?.aggregated
@@ -118,7 +119,7 @@ export function MapParts({ view, versions, grid, area, offline, layer = null, st
 
 /**
  * The stations' rows: the shapes, the fills of the "Kolor punktów" variable, the cluster;
- * with `all` („Wszystkie produkty”) the points have no fill. Each symbol is map/stations.js's
+ * with `all` („Pokaż wszystko”) the points have no fill. Each symbol is map/stations.js's
  * drawing of the map's image.
  */
 function StationRows({ variable, shape, aggregated, all = false }) {

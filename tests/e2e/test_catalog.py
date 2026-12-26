@@ -73,7 +73,7 @@ IN_VIEW = """
 """
 # Width of a computer and of a narrow window (px).
 WIDTHS = (1400, 1024)
-LONG_PRODUCT = "Digital Terrain Model 1 m (ASC grid)"
+LONG_PRODUCT = "Numeryczny model terenu"
 
 
 def start_store(

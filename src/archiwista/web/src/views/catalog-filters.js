@@ -113,7 +113,7 @@ export function CatalogFilters({ query, stores, products, stations, errors, onCh
         ${withCurrent(items.map((item) => item.product), query.product).map((code) => {
           const item = items.find((candidate) => candidate.product === code);
           const text = item
-            ? t(F.product_option, { product: code, name: productTitle(item), count: int(item.slots) })
+            ? t(F.product_option, { name: productTitle(item), count: int(item.slots) })
             : code;
           return html`<option value=${code}>${text}</option>`;
         })}

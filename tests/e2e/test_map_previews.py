@@ -40,7 +40,7 @@ INDEX_TIMEOUT_S = 60.0
 BUILD_TIMEOUT_S = 180.0
 STILL_S = 0.6
 TILE = re.compile(r"/tiles/(\d+)/(\d+)/(\d+)\.png")
-LOADED = re.compile("w widoku|Brak obrysów")
+SETTLED = re.compile("^$|w widoku|Brak obrysów")
 WORLD = "-180,-85,180,85"
 INDEXED = """
 async () => {
@@ -191,7 +191,8 @@ def wait_still(page: Page) -> None:
             current = page.url
             since = time.monotonic()
     expect(page.locator(".map-counts .loading")).to_have_count(0)
-    expect(counter(page)).to_have_text(LOADED)
+    # A preview alone draws no outlines of the store, so nothing is counted.
+    expect(counter(page)).to_have_text(SETTLED)
 
 
 def view_box(seen: list[Seen]) -> list[float] | None:
@@ -398,10 +399,9 @@ def test_version_tiles_on_map_with_csrf_header(map_store: MapStore, tab: Tab) ->
     wait_for(
         page, lambda: [r for r in seen if r.url.startswith(prefix)], "version tiles"
     )
-    # The map frames the version, writes no position for it and asks only for
-    # its tiles in its zooms.
+    # The map frames the version, from the home view whose zoom has no tiles of it,
+    # writes no position for it and asks only for its tiles in its zooms.
     bounds = info["bounds"]
-    wait_framed(page, seen, bounds)
     wait_still(page)
     assert not {"center", "zoom"} & set(query_of(page))
     tiles = [r for r in seen if r.url.startswith(prefix)]

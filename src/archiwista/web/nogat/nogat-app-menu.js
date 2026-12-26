@@ -12,6 +12,7 @@ export const GUIS = {
   archiwista: { title: "Archiwista", text: "Magazyny danych: mapa, katalog, stacje" },
   hydrograf: { title: "Hydrograf", text: "Zlewnie i hydrogramy na mapie" },
   hydrolog: { title: "Hydrolog", text: "Obliczenia hydrologiczne" },
+  kartograf: { title: "Kartograf", text: "Dane terenu i zdjęcia lotnicze do pobrania" },
   obserwator: { title: "Obserwator", text: "Dane IMGW-PIB i ČHMÚ, PMAXTP" },
 };
 

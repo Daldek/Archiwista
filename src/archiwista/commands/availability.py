@@ -48,6 +48,7 @@ from archiwista.index import IndexQueries, IndexUnsupportedError
 from archiwista.jobs import FINISHED_STATES, JobEvent, JobRecord, JobSupervisor
 from archiwista.jobs.foreground import exit_status, run_foreground
 from archiwista.messages import label, message, with_detail
+from archiwista.product_names import product_name
 from archiwista.services.availability import (
     AreaAvailability,
     check,
@@ -313,7 +314,7 @@ def _report_text(info: AvailabilityInfo) -> str:
     lines = [
         message(
             "cli.availability_report",
-            product=info.product,
+            product=product_name(info.producer, info.product) or info.product,
             area=info.area.name or info.area.id,
             producer=info.producer,
             checked_at=info.checked_at.astimezone().strftime("%Y-%m-%d %H:%M"),

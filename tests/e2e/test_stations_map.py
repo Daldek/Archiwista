@@ -132,7 +132,7 @@ def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_c
 def test_all_products_draw_the_stations_of_every_kind_without_a_fill(
     serve: Serve, tab: Tab, obserwator_store: Stores, tmp_path: Path
 ) -> None:
-    """„Wszystkie produkty” shows the stations beside the outlines (Chromium)."""
+    """„Pokaż wszystko” shows the stations beside the outlines (Chromium)."""
     # Arrange
     served = serve(station_settings(obserwator_store("complete"), tmp_path))
     page = open_session(tab, served)
@@ -142,13 +142,17 @@ def test_all_products_draw_the_stations_of_every_kind_without_a_fill(
 
     # Act: a link naming the store keeps its position (a position alone frames all).
     with page.expect_response(lambda response: bool(STATIONS.search(response.url))):
-        page.goto(address(served, view="map", store=STORE, center=centre, zoom="9"))
+        page.goto(
+            address(
+                served, view="map", show="all", store=STORE, center=centre, zoom="9"
+            )
+        )
     point = screen_point(page, gauge["lon"], gauge["lat"])
 
     # Assert
     expect_tooltip(page, point, tooltip(page), re.compile("Raba Górna"))
     stations = page.locator("nogat-map-legend > section[data-part='stations']")
-    expect(stations).to_contain_text("Stacje wszystkich typów, bez koloru pokrycia")
+    expect(stations).to_contain_text("stacja dowolnego typu, bez koloru pokrycia")
     tab.assert_clean()
 
 

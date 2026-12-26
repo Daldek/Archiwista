@@ -82,6 +82,7 @@ def test_sources_lists_obserwator_with_its_versions_and_schemas(
             ),
         },
         "availability": [],
+        "availability_names": {},
     }
     assert (
         sources["obserwator"]["message"]

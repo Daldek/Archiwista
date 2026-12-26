@@ -146,15 +146,29 @@ def stored(
         The index keeps no area ``area_id``, or no report of its ``product``
         by ``producer``.
     """
-    record = _area(queries, area_id)
-    found = queries.availability(area_id, product, producer=producer)
+    found = last_report(queries, area_id=area_id, product=product, producer=producer)
     if found is None:
         raise NotFoundError(
             message(
                 "availability.none", area=area_id, product=product, producer=producer
             )
         )
-    return AreaAvailability(record, found)
+    return found
+
+
+def last_report(
+    queries: IndexQueries, *, area_id: str, product: str, producer: str
+) -> AreaAvailability | None:
+    """Return what ``stored`` does, ``None`` for an area nobody has asked about yet.
+
+    Raises
+    ------
+    NotFoundError
+        The index keeps no area ``area_id``.
+    """
+    record = _area(queries, area_id)
+    found = queries.availability(area_id, product, producer=producer)
+    return None if found is None else AreaAvailability(record, found)
 
 
 def _area(queries: IndexQueries, area_id: str) -> AreaRecord:

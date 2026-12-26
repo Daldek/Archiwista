@@ -17,6 +17,7 @@
 import { int, plural, size } from "../format.js";
 import { catalog as L } from "../labels/catalog.js";
 import { T, t } from "../labels/index.js";
+import { segmentTitle } from "../map/products.js";
 import { html, Icon, Spinner, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../ui.js";
 import { variantFacts, variantName } from "../variant.js";
 
@@ -342,6 +343,7 @@ function FileCells({ item, props }) {
   const version = item.version;
   const variant = version ? variantName(variantFacts(version)) : null;
   const located = onMapOf(item);
+  const { name, detail } = segmentTitle(item.segment);
   return html`<div role="gridcell" class="cell c-name">
       <a class="cat-name" href=${props.cardHref(item)} tabindex="-1" title=${item.slot}
         aria-label=${t(G.open_card, { name: item.name })}>${item.name}</a>
@@ -352,10 +354,12 @@ function FileCells({ item, props }) {
       <span class="cell-sub">${countryText(item.country)}</span>
     </div>
     <div role="gridcell" class="cell c-prod">
-      <span class="ell" title=${item.segment.label}>${variant
+      <span class="ell" title=${technical(item)}>${variant
         ? html`<span class="cat-variant">${variant}</span>`
-        : null}${item.segment.label}</span>
-      <span class="cell-sub mono ell" title=${technical(item)}>${technical(item)}</span>
+        : null}${name}</span>
+      ${item.segment.product_name
+        ? !variant && detail && html`<span class="cell-sub ell cat-detail" title=${detail}>${detail}</span>`
+        : html`<span class="cell-sub mono ell">${technical(item)}</span>`}
     </div>
     <div role="gridcell" class="cell c-year tabular">${version?.data_year ?? "–"}</div>
     <div role="gridcell" class="cell c-ver">
@@ -393,7 +397,8 @@ function countText(item) {
 function countryText(country) {
   if (!country) return null;
   const name = L.countries[country];
-  return name ? `${name} (${country})` : country;
+  if (!name) return country;
+  return country === "GLOBAL" ? name : `${name} (${country})`;
 }
 
 /** The producer and the segment path: the technical value of the product's name. */

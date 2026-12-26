@@ -3,9 +3,9 @@
 ## What it is
 
 Archiwista is a local web application for the data stores of Kartograf (Polish and
-Czech spatial data) and Obserwator (IMGW-PIB and ČHMÚ archives and series). It shows
-what a store holds on a map and in a catalog, with file previews and version
-comparison, and downloads what is missing through Kartograf and Obserwator, from a
+Czech spatial data) and Obserwator (station data of several countries: archives and
+series). It shows what a store holds on a map and in a catalog, with file previews and
+version comparison, and downloads what is missing through Kartograf and Obserwator, from a
 plan you confirm or on a schedule. Projects pin the versions you work with and hold
 your own data. It is for hydrologists and GIS specialists, alone or as a team on a
 local network.
@@ -15,7 +15,7 @@ local network.
 Prerequisites: Linux, Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-git clone --branch v0.12.0 --depth 1 https://github.com/Daldek/Archiwista.git
+git clone --branch v0.13.0 --depth 1 https://github.com/Daldek/Archiwista.git
 cd Archiwista
 uv sync --locked --all-extras
 uv run archiwista doctor    # check the installation
