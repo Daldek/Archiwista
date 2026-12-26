@@ -31,6 +31,8 @@ command-line interface may change.
 
 - **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
   top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
+- On a phone the comparison of stations and the chart of a station card are as wide as the screen. The chips of
+  the Catalog's active filters name a dataset and its states, not their keys.
 - Outlines of files over one another no longer add up to a dark colour that hides the map.
 - The mark of Kartograf in the menu „Aplikacje”.
 - **A download in Poland and Czechia says when the file of one country is missing**: it ends „zakończone

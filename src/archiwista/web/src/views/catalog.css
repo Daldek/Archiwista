@@ -11,7 +11,7 @@
 .cat-body > .tl { flex: 1; min-height: 0; overflow-y: auto; }
 
 /* ---------- toolbar ---------- */
-.cat-toolbar { flex: none; display: grid; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.cat-toolbar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .cat-toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .cat-spacer { flex: 1; }
 .cat-search { position: relative; flex: 1; min-width: 220px; display: flex; align-items: center; }
@@ -32,7 +32,8 @@
 .cat-summary { display: inline-flex; align-items: baseline; gap: 8px; font-size: var(--text-base); white-space: nowrap; }
 .cat-api { font-size: var(--text-sm); min-width: 0; }
 .cat-active { gap: 6px; }
-.cat-active .chip b { font-weight: 600; color: var(--text); }
+.cat-active .chip { max-width: 100%; }
+.cat-active .chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
 .cat-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cat-notes .hint { margin: 0; display: flex; align-items: center; gap: 6px; }
 .cat-none-note { color: var(--warn-ink); background: var(--warn-bg); border-radius: var(--radius-md); padding: 6px 9px; }
