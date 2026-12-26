@@ -9,6 +9,20 @@ command-line interface may change.
 
 ### Changed
 
+- **The map opens empty and shows what a person switches on.** „Produkt i filtry” lists the kinds of data
+  as switches, with „Pokaż wszystko” above them (`show=all` in the address); a second click switches one
+  off. The browser keeps the choice for the next time. A search, a unit code, „Pokaż na mapie” and
+  „Pokaż wynik na mapie” of the Catalog show their files by themselves. An old link without a product
+  opens the empty map.
+- **Every product of Kartograf and Obserwator has one name, in Polish and in English**: in the filters, the
+  lists, the cards, on the map, at the source, in „Zadania” and in the `README.txt` of an export. The page
+  mixed Polish names, English ones and keys such as `nmt`; the keys are now one click away. The words of a
+  soil variant are Polish too („zawartość iłu · 0–5 cm · średnia”). The names of the segments change with
+  the first scan after the update. Groundwater stations are „Stacje hydrogeologiczne”.
+- The API names products in the language of the request: `name` of `GET /products` (it was Polish always),
+  the new `product_name` of a segment and the new `availability_names` of `GET /sources`.
+- `GET /availability` answers `204` while the index has no report of the area and the product; it was `404`,
+  which it stays for an unknown area or store.
 - **`NOGAT_LOG_LEVEL` and `log_level` of `nogat.toml` set the level of a command's log**, after
   `--verbose` and `--quiet` and `ARCHIWISTA_LOG_LEVEL`; a value that names no level is refused
   (Nogat AGI-3.18). `interface/cli.json` names the release that removes each old name.
@@ -75,6 +89,10 @@ command-line interface may change.
 
 ### Fixed
 
+- **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
+  top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
+- Outlines of files over one another no longer add up to a dark colour that hides the map.
+- The mark of Kartograf in the menu „Aplikacje”.
 - **A scan that reads the series again takes less time**, as the first one after an update does and
   every one after a new day of hourly data. The years of a variable with thousands of gaps were
   counted by walking all its gaps once for each year; now once. On a share the monthly indexes of

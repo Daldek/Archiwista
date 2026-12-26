@@ -40,7 +40,7 @@ INDEX_TIMEOUT_S = 60.0
 BUILD_TIMEOUT_S = 180.0
 STILL_S = 0.6
 TILE = re.compile(r"/tiles/(\d+)/(\d+)/(\d+)\.png")
-LOADED = re.compile("w widoku|Brak obrysów")
+SETTLED = re.compile("^$|w widoku|Brak obrysów")
 WORLD = "-180,-85,180,85"
 INDEXED = """
 async () => {
@@ -191,7 +191,8 @@ def wait_still(page: Page) -> None:
             current = page.url
             since = time.monotonic()
     expect(page.locator(".map-counts .loading")).to_have_count(0)
-    expect(counter(page)).to_have_text(LOADED)
+    # A preview alone draws no outlines of the store, so nothing is counted.
+    expect(counter(page)).to_have_text(SETTLED)
 
 
 def view_box(seen: list[Seen]) -> list[float] | None:

@@ -21,6 +21,17 @@ def as_text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def as_polish(text: str) -> str:
+    """Return a text of a producer's catalog in Polish.
+
+    A producer's names are catalog messages that render again in another language (a
+    ``str`` subclass with ``localized``) while its types say ``str``; a plain text
+    stays as it is.
+    """
+    localized = getattr(text, "localized", None)
+    return str(localized("pl")) if callable(localized) else str(text)
+
+
 def as_date(value: object) -> date | None:
     """Return the date of an ISO 8601 text, else ``None``."""
     try:

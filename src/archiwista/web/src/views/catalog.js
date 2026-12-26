@@ -37,6 +37,8 @@ import { pins as P } from "../labels/pins.js";
 import { setDetails as D } from "../labels/set-details.js";
 import { timeline as TL } from "../labels/timeline.js";
 import { GROUP_PARAM, LAYER_PARAM } from "../map/previews.js";
+import { productNames } from "../map/products.js";
+import { isShown, SHOW_ALL, SHOW_PARAM } from "../map/shown.js";
 import { isStationProduct, STATION_KINDS } from "../map/stations.js";
 import { ViewLayout } from "../panels.js";
 import { mergeLines, NO_LINES, SourcesStrip, useProviderLines } from "../provider-lines.js";
@@ -297,7 +299,7 @@ export default function Catalog({ route }) {
                     what=${P.from_catalog} />`
                 : null}
               ${map && location !== "none"
-                ? html`<${Link} view="map" params=${pick(query, MAP_PARAMS)} class="btn sm"
+                ? html`<${Link} view="map" params=${{ ...pick(query, MAP_PARAMS), ...(isShown(query) ? {} : { [SHOW_PARAM]: SHOW_ALL }) }} class="btn sm"
                     title=${L.result.show_on_map_title}><${Icon} name="map" size=${14} />${L.result.show_on_map}</${Link}>`
                 : null}
               ${inDemo()
@@ -699,6 +701,7 @@ function filterValue(name, value, stores, products) {
   if (name === "status") return L.status[value] ?? value;
   if (name === "country") return L.countries[value] ? `${L.countries[value]} (${value})` : value;
   if (name === "store") return stores.find((item) => item.store === value)?.name ?? value;
+  if (name === "product") return productNames(products).get(value) ?? value;
   if (name === "segment") {
     const product = products.find((item) => item.segments.some((segment) => segment.segment.path === value));
     return (product && segmentVariantNames(product).get(value)) ?? value;

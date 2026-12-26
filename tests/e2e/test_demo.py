@@ -87,6 +87,7 @@ def test_a_visitor_walks_the_demo(
 
     page.goto(f"{served.base}/")
     enter(page)
+    page.get_by_role("button", name="Pokaż wszystko").first.click()
     expect(page.get_by_role("status").filter(has_text="3 obrysy")).to_be_visible()
     assert_only_looks(page, files)
 

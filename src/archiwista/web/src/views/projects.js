@@ -87,6 +87,7 @@ import { projectJobs as JL } from "../labels/project-jobs.js";
 import { projects as L } from "../labels/projects.js";
 import { ChangeBadge, OwnCardLink, ownName, PROJECT_PARAM, StateBadge } from "../map/own.js";
 import { ViewLayout } from "../panels.js";
+import { useProductNames } from "../product-names.js";
 import { projectFolders } from "../project-folders.js";
 import { SourcesStrip, useProviderLines } from "../provider-lines.js";
 import { Link, setParams } from "../router.js";
@@ -1261,6 +1262,7 @@ function Command({ producer, call }) {
 
 /** The requests that chose a set's versions from the store, in words. */
 function Selections({ selections }) {
+  const productName = useProductNames();
   if (!selections.length) return null;
   return html`<ul class="pc-selections" aria-label=${L.card.selections}>
     ${selections.map((selection, index) => {
@@ -1268,7 +1270,7 @@ function Selections({ selections }) {
       const query = Object.entries(selection.query ?? {})
         .filter(([, value]) => value !== null && value !== "")
         .map(([name, value]) => {
-          const shown = Array.isArray(value) ? value.join(", ") : value;
+          const shown = name === "product" ? productName(value) : Array.isArray(value) ? value.join(", ") : value;
           return `${L.card.query[name] ?? name}: ${shown}`;
         });
       const text = query.length ? `${source} · ${query.join(" · ")}` : source;

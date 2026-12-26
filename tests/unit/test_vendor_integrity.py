@@ -142,6 +142,12 @@ def test_nogat_copies_are_those_their_list_names() -> None:
         "og-image.png": "design/social/archiwista/og-image.png",
         **{
             f"marks/{name}.svg": f"design/marks/{name}.svg"
-            for name in ("archiwista", "hydrograf", "hydrolog", "obserwator")
+            for name in (
+                "archiwista",
+                "hydrograf",
+                "hydrolog",
+                "kartograf",
+                "obserwator",
+            )
         },
     }

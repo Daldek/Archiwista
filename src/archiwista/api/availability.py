@@ -98,27 +98,34 @@ _ANSWERS: dict[int | str, dict[str, Any]] = {
 @router.get(
     "/availability",
     response_model=AvailabilityInfo,
-    responses=problem_responses(404, 400),
+    responses={
+        204: {
+            "description": "The index has no report of the area and the product yet."
+        },
+        **problem_responses(404, 400),
+    },
 )
 def get_availability(
     query: Annotated[AvailabilityQuery, Query()],
     principal: _Principal,
     queries: _Queries,
     settings: _Settings,
-) -> AvailabilityInfo:
+) -> AvailabilityInfo | Response:
     """Return the last report of what the source has for an area and a product.
 
     Read from the index, never from the network: `checked_at` says when the
     source was asked. Its rows rank the variants of each year; the fixed
     dimensions (`horizontal`, `resolution`, `vertical_crs`) leave a year without
-    them `no_data`, and a `store` gives each variant its store badge. An
-    unknown area, a store that is not configured, and an area without a report
-    of the product, are `404`.
+    them `no_data`, and a `store` gives each variant its store badge. An area
+    without a report of the product answers `204` with no body; an unknown area
+    and a store that is not configured are `404`.
     """
     availability_service.known_store(settings.get(), query.store)
-    found = availability_service.stored(
+    found = availability_service.last_report(
         queries, area_id=query.area_id, product=query.product, producer=query.producer
     )
+    if found is None:
+        return Response(status_code=204)
     return _info(queries, found, store=query.store, fixed=query.fixed())
 
 

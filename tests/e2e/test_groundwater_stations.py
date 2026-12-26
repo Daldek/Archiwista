@@ -1,6 +1,6 @@
 """ČHMÚ's groundwater stations in the station views (Obserwator 3.2.0, A-ADR-059).
 
-The product ``groundwater`` („Stacje wód podziemnych”) is a station kind
+The product ``groundwater`` („Stacje hydrogeologiczne”) is a station kind
 beside ``hydro`` and ``meteo``: its stations are drawn as Obserwator draws
 them, a diamond, brown where the legend and the lists show a type; a
 station's type names its object, an observation bore or a spring; the
@@ -42,8 +42,8 @@ SPRING = "0-203-1-PP0744"
 DAILY = "cz.chmu.groundwater_daily"
 WEEKLY = "cz.chmu.groundwater_weekly"
 TYPES = {
-    BORE: "stacja wód podziemnych: otwór obserwacyjny",
-    SPRING: "stacja wód podziemnych: źródło",
+    BORE: "stacja hydrogeologiczna: otwór obserwacyjny",
+    SPRING: "stacja hydrogeologiczna: źródło",
 }
 SOURCES = {
     "cz.chmu.groundwater_now": "bieżące metadane ČHMÚ, wody podziemne",
@@ -94,7 +94,7 @@ def plural(n: int, forms: tuple[str, str, str]) -> str:
 def test_catalog_lists_the_bore_and_the_spring_with_their_type_and_diamond(
     serve: Serve, engine_tab: Tab, tiers_store: Path, tmp_path: Path
 ) -> None:
-    """„Stacje wód podziemnych”: a brown diamond, the object, the source's words."""
+    """„Stacje hydrogeologiczne”: a brown diamond, the object, the source's words."""
     # Arrange
     served = serve(station_settings(tiers_store, tmp_path))
     page = open_session(engine_tab, served)
@@ -134,7 +134,7 @@ def test_catalog_lists_the_bore_and_the_spring_with_their_type_and_diamond(
 def test_kind_field_of_the_station_catalog_leaves_groundwater_stations_only(
     serve: Serve, engine_tab: Tab, tiers_store: Path, tmp_path: Path
 ) -> None:
-    """„Rodzaj stacji: stacje wód podziemnych” writes ``kind`` and asks the API."""
+    """„Rodzaj stacji: stacje hydrogeologiczne” writes ``kind`` and asks the API."""
     # Arrange
     served = serve(station_settings(tiers_store, tmp_path))
     page = open_session(engine_tab, served)
@@ -150,7 +150,9 @@ def test_kind_field_of_the_station_catalog_leaves_groundwater_stations_only(
 
     # Act
     with page.expect_response(of_groundwater):
-        page.get_by_label("Rodzaj stacji").select_option(label="stacje wód podziemnych")
+        page.get_by_label("Rodzaj stacji").select_option(
+            label="stacje hydrogeologiczne"
+        )
     expect(grid(page).locator(".st-name")).to_have_count(len(codes))
     rows = page.evaluate(ROWS)
 
@@ -195,7 +197,7 @@ def test_map_draws_the_bore_as_a_diamond_named_in_its_tooltip(
         tooltip,
         f"Rakousy{TYPES[BORE]}{BORE} · ČHMÚKliknij, aby otworzyć kartę stacji",
     )
-    assert "stacja wód podziemnych: otwór obserwacyjny albo źródło" in rows
+    assert "stacja hydrogeologiczna: otwór obserwacyjny albo źródło" in rows
     # The four type shapes, the five fills drawn as diamonds, then the cluster.
     assert shapes == ["triangle", "square", "circle", "diamond", *["diamond"] * 5, None]
     expect(page.get_by_text("Typ stacji", exact=True)).to_have_count(0)
@@ -232,7 +234,7 @@ def test_bore_card_counts_its_weekly_coverage_in_weeks_and_charts_days_only(
     )
     card = page.get_by_role("dialog", name="Rakousy")
     expect(card.locator(".sc-subline")).to_contain_text(
-        "Stacja wód podziemnych: otwór obserwacyjny"
+        "Stacja hydrogeologiczna: otwór obserwacyjny"
     )
     block = card.locator(".sc-series").nth(answer["station"]["series"].index(weekly))
     line = block.locator(".sc-var").filter(

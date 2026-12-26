@@ -433,6 +433,8 @@ def test_acceptance_first_run_to_every_view(
     saved = served.settings()
     indexed = scans(page, base)
     page.get_by_role("button", name="Przejdź do przeglądania").click()
+    note = page.get_by_role("status").filter(has_text="Wybierz, co pokazać na mapie.")
+    note.get_by_role("button", name="Pokaż wszystko").click()
     expect(counter(page)).to_have_text(LOADED, timeout=30_000)
 
     rows = api_items(page, base, {})
@@ -465,8 +467,8 @@ def test_acceptance_first_run_to_every_view(
     views(page).get_by_role("link", name="Mapa").click()
     expect(counter(page)).to_have_text(LOADED, timeout=30_000)
     choose_area_sheet(page, sheet.unit)
-    page.get_by_role("group", name="Produkty w indeksie").get_by_role(
-        "button", name=re.compile(r"\bnmt\b")
+    page.get_by_role("group", name="Dane w magazynie").get_by_role(
+        "button", name="Numeryczny model terenu"
     ).click()
     expect(page).to_have_url(re.compile("product=nmt"))
     wait_still(page)
@@ -635,7 +637,7 @@ def test_acceptance_api_requests_with_browser_session(
     opened = open_card(page, base, slot)
     expect(axis(opened)).to_have_count(len(versions))
     expect(axis(opened).filter(has_text="bieżąca")).to_contain_text(current["label"])
-    page.goto(f"{base}/?view=map")
+    page.goto(f"{base}/?view=map&show=all")
     expect(counter(page)).to_have_text(LOADED, timeout=30_000)
     expect(page.get_by_role("link", name=re.compile("bez obrysu"))).to_have_text(
         re.compile(rf"^{footprints.json()['groups']['none']} plik\S* bez obrysu")

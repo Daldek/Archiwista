@@ -61,16 +61,20 @@ const BADGE_TONES = { all: "done", some: "some", none: "no" };
  * @param {{items: import("../views/project-areas.js").UsableProjectArea[]}} props.projectAreas
  * @param {import("./panel.js").MapFilters} props.filters
  * @param {import("../types.js").StoreSettings[]} props.stores
- * @param {Map<string, string>} props.names - Product names by key.
  */
-export function SourceStep({ area, areaLabel, projectAreas, filters, stores, names }) {
+export function SourceStep({ area, areaLabel, projectAreas, filters, stores }) {
   const { settings } = useApp();
   const { openPlan } = useDownloadActions();
   const id = useId();
   const offline = Boolean(settings?.offline);
   const sources = useResource((signal) => listSources({ signal }), []);
   const offered = (sources.data?.items ?? []).flatMap((item) =>
-    item.availability.map((product) => ({ producer: item.producer, product, key: `${item.producer}/${product}` })),
+    item.availability.map((product) => ({
+      producer: item.producer,
+      product,
+      name: item.availability_names[product],
+      key: `${item.producer}/${product}`,
+    })),
   );
   const [pickedProduct, setPickedProduct] = useState(null);
   const choice =
@@ -87,7 +91,7 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
       : null;
   const queryKey = query ? JSON.stringify(query) : "";
   const [round, setRound] = useState(0);
-  const report = useResource((signal) => (query ? readReport(query, signal) : Promise.resolve(null)), [queryKey, round]);
+  const report = useResource((signal) => (query ? getAvailability(query, { signal }) : Promise.resolve(null)), [queryKey, round]);
   const info = report.data && query && sameQuery(report.data, query) ? report.data : null;
   const job = useJob({
     onEnd: (end) => {
@@ -112,7 +116,6 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
       setStarting(false);
     }
   };
-  const productName = (item) => names.get(item.product) ?? item.product;
   const several = new Set(offered.map((item) => item.producer)).size > 1;
   const aside =
     info && !offline
@@ -135,8 +138,8 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
           <select class="select-sm" value=${choice.key} onChange=${(event) => setPickedProduct(event.currentTarget.value)}>
             ${offered.map(
               (item) => html`<option key=${item.key} value=${item.key}>${several
-                ? t(L.product_value, { product: productName(item), producer: item.producer })
-                : productName(item)}</option>`,
+                ? t(L.product_value, { product: item.name, producer: item.producer })
+                : item.name}</option>`,
             )}
           </select>
         </label>`
@@ -168,7 +171,7 @@ export function SourceStep({ area, areaLabel, projectAreas, filters, stores, nam
             openPlan({
               producer: info.producer,
               store: { id: store.id, name: store.name },
-              title: planTitle(productName(choice), row, variant, areaLabel),
+              title: planTitle(choice.name, row, variant, areaLabel),
               area: {
                 id: area.id,
                 name: areaLabel,
@@ -340,16 +343,6 @@ function PasteCommand({ store, producers, fallback, area, areaLabel, projectArea
       ${reading ? html`<span class="spinner" aria-hidden="true"></span>` : html`<${Icon} name="search" size=${14} />`}
       ${L.paste_submit}</button>
   </form>`;
-}
-
-/** The kept report of a query, or `null` while the index keeps none (`404`). */
-async function readReport(query, signal) {
-  try {
-    return await getAvailability(query, { signal });
-  } catch (error) {
-    if (error.problem?.status === 404) return null;
-    throw error;
-  }
 }
 
 function sameQuery(info, query) {

@@ -32,7 +32,12 @@ from tests.fixtures.team_pages import (
     sign_in,
     signed_in,
 )
-from tests.fixtures.team_server import ADMIN_ACCOUNT, ADMIN_PASSWORD, TeamServed
+from tests.fixtures.team_server import (
+    ADMIN_ACCOUNT,
+    ADMIN_PASSWORD,
+    TeamServed,
+    add_person,
+)
 
 type Theme = Literal["light", "dark"]
 Serve = Callable[..., Served]
@@ -41,6 +46,11 @@ TeamTab = Callable[..., Tab]
 
 # An iPhone 15 upright (Playwright's „iPhone 15”: the page below the browser's bars).
 PHONE: ViewportSize = {"width": 393, "height": 659}
+# Narrower phones: a common one, and the narrowest in use.
+NARROWER: tuple[ViewportSize, ...] = (
+    {"width": 390, "height": 745},
+    {"width": 360, "height": 640},
+)
 # Smallest text of a field that iOS does not zoom in on when it takes the focus.
 LEGIBLE_PX = 16
 # The shown fields one types or chooses in (a closed bottom sheet's are hidden),
@@ -55,6 +65,7 @@ FIELDS = """
     px: parseFloat(getComputedStyle(field).fontSize),
   }))
 """
+PASSWORD = "zielony-most-nad-Raba"
 # How far the page reaches past the window, and the items of the navigation (the
 # closed menu „Więcej” aside) outside it or with a name cut short.
 WIDTH = """
@@ -264,3 +275,33 @@ def test_a_computer_keeps_its_fields_at_the_size_of_its_text(
     )
 
     assert sizes[0] == sizes[1] != f"{LEGIBLE_PX}px"
+
+
+def test_the_top_bar_of_an_account_with_applications_fits_every_phone(
+    team_serve: TeamServe, phone: Callable[[], Tab], tmp_path: Path
+) -> None:
+    """The menu „Aplikacje” and a long account name leave „Filtry” its close button."""
+    store = make_store(tmp_path / "store", slots=24, seed=7)
+    gui = {
+        name: f"https://{name}.example/" for name in ("hydrograf", "kartograf", "koga")
+    }
+    served = team_serve(offline_settings(store), gui=gui)
+    add_person(served.paths, "ola", PASSWORD, name="Aleksandra Przykładowa-Nowakowska")
+    tab = phone()
+    page = tab.page
+    signed_in(page, served.origin, "ola", PASSWORD)
+    account = page.locator(".account-toggle")
+    filters = page.get_by_role("complementary", name="Filtry")
+
+    for size in (PHONE, *NARROWER):
+        page.set_viewport_size(size)
+        page.goto(f"{served.origin}/?view=catalog")
+        page.get_by_role("button", name="Filtry", exact=True).click()
+        close = filters.get_by_role("button", name="Zwiń panel „Filtry”")
+
+        expect(close).to_be_in_viewport(ratio=1)
+        expect(account).to_be_in_viewport(ratio=1)
+        assert_fits(page)
+        close.click()
+        expect(filters).to_be_hidden()
+    tab.assert_clean()

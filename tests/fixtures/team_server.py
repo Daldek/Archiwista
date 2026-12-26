@@ -11,7 +11,7 @@ the settings of a team that no server serves, for ``running_api``,
 """
 
 import socket
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -202,6 +202,7 @@ def team_serving(
     /,
     *,
     admin: bool = True,
+    gui: Mapping[str, str] | None = None,
     **team: object,
 ) -> Iterator[tuple[AppServer, str]]:
     """Run ``serve_main`` in team mode with TLS in the server on the site's port.
@@ -210,13 +211,14 @@ def team_serving(
     the producers (none without it, as for ``serving``); ``team`` adds or
     replaces values of the table ``[team]``; with ``admin`` the state database
     first gets the administrator ``ADMIN_ACCOUNT`` with a password, without
-    which team mode does not start. Yields the server and what it printed;
+    which team mode does not start. ``gui`` is the table ``[nogat.gui]`` of
+    ``nogat.toml``. Yields the server and what it printed;
     the server stops when the block ends and must then exit with status 0.
     """
     ConfigStore(paths.config_file).save(site.settings(base, **team))
     if admin:
         add_admin(paths)
-    with serving(paths, registry=registry, port=site.port) as served:
+    with serving(paths, registry=registry, port=site.port, gui=gui) as served:
         yield served
 
 

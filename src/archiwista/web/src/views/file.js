@@ -41,10 +41,12 @@ import { useApp } from "../context.js";
 import { inDemo } from "../demo.js";
 import { count, day, size, stamp } from "../format.js";
 import { useResource } from "../hooks.js";
+import { catalog } from "../labels/catalog.js";
 import { file as L } from "../labels/file.js";
 import { T, t } from "../labels/index.js";
 import { pins as P } from "../labels/pins.js";
 import { PREVIEW_PARAM, PREVIEW_STYLE_PARAM } from "../map/previews.js";
+import { segmentTitle } from "../map/products.js";
 import { PreviewPane } from "../previews.js";
 import { SourcesStrip, useProviderLines } from "../provider-lines.js";
 import { Link, readRoute, setParams, useRoute } from "../router.js";
@@ -211,22 +213,22 @@ function newestFirst(versions) {
 function CardHeading({ card }) {
   const { health } = useApp();
   const segment = card.segment;
-  const product = segment.known
-    ? segment.label
-    : t(L.unknown_product, { producer: segment.producer });
+  const title = segmentTitle(segment);
+  const product = segment.known ? title.name : t(L.unknown_product, { producer: segment.producer });
   // A slot is one variant: its current version tells, else its newest.
   const facts = card.versions.find((version) => version.is_current) ?? card.versions[0] ?? null;
   const variant = facts ? variantName(variantFacts(facts)) : null;
   return html`<div class="fc-heading">
     <p class=${segment.known ? "fc-product" : "fc-product unknown"}>
       <${Tech} value=${segmentValues(card)}>${product}</${Tech}>
+      ${segment.known && !variant && title.detail ? html`<span class="faint"> · ${title.detail}</span>` : null}
     </p>
     <div class="chip-row">
       ${variant ? html`<span class="chip static fc-variant">${L.variant} <b>${variant}</b></span>` : null}
       ${card.unit
         ? html`<span class="chip static">${L.unit} <b class="mono">${card.unit}</b></span>`
         : null}
-      ${card.country ? html`<span class="chip static">${card.country}</span>` : null}
+      ${card.country ? html`<span class="chip static">${catalog.countries[card.country] ?? card.country}</span>` : null}
       <span class="chip static">
         <${Tech} value=${[["store", card.store]]}>${storeName(health, card.store)}</${Tech}>
       </span>
@@ -243,6 +245,7 @@ function CardHeading({ card }) {
 function segmentValues(card) {
   const segment = card.segment;
   const values = [
+    ["name", segment.label],
     ["segment", segment.path],
     ["dataset_key", segment.dataset_key],
     ["product", card.product],
