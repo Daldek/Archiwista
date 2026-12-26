@@ -75,6 +75,7 @@ import {
   useRef,
   useState,
 } from "../ui.js";
+import { VariableSeg } from "./variable-choice.js";
 
 const C = L.chart;
 /** Address parameters of the chart: its range, its series and its variables. */
@@ -251,9 +252,8 @@ function SeriesChart({ station, charts, chosen, params, names, actions }) {
               label: chartName(item, charts, names),
             }))} />`
         : null}
-      <${Seg} small label=${C.variable} value=${keys[0]}
-        onChange=${(value) => chooseKeys(keys[1] && keys[1] !== value ? [value, keys[1]] : [value])}
-        options=${chosen.variables.map((item) => ({ value: item.key, label: item.name }))} />
+      <${VariableSeg} label=${C.variable} variables=${chosen.variables} value=${keys[0]}
+        onChoose=${(value) => chooseKeys(keys[1] && keys[1] !== value ? [value, keys[1]] : [value])} />
       <${SecondVariable} choice=${chosen} keys=${keys} onChange=${chooseKeys} />
       <span class="sch-spacer"></span>
       ${actions && chosen.time_unit === "day" ? actions({ dataset: chosen.dataset, keys }) : null}
@@ -822,7 +822,10 @@ export function plotSpec(chart, lines, options) {
     }
   });
   const axisSpec = (axis) => ({
-    label: `${axis.lines.map(({ variable }) => variable.name).join(", ")} [${unitText(axis.unit)}]`,
+    // Without a legend the heading names the variable, and it stands beside the label.
+    label: legend
+      ? `${axis.lines.map(({ variable }) => variable.name).join(", ")} [${unitText(axis.unit)}]`
+      : `[${unitText(axis.unit)}]`,
     unit: unitText(axis.unit),
     zero: false,
     width: AXIS_WIDTH,

@@ -195,7 +195,7 @@ export const station = {
   },
   compare: {
     title: "Porównanie stacji",
-    lead: "{variable} z {dataset} · lata {year_type}",
+    lead: "{variable} · {dataset} · lata {year_type}",
     stations: "Stacje porównania",
     remove: "Usuń {name} z porównania",
     add: "Dodaj stację",

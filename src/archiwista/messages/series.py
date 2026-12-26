@@ -28,6 +28,14 @@ MESSAGES = {
         "no data (only {variables})",
         "brak danych (tylko {variables})",
     ),
+    "label_no_data_others_few": Text(
+        "no data ({count} other variables have some)",
+        "brak danych (mają je {count} inne zmienne)",
+    ),
+    "label_no_data_others_many": Text(
+        "no data ({count} other variables have some)",
+        "brak danych (ma je {count} innych zmiennych)",
+    ),
     "label_unknown": Text("unknown", "nieznane"),
     "label_unknown_years": Text(
         "{label} · unknown: {years}",

@@ -34,7 +34,8 @@ command-line interface may change.
 - **The variables of stations have names, in Polish and in English**: „stan wody”, „największy przepływ, półrocze
   zimowe” instead of `H` and `Q_max@winter` in „Kolor punktów”, the filters and the timeline of the Catalog, on
   the station card, its chart and the comparison. The names are Obserwator's; the key is in the tooltip. In the
-  API each variable has `name`.
+  API each variable has `name`. More than six variables are a list to choose from. „Brak danych” names up to three
+  variables the station has and counts more of them.
 - **A station can be named with its provider**: `--station IMGW:149190310` and
   `/stations/IMGW:149190310`, where the code alone means stations of several providers.
 - **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.

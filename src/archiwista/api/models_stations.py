@@ -75,9 +75,11 @@ COVERAGE_PATTERN = rf"^[^:\s]+:({'|'.join(SERIES_STATES)})$"
 # ``Q:30``: a variable (or variable key) and its least number of full years.
 MIN_YEARS_PATTERN = r"^[^:\s]+:\d{1,4}$"
 _VARIABLE_NAME = (
-    "Its name for a person, in the request's language: `przepływ`,"
-    " `największy przepływ, półrocze zimowe`; its id when the producer gives none."
+    "Its name for a person, in the request's language: `discharge`,"
+    " `highest discharge, winter half-year`; its id when the producer gives none."
 )
+# The most variables with a value the label of one without data names; more are counted.
+_NAMED_VARIABLES = 3
 # What a year of the Timeline shows (SPEC 6.7): a value in every unit, in
 # some, in none, or a year that is not known.
 type YearCell = Literal["full", "fraction", "none", "unknown"]
@@ -120,7 +122,7 @@ _SIDECAR_ATTRIBUTION = ". ".join(_IMGW_LINES)
 _GAP_EXAMPLE = {"from": "1981-06-02", "to": "1982-12-31", "units": 578}
 _VARIABLE_EXAMPLE: dict[str, Any] = {
     "key": "Q",
-    "name": "przepływ",
+    "name": "discharge",
     "variable": "Q",
     "unit": "m3/s",
     "period": None,
@@ -205,7 +207,7 @@ _AREA_EXAMPLE = {
 }
 _TIMELINE_VARIABLE_EXAMPLE = {
     "key": "Q",
-    "name": "przepływ",
+    "name": "discharge",
     "variable": "Q",
     "unit": "m3/s",
     "period": None,
@@ -271,7 +273,7 @@ _POINT_EXAMPLE = {
 }
 _DATASET_VARIABLE_EXAMPLE = {
     "key": "Q",
-    "name": "przepływ",
+    "name": "discharge",
     "variable": "Q",
     "unit": "m3/s",
     "period": None,
@@ -291,7 +293,7 @@ _DATASET_EXAMPLE = {
     "variables": [
         {
             "key": "H",
-            "name": "stan wody",
+            "name": "water level",
             "variable": "H",
             "unit": "cm",
             "period": None,
@@ -299,7 +301,7 @@ _DATASET_EXAMPLE = {
         _DATASET_VARIABLE_EXAMPLE,
         {
             "key": "T",
-            "name": "temperatura wody",
+            "name": "water temperature",
             "variable": "T",
             "unit": "degC",
             "period": None,
@@ -308,7 +310,7 @@ _DATASET_EXAMPLE = {
 }
 _CHART_VARIABLE_EXAMPLE = {
     "key": "Q",
-    "name": "przepływ",
+    "name": "discharge",
     "variable": "Q",
     "unit": "m3/s",
     "points": [{"t": "1950-11-01", "min": 2.9, "mean": 3.6, "max": 5.1}],
@@ -347,7 +349,7 @@ _ANNUAL_POINT_EXAMPLE = {
 }
 _CHART_CHOICE_VARIABLE_EXAMPLE = {
     "key": "Q",
-    "name": "przepływ",
+    "name": "discharge",
     "unit": "m3/s",
     "first": "1950-11-01",
     "last": "2025-10-31",
@@ -2256,7 +2258,7 @@ class StationChart(_Coded, IndexAnswer):
             "variables": [
                 {
                     "key": "Q",
-                    "name": "przepływ",
+                    "name": "discharge",
                     "variable": "Q",
                     "unit": "m3/s",
                     "points": [_ANNUAL_POINT_EXAMPLE],
@@ -2538,8 +2540,8 @@ def series_label_text(label: SeriesLabel, *, time_unit: TimeUnit) -> str:
     """Return a coverage label for a person, in the language of the context.
 
     "ciągły · 1951–2025", "luki 3% · najdł. 1981.06.02–1982.12.31",
-    "częściowy · od 1972 · luki 12%", "brak danych (tylko H)" and "nieznane"
-    in Polish (SPEC 4.8.4), with "· nieznane: 2011–2025" when some years of
+    "częściowy · od 1972 · luki 12%", "brak danych (tylko stan wody)" and
+    "nieznane" in Polish (SPEC 4.8.4), with "· nieznane: 2011–2025" when some years of
     the range are not known (at most two ranges, else "· nieznane: 15 lat").
     A label names one year as one; a gap is written in days ``RRRR.MM.DD`` (of
     weeks from the Monday of the first to the Sunday of the last), in months
@@ -2557,8 +2559,13 @@ def series_label_text(label: SeriesLabel, *, time_unit: TimeUnit) -> str:
         return message("series.label_unknown")
     text: str
     if label.state == "no_data":
-        if label.only:
-            variables = ", ".join(label.only)
+        if len(label.only) > _NAMED_VARIABLES:
+            text = message(
+                f"series.label_no_data_others_{plural_form(len(label.only))}",
+                count=len(label.only),
+            )
+        elif label.only:
+            variables = ", ".join(map(providers.variable_name, label.only))
             text = message("series.label_no_data_only", variables=variables)
         else:
             text = message("series.label_no_data")

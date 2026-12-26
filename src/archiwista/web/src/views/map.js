@@ -57,9 +57,9 @@ import { useApp } from "../context.js";
 import { inDemo } from "../demo.js";
 import { useDownloadEnd } from "../downloads.js";
 import { Fan } from "../fan/fan.js";
-import { count, stamp, unitText } from "../format.js";
+import { count, stamp } from "../format.js";
 import { NARROW, useMedia, useResource, useSize } from "../hooks.js";
-import { T, t, variableTitle } from "../labels/index.js";
+import { T, t } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
 import { setDetails as D } from "../labels/set-details.js";
 import { MapCanvas } from "../map/canvas.js";
@@ -128,6 +128,7 @@ import {
 import { DetailsToggle, SetDetails } from "./set-details.js";
 import { useProjectAreas } from "./project-areas.js";
 import { FAN_MODE, MODE_PARAM, SPLIT_MIN, ViewSwitch } from "./switch.js";
+import { VariableChips } from "./variable-choice.js";
 
 // The kit's stylesheets first: the map's own rules follow them.
 await Promise.all([
@@ -578,8 +579,9 @@ export default function MapScreen({ route, embedded = false }) {
         : null}
       <${FilterChips} filters=${filters} names=${names} stores=${stores} only=${stationMode ? STATION_FILTERS : FILTERS}
         onRemove=${(name) => (name === "product" ? show({}) : setParams({ [name]: null }))} />
-      ${stationMode
-        ? html`<${ColorChips} dataset=${station.dataset} color=${station.color}
+      ${stationMode && station.color
+        ? html`<${VariableChips} label=${L.stations.color} title=${L.stations.color_title} className="color-chips"
+            variables=${station.dataset.variables} value=${station.color}
             onChoose=${(key) => setParams({ color: key })} />`
         : null}
       ${fanMode && !split
@@ -750,29 +752,6 @@ function StaleChip({ answer }) {
     stores: stale.map((item) => item.store).join(", "),
     indexed_at: stale.map((item) => stamp(item.indexed_at)).join(", "),
   })}><${Icon} name="alert" size=${13} />${L.counts.stale}</span>`;
-}
-
-/**
- * "Kolor punktów": the variables of the chosen dataset, the one whose
- * coverage colours the points (SPEC 6.7; its first by default).
- *
- * @param {{dataset: import("../types.js").StationDataset|null, color: string|null,
- *   onChoose: (key: string) => void}} props
- */
-function ColorChips({ dataset, color, onChoose }) {
-  const variables = dataset?.variables ?? [];
-  if (!variables.length) return null;
-  return html`<div class="chip-row color-chips" role="group" aria-label=${L.stations.color}>
-    <span class="color-chips-label" aria-hidden="true">${L.stations.color}:</span>
-    ${variables.map((item) => {
-      const on = item.key === color;
-      const variable = variableTitle(item);
-      const title = t(L.stations.color_title, { variable, unit: unitText(item.unit) });
-      return html`<button type="button" key=${item.key} class=${`chip${on ? " on" : ""}`}
-        aria-pressed=${on ? "true" : "false"} title=${title}
-        onClick=${() => onChoose(item.key)}>${item.name}</button>`;
-    })}
-  </div>`;
 }
 
 /**

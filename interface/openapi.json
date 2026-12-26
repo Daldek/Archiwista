@@ -3219,7 +3219,7 @@
             "first": "1950-11-01",
             "key": "Q",
             "last": "2025-10-31",
-            "name": "przepływ",
+            "name": "discharge",
             "unit": "m3/s"
           }
         ],
@@ -3256,7 +3256,7 @@
             "title": "Last"
           },
           "name": {
-            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
             "title": "Name",
             "type": "string"
           },
@@ -3437,7 +3437,7 @@
             "type": "array"
           },
           "name": {
-            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
             "title": "Name",
             "type": "string"
           },
@@ -4109,7 +4109,7 @@
                   "value": 412.0
                 }
               ],
-              "name": "przepływ",
+              "name": "discharge",
               "points": [
                 {
                   "max": 5.1,
@@ -4142,7 +4142,7 @@
                 "units": 578
               },
               "missing_share": 0.0215,
-              "name": "przepływ",
+              "name": "discharge",
               "only": [],
               "percent": 3,
               "state": "gaps",
@@ -4960,7 +4960,7 @@
         "examples": [
           {
             "key": "Q",
-            "name": "przepływ",
+            "name": "discharge",
             "unit": "m3/s",
             "variable": "Q"
           }
@@ -4972,7 +4972,7 @@
             "type": "string"
           },
           "name": {
-            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
             "title": "Name",
             "type": "string"
           },
@@ -15040,7 +15040,7 @@
                     "first": "1950-11-01",
                     "key": "Q",
                     "last": "2025-10-31",
-                    "name": "przepływ",
+                    "name": "discharge",
                     "unit": "m3/s"
                   }
                 ]
@@ -15105,7 +15105,7 @@
                         "units": 578
                       },
                       "missing_share": 0.0215,
-                      "name": "przepływ",
+                      "name": "discharge",
                       "only": [],
                       "percent": 3,
                       "state": "gaps",
@@ -15256,7 +15256,7 @@
                     "value": 412.0
                   }
                 ],
-                "name": "przepływ",
+                "name": "discharge",
                 "points": [
                   {
                     "max": 5.1,
@@ -15304,7 +15304,7 @@
                 "gaps": [],
                 "key": "Q",
                 "markers": [],
-                "name": "przepływ",
+                "name": "discharge",
                 "points": [
                   {
                     "max": {
@@ -15558,7 +15558,7 @@
                 "first": "1950-11-01",
                 "key": "Q",
                 "last": "2025-10-31",
-                "name": "przepływ",
+                "name": "discharge",
                 "unit": "m3/s"
               }
             ]
@@ -15631,7 +15631,7 @@
                       "value": 412.0
                     }
                   ],
-                  "name": "przepływ",
+                  "name": "discharge",
                   "points": [
                     {
                       "max": 5.1,
@@ -15664,7 +15664,7 @@
                     "units": 578
                   },
                   "missing_share": 0.0215,
-                  "name": "przepływ",
+                  "name": "discharge",
                   "only": [],
                   "percent": 3,
                   "state": "gaps",
@@ -15928,19 +15928,19 @@
             "variables": [
               {
                 "key": "H",
-                "name": "stan wody",
+                "name": "water level",
                 "unit": "cm",
                 "variable": "H"
               },
               {
                 "key": "Q",
-                "name": "przepływ",
+                "name": "discharge",
                 "unit": "m3/s",
                 "variable": "Q"
               },
               {
                 "key": "T",
-                "name": "temperatura wody",
+                "name": "water temperature",
                 "unit": "degC",
                 "variable": "T"
               }
@@ -16084,19 +16084,19 @@
                 "variables": [
                   {
                     "key": "H",
-                    "name": "stan wody",
+                    "name": "water level",
                     "unit": "cm",
                     "variable": "H"
                   },
                   {
                     "key": "Q",
-                    "name": "przepływ",
+                    "name": "discharge",
                     "unit": "m3/s",
                     "variable": "Q"
                   },
                   {
                     "key": "T",
-                    "name": "temperatura wody",
+                    "name": "water temperature",
                     "unit": "degC",
                     "variable": "T"
                   }
@@ -16280,7 +16280,7 @@
                       "units": 578
                     },
                     "missing_share": 0.0215,
-                    "name": "przepływ",
+                    "name": "discharge",
                     "only": [],
                     "percent": 3,
                     "state": "gaps",
@@ -16637,7 +16637,7 @@
                           "units": 578
                         },
                         "missing_share": 0.0215,
-                        "name": "przepływ",
+                        "name": "discharge",
                         "only": [],
                         "percent": 3,
                         "state": "gaps",
@@ -17240,7 +17240,7 @@
                   "units": 578
                 },
                 "missing_share": 0.0215,
-                "name": "przepływ",
+                "name": "discharge",
                 "only": [],
                 "percent": 3,
                 "state": "gaps",
@@ -17435,7 +17435,7 @@
                       "to": "1982-12-31",
                       "units": 578
                     },
-                    "name": "przepływ",
+                    "name": "discharge",
                     "state": "gaps",
                     "unit": "m3/s",
                     "variable": "Q",
@@ -17601,7 +17601,7 @@
                       "to": "1982-12-31",
                       "units": 578
                     },
-                    "name": "przepływ",
+                    "name": "discharge",
                     "state": "gaps",
                     "unit": "m3/s",
                     "variable": "Q",
@@ -17824,7 +17824,7 @@
                           "to": "1982-12-31",
                           "units": 578
                         },
-                        "name": "przepływ",
+                        "name": "discharge",
                         "state": "gaps",
                         "unit": "m3/s",
                         "variable": "Q",
@@ -18634,7 +18634,7 @@
                   "to": "1982-12-31",
                   "units": 578
                 },
-                "name": "przepływ",
+                "name": "discharge",
                 "state": "gaps",
                 "unit": "m3/s",
                 "variable": "Q",
@@ -18747,7 +18747,7 @@
               "to": "1982-12-31",
               "units": 578
             },
-            "name": "przepływ",
+            "name": "discharge",
             "state": "gaps",
             "unit": "m3/s",
             "variable": "Q",
@@ -18801,7 +18801,7 @@
             ]
           },
           "name": {
-            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
             "title": "Name",
             "type": "string"
           },
@@ -19293,7 +19293,7 @@
               "units": 578
             },
             "missing_share": 0.0215,
-            "name": "przepływ",
+            "name": "discharge",
             "only": [],
             "percent": 3,
             "state": "gaps",
@@ -19406,7 +19406,7 @@
             "type": "number"
           },
           "name": {
-            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "description": "Its name for a person, in the request's language: `discharge`, `highest discharge, winter half-year`; its id when the producer gives none.",
             "title": "Name",
             "type": "string"
           },

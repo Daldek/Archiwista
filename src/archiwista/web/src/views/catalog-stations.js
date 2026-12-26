@@ -345,7 +345,7 @@ export function CatalogStations(props) {
         <span class="cat-api"><${Tech} value=${[[L.result.api_title, api]]}>
           <span class="faint">${L.result.api}</span></${Tech}></span>
       </div>
-      ${!panel && active.length ? html`<${ActiveFilters} names=${active} params=${params} />` : null}
+      ${!panel && active.length ? html`<${ActiveFilters} names=${active} params=${params} datasets=${datasets} storeNames=${storeNames} />` : null}
       <${Notes} counts=${counts} location=${location} pages=${pages} />
     </div>
     <div class="cat-body">${body}</div>
@@ -420,18 +420,43 @@ function Groups({ counts, location, area }) {
 }
 
 /** Active filters as chips while the panel is closed; × removes one. */
-function ActiveFilters({ names, params }) {
+function ActiveFilters({ names, params, datasets, storeNames }) {
   return html`<div class="chip-row cat-active" role="group" aria-label=${L.filters.active}>
     ${names.map((name) => {
       const label = S.filters[name] ?? L.filters[name] ?? name;
       const text = typeof label === "string" ? label : name;
       return html`<button type="button" key=${name} class="chip" onClick=${() => setParams({ [name]: null })}
         title=${t(L.filters.remove, { name: text })} aria-label=${t(L.filters.remove, { name: text })}>
-        <span class="muted">${text}:</span> <b>${params[name]}</b>
+        <span class="muted">${text}:</span> <b>${filterText(name, params[name], datasets, storeNames)}</b>
         <${Icon} name="x" size=${12} />
       </button>`;
     })}
   </div>`;
+}
+
+/** The value of a filter for a person: names of datasets, variables, kinds and states. */
+function filterText(name, value, datasets, storeNames) {
+  const F = S.filters;
+  if (name === "store") return storeNames?.get(value) ?? value;
+  if (name === "dataset") return datasets.find((item) => item.dataset === value)?.name ?? value;
+  if (name === "kind") return F.kinds[value] ?? value;
+  if (name === "active") return F[`active_${value}`] ?? value;
+  if (name === "river_scope") return F.river_tributaries;
+  const variables = datasets.flatMap((item) => item.variables);
+  const named = (key) => variables.find((item) => item.key === key || item.variable === key)?.name ?? key;
+  const one = {
+    meteo_kind: (item) => F.meteo_kinds[item] ?? item,
+    variable: named,
+    coverage: (item) => {
+      const [key, state] = item.split(":");
+      return `${named(key)}: ${F.states[state] ?? state}`;
+    },
+    min_complete_years: (item) => {
+      const [key, years] = item.split(":");
+      return `${named(key)}: ${years}`;
+    },
+  }[name];
+  return one ? value.split(",").map(one).join(", ") : value;
 }
 
 /** Notes above the list: the stations the coverage filters hide, the group without a position, a changed index. */

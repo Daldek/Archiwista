@@ -38,7 +38,6 @@ import {
   Icon,
   loadStylesheet,
   ProblemView,
-  Seg,
   Spinner,
   Tech,
   useEffect,
@@ -57,6 +56,7 @@ import {
   samePlot,
 } from "./station-chart.js";
 import { parseStation } from "./station.js";
+import { VariableSeg } from "./variable-choice.js";
 
 await loadStylesheet(new URL("./station-compare.css", import.meta.url));
 
@@ -122,9 +122,8 @@ export default function StationCompare({ route }) {
     </header>
     <div class="scmp-tools">
       ${keys.length > 1
-        ? html`<${Seg} small label=${C.variable} value=${variable}
-            onChange=${(value) => setParams({ variable: value, from: null, to: null })}
-            options=${described.variables.map((item) => ({ value: item.key, label: item.name }))} />`
+        ? html`<${VariableSeg} label=${C.variable} variables=${described.variables} value=${variable}
+            onChoose=${(value) => setParams({ variable: value, from: null, to: null })} />`
         : null}
       <${AddStation} dataset=${dataset} stations=${stations} onAdd=${add} />
     </div>

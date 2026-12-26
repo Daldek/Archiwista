@@ -1400,8 +1400,8 @@ H, Q and T; meteo: precipitation, air temperature (Tmax, Tmin, Tśr) and other v
 The interface shows them together and separately (station panel, "Zestawienie" (Summary),
 "Katalog" (Catalog), station card), and coverage filters apply to the indicated variable
 ("Q: ≥ 30 lat pełnych") and do not affect the others: a missing Q does not hide H.
-A variable row has the short form "brak danych (tylko H)", and without the variable
-name next to it — "brak danych Q (tylko H)". Definitions for a station
+A variable row has the short form "brak danych (tylko stan wody)": it names up to three
+variables that have a value and counts more of them. Definitions for a station
 and a variable:
 
 - **R** — the year range of the view in the selected kind of years (4.8.2); by default from the
@@ -1435,7 +1435,7 @@ and a variable:
 | "ciągły · 1951–2025" | y₁ = K₁, y₂ = K₂ and zero gaps; the label shows years y₁–y₂ |
 | "luki 3% · najdł. 1981.06.02–1982.12.31" | y₁ = K₁, y₂ = K₂ and gaps > 0. The gap share in percent is rounded **up** to a whole number (2.15% → "3%"); a nonzero share below 1% is "<1%", never "0%". Longest gap = the longest run of consecutive known units without a value (dates `RRRR.MM.DD`, for characteristics `RRRR.MM`) |
 | "częściowy · od 1972", "częściowy · do 1990", "częściowy · 1972–1990" | y₁ > K₁ or y₂ < K₂ — the station (or variable) starts or ends within the range; with gaps in years y₁–y₂ the suffix "· luki N%" is added |
-| "brak danych" (hydro: "brak danych Q (tylko H)" when H exists in those years) | known years of R without any value |
+| "brak danych" (hydro: "brak danych (tylko stan wody)" for the discharge when the water level exists in those years) | known years of R without any value |
 | "nieznane" | no year of R is known |
 
 When some years of R are unknown, the label gets the suffix "· nieznane:
@@ -1452,7 +1452,7 @@ filters nothing out: Obserwator downloads all archives of the range
 and builds series for all stations of the dataset (IMGW-7), and the map, "Zestawienie",
 "Oś czasu" (Timeline), "Katalog", station card, set, CSV export (IMGW-12)
 and assistant proposals cover every station and every series regardless of
-gaps, with a label ("luki 3%", "częściowy", "brak danych Q (tylko H)").
+gaps, with a label ("luki 3%", "częściowy", "brak danych (tylko stan wody)").
 Coverage filters ("≥ 30 lat pełnych", "etykieta: ciągły") work only
 when explicitly enabled, are visible as chips, and a counter says how many stations
 they hide ("ukryte filtrem: 4").

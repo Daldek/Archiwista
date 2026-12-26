@@ -42,6 +42,7 @@ import {
   useRef,
   useState,
 } from "../ui.js";
+import { VariableChips } from "./variable-choice.js";
 
 const S = L.stations;
 const TL = S.timeline;
@@ -300,7 +301,10 @@ export function StationTimeline(props) {
         ${chosen ? null : html`<span class="faint"> (${TL.dataset_first})</span>`}
       </span>
       <span class="cat-spacer"></span>
-      <${RowVariable} variables=${variables} color=${color} onChoose=${props.onColor} />
+      ${variables.length > 1
+        ? html`<${VariableChips} label=${TL.row_variable} title=${TL.row_variable_title} className="stl-colors"
+            variables=${variables} value=${color} onChoose=${props.onColor} />`
+        : null}
     </div>
     <${Legend} />
     <div class=${`stl-grid${loading ? " busy" : ""}`} role="treegrid" aria-label=${TL.grid}
@@ -343,21 +347,6 @@ export function StationTimeline(props) {
         ? html`<${Tip} row=${tipRow} col=${tip.col} span=${span} yearType=${yearType} />`
         : null}
     </div>
-  </div>`;
-}
-
-/** "Wiersz stacji": the variables of the dataset, the one the station rows show. */
-function RowVariable({ variables, color, onChoose }) {
-  if (variables.length < 2) return null;
-  return html`<div class="chip-row stl-colors" role="group" aria-label=${TL.row_variable}>
-    <span class="stl-colors-label" aria-hidden="true">${TL.row_variable}:</span>
-    ${variables.map((item) => {
-      const on = item.key === color;
-      const title = t(TL.row_variable_title, { variable: variableTitle(item), unit: unitText(item.unit) });
-      return html`<button type="button" key=${item.key} class=${`chip${on ? " on" : ""}`}
-        aria-pressed=${on ? "true" : "false"} title=${title}
-        onClick=${() => onChoose(item.key)}>${item.name}</button>`;
-    })}
   </div>`;
 }
 
