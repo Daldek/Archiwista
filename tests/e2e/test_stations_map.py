@@ -123,7 +123,7 @@ def test_the_tooltip_of_a_water_gauge_names_it_and_leaves_its_variables_to_the_c
         tooltip(page),
         "Raba Górna"
         "wodowskaz · Raba"
-        f"{gauge['code']} · IMGW-PIB"
+        f"{gauge['station_code']} · IMGW-PIB"
         "Kliknij, aby otworzyć kartę stacji",
     )
     tab.assert_clean()

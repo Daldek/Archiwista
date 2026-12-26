@@ -101,8 +101,8 @@ def test_catalog_lists_the_bore_and_the_spring_with_their_type_and_diamond(
     items = groundwater(page)
     wanted = [
         {
-            "code": item["code"],
-            "type": TYPES[item["code"]],
+            "station_code": item["station_code"],
+            "type": TYPES[item["station_code"]],
             "shape": "diamond",
             "location": SOURCES[item["location"]["source"]],
         }
@@ -121,9 +121,9 @@ def test_catalog_lists_the_bore_and_the_spring_with_their_type_and_diamond(
     )
 
     # Assert
-    assert sorted(item["code"] for item in items) == sorted([BORE, SPRING])
+    assert sorted(item["station_code"] for item in items) == sorted([BORE, SPRING])
     assert [item["groundwater_kind"] for item in items] == [
-        "bore" if item["code"] == BORE else "spring" for item in items
+        "bore" if item["station_code"] == BORE else "spring" for item in items
     ]
     assert rows == wanted
     assert fill == GROUNDWATER_BROWN
@@ -138,7 +138,7 @@ def test_kind_field_of_the_station_catalog_leaves_groundwater_stations_only(
     # Arrange
     served = serve(station_settings(tiers_store, tmp_path))
     page = open_session(engine_tab, served)
-    codes = [item["code"] for item in groundwater(page)]
+    codes = [item["station_code"] for item in groundwater(page)]
     page.goto(address(served, view="catalog", product="stations"))
     expect(grid(page)).to_have_attribute("aria-busy", "false")
     every = grid(page).locator(".st-name").count()
@@ -159,7 +159,7 @@ def test_kind_field_of_the_station_catalog_leaves_groundwater_stations_only(
     # Assert
     assert every > len(codes)
     assert query_of(page)["kind"] == "groundwater"
-    assert [row["code"] for row in rows] == codes
+    assert [row["station_code"] for row in rows] == codes
     assert [row["type"] for row in rows] == [TYPES[code] for code in codes]
     engine_tab.assert_clean()
 
@@ -172,7 +172,9 @@ def test_map_draws_the_bore_as_a_diamond_named_in_its_tooltip(
     served = serve(station_settings(tiers_store, tmp_path))
     page = open_session(tab, served)
     query = f"/map/stations?bbox={WORLD}&kind=groundwater&dataset={DAILY}"
-    (bore,) = [item for item in api(page, query)["items"] if item["code"] == BORE]
+    (bore,) = [
+        item for item in api(page, query)["items"] if item["station_code"] == BORE
+    ]
     centre = f"{bore['longitude']},{bore['latitude']}"
     legend = page.locator("nogat-map-legend > section[data-part='stations']")
     tooltip = page.locator(".map-tooltip")

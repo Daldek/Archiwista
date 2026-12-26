@@ -58,7 +58,7 @@ IMGW_LINES = (
 )
 # The facts of a compared station that its card gives too.
 _CARD_FIELDS = (
-    "store", "provider", "station_code", "code", "name", "kind", "river",
+    "store", "provider", "station_code", "name", "kind", "river",
     "hydrographic_code", "location",
 )  # fmt: skip
 _SERIES_FIELDS = (
@@ -192,7 +192,7 @@ def test_the_stations_share_one_range_and_interval(
         max(chart["to"] for chart in own if chart["to"] is not None),
     )
     assert answer["year_type"] == year_type
-    assert [item["code"] for item in answer["stations"]] == [
+    assert [item["station_code"] for item in answer["stations"]] == [
         station.rsplit("/", 1)[1] for station in stations
     ]
     for station, item in zip(stations, answer["stations"], strict=True):

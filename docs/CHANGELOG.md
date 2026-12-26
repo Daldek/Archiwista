@@ -72,11 +72,13 @@ command-line interface may change.
   (`xx.cmems.latest` to `eu.cmems.latest`). Links, projects and schedules with the old key keep working.
 - **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
   spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
-- Archiwista reads Kartograf 0.17 and Obserwator 3.15 and later 3.x
-  (`>=0.17.0.dev0,<0.18`, `>=3.15.0.dev0,<4`), which give what is listed under Added.
+- Archiwista reads Kartograf 0.18 and Obserwator 3.16 and later 3.x
+  (`>=0.18.0.dev0,<0.19`, `>=3.16.0.dev0,<4`), which give what is listed under Added.
 
 ### Removed
 
+- **The names `code`, `lon` and `lat` of a station are gone** from the API and from `--json`, as 0.14.0 said:
+  read `station_code`, `longitude` and `latitude`.
 - **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
   `--bbox-crs`, `--since` …), which 0.12.0 still takes with a warning: they are refused as unknown.
   `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
@@ -84,6 +86,7 @@ command-line interface may change.
 
 ### Fixed
 
+- An open „Źródła i warunki” stays open when the lines of other data arrive; it closed.
 - **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
   top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
 - On a phone the comparison of stations and the chart of a station card are as wide as the screen. The chips of

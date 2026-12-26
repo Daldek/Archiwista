@@ -198,7 +198,7 @@ def test_stations_show_json_equals_the_card(
 
     # Assert
     assert shown == card
-    assert shown["station"]["code"] == code
+    assert shown["station"]["station_code"] == code
 
 
 def test_stations_options_are_the_parameters_of_the_routes(doors: Doors) -> None:

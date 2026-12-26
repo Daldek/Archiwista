@@ -43,7 +43,6 @@ STATION_FIELDS = (
     "store",
     "provider",
     "station_code",
-    "code",
     "name",
     "kind",
     "meteo_kind",
@@ -149,7 +148,7 @@ def test_each_item_is_the_coverage_of_its_station_and_the_pages_join(
         ]
         for item in items:
             coverage = served.json(
-                f"/stations/{item['code']}/coverage",
+                f"/stations/{item['station_code']}/coverage",
                 {
                     "store": item["store"],
                     "provider": item["provider"],
@@ -157,7 +156,7 @@ def test_each_item_is_the_coverage_of_its_station_and_the_pages_join(
                     **labelled,
                 },
             )
-            assert item["series"] == coverage["series"], item["code"]
+            assert item["series"] == coverage["series"], item["station_code"]
             assert [series["dataset"] for series in item["series"]] == [dataset]
             seen += 1
     assert seen >= 3
@@ -172,7 +171,7 @@ def test_variable_keeps_the_stations_with_a_value_and_only_their_years(
     flows = served.json("/stations/timeline", {"dataset": DAILY, "variable": "Q"})
 
     # Assert
-    raba = next(item for item in every["items"] if item["code"] == RABA)
+    raba = next(item for item in every["items"] if item["station_code"] == RABA)
     (series,) = raba["series"]
     assert [variable["key"] for variable in series["variables"]] == ["H", "Q", "T"]
     years = series["variables"][0]["years"]
@@ -244,7 +243,7 @@ def test_the_command_line_draws_a_strip_of_years_for_a_person(
     # Arrange
     path = f"/stations/timeline?dataset={DAILY}"
     route = served.owner.request("GET", path, accept_language="pl").json()
-    raba = next(item for item in route["items"] if item["code"] == RABA)
+    raba = next(item for item in route["items"] if item["station_code"] == RABA)
     (series,) = raba["series"]
     cells = {"full": "█", "fraction": "▒", "none": "·", "unknown": "?"}
 
