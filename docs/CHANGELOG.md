@@ -23,12 +23,17 @@ command-line interface may change.
   the new `product_name` of a segment and the new `availability_names` of `GET /sources`.
 - `GET /availability` answers `204` while the index has no report of the area and the product; it was `404`,
   which it stays for an unknown area or store.
-- Kartograf is pinned at `v0.16.2` (0.12.0 pinned `v0.16.0`). A Czech surface model at 0.5 m can be
+- Kartograf is pinned at `v0.16.3` (0.12.0 pinned `v0.16.0`). A Czech surface model at 0.5 m can be
   downloaded again, a CORINE GeoTIFF with a key of CLMS is no longer refused, and „Sprawdź u źródła” of a large
   area takes seconds, not minutes.
 
 ### Fixed
 
+- **On Windows a downloaded file keeps its last byte** (Kartograf 0.16.3). Kartograf 0.8.0 to 0.16.2 cut it off about
+  one stored file in 256 (GeoTIFF, LAZ, GeoPackage). **If you download on Windows, look for such files once**: the
+  entry [0.16.3 of Kartograf's changelog](https://github.com/Daldek/Kartograf/blob/v0.16.3/docs/CHANGELOG.md#0163---2026-12-26)
+  has a script that finds them without changing anything and says how to fetch them again. Nothing to do on Linux
+  and macOS.
 - **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
   top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
 - On a phone the comparison of stations and the chart of a station card are as wide as the screen. The chips of
