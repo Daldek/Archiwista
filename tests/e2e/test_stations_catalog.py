@@ -110,9 +110,9 @@ def row_of(item: dict[str, Any]) -> Row:
         "code": item["code"],
         "name": item["name"],
         "lines": [
-            [key, variable["label"]]
+            [variable["name"], variable["label"]]
             for series in item["series"]
-            for key, variable in series["coverage"].items()
+            for variable in series["coverage"].values()
         ],
         "location": None if located else REASONS[item["location"]["reason"]],
         "map": located,
