@@ -272,7 +272,7 @@ def list_exports(
     Under both names of the export folder, ``exports/`` and ``eksport/``
     (A-ADR-062), listed together; an export present under both is
     listed once, the one under the project's names (``archiwista doctor``
-    and ``project-migrate --check`` name the other).
+    and ``project migrate --check`` name the other).
 
     Parameters
     ----------

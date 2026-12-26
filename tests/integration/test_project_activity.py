@@ -5,7 +5,7 @@ changed, pinned, unpinned, exported, shared) and the ``job.*`` entries of its
 jobs, done or failed, newest first, paged by a cursor. Another project's
 entries and refusals never show; a project the person does not see is
 ``404``; the client address and the session are not given.
-``archiwista project-activity`` prints the route's model. Offline.
+``archiwista project activity`` prints the route's model. Offline.
 """
 
 import json
@@ -227,19 +227,25 @@ def test_project_activity_command_prints_what_the_route_answers(
         second = _activity(served, PROJECT, f"?limit=2&cursor={first['next_cursor']}")
 
         # Act
-        by_cli = _cli(capsys, paths, "project-activity", PROJECT, "--limit", "2")
+        by_cli = _cli(
+            capsys, paths, "project", "activity", "--project", PROJECT, "--limit", "2"
+        )
         next_cli = _cli(
             capsys,
             paths,
-            "project-activity",
+            "project",
+            "activity",
+            "--project",
             PROJECT,
             "--limit",
             "2",
             "--cursor",
             str(by_cli["next_cursor"]),
         )
-        unknown = _cli(capsys, paths, "project-activity", "brak")
-        invalid = _cli(capsys, paths, "project-activity", PROJECT, "--limit", "0")
+        unknown = _cli(capsys, paths, "project", "activity", "--project", "brak")
+        invalid = _cli(
+            capsys, paths, "project", "activity", "--project", PROJECT, "--limit", "0"
+        )
 
     # Assert
     assert (by_cli, next_cli) == (first, second)

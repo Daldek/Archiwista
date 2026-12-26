@@ -182,6 +182,7 @@ def test_shared_settings_read_takes_the_first_gui_table_whole_in_its_order(
         (b'[archiwista]\ndata_dir = "relative/dir"\n', "data_dir of [archiwista]"),
         (b"[nogat]\ncache_dir = 7\n", "cache_dir of [nogat]"),
         (b'[nogat]\nlang = "de"\n', "lang of [nogat]"),
+        (b'[nogat]\nlog_level = "loud"\n', "log_level of [nogat]"),
         (b'[nogat]\ngui = "http://127.0.0.1:8070/"\n', "gui of [nogat]"),
         (b"[nogat.gui]\nhydrolog = 8070\n", "hydrolog of [nogat.gui]"),
         (b'[archiwista.gui]\nhydrolog = " "\n', "hydrolog of [archiwista.gui]"),

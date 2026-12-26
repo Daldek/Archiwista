@@ -3,7 +3,7 @@
  * 6.5): the card of an own file with its working file and snapshots, the
  * „Okno planu” of a snapshot, the layer „Dane własne” of a project's map and
  * the change since the last snapshot. Words follow the server's dictionary
- * (archiwista/texts/owndata.py) so the interface and `archiwista file` say
+ * (archiwista/texts/owndata.py) so the interface and `archiwista file show` say
  * the same thing; a preview's own texts are in labels/previews.js.
  */
 

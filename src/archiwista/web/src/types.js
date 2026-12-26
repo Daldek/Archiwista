@@ -663,7 +663,7 @@
  * @typedef {object} Version
  * @property {string} path - Version path in the store.
  * @property {string} ref - Reference of the version (`version:<store>:<path>`) for its
- *   previews, `archiwista preview` and comparisons; copy it, never compose it.
+ *   previews, `archiwista preview show` and comparisons; copy it, never compose it.
  * @property {string|null} label - Version label, e.g. `2025-04-26_82710`.
  * @property {string|null} label_source - What the label is: `campaign`, `edition` or
  *   `downloaded`.

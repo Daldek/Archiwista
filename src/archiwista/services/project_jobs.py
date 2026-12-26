@@ -1,8 +1,8 @@
 """The jobs over a project's groups, for every interface (A-ADR-049 decision 11).
 
 ``start`` takes a request for a job of a project's groups (``POST
-/projects/{project}/jobs``, ``archiwista project-verify``, ``project-check``,
-``project-repin`` and ``project-restore``) and refuses before a job exists
+/projects/{project}/jobs``, ``archiwista project verify``, ``project compare``,
+``project repin`` and ``project restore``) and refuses before a job exists
 what its worker would refuse: a project the principal does not see (``404``,
 as an unknown one), a re-pin or a restore asked by a principal who may not
 change the project (``project.write``) or write the stores (``store.write``;

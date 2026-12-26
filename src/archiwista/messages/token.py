@@ -22,21 +22,22 @@ MESSAGES = {
     "revoked": Text(
         (
             "Agent sessions ended; unused agent tokens revoked: {count}. A new agent"
-            ' session requires a new token ("archiwista token").'
+            ' session requires a new token ("archiwista token create").'
         ),
         (
             "Sesje agentów zakończone; unieważnione niewykorzystane tokeny agentów:"
-            " {count}. Nowa sesja agenta wymaga nowego tokenu („archiwista token”)."
+            " {count}. Nowa sesja agenta wymaga nowego tokenu („archiwista token"
+            " create”)."
         ),
     ),
     "user_required": Text(
         (
             "Team mode has no local owner for the agent to act for: name its account"
-            ' ("archiwista token --user ID").'
+            ' ("archiwista token create --user ID").'
         ),
         (
             "Tryb zespołowy nie ma właściciela lokalnego, w którego imieniu działałby"
-            " agent: podaj jego konto („archiwista token --user ID”)."
+            " agent: podaj jego konto („archiwista token create --user ID”)."
         ),
     ),
     "user_disabled": Text(
@@ -46,11 +47,11 @@ MESSAGES = {
     "user_with_revoke_all": Text(
         (
             "--revoke-all ends the sessions of every agent and takes no --user; to"
-            ' end one account\'s sessions use "archiwista users end-sessions ID".'
+            ' end one account\'s sessions use "archiwista users end-sessions --id ID".'
         ),
         (
             "--revoke-all kończy sesje wszystkich agentów i nie przyjmuje --user;"
-            " sesje jednego konta kończy „archiwista users end-sessions ID”."
+            " sesje jednego konta kończy „archiwista users end-sessions --id ID”."
         ),
     ),
 }

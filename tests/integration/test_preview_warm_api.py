@@ -1,6 +1,6 @@
 """The warm-up of previews over HTTP and by the command.
 
-``POST /previews/warm`` and ``archiwista preview-warm`` start the
+``POST /previews/warm`` and ``archiwista preview build`` start the
 ``preview_warm`` job (SPEC 5.7, ADR-041) over a generated store, scanned into
 a fresh index and served with real render processes; the jobs run in real
 worker processes (slowed down by ``tests.fixtures.warm_worker`` where a test
@@ -114,10 +114,10 @@ def _thumbnails(served: PreviewApi, versions: list[str]) -> list[str]:
 def _cli(
     capsys: pytest.CaptureFixture[str], paths: AppPaths, *argv: str
 ) -> tuple[int, Any]:
-    """Run ``archiwista preview-warm … --json``: its status and model or error."""
+    """Run ``archiwista preview build … --json``: its status and model or error."""
     capsys.readouterr()
     registry = load_registry(cache_dir=paths.cache_dir)
-    status = main(["preview-warm", *argv, "--json"], registry=registry, paths=paths)
+    status = main(["preview", "build", *argv, "--json"], registry=registry, paths=paths)
     captured = capsys.readouterr()
     if status in (0, 10, 11, 130):
         return status, json.loads(captured.out)

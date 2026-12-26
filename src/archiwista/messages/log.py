@@ -7,10 +7,6 @@ the dot of a name is an underscore here), ``outcome_<outcome>`` each outcome.
 from archiwista.messages import Text
 
 MESSAGES = {
-    "help": Text(
-        "The action log: who did what, when and from where (administrators).",
-        "Dziennik działań: kto, co, kiedy i skąd zrobił (administratorzy).",
-    ),
     "list_help": Text(
         (
             "Lists the action log newest first (--json: ActionPage model of GET"
@@ -67,8 +63,8 @@ MESSAGES = {
         ),
     ),
     "until_help": Text(
-        "Only the entries before this time, ISO 8601 with a zone.",
-        "Tylko wpisy sprzed tej chwili, ISO 8601 ze strefą.",
+        "Only the entries at or before this time, ISO 8601 with a zone.",
+        "Tylko wpisy do tej chwili włącznie, ISO 8601 ze strefą.",
     ),
     "limit_help": Text(
         "Page size.",

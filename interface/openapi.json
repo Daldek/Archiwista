@@ -5740,15 +5740,15 @@
             },
             "sources": [
               {
-                "message": "Wtyczka kartograf: wersja 0.15.0 (wspierane >=0.15.0,<0.16; schematy: kartograf-meta/1, kartograf-store/1)",
-                "package_version": "0.15.0",
+                "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
+                "package_version": "0.16.0",
                 "producer": "kartograf",
                 "schemas": [
                   "kartograf-meta/1",
                   "kartograf-store/1"
                 ],
                 "status": "available",
-                "supported_versions": ">=0.15.0,<0.16"
+                "supported_versions": ">=0.16.0,<0.17"
               }
             ],
             "stores": [
@@ -12785,7 +12785,7 @@
         ],
         "properties": {
           "token": {
-            "description": "Value after #token= of the address printed by `archiwista serve` or `archiwista token`.",
+            "description": "Value after #token= of the address printed by `archiwista serve` or `archiwista token create`.",
             "maxLength": 256,
             "minLength": 1,
             "title": "Token",
@@ -14382,15 +14382,15 @@
         "description": "A producer plugin: state, versions, schemas and how to fix it (SPEC 5.8).",
         "examples": [
           {
-            "message": "Wtyczka kartograf: wersja 0.15.0 (wspierane >=0.15.0,<0.16; schematy: kartograf-meta/1, kartograf-store/1)",
-            "package_version": "0.15.0",
+            "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
+            "package_version": "0.16.0",
             "producer": "kartograf",
             "schemas": [
               "kartograf-meta/1",
               "kartograf-store/1"
             ],
             "status": "available",
-            "supported_versions": ">=0.15.0,<0.16"
+            "supported_versions": ">=0.16.0,<0.17"
           },
           {
             "detail": "missing module obserwator",
@@ -14502,15 +14502,15 @@
                   "path": "/srv/nogat/kartograf",
                   "source": "default"
                 },
-                "message": "Wtyczka kartograf: wersja 0.15.0 (wspierane >=0.15.0,<0.16; schematy: kartograf-meta/1, kartograf-store/1)",
-                "package_version": "0.15.0",
+                "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
+                "package_version": "0.16.0",
                 "producer": "kartograf",
                 "schemas": [
                   "kartograf-meta/1",
                   "kartograf-store/1"
                 ],
                 "status": "available",
-                "supported_versions": ">=0.15.0,<0.16"
+                "supported_versions": ">=0.16.0,<0.17"
               }
             ]
           }
@@ -14546,15 +14546,15 @@
               "path": "/srv/nogat/kartograf",
               "source": "default"
             },
-            "message": "Wtyczka kartograf: wersja 0.15.0 (wspierane >=0.15.0,<0.16; schematy: kartograf-meta/1, kartograf-store/1)",
-            "package_version": "0.15.0",
+            "message": "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17; schematy: kartograf-meta/1, kartograf-store/1)",
+            "package_version": "0.16.0",
             "producer": "kartograf",
             "schemas": [
               "kartograf-meta/1",
               "kartograf-store/1"
             ],
             "status": "available",
-            "supported_versions": ">=0.15.0,<0.16"
+            "supported_versions": ">=0.16.0,<0.17"
           }
         ],
         "properties": {
@@ -19267,7 +19267,7 @@
             "title": "Publication"
           },
           "ref": {
-            "description": "Reference of the version (`version:<store>:<path>`) for its previews, `archiwista preview` and comparisons; copy it, never build it.",
+            "description": "Reference of the version (`version:<store>:<path>`) for its previews, `archiwista preview show` and comparisons; copy it, never build it.",
             "title": "Ref",
             "type": "string"
           },
@@ -20085,9 +20085,9 @@
     }
   },
   "info": {
-    "description": "HTTP API of Archiwista, a local browser of Kartograf data stores (read only\nin v0.1). The browser interface uses the same API.\n\n**Paths.** Every path of this document is relative to the base `/api/v1` that\n`servers` names, `../v1` from this document's address: `/slots` is served at\n`/api/v1/slots`.\n\n**Session.** Exchange a one-time token (`archiwista serve` prints it in the\naddress fragment; `archiwista token` issues one for an agent) with\n`POST /api/v1/session`; keep the `archiwista_session` cookie and the\nanswer's `csrf_token`, which only this answer holds. Every other request,\nreads included, sends the header `X-Archiwista-CSRF` equal to `csrf_token`.\nWithout a session every route answers `401 session_required`, without the\nheader (or with another token) `403 csrf_rejected`. `DELETE /api/v1/session`\nends the session. `GET /api/v1/server` (Nogat's `nogat-server/1`: the version,\nthe API's base, the interface's address and what this server serves) and\n`GET /api/v1/session/methods` answer without a session. This document,\n`GET /api/v1/openapi.json`, needs the session's cookie only; the page\n`/api/v1/docs/` shows it to a person.\n\n**Identifiers.** Stores are named by their configured id, slots and versions\nby their path in the store, projects by their id; only the file card's\n`paths` (copy path) and the settings hold absolute paths.\n\n**Lists.** `GET /slots` pages with `limit` (at most 200) and the opaque\n`next_cursor`; filters keep the names of the interface's filters, and\nunknown parameters are refused. Answers from the index carry `stale` and\n`stale_stores`: an unavailable store (a disconnected share) is answered as of\nits last complete pass, never as an empty result.\n\n**Background jobs.** `POST /stores/{store}/scan`, `…/footprints` and\n`…/link-check` answer `202` with the job and `Location: /api/v1/jobs/{job_id}`;\nwhile another job writes the store's index they answer `409 conflict` naming\nit in `job`. `GET /jobs/{job_id}/events` streams the job's `progress`, `notice`\nand `state` events as Server-Sent Events (`id` = event number), resumes after\n`Last-Event-ID` and ends after the final state. The stream needs the CSRF\nheader too, so read it with an HTTP client or `fetch`, not `EventSource`.\n\n**Areas.** `POST /areas` keeps an area: GeoJSON in WGS84 as\n`application/json`, or a GeoJSON, GeoPackage or zipped Shapefile as the raw\nbody (at most 50 MB, an archive at most 200 MB unpacked, 100 000 vertices,\nread in a process killed after 30 s); its `id` is used by `GET /slots`,\n`GET /local-coverage`, which rescans the area's slots first and measures the\nshare in the planar CRS of each country, and `/availability`: `POST` asks the\nsource what it has for the area and a product (a report younger than seven\ndays answers at once with `200`, else the job with `202`; offline `409`), and\n`GET` returns the last report without the network.\n\n**Errors** are RFC 9457 problems (`application/problem+json`) with a stable\n`code` and a `detail`; see the `ProblemDetails` schema. The texts for a person\n(`title`, `detail`, `hint`, the messages of invalid values) are English, and\nPolish when the request says `Accept-Language: pl`; `Content-Language` names\nthe language of the answer. The texts a job or a scan stores while it runs\n(notices, a store's status) are Polish.\n",
+    "description": "HTTP API of Archiwista, a local browser of Kartograf data stores (read only\nin v0.1). The browser interface uses the same API.\n\n**Paths.** Every path of this document is relative to the base `/api/v1` that\n`servers` names, `../v1` from this document's address: `/slots` is served at\n`/api/v1/slots`.\n\n**Session.** Exchange a one-time token (`archiwista serve` prints it in the\naddress fragment; `archiwista token create` issues one for an agent) with\n`POST /api/v1/session`; keep the `archiwista_session` cookie and the\nanswer's `csrf_token`, which only this answer holds. Every other request,\nreads included, sends the header `X-Archiwista-CSRF` equal to `csrf_token`.\nWithout a session every route answers `401 session_required`, without the\nheader (or with another token) `403 csrf_rejected`. `DELETE /api/v1/session`\nends the session. `GET /api/v1/server` (Nogat's `nogat-server/1`: the version,\nthe API's base, the interface's address and what this server serves) and\n`GET /api/v1/session/methods` answer without a session. This document,\n`GET /api/v1/openapi.json`, needs the session's cookie only; the page\n`/api/v1/docs/` shows it to a person.\n\n**Identifiers.** Stores are named by their configured id, slots and versions\nby their path in the store, projects by their id; only the file card's\n`paths` (copy path) and the settings hold absolute paths.\n\n**Lists.** `GET /slots` pages with `limit` (at most 200) and the opaque\n`next_cursor`; filters keep the names of the interface's filters, and\nunknown parameters are refused. Answers from the index carry `stale` and\n`stale_stores`: an unavailable store (a disconnected share) is answered as of\nits last complete pass, never as an empty result.\n\n**Background jobs.** `POST /stores/{store}/scan`, `…/footprints` and\n`…/link-check` answer `202` with the job and `Location: /api/v1/jobs/{job_id}`;\nwhile another job writes the store's index they answer `409 conflict` naming\nit in `job`. `GET /jobs/{job_id}/events` streams the job's `progress`, `notice`\nand `state` events as Server-Sent Events (`id` = event number), resumes after\n`Last-Event-ID` and ends after the final state. The stream needs the CSRF\nheader too, so read it with an HTTP client or `fetch`, not `EventSource`.\n\n**Areas.** `POST /areas` keeps an area: GeoJSON in WGS84 as\n`application/json`, or a GeoJSON, GeoPackage or zipped Shapefile as the raw\nbody (at most 50 MB, an archive at most 200 MB unpacked, 100 000 vertices,\nread in a process killed after 30 s); its `id` is used by `GET /slots`,\n`GET /local-coverage`, which rescans the area's slots first and measures the\nshare in the planar CRS of each country, and `/availability`: `POST` asks the\nsource what it has for the area and a product (a report younger than seven\ndays answers at once with `200`, else the job with `202`; offline `409`), and\n`GET` returns the last report without the network.\n\n**Errors** are RFC 9457 problems (`application/problem+json`) with a stable\n`code` and a `detail`; see the `ProblemDetails` schema. The texts for a person\n(`title`, `detail`, `hint`, the messages of invalid values) are English, and\nPolish when the request says `Accept-Language: pl`; `Content-Language` names\nthe language of the answer. The texts a job or a scan stores while it runs\n(notices, a store's status) are Polish.\n",
     "title": "Archiwista",
-    "version": "0.11.1"
+    "version": "0.12.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -20258,7 +20258,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -20407,7 +20407,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -20640,7 +20640,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -20945,7 +20945,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -21142,7 +21142,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -21285,7 +21285,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -21446,7 +21446,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -21589,7 +21589,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -21732,7 +21732,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -21907,7 +21907,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -21995,7 +21995,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22065,7 +22065,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22164,7 +22164,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22261,7 +22261,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22375,7 +22375,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22445,7 +22445,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22648,7 +22648,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22765,7 +22765,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -22953,7 +22953,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -23078,7 +23078,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -23256,7 +23256,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -23381,7 +23381,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -23506,7 +23506,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -23631,7 +23631,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -23893,7 +23893,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -24109,7 +24109,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -24376,7 +24376,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -24727,7 +24727,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -24959,7 +24959,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -25271,7 +25271,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -25436,7 +25436,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -25872,7 +25872,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -25964,7 +25964,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26063,7 +26063,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26171,7 +26171,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26300,7 +26300,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26411,7 +26411,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26510,7 +26510,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26670,7 +26670,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26835,7 +26835,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -26968,7 +26968,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -27132,7 +27132,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -27244,7 +27244,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -27384,7 +27384,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -27519,7 +27519,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -27696,7 +27696,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -27821,7 +27821,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -27954,7 +27954,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -28131,7 +28131,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -28330,7 +28330,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -28470,7 +28470,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -28686,7 +28686,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -28959,7 +28959,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -29163,7 +29163,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -29350,7 +29350,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -29585,7 +29585,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -29776,7 +29776,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -30044,7 +30044,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -30279,7 +30279,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -30436,7 +30436,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -30693,7 +30693,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -30981,7 +30981,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -31221,7 +31221,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -31471,7 +31471,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -31677,7 +31677,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -31960,7 +31960,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -32190,7 +32190,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -32371,7 +32371,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -32567,7 +32567,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -32748,7 +32748,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -32939,7 +32939,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -33120,7 +33120,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -33311,7 +33311,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -33488,7 +33488,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -33686,7 +33686,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -33853,7 +33853,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34042,7 +34042,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34206,7 +34206,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34294,7 +34294,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34393,7 +34393,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34515,7 +34515,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34615,7 +34615,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34738,7 +34738,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34871,7 +34871,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -34996,7 +34996,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35163,7 +35163,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35293,7 +35293,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35351,7 +35351,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35419,7 +35419,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35518,7 +35518,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35593,7 +35593,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35700,7 +35700,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35796,7 +35796,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35908,7 +35908,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -35994,7 +35994,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -36105,7 +36105,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -36220,7 +36220,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -36308,7 +36308,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -36407,7 +36407,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -36792,7 +36792,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -36901,7 +36901,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -37382,7 +37382,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -37622,7 +37622,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -37775,7 +37775,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -38270,7 +38270,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -38501,7 +38501,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -38769,7 +38769,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -39047,7 +39047,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -39402,7 +39402,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -39532,7 +39532,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -39639,7 +39639,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -39764,7 +39764,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -39941,7 +39941,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -40083,7 +40083,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -40251,7 +40251,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -40390,7 +40390,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -40460,7 +40460,7 @@
     },
     "/stores/{store}/versions/{version}/command": {
       "get": {
-        "description": "Return the call that selects the version again, and its command line.\n\nThe producer rebuilds it from the version's metadata, offline\n(`command_for_version`); the index keeps its answer for the installed\nproducer. `line` is the producer's line with the store's directory of\nthe producer (null for a producer without commands); `archiwista\nversion-command` prints the same.",
+        "description": "Return the call that selects the version again, and its command line.\n\nThe producer rebuilds it from the version's metadata, offline\n(`command_for_version`); the index keeps its answer for the installed\nproducer. `line` is the producer's line with the store's directory of\nthe producer (null for a producer without commands); `archiwista\nversion command` prints the same.",
         "operationId": "get_version_command",
         "parameters": [
           {
@@ -40505,7 +40505,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -40762,7 +40762,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -41024,7 +41024,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -41227,7 +41227,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -41461,7 +41461,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -41651,7 +41651,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -41949,7 +41949,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -42187,7 +42187,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -42275,7 +42275,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -42374,7 +42374,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -42471,7 +42471,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -42622,7 +42622,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -42765,7 +42765,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },
@@ -42880,7 +42880,7 @@
               "application/problem+json": {
                 "example": {
                   "code": "unauthorized",
-                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token\" command.",
+                  "detail": "No valid session. Open the address printed by \"archiwista serve\" or issue a new one with the \"archiwista token create\" command.",
                   "details": {
                     "reason": "session_required"
                   },

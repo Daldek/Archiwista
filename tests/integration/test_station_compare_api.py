@@ -373,7 +373,7 @@ def test_refusals(
             "--variable=T",
             "--year-type=calendar",
             "--max-points=30",
-            "--from=2023-06-01",
+            "--start=2023-06-01",
         ],
     ],
 )

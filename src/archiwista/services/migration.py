@@ -1,6 +1,6 @@
 """A project's migration to 0.5.1's folder names (A-ADR-062).
 
-``migrate_project`` is ``archiwista project-migrate PROJEKT [--check]`` and
+``migrate_project`` is ``archiwista project migrate --project PROJEKT [--check]`` and
 ``POST /projects/{project}/migration``: the project's owner or an
 administrator (``project.write``) moves a project written by Archiwista
 0.5.0 or older from ``obszary/``, ``eksport/``, ``dane/``, ``.wersje/`` and

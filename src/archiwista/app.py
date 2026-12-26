@@ -382,7 +382,7 @@ def create_app(
             raise ApiError("not_found", message("api.interface_missing"))
         return interface_files.file_response(file, file.stat(), request.scope)
 
-    @app.get("/", include_in_schema=False)
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
     def interface(request: Request) -> Response:
         # The page with its address tags, revalidated like every interface file:
         # the ETag is the filled page's, so a changed query or file gives another.
@@ -398,7 +398,7 @@ def create_app(
             return Response(status_code=304, headers=headers)
         return HTMLResponse(body, headers=headers)
 
-    @app.get(GUIDE_PATH, include_in_schema=False)
+    @app.api_route(GUIDE_PATH, methods=["GET", "HEAD"], include_in_schema=False)
     def guide(request: Request) -> Response:
         return page(guide_page, request)
 

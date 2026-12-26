@@ -63,10 +63,6 @@ MESSAGES = {
         'A run of entry "{entry}" is still waiting or running (job {job}).',
         "Uruchomienie wpisu „{entry}” jeszcze czeka lub trwa (zadanie {job}).",
     ),
-    "help": Text(
-        "The download schedule: list it, or read the configuration file again",
-        "Harmonogram pobrań: wypisz go albo wczytaj ponownie plik konfiguracji",
-    ),
     "list_help": Text(
         "list the entries with their next and last runs",
         "wypisz wpisy z ich następnym i ostatnim uruchomieniem",

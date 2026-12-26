@@ -10,7 +10,7 @@ index too. Routes only translate: ``IndexQueries`` reads and filters, also by
 the projects the principal sees; copy paths also go through the principal's
 own path aliases (``CopyPath.personal``). A page and a version carry the lines
 their providers' terms require, by each producer's ``DataOriginAdapter``
-(A-ADR-055). ``archiwista search`` and ``archiwista entry`` call
+(A-ADR-055). ``archiwista slot find`` and ``archiwista slot show`` call
 ``search_slots`` and ``slot_card``.
 """
 
@@ -552,7 +552,7 @@ def get_version_command(
     (`command_for_version`); the index keeps its answer for the installed
     producer. `line` is the producer's line with the store's directory of
     the producer (null for a producer without commands); `archiwista
-    version-command` prints the same.
+    version command` prints the same.
     """
     found = command_service.version_command(
         registry, settings.get(), queries, paths.index_file, store, version

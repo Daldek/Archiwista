@@ -214,12 +214,12 @@ MESSAGES = {
     "project_layout_old": Text(
         (
             "Project {name} ({path}): folders in the names of Archiwista 0.5.0"
-            " (obszary/, eksport/, dane/); archiwista project-migrate moves them"
+            " (obszary/, eksport/, dane/); archiwista project migrate moves them"
             " to the English names"
         ),
         (
             "Projekt {name} ({path}): foldery w nazwach Archiwisty 0.5.0"
-            " (obszary/, eksport/, dane/); archiwista project-migrate przenosi je"
+            " (obszary/, eksport/, dane/); archiwista project migrate przenosi je"
             " na nazwy angielskie"
         ),
     ),

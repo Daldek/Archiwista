@@ -6,7 +6,7 @@ version-command`` answer alike over a store of the stand-in producer
 path and refuses its ``derived`` files. The producer is asked once per
 version: the index keeps its answer (``version_calls``), the refusal too.
 
-``archiwista pinned-versions`` lists every version the projects pin, once, from
+``archiwista version list-pinned`` lists every version the projects pin, once, from
 the project files, or refuses when one of them cannot be read (A-ADR-072).
 """
 
@@ -21,7 +21,9 @@ import pytest
 from archiwista.auth import LOCAL_OWNER
 from archiwista.cli import main
 from archiwista.config import AppPaths, AppSettings, ConfigStore, StoreConfig
+from archiwista.errors import UnsupportedError
 from archiwista.index import IndexWriter, initialize, scan_store
+from archiwista.messages import both
 from archiwista.projects import (
     PROJECT_FILE,
     LocalOrigin,
@@ -84,10 +86,12 @@ def _cli(
     *,
     status: int = 0,
 ) -> Any:
-    """Run ``archiwista version-command … --json``; a refusal gives its document."""
+    """Run ``archiwista version command … --json``; a refusal gives its document."""
     capsys.readouterr()
     code = main(
-        ["version-command", STORE, version, "--json"], registry=registry, paths=paths
+        ["version", "command", "--store", STORE, "--version-id", version, "--json"],
+        registry=registry,
+        paths=paths,
     )
     captured = capsys.readouterr()
     assert code == status, captured.err
@@ -154,6 +158,47 @@ def test_version_command_of_a_derived_file_is_the_producers_kept_refusal(
     assert problem["details"]["version"] == DERIVED
     assert_same_error(document, problem)
     assert _asked(standin) == [DERIVED]
+
+
+def test_the_kept_refusal_is_in_the_language_of_each_reader(
+    tmp_path: Path,
+    standin: ModuleType,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A Polish command line keeps it; its document and the API are English."""
+    # Arrange
+    paths, registry = _indexed(tmp_path)
+    plugin = type(registry.adapter("standin"))
+
+    def refuse(self: object, version: str, *, root: Path) -> None:
+        raise UnsupportedError(
+            both("Not to fetch again.", "Nie do pobrania."),
+            reason="command_not_rebuildable",
+        )
+
+    monkeypatch.setattr(plugin, "command_for_version", refuse)
+
+    # Act
+    code = main(
+        ["version", "command", "--store", STORE, "--version-id", DERIVED]
+        + ["--lang", "pl"],
+        registry=registry,
+        paths=paths,
+    )
+    *shown, last = capsys.readouterr().err.splitlines()
+    with running_api(paths, registry) as api:
+        owner = api.session(LOCAL_OWNER)
+        path = f"/stores/{STORE}/versions/{DERIVED}/command"
+        english = owner.request("GET", path)
+        polish = owner.request("GET", path, accept_language="pl")
+
+    # Assert
+    assert code == 15
+    assert shown[0] == "Nie do pobrania."
+    assert json.loads(last)["message"] == "Not to fetch again."
+    assert english.json()["detail"] == "Not to fetch again."
+    assert polish.json()["detail"] == "Nie do pobrania."
 
 
 def test_version_command_of_a_producer_without_the_capability_is_no_commands(
@@ -242,10 +287,10 @@ def _pinning_projects(tmp_path: Path) -> AppPaths:
 def _pinned(
     capsys: pytest.CaptureFixture[str], paths: AppPaths, *options: str
 ) -> tuple[int, str, str]:
-    """Run ``archiwista pinned-versions``; return its status and what it wrote."""
+    """Run ``archiwista version list-pinned``; return its status and what it wrote."""
     capsys.readouterr()
     code = main(
-        ["pinned-versions", *options],
+        ["version", "list-pinned", *options],
         registry=load_registry(cache_dir=paths.cache_dir),
         paths=paths,
     )

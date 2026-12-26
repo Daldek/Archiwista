@@ -1,4 +1,4 @@
-"""``archiwista pinned-versions``: what the projects pin (A-ADR-072).
+"""``archiwista version list-pinned``: what the projects pin (A-ADR-072).
 
 Every data version the projects of the project directories pin, once, by store
 and dataset, for a script that copies a store or removes old versions: these stay
@@ -19,7 +19,7 @@ from typing import Self, TextIO
 
 from pydantic import BaseModel, Field
 
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands
 from archiwista.config import AppPaths, SettingsValidationError
 from archiwista.default_store import load_settings
 from archiwista.error_document import describe, exception_problem, refuse
@@ -33,7 +33,7 @@ from archiwista.services.pinned_versions import (
 )
 from archiwista.sources.registry import PluginRegistry
 
-COMMANDS = frozenset({"pinned-versions"})
+COMMANDS = frozenset({"version list-pinned"})
 
 
 class PinningProjectItem(BaseModel):
@@ -105,8 +105,12 @@ class PinnedVersions(BaseModel):
 
 
 def add_commands(commands: Commands) -> None:
-    """Add ``pinned-versions`` to the subcommands of ``archiwista``."""
-    add_parser(commands, "pinned-versions", "cli.pinned_versions_help")
+    """Add ``version list-pinned`` to the commands of ``archiwista``."""
+    commands.add(
+        "version list-pinned",
+        "cli.pinned_versions_help",
+        "version list-pinned --json",
+    )
 
 
 def main(
@@ -116,7 +120,7 @@ def main(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    """Run ``pinned-versions``: ``0`` with the list, else the refusal's code."""
+    """Run ``version list-pinned``: ``0`` with the list, else the refusal's code."""
     try:
         settings = load_settings(paths, registry)
         queries = IndexQueries(paths.index_file)

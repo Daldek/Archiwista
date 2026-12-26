@@ -1,6 +1,6 @@
-"""``archiwista layers``: the layers of a product for people and AI agents.
+"""``archiwista layer list``: the layers of a product for people and AI agents.
 
-``archiwista layers --store S --product P [--area-id A] [--segment G]
+``archiwista layer list --store S --product P [--area-id A] [--segment G]
 [--group year|campaign] [--json]`` prints the
 ``LayerSet`` that ``GET /local-layers`` answers, after the same view refresh
 of the area's slots. ``--thumbnail KLUCZ --output PLIK.png [--size N]
@@ -24,14 +24,14 @@ from pydantic import ValidationError
 
 from archiwista.api.models_layers import LayerSet, LayersQuery, LayerThumbnailQuery
 from archiwista.auth import LOCAL_OWNER
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands
 from archiwista.commands.previews import LocalPreviews, local_previews
 from archiwista.config import AppPaths, AppSettings, SettingsValidationError
 from archiwista.default_store import load_settings
 from archiwista.error_document import (
+    Problem,
     describe,
     exception_problem,
-    fail,
     refuse,
     validation_problem,
 )
@@ -41,20 +41,25 @@ from archiwista.messages import language, message, with_detail
 from archiwista.services.layers import layer_images, layer_thumbnail, read_local_layers
 from archiwista.sources.registry import PluginRegistry
 
-COMMANDS = frozenset({"layers"})
-# Side of the thumbnail ``--output`` writes, as ``archiwista preview``.
+COMMANDS = frozenset({"layer list"})
+# Side of the thumbnail ``--output`` writes, as ``archiwista preview show``.
 DEFAULT_SIZE = 512
 
 
 def add_commands(commands: Commands) -> None:
-    """Add ``archiwista layers`` (see the module).
+    """Add ``archiwista layer list`` (see the module).
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    layers = add_parser(commands, "layers", "cli.layers_help")
+    layers = commands.add(
+        "layer list",
+        "cli.layers_help",
+        "layer list --store nogat --product nmt",
+        "layer list --store nogat --product nmt --thumbnail 2019 --output 2019.png",
+    )
     layers.add_argument(
         "--store",
         required=True,
@@ -83,6 +88,7 @@ def add_commands(commands: Commands) -> None:
     )
     layers.add_argument(
         "--thumbnail",
+        dest="layer",
         metavar=message("metavar.key"),
         help=message("cli.layers_thumbnail_help"),
     )
@@ -113,12 +119,12 @@ def main(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    """Run ``archiwista layers``; return the exit status.
+    """Run ``archiwista layer list``; return the exit status.
 
     Parameters
     ----------
     args : argparse.Namespace
-        Parsed arguments of ``layers``.
+        Parsed arguments of ``layer list``.
     paths : AppPaths
         Configuration file, local index and preview cache.
     registry : PluginRegistry
@@ -134,13 +140,11 @@ def main(
         written, ``--thumbnail`` without ``--output``, unusable settings, index
         or preview cache) returns the exit code of its registry code.
     """
-    if (args.thumbnail is None) != (args.output is None):
-        return fail(
-            err,
-            "validation_error",
-            message("cli.layers_output_required"),
-            reason="usage",
-        )
+    if (args.layer is None) != (args.output is None):
+        missing = "output" if args.output is None else "layer"
+        details = {"reason": "missing_option", "option": missing}
+        text = message("cli.layers_output_required")
+        return refuse(Problem("validation_error", text, details=details), err)
     try:
         with language("en"):  # the error document that reports a refusal is English
             query = LayersQuery(
@@ -151,10 +155,10 @@ def main(
                 group=args.group,
             )
             image = None
-            if args.thumbnail is not None:
+            if args.layer is not None:
                 image = LayerThumbnailQuery(
                     **query.model_dump(),
-                    layer=args.thumbnail,
+                    layer=args.layer,
                     size=args.size,
                     style=args.style,
                 )

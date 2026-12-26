@@ -280,6 +280,15 @@ def _run() -> int:
         )
         return _report(emit, unreadable, "ProtocolError", status=2)
     log_to_server(spec.log_dir)
+    try:
+        return _work(spec, emit)
+    except KeyboardInterrupt:  # also one that comes before or after the runner
+        logger.warning("Job %s interrupted", spec.job_id)
+        return INTERRUPTED_EXIT
+
+
+def _work(spec: JobSpec, emit: Emitter) -> int:
+    """Run the job and report its end; return the exit status (see `main`)."""
     _watch_supervisor(_STDIN)
     logger.info(
         "Job %s (%s) of store %s for %s, process %d",
@@ -291,9 +300,6 @@ def _run() -> int:
     )
     try:
         outcome = RUNNERS[spec.kind](spec, emit)
-    except KeyboardInterrupt:
-        logger.warning("Job %s interrupted", spec.job_id)
-        return INTERRUPTED_EXIT
     except Exception as error:
         problem, exception = _failure(error)
         if problem.code == CODE_INTERNAL_ERROR:

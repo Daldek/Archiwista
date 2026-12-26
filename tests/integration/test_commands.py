@@ -555,12 +555,12 @@ def test_commands_cli_json_equals_http(
     paths = _kartograf_paths(tmp_path)
     registry = load_registry(cache_dir=paths.cache_dir)
     call = {"producer": "kartograf", "command": DOWNLOAD, "options": NMT}
-    given = ("kartograf", DOWNLOAD, "--options")
+    given = ("--producer", "kartograf", "--command", DOWNLOAD, "--options")
     year = {**NMT, "year": 1800}
     geometry = {**NMT, "geometry": "/etc/passwd"}
     run = json.dumps({"root": "./data"})
     orto = {"producer": "kartograf", "command": IMAGERY, "options": ORTO}
-    imagery = ("kartograf", IMAGERY, "--options", json.dumps(ORTO), "--area-id")
+    imagery = [*given[:3], IMAGERY, "--options", json.dumps(ORTO), "--area-id"]
     unknown = "0000000000000000"
 
     def cli(*argv: str, status: int = 0) -> Any:
@@ -578,7 +578,7 @@ def test_commands_cli_json_equals_http(
             answers = [
                 (cli("list"), http("GET", "/commands")),
                 (
-                    cli("parse", "kartograf", LINE),
+                    cli("parse", "--producer", "kartograf", "--line", LINE),
                     http(
                         "POST",
                         "/commands/parse",
@@ -640,7 +640,9 @@ def test_commands_cli_json_equals_http(
                 (
                     cli(
                         "area",
+                        "--producer",
                         "obserwator",
+                        "--command",
                         "store sync",
                         "--options",
                         json.dumps(SYNC),
@@ -666,7 +668,9 @@ def test_commands_cli_json_equals_http(
                 (
                     cli(
                         "area",
+                        "--producer",
                         "kartograf",
+                        "--command",
                         "store overview",
                         "--area-id",
                         area,

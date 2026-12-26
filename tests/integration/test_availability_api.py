@@ -145,7 +145,7 @@ def test_offline_mode_refuses_a_check_of_the_source_and_records_nothing(
     """`409 offline_mode` and exit 4 without a job; a fresh report still answers."""
     # Arrange
     _keep_report(paths, standin, age=timedelta(days=8))
-    argv = ["availability", "check", AREA.id, "--product", "dem"]
+    argv = ["availability", "fetch", "--area-id", AREA.id, "--product", "dem"]
 
     with _api(paths, offline=True) as (owner, jobs):
         # Act
@@ -297,28 +297,30 @@ def test_availability_cli_json_equals_http(
         # Act
         answers = [
             (
-                _cli(capsys, paths, "show", AREA.id, "--product", "dem"),
+                _cli(capsys, paths, "show", "--area-id", AREA.id, "--product", "dem"),
                 http("GET", QUERY),
             ),
             (
-                _cli(capsys, paths, "check", AREA.id, "--product", "dem"),
+                _cli(capsys, paths, "fetch", "--area-id", AREA.id, "--product", "dem"),
                 http("POST", "/availability", PARAMS),
             ),
         ]
         refusals = [
             (
-                _cli(capsys, paths, "show", UNKNOWN_AREA, "--product", "dem"),
+                _cli(
+                    capsys, paths, "show", "--area-id", UNKNOWN_AREA, "--product", "dem"
+                ),
                 http(
                     "GET",
                     f"/availability?area_id={UNKNOWN_AREA}&product=dem&producer=standin",
                 ),
             ),
             (
-                _cli(capsys, paths, "check", AREA.id, "--product", "laz"),
+                _cli(capsys, paths, "fetch", "--area-id", AREA.id, "--product", "laz"),
                 http("POST", "/availability", {**PARAMS, "product": "laz"}),
             ),
             (
-                _cli(capsys, paths, "check", AREA.id, "--product", ""),
+                _cli(capsys, paths, "fetch", "--area-id", AREA.id, "--product", ""),
                 http("POST", "/availability", {**PARAMS, "product": ""}),
             ),
         ]
@@ -350,7 +352,8 @@ def test_availability_check_force_runs_the_check_in_the_foreground(
     status = main(
         [
             "availability",
-            "check",
+            "fetch",
+            "--area-id",
             AREA.id,
             "--product",
             "dem",

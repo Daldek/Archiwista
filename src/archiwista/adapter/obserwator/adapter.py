@@ -265,8 +265,9 @@ class ObserwatorAdapter:
     other trees processed forms), ``ActionAdapter``
     (the download into the raw root, ``actions.py``),
     ``AreaCommandAdapter`` (which refuses every area: the archives are
-    national files) and ``ProductNameAdapter`` (a family is named after its
-    stations); no other optional capability. ``cache_dir`` is the
+    national files), ``RenamedCallAdapter`` (the names of a call of an earlier
+    version, ``parse_command``) and ``ProductNameAdapter`` (a family is named
+    after its stations); no other optional capability. ``cache_dir`` is the
     plugin's local directory (``SourceContext.cache_dir``): a run of a kept
     plan hands Obserwator its plan file there, outside every store.
     All methods may run in several threads at once; one iterator of
@@ -961,6 +962,10 @@ class ObserwatorAdapter:
         """Return the plan keeping only the archives to download at ``paths``."""
         return actions.narrow(plan, paths)
 
+    def current_call(self, call: CommandCall) -> CommandCall:
+        """Return a call under Obserwator's names now (``parse_command``)."""
+        return actions.current_call(call)
+
     def with_area(
         self,
         call: CommandCall,
@@ -1019,19 +1024,13 @@ class ObserwatorAdapter:
                 error.code == "unsupported"
                 and details.get("reason") == _NOT_REBUILDABLE
             ):
+                refused = actions.call_error(error)
                 raise UnsupportedError(
-                    str(error),
+                    refused.message,
                     details={"producer": PRODUCER, "version": version, **details},
-                    hint=error.hint,
+                    hint=refused.hint,
                 ) from error
-            raise ProducerError(
-                PACKAGE,
-                type(error).__name__,
-                str(error),
-                code=error.code,
-                hint=error.hint,
-                details=details,
-            ) from error
+            raise actions.call_error(error) from error
         if directory_field(PRODUCER, version) != PRODUCER:
             raise UnsupportedError(
                 message("source.obserwator_data_version", command=call.command),
@@ -1509,7 +1508,8 @@ def _failure(
     """
     if error.code == "io_error":
         return _unavailable(where, str(error))
-    return ProducerError(PACKAGE, type(error).__name__, str(error), hint=error.hint)
+    told = actions.call_error(error)
+    return ProducerError(PACKAGE, told.exception, told.message, hint=told.hint)
 
 
 def _unavailable(where: str, detail: str) -> SourceUnavailableError:

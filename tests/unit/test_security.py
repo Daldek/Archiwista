@@ -880,6 +880,18 @@ def test_security_old_guide_path_redirects_for_good(
     assert response.headers["location"] == location
 
 
+@pytest.mark.parametrize("path", ["/", "/guide", OLD_GUIDE])
+def test_security_pages_answer_head_like_get(api: Api, path: str) -> None:
+    """A link checker or a proxy asks with ``HEAD``; the old path leads there too."""
+    whole = api.client.get(path)
+    head = api.client.head(path)
+
+    assert head.status_code == 200
+    assert head.content == b""
+    for name in ("content-type", "content-length", "etag", "cache-control"):
+        assert head.headers[name] == whole.headers[name]
+
+
 def test_security_old_guide_path_lands_on_the_guide(api: Api) -> None:
     """A browser following the old path gets the guide at ``/guide``."""
     response = api.client.get(OLD_GUIDE)

@@ -1,6 +1,6 @@
 """Previews of objects for the API and the command line (SPEC 5.7).
 
-``PreviewService`` answers the preview routes and ``archiwista preview`` for
+``PreviewService`` answers the preview routes and ``archiwista preview show`` for
 an object named by its ``ref`` (``archiwista.refs``), always in this order:
 
 1. the object is found and its visibility decided (``ObjectResolver``);

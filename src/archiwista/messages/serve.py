@@ -132,12 +132,12 @@ MESSAGES = {
     ),
     "hint_team_no_admin": Text(
         (
-            "On this computer: archiwista users add ID --role admin, then"
-            " archiwista users password ID."
+            "On this computer: archiwista users add --id ID --role admin, then"
+            " archiwista users password --id ID."
         ),
         (
-            "Na tym komputerze: archiwista users add ID --role admin, potem"
-            " archiwista users password ID."
+            "Na tym komputerze: archiwista users add --id ID --role admin, potem"
+            " archiwista users password --id ID."
         ),
     ),
     "failed": Text(
@@ -151,8 +151,8 @@ MESSAGES = {
     "started": Text(
         (
             "Archiwista is running. Open in a browser:\n  {url}\nThe address contains"
-            ' a one-time token valid for {minutes} min; "archiwista token" issues'
-            " another one. To stop: Ctrl+C."
+            ' a one-time token valid for {minutes} min; "archiwista token create"'
+            " issues another one. To stop: Ctrl+C."
         ),
         (
             "Archiwista działa. Otwórz w przeglądarce:\n  {url}\nAdres zawiera"

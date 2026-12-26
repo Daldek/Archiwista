@@ -274,7 +274,7 @@ def test_scans_of_data_folders_keep_to_the_limits_of_a_person(
     A request joins a waiting scan of the folder (never refused); the
     person's scan of another folder is ``scan_running``; once the scan is
     cancelled, the folder is ``scan_too_soon`` for everyone, by a retry too;
-    the computer's owner (``archiwista own-scan``) is not limited.
+    the computer's owner (``archiwista file scan``) is not limited.
     """
     with team_api(place) as served:
         # Arrange

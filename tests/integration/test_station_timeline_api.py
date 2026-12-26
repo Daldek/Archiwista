@@ -31,6 +31,7 @@ from archiwista.sources import SeriesListing, Station, StationSeries, VariableCo
 from archiwista.sources.registry import load_registry
 from tests.fixtures.api_session import Caller, assert_problem, running_api
 from tests.fixtures.cli_errors import assert_same_error, refusal
+from tests.fixtures.cli_options import route_options
 from tests.fixtures.local_server import local_paths
 from tests.fixtures.obserwator_roots import data_root, raw_root, store_fields
 
@@ -93,15 +94,6 @@ def served(
         scan_store(registry.adapter("obserwator"), writer, settings, STORE, mode="full")
     with running_api(paths, registry) as api:
         yield Served(api.session(LOCAL_OWNER), paths)
-
-
-def _options(params: Params) -> list[str]:
-    """Return the options of route parameters, a list as a repeated option."""
-    return [
-        f"--{name.replace('_', '-')}={item}"
-        for name, value in params.items()
-        for item in (value if isinstance(value, list) else [value])
-    ]
 
 
 def _pages(served: Served, path: str, params: Params) -> list[dict[str, Any]]:
@@ -230,7 +222,7 @@ def test_the_route_and_the_command_line_give_the_same_pages(
     while len(pairs) < 10:
         query = {**params, **cursor}
         capsys.readouterr()
-        argv = ["stations", "timeline", *_options(query), "--json"]
+        argv = ["stations", "timeline", *route_options(query), "--json"]
         assert main(argv, paths=served.paths) == 0
         from_cli = json.loads(capsys.readouterr().out)
         pairs.append((from_cli, served.json("/stations/timeline", query)))

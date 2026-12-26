@@ -96,7 +96,8 @@ def _cli(capsys: pytest.CaptureFixture[str], paths: AppPaths, *argv: str) -> Any
 
 def _start_argv(body: dict[str, Any]) -> list[str]:
     """Return the arguments of ``jobs start`` that ask what ``body`` asks."""
-    argv = ["start", body["kind"], body["producer"], "--store", body["store"]]
+    argv = ["start", "--kind", body["kind"], "--producer", body["producer"]]
+    argv += ["--store", body["store"]]
     for call in body["calls"]:
         argv += ["--call", json.dumps(call)]
     return [*argv, "--plan", body["plan_job"]] if "plan_job" in body else argv

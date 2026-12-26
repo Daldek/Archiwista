@@ -227,6 +227,7 @@ def test_availability_cli_prints_the_rows_as_http_answers_them(
             capsys,
             paths,
             "show",
+            "--area-id",
             AREA.id,
             "--product",
             "dem",
@@ -235,12 +236,21 @@ def test_availability_cli_prints_the_rows_as_http_answers_them(
             "--json",
         )
         text = _cli(
-            capsys, paths, "show", AREA.id, "--product", "dem", "--store", STORE
+            capsys,
+            paths,
+            "show",
+            "--area-id",
+            AREA.id,
+            "--product",
+            "dem",
+            "--store",
+            STORE,
         )
         document = _cli(
             capsys,
             paths,
             "show",
+            "--area-id",
             AREA.id,
             "--product",
             "dem",

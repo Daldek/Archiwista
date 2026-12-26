@@ -2,7 +2,7 @@
 
 ``POST /projects``, ``PATCH /projects/{project}``, ``PUT …/area`` and ``PUT
 …/stores/{producer}`` write Archiwista's project file over a marked
-Kartograf store and a project directory; ``archiwista project-init``,
+Kartograf store and a project directory; ``archiwista project init``,
 ``project-edit``, ``project-area`` and ``project-store`` print the routes'
 models and refuse with the routes' problems. Who may change a project
 follows its sharing; a lock another change holds is ``409 project_locked``.
@@ -255,14 +255,29 @@ def test_the_commands_print_what_the_routes_answer(
     monkeypatch.chdir(_projects(tmp_path))
 
     # Act
-    created = _cli(capsys, paths, "project-init", "raba", "--description", "Z")
+    created = _cli(
+        capsys, paths, "project", "init", "--project-dir", "raba", "--description", "Z"
+    )
     key = created["project"]
-    edited = _cli(capsys, paths, "project-edit", key, "--name", "Raba")
-    area = _cli(capsys, paths, "project-area", key, "--area-id", AREA.id)
-    store = _cli(capsys, paths, "project-store", key, "kartograf", "--store", STORE)
+    edited = _cli(capsys, paths, "project", "edit", "--project", key, "--name", "Raba")
+    area = _cli(
+        capsys, paths, "project", "area", "--project", key, "--area-id", AREA.id
+    )
+    store = _cli(
+        capsys,
+        paths,
+        "project",
+        "store",
+        "--project",
+        key,
+        "--producer",
+        "kartograf",
+        "--store",
+        STORE,
+    )
     with _api(paths) as api:
         card = api.session(LOCAL_OWNER).request("GET", f"/projects/{key}").json()
-    cleared = _cli(capsys, paths, "project-area", key, "--clear")
+    cleared = _cli(capsys, paths, "project", "area", "--project", key, "--clear")
 
     # Assert
     assert (key, created["path"]["local"]) == (
@@ -376,12 +391,12 @@ def _break(directory: Path) -> None:
 
 # A refused request: method, path, body and the same command, by project key.
 _REFUSED: dict[str, tuple[str, str, dict[str, Any], list[str]]] = {
-    "outside": ("POST", "/projects", {"path": "{tmp}/obcy"}, ["project-init"]),
+    "outside": ("POST", "/projects", {"path": "{tmp}/obcy"}, ["project", "init"]),
     "hidden": (
         "POST",
         "/projects",
         {"path": "{projects}/.ukryty/nowy"},
-        ["project-init"],
+        ["project", "init"],
     ),
     "dir_missing": ("POST", "/projects", {"path": "{tmp}/nas/brak/nowy"}, []),
     "unknown_area": (
@@ -408,16 +423,31 @@ _REFUSED: dict[str, tuple[str, str, dict[str, Any], list[str]]] = {
 def _argv(method: str, path: str, body: dict[str, Any]) -> list[str]:
     """Return the command of a request of ``_REFUSED``."""
     if method == "POST":
-        argv = ["project-init", body["path"]]
+        argv = ["project", "init", "--project-dir", body["path"]]
         if "area_id" in body:
             argv += ["--area-id", body["area_id"]]
         return argv
     key = path.split("/")[2]
     if method == "PATCH":
         options = [(f"--{name}", value) for name, value in body.items()]
-        return ["project-edit", key, *[item for pair in options for item in pair]]
+        return [
+            "project",
+            "edit",
+            "--project",
+            key,
+            *[item for pair in options for item in pair],
+        ]
     producer = path.split("/")[-1]
-    return ["project-store", key, producer, "--store", body["store"]]
+    return [
+        "project",
+        "store",
+        "--project",
+        key,
+        "--producer",
+        producer,
+        "--store",
+        body["store"],
+    ]
 
 
 @pytest.mark.parametrize(
@@ -494,7 +524,9 @@ def test_a_project_directory_that_cannot_be_written_is_an_io_error(
         with _api(paths) as api:
             # Act
             refused = api.session(LOCAL_OWNER).request("POST", "/projects", json=body)
-            printed = _cli(capsys, paths, "project-init", body["path"])
+            printed = _cli(
+                capsys, paths, "project", "init", "--project-dir", body["path"]
+            )
     finally:
         projects.chmod(0o755)
 

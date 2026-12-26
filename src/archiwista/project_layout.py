@@ -14,7 +14,7 @@ layout), so a project not yet migrated does not become mixed, and reads
 under both: the area by the path the manifest records, the exports and
 the snapshots under both names, the default data folder by the project's
 names when it exists, else by the other ones. Only ``archiwista
-project-migrate`` moves a project from the old names to the new ones
+project migrate`` moves a project from the old names to the new ones
 (``archiwista.projects.migration``). This module imports nothing of
 Archiwista, so the settings can use it.
 """
@@ -111,7 +111,7 @@ def default_data_dir(project: Path, layout: Layout) -> Path:
     The folder of the project's names when it exists, else the other
     layout's when that exists, else the project's (which is then
     ``missing``). With both present the project's own is used; ``archiwista
-    doctor`` and ``project-migrate --check`` report the other.
+    doctor`` and ``project migrate --check`` report the other.
 
     Parameters
     ----------

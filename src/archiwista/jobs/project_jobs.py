@@ -101,6 +101,7 @@ from archiwista.projects import (
 )
 from archiwista.services.commands import (
     actions,
+    current_call,
     not_rebuildable,
     version_calls,
     version_commands,
@@ -528,9 +529,10 @@ def _group_calls(
     """Return a group's calls: a plan group's origin, then its own pins' calls.
 
     A plan group's calls come first (with ``origin``) as the file writes
-    them, only a call naming its area's GeoJSON in the project's
-    ``obszary/`` (A-ADR-035 erratum 2) naming it in the project directory:
-    no other option, ``year`` included, is dropped or changed. A pin of a
+    them, under the names their producer has now (``current_call``), only a call
+    naming its area's GeoJSON in the project's ``obszary/`` (A-ADR-035 erratum 2)
+    naming it in the project directory: no other option, ``year`` included, is
+    dropped or changed. A pin of a
     local group and a pin added by hand to a plan group have their own call:
     from the index's ``version_calls`` of the installed producer, else from
     the producer (``command_for_version``), whose answer is kept; a call
@@ -542,7 +544,12 @@ def _group_calls(
         if origin:
             directory = project_directory(job.project, spec.settings)
             found.calls = [
-                replace(call, options=project_area_options(call.options, directory))
+                current_call(
+                    job.registry.adapter(call.producer),
+                    replace(
+                        call, options=project_area_options(call.options, directory)
+                    ),
+                )
                 for call in group.calls
             ]
             found.origin = len(found.calls)

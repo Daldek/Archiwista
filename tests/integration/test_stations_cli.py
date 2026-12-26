@@ -3,12 +3,11 @@
 ``stations list`` and ``stations show`` with ``--json`` print exactly what
 ``GET /stations`` and ``GET /stations/{code}`` answer over the same index (a
 scanned copy of ``complete_pl_cz``), refusals included: the options are the
-routes' parameters by name, a repeatable parameter a repeatable option.
+routes' parameters (``query_flag``), a repeatable parameter a list.
 Without ``--json`` a person reads Polish lines, ending with the lines the
 providers' terms require (A-ADR-055).
 """
 
-import argparse
 import json
 import shutil
 from collections.abc import Callable, Iterator
@@ -21,12 +20,13 @@ import pytest
 
 from archiwista.auth import LOCAL_OWNER
 from archiwista.cli import main
-from archiwista.commands import stations
+from archiwista.command_line import query_flag
 from archiwista.config import AppPaths, AppSettings, ConfigStore, StoreConfig
 from archiwista.index import AreaRecord, IndexWriter, initialize, scan_store
 from archiwista.sources.registry import PluginRegistry, load_registry
 from tests.fixtures.api_session import Caller, running_api
 from tests.fixtures.cli_errors import assert_same_error, refusal
+from tests.fixtures.cli_options import command_options, route_options
 from tests.fixtures.local_server import NoSources, local_paths
 from tests.fixtures.obserwator_roots import store_fields
 from tests.fixtures.provider_lines import (
@@ -133,15 +133,6 @@ def doors(served: tuple[AppPaths, Caller], capsys: pytest.CaptureFixture[str]) -
     return Doors(paths, owner, capsys)
 
 
-def _options(params: Params) -> list[str]:
-    """Return the options of route parameters, a list as a repeated option."""
-    options: list[str] = []
-    for name, value in params.items():
-        for item in value if isinstance(value, list) else [value]:
-            options.append(f"--{name.replace('_', '-')}={item}")
-    return options
-
-
 @pytest.mark.parametrize(
     ("params", "rows"),
     [
@@ -171,7 +162,7 @@ def test_stations_list_json_equals_the_route_page_after_page(
     while len(pairs) < 10:
         query = {**params, **cursor}
         pair = (
-            doors.cli("stations", "list", *_options(query)),
+            doors.cli("stations", "list", *route_options(query)),
             doors.http(f"/stations?{urlencode(query, doseq=True)}"),
         )
         pairs.append(pair)
@@ -200,7 +191,7 @@ def test_stations_show_json_equals_the_card(
 ) -> None:
     """The card of a station is the same through either door."""
     # Act
-    shown = doors.cli("stations", "show", code, *_options(params))
+    shown = doors.cli("stations", "show", "--station", code, *route_options(params))
     card = doors.http(f"/stations/{code}?{urlencode(params)}")
 
     # Assert
@@ -209,53 +200,30 @@ def test_stations_show_json_equals_the_card(
 
 
 def test_stations_options_are_the_parameters_of_the_routes(doors: Doors) -> None:
-    """One option per parameter, of its name; the code of ``show`` is positional."""
+    """Each command has one option per parameter of its route, by ``query_flag``."""
     # Arrange
-    parser = argparse.ArgumentParser()
-    commands = parser.add_subparsers(dest="command")
-    stations.add_commands(commands)
-    (actions,) = (
-        action
-        for action in commands.choices["stations"]._actions
-        if isinstance(action, argparse._SubParsersAction)
-    )
-    choices: dict[str, argparse.ArgumentParser] = actions.choices
     document = doors.http("/openapi.json")
-
-    def parameters(path: str) -> set[str]:
-        operation = document["paths"][path]["get"]
-        return {item["name"] for item in operation["parameters"]}
-
-    def options(name: str) -> dict[str, list[str]]:
-        return {
-            action.dest: list(action.option_strings)
-            for action in choices[name]._actions
-            if action.dest not in {"help", "json", "verbose", "quiet"}
-        }
+    routes = {
+        "stations list": "/stations",
+        "stations timeline": "/stations/timeline",
+        "stations show": "/stations/{code}",
+        "stations series": "/stations/{code}/series",
+        "stations compare": "/stations/compare",
+    }
 
     # Act
-    listing = options("list")
-    timeline = options("timeline")
-    shown = options("show")
-    series = options("series")
-    compare = options("compare")
+    options = {name: command_options(name) for name in routes}
 
     # Assert
-    assert set(listing) == parameters("/stations")
-    assert set(timeline) == parameters("/stations/timeline")
-    assert set(shown) == parameters("/stations/{code}")
-    assert shown.pop("code") == []  # the positional KOD
-    for name, strings in [*listing.items(), *timeline.items(), *shown.items()]:
-        assert strings == [f"--{name.replace('_', '-')}"]
-    assert series.pop("code") == []
-    assert {
-        strings[0].removeprefix("--").replace("-", "_") for strings in series.values()
-    } | {"code"} == parameters("/stations/{code}/series")
-    assert (series["start"], series["end"]) == (["--from"], ["--to"])
-    assert {
-        strings[0].removeprefix("--").replace("-", "_") for strings in compare.values()
-    } == parameters("/stations/compare")
-    assert (compare["start"], compare["end"]) == (["--from"], ["--to"])
+    for name, path in routes.items():
+        parameters = {
+            item["name"] for item in document["paths"][path]["get"]["parameters"]
+        }
+        flags = {query_flag(parameter) for parameter in parameters - {"code"}}
+        if "code" in parameters:
+            flags.add("--station")
+        assert {strings[0] for strings in options[name].values()} == flags
+    assert options["stations list"]["active"] == ["--active", "--no-active"]
 
 
 @pytest.mark.parametrize(
@@ -279,9 +247,9 @@ def test_stations_options_are_the_parameters_of_the_routes(doors: Doors) -> None
         (["stations", "list", "--limit=0"], "/stations?limit=0", 2),
         (["stations", "list", "--store=brak"], "/stations?store=brak", 2),
         (["stations", "list", "--area-id=brak"], "/stations?area_id=brak", 2),
-        (["stations", "show", "000000000"], "/stations/000000000", 3),
+        (["stations", "show", "--station", "000000000"], "/stations/000000000", 3),
         (
-            ["stations", "show", RABA, "--years=19"],
+            ["stations", "show", "--station", RABA, "--years=19"],
             f"/stations/{RABA}?years=19",
             2,
         ),
@@ -309,9 +277,9 @@ def test_stations_cli_without_obserwator_is_a_missing_dependency(
     timeline = doors.refused(
         "stations", "timeline", f"--dataset={DAILY}", registry=NoSources()
     )
-    shown = doors.refused("stations", "show", RABA, registry=NoSources())
+    shown = doors.refused("stations", "show", "--station", RABA, registry=NoSources())
     charted = doors.refused(
-        "stations", "series", RABA, "--variable=H", registry=NoSources()
+        "stations", "series", "--station", RABA, "--variable=H", registry=NoSources()
     )
     compared = doors.refused(
         "stations",
@@ -328,6 +296,10 @@ def test_stations_cli_without_obserwator_is_a_missing_dependency(
     # Assert
     assert_same_error(listed, problem)
     assert (listed["code"], listed["exit_code"]) == ("missing_dependency", 6)
+    refused = (listed, timeline, shown, charted, compared)
+    assert [document.pop("command") for document in refused] == [
+        f"stations {name}" for name in ("list", "timeline", "show", "series", "compare")
+    ]
     assert timeline == shown == charted == compared == listed
 
 
@@ -335,8 +307,8 @@ def test_stations_cli_writes_polish_lines_for_a_person(doors: Doors) -> None:
     """Each station with its series' labels; the card with its facts; the lines."""
     # Act
     listed = doors.text("stations", "list", f"--dataset={DAILY}")
-    card = doors.text("stations", "show", RABA)
-    unlocated = doors.text("stations", "show", "149190311")
+    card = doors.text("stations", "show", "--station", RABA)
+    unlocated = doors.text("stations", "show", "--station", "149190311")
 
     # Assert
     lines = listed.splitlines()

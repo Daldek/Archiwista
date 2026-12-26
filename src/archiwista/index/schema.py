@@ -357,12 +357,15 @@ CREATE INDEX pins_project ON pins (project_id, group_position);
 -- (producer_version) answered: a version never changes, so its answer changes
 -- only with the producer (A-ADR-049 D-10). A row whose producer_version is
 -- not the installed one is asked again. call is the JSON of the CommandCall.
+-- refusal is the English text and refusal_pl the Polish one, an addition within
+-- version 1: NULL for a text that is the same in both or was kept in one only.
 CREATE TABLE version_calls (
     store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
     version_path TEXT NOT NULL,
     producer_version TEXT NOT NULL,
     call TEXT,
     refusal TEXT,
+    refusal_pl TEXT,
     PRIMARY KEY (store_id, version_path)
 ) WITHOUT ROWID;
 
@@ -764,6 +767,7 @@ _ADDITIONS: tuple[_Addition, ...] = (
     _Addition("version_shapes", "display TEXT"),
     _Addition("projects", "stable_id TEXT"),
     _Addition("projects", "stable_id_at TEXT"),
+    _Addition("version_calls", "refusal_pl TEXT"),
 )
 # The key of a project's access entry in the state database (``projects pr``).
 PROJECT_ACCESS_KEY = "iif(pr.stable_id_at = pr.scanned_at, pr.stable_id, pr.access_key)"

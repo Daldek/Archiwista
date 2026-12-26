@@ -12,6 +12,11 @@ from typing import Any
 from archiwista._errors import BY_CODE
 from tests.contract import _nogat
 
+OPTION_REASONS = frozenset(
+    {"missing_option", "wrong_type", "out_of_range", "not_allowed"}
+)
+"""The reasons of a refused value that every tool shares (AGI-3.3)."""
+
 
 def refusal(out: str, err: str, status: int | None = None) -> dict[str, Any]:
     """Return the validated error document of a refused command.
@@ -49,10 +54,18 @@ def assert_same_error(document: Mapping[str, Any], problem: Mapping[str, Any]) -
     problem : Mapping[str, Any]
         The ``application/problem+json`` body of the route (AGI-1.2).
     """
-    details = dict(problem.get("details", {}))
-    if "errors" in problem:
-        details["errors"] = problem["errors"]
+    details = dict(document["details"])
+    flag = details.pop("flag", None)
     assert document["code"] == problem["code"]
+    if "errors" in problem:  # the parameters of the route as options (AGI-3.3)
+        assert len(details.get("errors", [details])) == len(problem["errors"])
+        assert details["reason"] in OPTION_REASONS
+        assert flag is not None and flag in document["message"]
+        return
+    expected = dict(problem.get("details", {}))
+    if flag is not None:
+        assert details.pop("option") == flag[2:].replace("-", "_")
+        del expected["option"]
     assert document["message"] == problem["detail"]
     assert document.get("hint") == problem.get("hint")
-    assert document["details"] == details
+    assert details == expected

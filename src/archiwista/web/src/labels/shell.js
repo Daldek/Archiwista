@@ -43,9 +43,9 @@ export const shell = {
   session: {
     title: "Wymagana sesja",
     instruction:
-      "Otwórz adres z terminala — „archiwista serve” wypisuje go przy starcie — albo wystaw nowy poleceniem „archiwista token” i otwórz go w tej przeglądarce.",
+      "Otwórz adres z terminala — „archiwista serve” wypisuje go przy starcie — albo wystaw nowy poleceniem „archiwista token create” i otwórz go w tej przeglądarce.",
     command_label: "Nowy adres sesji:",
-    command: "archiwista token",
+    command: "archiwista token create",
     lost: "Sesja wygasła albo serwer został uruchomiony ponownie.",
     starting: "Rozpoczynanie sesji…",
   },
@@ -76,7 +76,7 @@ export const shell = {
   panel: {
     resize: "Szerokość panelu „{label}”",
     resize_title:
-      "{label}: {width} px — przeciągnij albo użyj strzałek; dwuklik albo Enter: szerokość domyślna",
+      "{label}: {width} px — przeciągnij albo użyj strzałek; podwójne kliknięcie albo Enter: szerokość domyślna",
     close: "Zwiń panel „{label}”",
   },
 };

@@ -335,7 +335,7 @@ def test_export_import_gives_the_same_matrix(
 
     # Act
     exported = main(["state", "export", "--output", str(backup)], paths=source)
-    imported = main(["state", "import", str(backup)], paths=target)
+    imported = main(["state", "import", "--input-file", str(backup)], paths=target)
     capsys.readouterr()
     again = main(["state", "export"], paths=target)
     copy = json.loads(capsys.readouterr().out)
@@ -511,7 +511,7 @@ def test_import_into_non_empty_state_is_rejected(tmp_path: Path) -> None:
     before = state.snapshot()
 
     # Act
-    status = main(["state", "import", str(backup)], paths=paths)
+    status = main(["state", "import", "--input-file", str(backup)], paths=paths)
 
     # Assert
     assert status == 4  # conflict

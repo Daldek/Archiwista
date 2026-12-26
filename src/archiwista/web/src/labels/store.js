@@ -36,7 +36,7 @@ export const store = {
   unavailable_since: "Niedostępny od {at}",
   actions: {
     refresh: "Odśwież",
-    refresh_hint: "Skan przyrostowy: czyta tylko zmienione segmenty i nowe wersje.",
+    refresh_hint: "Szybki skan: nowe wersje i zmienione segmenty. Pliki usunięte ręcznie wykrywa dopiero „Pełny skan”.",
     full_scan: "Pełny skan",
     full_scan_hint:
       "Czyta cały magazyn, także znane katalogi wersji: wykrywa pliki usunięte albo dodane w nich ręcznie.",

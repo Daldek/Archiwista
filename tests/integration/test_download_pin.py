@@ -140,7 +140,8 @@ def _cli(capsys: pytest.CaptureFixture[str], place: Place, *argv: str) -> Any:
 
 def _start_argv(body: dict[str, Any]) -> list[str]:
     """Return the arguments of ``jobs start`` that ask what ``body`` asks."""
-    argv = ["start", body["kind"], body["producer"], "--store", body["store"]]
+    argv = ["start", "--kind", body["kind"], "--producer", body["producer"]]
+    argv += ["--store", body["store"]]
     for call in body["calls"]:
         argv += ["--call", json.dumps(call)]
     pin = body["pin"]

@@ -201,6 +201,44 @@ def test_schedule_api_runs_and_checks_an_entry_now(paths: AppPaths) -> None:
     assert (listed["state"], listed["last_run"]["job"]) == ("queued", run.json()["id"])
 
 
+def test_schedule_of_the_producers_earlier_names_runs_unchanged(
+    paths: AppPaths,
+) -> None:
+    """The file stays as written; the job and a replaced entry have the names of now."""
+    # Arrange
+    old = {
+        **ENTRY,
+        "command": "series get",
+        "options": {"gauge": STATION["station"], "kind": STATION["kind"]},
+    }
+    config = ConfigStore(paths.config_file)
+    entry = ScheduleEntry.model_validate(old)
+    config.save(config.load().model_copy(update={"schedule": (entry,)}))
+    before = paths.config_file.read_bytes()
+    with _api(paths) as (api, _, _):
+        owner = api.session(LOCAL_OWNER)
+
+        # Act
+        listed = owner.request("GET", "/schedule").json()["items"][0]
+        run = owner.request("POST", "/schedule/stacja/run")
+        after = paths.config_file.read_bytes()
+        paused = owner.request(
+            "PUT", "/schedule/stacja", json={**old, "enabled": False}
+        )
+
+    # Assert
+    assert (listed["state"], listed["problems"]) == ("scheduled", [])
+    assert (listed["command"], listed["options"]) == ("series fetch", STATION)
+    assert run.status_code == 202, run.text
+    assert run.json()["params"]["calls"] == [
+        {"command": "series fetch", "options": STATION}
+    ]
+    assert after == before
+    assert paused.status_code == 200, paused.text
+    (replaced,) = _file_schedule(paths)
+    assert (replaced["command"], replaced["options"]) == ("series fetch", STATION)
+
+
 def test_schedule_api_when_reads_an_expression(paths: AppPaths) -> None:
     """The words and the next elapses of an expression; its problem otherwise."""
     with _api(paths) as (api, _, _):

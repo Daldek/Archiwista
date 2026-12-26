@@ -57,7 +57,13 @@ from archiwista.jobs.oncalendar import (
 from archiwista.jobs.supervisor import ACTIVE_STATES, JobRecord, JobSupervisor
 from archiwista.messages import message
 from archiwista.services.actions import start
-from archiwista.services.commands import actions, checked_call, command_info
+from archiwista.services.commands import (
+    actions,
+    checked_call,
+    command_info,
+    current_call,
+    renamed_call,
+)
 from archiwista.sources import CommandCall
 from archiwista.sources.registry import PluginRegistry
 
@@ -78,7 +84,8 @@ class EntryView:
     Attributes
     ----------
     entry : ScheduleEntry
-        The entry as the file holds it.
+        The entry as the file holds it, its call under the names its producer has
+        now: an entry shown and saved again loses the earlier ones.
     line : str or None
         The producer's command line of its call in its store's root, as the
         run would be (``commands format``); ``None`` when it cannot be written.
@@ -169,7 +176,7 @@ def _checked(
 ) -> CommandCall:
     """Return an entry's call as its producer reads it, or refuse it as a job would."""
     adapter = actions(registry, entry.producer)
-    call = CommandCall(entry.producer, entry.command, entry.call_options())
+    call = current_call(adapter, _call(entry))
     info = command_info(adapter, call)
     if not info.store:
         raise UnsupportedError(
@@ -185,6 +192,16 @@ def _checked(
         )
     store = entry_store(settings, entry)
     return checked_call(adapter, settings, info, call, store=store, areas=areas)
+
+
+def _call(entry: ScheduleEntry) -> CommandCall:
+    return CommandCall(entry.producer, entry.command, entry.call_options())
+
+
+def _with_call(entry: ScheduleEntry, call: CommandCall) -> ScheduleEntry:
+    return entry.model_copy(
+        update={"command": call.command, "options": dict(call.options)}
+    )
 
 
 def _problem(
@@ -290,7 +307,7 @@ def schedule_view(
         next_run = event.next_after(now) if entry.enabled else None
         views.append(
             EntryView(
-                entry=entry,
+                entry=_with_call(entry, renamed_call(registry, _call(entry))),
                 line=entry_line(registry, settings, entry),
                 when_text=describe_calendar(event),
                 when_normalized=event.normalized(),
@@ -344,7 +361,10 @@ def checked_entry(
     *,
     areas: Path,
 ) -> ScheduleEntry:
-    """Return an entry a person gives, with its options as the producer reads them.
+    """Return an entry a person gives, its call as the producer reads it.
+
+    The command and the options have the producer's names now, whatever names the
+    person gave; an entry of the file stays as written until it is replaced.
 
     Parameters
     ----------
@@ -368,7 +388,7 @@ def checked_entry(
         call = _checked(registry, settings, entry, areas=areas)
     except ArchiwistaError as error:
         raise SettingsValidationError([_problem(error, entry, "")]) from error
-    return entry.model_copy(update={"options": dict(call.options)})
+    return _with_call(entry, call)
 
 
 def add_entry(
@@ -550,7 +570,7 @@ def run_now(
         authorizer,
         kind="download",
         store=entry_store(settings, entry),
-        calls=[CommandCall(entry.producer, entry.command, entry.call_options())],
+        calls=[_call(entry)],
         actor=actor,
         visible=visible,
         areas=areas,
@@ -594,7 +614,7 @@ def check_now(
         authorizer,
         kind="check",
         store=entry_store(settings, entry),
-        calls=[CommandCall(entry.producer, entry.command, entry.call_options())],
+        calls=[_call(entry)],
         actor=actor,
         visible=visible,
         areas=areas,

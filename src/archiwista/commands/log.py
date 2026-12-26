@@ -6,7 +6,7 @@ every entry the filters select, the bytes of ``GET /log/export``, to standard
 output or to ``--output FILE`` (mode ``0600``; an existing file is
 replaced), and logs the export (``log.export``). Both take the filters of the
 routes: ``--actor``, ``--action`` (a name or a group's prefix with a dot),
-``--outcome``, ``--target``, ``--since`` and ``--until`` (ISO 8601 with a
+``--outcome``, ``--target``, ``--start`` and ``--end``, both included (ISO 8601 with a
 zone). They act as the owner of the installation (``LOCAL_OWNER``, who may
 read the log) through ``archiwista.services.log`` and the ``Authorizer``
 over the state database. A refusal prints nothing on standard output and
@@ -16,6 +16,7 @@ ends standard error with its ``archiwista-error/1`` document.
 import argparse
 import sqlite3
 from collections.abc import Iterable
+from datetime import timedelta
 from pathlib import Path
 from typing import TextIO
 
@@ -29,7 +30,7 @@ from archiwista.api.models import (
 )
 from archiwista.auth import LOCAL_OWNER
 from archiwista.auth.authorize import Authorizer
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import CommandParser, Commands
 from archiwista.config import (
     AppPaths,
     ConfigStore,
@@ -48,7 +49,7 @@ from archiwista.services import log as log_service
 from archiwista.sources.registry import PluginRegistry
 from archiwista.state import OUTCOMES, StateStore
 
-COMMANDS = frozenset({"log"})
+COMMANDS = frozenset({"log list", "log export"})
 # Filters of the routes; ``--action`` is ``action_filter`` beside the command's
 # own ``action`` (``list``, ``export``).
 _FILTERS = {
@@ -68,15 +69,12 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    text = message("log.help")
-    parser = commands.add_parser("log", help=text, description=text)
-    actions = parser.add_subparsers(
-        dest="action", required=True, metavar=message("metavar.action")
+    listed = commands.add(
+        "log list", "log.list_help", "log list --action job. --outcome failed"
     )
-    listed = add_parser(actions, "list", "log.list_help")
     _add_filters(listed)
     listed.add_argument(
         "--limit", metavar=message("metavar.number"), help=message("log.limit_help")
@@ -84,8 +82,11 @@ def add_commands(commands: Commands) -> None:
     listed.add_argument(
         "--cursor", metavar=message("metavar.cursor"), help=message("log.cursor_help")
     )
-    text = message("log.export_help")
-    exported = actions.add_parser("export", help=text, description=text)
+    exported = commands.add(
+        "log export",
+        "log.export_help",
+        "log export --format csv --output archiwista-log.csv",
+    )
     _add_filters(exported)
     exported.add_argument(
         "--format",
@@ -143,6 +144,13 @@ def main(
     except ValidationError as error:
         located = ({**item, "loc": ("query", *item["loc"])} for item in error.errors())
         return refuse(validation_problem(located), err)
+    if query.until is not None:
+        # The end counts here, but not in the route; an entry's time is whole seconds.
+        try:
+            until = query.until + timedelta(seconds=1)
+        except OverflowError:
+            until = None  # no entry is later than the last second of the calendar
+        query = query.model_copy(update={"until": until})
     try:
         settings = ConfigStore(paths.config_file).load()
         decisions = Authorizer(StateStore(paths.state_file), lambda: settings)
@@ -168,7 +176,7 @@ def main(
     return 0
 
 
-def _add_filters(parser: argparse.ArgumentParser) -> None:
+def _add_filters(parser: CommandParser) -> None:
     """Add the filters of ``GET /log`` to an action's parser."""
     parser.add_argument(
         "--actor", metavar=message("metavar.person"), help=message("log.actor_help")
@@ -184,10 +192,16 @@ def _add_filters(parser: argparse.ArgumentParser) -> None:
         "--target", metavar=message("metavar.target"), help=message("log.target_help")
     )
     parser.add_argument(
-        "--since", metavar=message("metavar.time"), help=message("log.since_help")
+        "--start",
+        dest="since",
+        metavar=message("metavar.time"),
+        help=message("log.since_help"),
     )
     parser.add_argument(
-        "--until", metavar=message("metavar.time"), help=message("log.until_help")
+        "--end",
+        dest="until",
+        metavar=message("metavar.time"),
+        help=message("log.until_help"),
     )
 
 

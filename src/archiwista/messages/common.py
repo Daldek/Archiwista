@@ -3,6 +3,8 @@
 from archiwista.messages import Text
 
 MESSAGES = {
+    # A producer's own text in both languages (``messages.both``).
+    "both": Text("{en}{pl:other}", "{en:other}{pl}"),
     "joined": Text(
         "{head}; {tail}",
         "{head}; {tail}",

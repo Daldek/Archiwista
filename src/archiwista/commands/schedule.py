@@ -28,7 +28,7 @@ from archiwista.api.models_schedule import (
     ScheduleList,
     ScheduleReload,
 )
-from archiwista.commands import Commands, add_parser
+from archiwista.command_line import Commands
 from archiwista.config import (
     AppPaths,
     SettingsService,
@@ -44,7 +44,7 @@ from archiwista.messages import label, message, with_detail
 from archiwista.services.schedule import schedule_problems, schedule_view
 from archiwista.sources.registry import PluginRegistry
 
-COMMANDS = frozenset({"schedule"})
+COMMANDS = frozenset({"schedule list", "schedule reload"})
 # Seconds ``schedule reload`` waits for a running server to take its request.
 RELOAD_WAIT_S = 10.0
 # Seconds between two looks at the request.
@@ -58,16 +58,11 @@ def add_commands(commands: Commands) -> None:
 
     Parameters
     ----------
-    commands : argparse._SubParsersAction
-        Subcommands of the ``archiwista`` parser.
+    commands : Commands
+        The commands of the program.
     """
-    text = message("schedule.help")
-    parser = commands.add_parser("schedule", help=text, description=text)
-    actions = parser.add_subparsers(
-        dest="action", required=True, metavar=message("metavar.action")
-    )
-    add_parser(actions, "list", "schedule.list_help")
-    add_parser(actions, "reload", "schedule.reload_help")
+    commands.add("schedule list", "schedule.list_help", "schedule list")
+    commands.add("schedule reload", "schedule.reload_help", "schedule reload")
 
 
 def main(

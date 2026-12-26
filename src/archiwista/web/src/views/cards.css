@@ -246,6 +246,12 @@
 .pc-export > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .pc-export .hint { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pc-form fieldset.field { border: 0; padding: 0; display: grid; gap: 2px; }
+/* an option of a producer's command (views/store-commands.js `OptionField`), in the Store
+   view and in an entry of the schedule */
+:is(.store-commands, .schedule-option) fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+:is(.store-commands, .schedule-option) legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: var(--text-base); }
+:is(.store-commands, .schedule-option) label.check { display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: var(--text-base); }
+:is(.store-commands, .schedule-option) label.check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 /* „Usuń projekt…”: what goes, what stays, the name typed (views/projects.js) */
 .pc-remove ul { margin: 0 0 8px; padding-left: 20px; }
 .pc-remove .field input { width: 100%; }

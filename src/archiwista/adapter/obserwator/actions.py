@@ -5,7 +5,7 @@ the one command of Obserwator's catalog (``data_commands``) that downloads
 into a raw root: ``store sync`` (IMGW-PIB's and ČHMÚ's archives and station
 sources, ``STORE_COMMANDS``), described by ``command_schema`` in the language
 of the call (Polish or English). Obserwator builds the series and station
-catalogs offline into its data root (``series build``, ``store catalog``),
+catalogs offline into its data root (``series build``, ``stations build``),
 so they are not Archiwista's (Obserwator ADR-015, ADR-017;
 A-ADR-056). The options are those
 of the schema without what Archiwista names beside them: the raw root
@@ -39,6 +39,7 @@ file): no area narrows a download (``with_area`` refuses with
 
 import json
 import os
+import shlex
 import tempfile
 from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager, suppress
@@ -66,7 +67,7 @@ from obserwator import (
 
 from archiwista.adapter.obserwator import PACKAGE, PRODUCER
 from archiwista.errors import BrokenContractError, ProducerError, UnsupportedError
-from archiwista.messages import current_language, message
+from archiwista.messages import both, current_language, message
 from archiwista.sources import (
     FILE_STATUSES,
     PLAN_TODO,
@@ -103,7 +104,7 @@ BESIDE_OPTIONS = frozenset({_ROOT, "output_dir", "force", _PLAN})
 _RUN_FLAGS = frozenset({"check", "json", "lang"})
 # The options a plan stands for in ``store sync``: those its rule excludes
 # beside a plan ("plan excludes datasets, years, last_years, months, stations,
-# start, end, pace_until, pace_minutes and release").
+# start, end, pace_until, pace_min and release").
 _SELECTION = frozenset(
     {
         "datasets",
@@ -114,7 +115,8 @@ _SELECTION = frozenset(
         "start",
         "end",
         "pace_until",
-        "pace_minutes",
+        "pace_min",
+        "pace_minutes",  # the earlier name of ``pace_min``
         "release",
     }
 )
@@ -182,6 +184,36 @@ def parse(line: str) -> CommandCall:
     if _ROOT in options:
         run[_ROOT] = str(options.pop(_ROOT))
     return CommandCall(PRODUCER, call.command, options, run)
+
+
+def current_call(call: CommandCall) -> CommandCall:
+    """Return a call under the names Obserwator has now (``RenamedCallAdapter``).
+
+    Obserwator's parser reads the old names of a line, so each name the schema lacks
+    is read from a line of its own, and the value stays as the call has it. A call the
+    parser refuses, or one with an option under both its names, comes back unchanged:
+    ``validate`` says why.
+    """
+    try:
+        names = _parsed(call.command)
+        if names.options or names.run:
+            return call
+        known = {option["name"] for option in _entry(names.command)["options"]}
+        options: dict[str, object] = {}
+        for name, value in call.options.items():
+            if name not in known:
+                flag = "--" + name.replace("_", "-")
+                (name,) = _parsed(names.command, flag, str(value)).options
+                if name in call.options:
+                    return call
+            options[name] = value
+    except (ObserwatorError, ProducerError, ValueError):
+        return call
+    return replace(call, command=names.command, options=options)
+
+
+def _parsed(command: str, *words: str) -> Any:
+    return parse_command(f"{PACKAGE} {command} {shlex.join(words)}".rstrip())
 
 
 def validate(
@@ -439,17 +471,17 @@ def with_area(call: CommandCall) -> AreaCommand:
 def call_error(error: ObserwatorError) -> ProducerError:
     """Return Obserwator's description of an error as the error of Archiwista.
 
-    Its registry code, its text and hint in the call's language when they are
-    texts of Obserwator's catalog, and its details: what it names
+    Its registry code, its text and hint in both languages when they are texts of
+    Obserwator's catalog, and its details: what it names
     (``option``, ``value``, ``allowed``) and its own ``reason``.
     """
     hint = getattr(error, "hint", None)
     return ProducerError(
         PACKAGE,
         type(error).__name__,
-        _text(error.args[0] if error.args else str(error)),
+        error_text(error.args[0] if error.args else str(error)),
         code=error.code,
-        hint=None if hint is None else _text(hint),
+        hint=None if hint is None else error_text(hint),
         details=_jsonable(dict(getattr(error, "details", {}) or {})),
     )
 
@@ -777,6 +809,14 @@ def _progress(on_progress: Callable[[ActionProgress], None]) -> Callable[[Any], 
 def _notice(notice: Any) -> AvailabilityNotice:
     """Convert a ``Notice``; a text of Obserwator's catalog in the call's language."""
     return AvailabilityNotice(notice.level, notice.code, _text(notice.message))
+
+
+def error_text(value: object) -> str:
+    """Return a text of Obserwator's catalog in both languages, else as it is."""
+    localized = getattr(value, "localized", None)
+    if callable(localized):
+        return both(str(localized("en")), str(localized("pl")))
+    return str(value)
 
 
 def _text(value: object) -> str:

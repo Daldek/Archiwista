@@ -239,7 +239,7 @@ MESSAGES = {
         ),
         (
             "Pobierz ten plik ponownie poleceniem {producer} — nowa wersja dostanie"
-            " sidecar; pozostałość bez sidecara usuń ręcznie po sprawdzeniu."
+            " plik metadanych; pozostałość bez niego usuń ręcznie po sprawdzeniu."
         ),
     ),
     "invalid_sidecar": Text(
@@ -261,7 +261,8 @@ MESSAGES = {
         (
             "Niekrytyczne i zwykle przejściowe: poczekaj, aż pobieranie się skończy."
             " Jeśli zostało przerwane, powtórz to samo pobieranie poleceniem"
-            " {producer}; uzupełni wersję o sidecar i niczego nie trzeba usuwać."
+            " {producer}; doda ono brakujący plik metadanych i niczego nie trzeba"
+            " usuwać."
         ),
     ),
     "unknown_schema": Text(
@@ -513,11 +514,11 @@ MESSAGES = {
     "migration_conflict": Text(
         (
             "Keep one of the two: move or rename the other by hand (an older"
-            " Archiwista may have written it), then run project-migrate again."
+            " Archiwista may have written it), then run project migrate again."
         ),
         (
             "Zostaw jeden z dwóch: drugi przenieś albo zmień jego nazwę ręcznie"
-            " (mogła go zapisać starsza Archiwista), potem uruchom project-migrate"
+            " (mogła go zapisać starsza Archiwista), potem uruchom project migrate"
             " ponownie."
         ),
     ),
@@ -534,11 +535,11 @@ MESSAGES = {
     "migration_failed": Text(
         (
             "Check the permissions of the project's folders; what moved stays moved,"
-            " and project-migrate run again completes the migration."
+            " and project migrate run again completes the migration."
         ),
         (
             "Sprawdź uprawnienia folderów projektu; to, co przeniesiono, zostaje, a"
-            " ponowne project-migrate dokończy przeniesienie."
+            " ponowne project migrate dokończy przeniesienie."
         ),
     ),
     "projects_unreadable": Text(
@@ -561,13 +562,13 @@ MESSAGES = {
     ),
     "project_layout_mixed": Text(
         (
-            "Run archiwista project-migrate with the project's id: it moves the"
+            "Run archiwista project migrate with the project's id: it moves the"
             " entries of the old names into the new ones; --check first lists"
             " them, with any entry under both names, which is kept for a person"
             " to choose."
         ),
         (
-            "Uruchom archiwista project-migrate z identyfikatorem projektu:"
+            "Uruchom archiwista project migrate z identyfikatorem projektu:"
             " przeniesie wpisy starych nazw do nowych; --check najpierw je"
             " wyliczy, z wpisami pod obiema nazwami, o których decyduje człowiek."
         ),

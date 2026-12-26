@@ -44,15 +44,15 @@ specification: [docs/SPEC.md](docs/SPEC.md); the Nogat standard 1.9 (tag `std-1.
   A project written by 0.5.0 or older keeps `obszary/`, `eksport/`, `dane/`, `.wersje/`
   and `migawka.json`: Archiwista reads both names, writes a project in its own (the
   manifest's `layout: "en"` marks the English ones) and moves it only by
-  `project-migrate` (A-ADR-062, `src/archiwista/project_layout.py`).
+  `archiwista project migrate` (A-ADR-062, `src/archiwista/project_layout.py`).
 - Overriding product principle: layout, interface and API are simple, clear and
   convenient for people.
 - Data downloaded while working goes outside the repository and outside `/tmp`, into
   an explicit directory; documents write data paths as `<data-dir>`.
 - Python only from `.venv`, through `uv` (DEV-6.2). `uv.lock` is committed; install
   with `uv sync --locked --all-extras` (DEV-6.3; the extra `obserwator` is the Obserwator
-  source). Kartograf and Obserwator are pinned by tag in `pyproject.toml` (`v0.15.3`,
-  `v3.13.1`); while a producer's release is pending, by its commit (REL-5.3, REL-5.6).
+  source). Kartograf and Obserwator are pinned by tag in `pyproject.toml` (`v0.16.0`,
+  `v3.14.0`); while a producer's release is pending, by its commit (REL-5.3, REL-5.6).
 - Code, identifiers, comments, docstrings, logs, commit messages, ADRs, plans and
   documents are English (DEV-2.1). Every text for a person has an English and a Polish
   variant in the catalog `src/archiwista/messages/` (one module per area, key
@@ -91,6 +91,7 @@ minutes (Chromium; Firefox too).
 ```
 src/archiwista/
 ├── app.py cli.py server.py config.py shared_settings.py default_store.py doctor.py   # application, CLI entry, server, settings, nogat.toml and its default store
+├── command_line.py old_names.py   # the CLI read by Nogat's convention (AGI §3, A-ADR-075); the one table of old names and REMOVED_IN
 ├── local_state.py  # the move of 0.8's local state to state_dir and cache_dir, SQLite on a share (A-ADR-067)
 ├── logs.py nogat_logging.py   # logs of the CLI and the server (Nogat's module, byte for byte, A-ADR-057)
 ├── basemaps.py     # Nogat's catalogue of base maps, origins, the old [[basemaps]] translated (A-ADR-061)
@@ -188,8 +189,8 @@ its commands, A-ADR-050).
   statistics (A-ADR-069).
 - DEV-16.5: the CLA is signed by a comment on the pull request (`docs/CLA.md`).
 - DEV-18, DEV-19 (profile `tool`): its own `config.toml`; of `nogat.toml` it reads `data_dir`,
-  `cache_dir`, `state_dir`, `lang` and `gui` (`[archiwista]` before `[nogat]`), not the
-  `NOGAT_<KEY>` variables, with no `config show` (the doctor names each source, A-ADR-053);
+  `cache_dir`, `state_dir`, `lang`, `log_level` and `gui` (`[archiwista]` before `[nogat]`), not
+  the `NOGAT_<KEY>` variables apart from `NOGAT_LOG_LEVEL`, with no `config show` (the doctor names each source, A-ADR-053);
   `basemaps`, `basemap_mirrors` and `basemap_extra` only from `config.toml` (A-ADR-061).
 - DEV-18.2, DEV-18.7: without `[[stores]]` its store `nogat` comes from the producers' default
   roots and its projects from `<data_dir>/projects`, never written (A-ADR-066).
@@ -197,8 +198,10 @@ its commands, A-ADR-050).
   CAMELS-PL (LK), Copernicus Marine, SMHI, Syke and FMI stay in its dialog; of Copernicus
   Marine's use only the action log's `file.download` keeps a record.
 - REL-2.3, REL-3.1: not on PyPI; the distribution is `archiwista`, and CI builds no wheel.
-- AGI-4.1, AGI-4.2: `--json` output and API responses are the routes' models, with no `schema`
-  member and no result envelope; the error document alone is `archiwista-error/1`.
+- AGI-3.2, AGI-3.17, AGI-3.20, AGI-4.1, AGI-4.2: `--json` output and API responses are the
+  routes' models, with no `schema` member and no result envelope, so a plan (`--check`) and the
+  warning of an old name have no member there: the plan is a model of its own, the warning a line
+  on stderr. The error document alone is `archiwista-error/1`.
 - AGI-6.2, AGI-6.6: `/api/v1/openapi.json` is behind the session, names an operation by its
   route function and, with no catalog, is compared with none; the whole document is validated
   against OpenAPI 3.1 (`tests/contract/test_openapi_contract.py`).

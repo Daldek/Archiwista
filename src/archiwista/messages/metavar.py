@@ -4,6 +4,7 @@ from archiwista.messages import Text
 
 MESSAGES = {
     "action": Text("ACTION", "DZIAŁANIE"),
+    "address": Text("ADDRESS", "ADRES"),
     "area": Text("AREA", "OBSZAR"),
     "code": Text("CODE", "KOD"),
     "command": Text("COMMAND", "POLECENIE"),
@@ -20,12 +21,12 @@ MESSAGES = {
     "number": Text("NUMBER", "LICZBA"),
     "person": Text("PERSON", "OSOBA"),
     "png_file": Text("FILE.png", "PLIK.png"),
+    "port": Text("PORT", "NUMER"),
     "producer": Text("PRODUCER", "PRODUCENT"),
     "product": Text("PRODUCT", "PRODUKT"),
     "project": Text("PROJECT", "PROJEKT"),
     "query": Text("QUERY", "ZAPYTANIE"),
     "resolution": Text("RESOLUTION", "ROZDZIELCZOŚĆ"),
-    "role": Text("ROLE", "ROLA"),
     "side": Text("SIDE", "BOK"),
     "state": Text("STATE", "STAN"),
     "store": Text("STORE", "MAGAZYN"),

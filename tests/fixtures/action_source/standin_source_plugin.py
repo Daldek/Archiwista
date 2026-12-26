@@ -164,6 +164,16 @@ class StandinAdapter:
         checked.pop(ROOT, None)
         return cast(Mapping[str, object], checked)
 
+    def current_call(self, call: CommandCall) -> CommandCall:
+        """Return a call of an earlier version of the producer under its names now."""
+        names = standin_producer.OLD_NAMES
+        return CommandCall(
+            call.producer,
+            names.get(call.command, call.command),
+            {names.get(name, name): value for name, value in call.options.items()},
+            call.run,
+        )
+
     def format(self, call: CommandCall) -> str:
         """Return the producer's line; the root of ``run`` is its ``--root``."""
         given = dict(call.options)

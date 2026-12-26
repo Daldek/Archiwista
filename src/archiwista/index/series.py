@@ -265,6 +265,27 @@ def length(items: Iterable[Interval]) -> int:
     return sum(end - start + 1 for start, end in items)
 
 
+def lengths(items: Sequence[Interval], spans: Sequence[Interval]) -> list[int]:
+    """Return how many units of ``items`` lie in each of ``spans``, in one sweep.
+
+    Both are sorted and disjoint. Cutting ``items`` with each year of a long
+    series on its own walks its gaps, thousands of an hourly one, once a year.
+    """
+    found: list[int] = []
+    i = 0
+    for start, end in spans:
+        while i < len(items) and items[i][1] < start:
+            i += 1
+        held = 0
+        while i < len(items) and items[i][0] <= end:
+            held += min(items[i][1], end) - max(items[i][0], start) + 1
+            if items[i][1] > end:
+                break  # it reaches into the next span
+            i += 1
+        found.append(held)
+    return found
+
+
 def value_intervals(
     coverage: VariableCoverage, known: Sequence[Interval], time_unit: TimeUnit
 ) -> list[Interval]:
@@ -309,17 +330,21 @@ def series_years(
     for year_type in year_types(time_unit):
         first = year_of(known[0][0], year_type, time_unit)
         last = year_of(known[-1][1], year_type, time_unit)
-        for year in range(first, last + 1):
-            span = [year_span(year, year_type, time_unit)]
-            years.append(
-                SeriesYear(
-                    year_type=year_type,
-                    year=year,
-                    units=length(span),
-                    known=length(intersect(known, span)),
-                    with_value=length(intersect(values, span)),
-                )
+        numbers = range(first, last + 1)
+        spans = [year_span(year, year_type, time_unit) for year in numbers]
+        held = zip(
+            numbers, spans, lengths(known, spans), lengths(values, spans), strict=True
+        )
+        years.extend(
+            SeriesYear(
+                year_type=year_type,
+                year=year,
+                units=length([span]),
+                known=known_units,
+                with_value=with_value,
             )
+            for year, span, known_units, with_value in held
+        )
     return tuple(years)
 
 

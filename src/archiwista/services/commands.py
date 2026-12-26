@@ -47,6 +47,7 @@ from archiwista.sources import (
     AreaCommandAdapter,
     CommandCall,
     CommandInfo,
+    RenamedCallAdapter,
     VersionCommandAdapter,
 )
 from archiwista.sources.registry import PluginRegistry
@@ -160,7 +161,7 @@ def validate_command(
     Returns
     -------
     CommandCall
-        The call with the options as the producer reads them.
+        The call under the producer's names now, with the options as it reads them.
 
     Raises
     ------
@@ -181,6 +182,7 @@ def validate_command(
         As ``actions``.
     """
     adapter = actions(registry, call.producer)
+    call = current_call(adapter, call)
     return checked_call(
         adapter, settings, command_info(adapter, call), call, store=store, areas=areas
     )
@@ -294,6 +296,7 @@ def command_with_area(
             message("command.no_area_commands", producer=call.producer),
             reason="no_area_commands",
         )
+    call = current_call(adapter, call)
     command_info(adapter, call)
     area = queries.area(area_id)
     if area is None:
@@ -336,6 +339,25 @@ def actions(registry: PluginRegistry, producer: str) -> ActionAdapter:
             message("command.no_commands", producer=producer), reason="no_commands"
         )
     return adapter
+
+
+def current_call(adapter: object, call: CommandCall) -> CommandCall:
+    """Return a call under the names its producer has now (``RenamedCallAdapter``).
+
+    A call of a project file, a schedule or an earlier job may have the names of the
+    producer's earlier version; a producer without that capability renamed nothing.
+    """
+    if isinstance(adapter, RenamedCallAdapter):
+        return adapter.current_call(call)
+    return call
+
+
+def renamed_call(registry: PluginRegistry, call: CommandCall) -> CommandCall:
+    """Return ``current_call``; the call as it is without its producer's plugin."""
+    try:
+        return current_call(registry.adapter(call.producer), call)
+    except SourceStateError:
+        return call
 
 
 def command_info(adapter: ActionAdapter, call: CommandCall) -> CommandInfo:

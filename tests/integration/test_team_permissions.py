@@ -221,10 +221,10 @@ def test_the_computers_owner_and_their_agent_create_projects_nobody_owns(
 def test_the_command_line_creates_a_project_as_the_computers_owner(
     place: TeamPlace, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``archiwista project-init`` in team mode: no owner, logged at the terminal."""
+    """``archiwista project init`` in team mode: no owner, logged at the terminal."""
     # Act
     status = main(
-        ["project-init", str(place.projects / "raba"), "--json"],
+        ["project", "init", "--project-dir", str(place.projects / "raba"), "--json"],
         registry=load_registry(cache_dir=place.paths.cache_dir),
         paths=place.paths,
     )

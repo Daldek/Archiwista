@@ -74,7 +74,7 @@ with a difference model come **after the MVP** (v1.1 to v1.3).
   verification, update check, re-pinning and restoring of missing versions; the
   project's activity from the action log; exports of copies in category folders with
   `README.txt` (`exports/<name>/`, optionally a ZIP). The producers keep no projects;
-  a project of 0.5.0's Polish folder names moves to the English ones by `project-migrate`
+  a project of 0.5.0's Polish folder names moves to the English ones by `project migrate`
   ([A-ADR-062](decisions/0062-english-project-folders.md)).
 - Local mode with protection (`127.0.0.1` only, CSRF, DNS rebinding, paths).
 - Team mode: sign-in (local accounts or a reverse proxy), account and group management and

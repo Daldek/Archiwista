@@ -1,6 +1,6 @@
 """Migrating a project to 0.5.1's folder names through the API and the CLI (A-ADR-062).
 
-``POST /projects/{project}/migration`` and ``archiwista project-migrate
+``POST /projects/{project}/migration`` and ``archiwista project migrate
 PROJEKT [--check]`` over a project as Archiwista 0.5.0 left it (an area in
 ``obszary/``, two exports with ZIPs in ``eksport/``, own data in ``dane/``
 with snapshots in ``.wersje/``), written by hand and recorded in the index
@@ -405,7 +405,9 @@ def test_the_command_plans_and_migrates_as_the_route_does(
     def run(*argv: str) -> tuple[int, str, str]:
         capsys.readouterr()
         status = main(
-            ["project-migrate", made.key, *argv], registry=registry, paths=made.paths
+            ["project", "migrate", "--project", made.key, *argv],
+            registry=registry,
+            paths=made.paths,
         )
         captured = capsys.readouterr()
         return status, captured.out, captured.err

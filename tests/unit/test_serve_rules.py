@@ -185,4 +185,4 @@ def test_serve_rules_team_needs_an_administrator_who_can_sign_in(
         assert refusal is not None
         assert refusal.reason == "team_no_admin"
         assert refusal.text == message("serve.team_no_admin")
-        assert "archiwista users password ID" in refusal.hint
+        assert "archiwista users password --id ID" in refusal.hint
