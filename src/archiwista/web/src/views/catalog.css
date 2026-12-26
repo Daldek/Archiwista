@@ -33,6 +33,7 @@
 .cat-api { font-size: var(--text-sm); min-width: 0; }
 .cat-active { gap: 6px; }
 .cat-active .chip { max-width: 100%; }
+.cat-active .chip svg { flex: none; }
 .cat-active .chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
 .cat-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cat-notes .hint { margin: 0; display: flex; align-items: center; gap: 6px; }
