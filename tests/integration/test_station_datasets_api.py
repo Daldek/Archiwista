@@ -161,9 +161,12 @@ def test_datasets_are_those_of_the_series_slots_with_their_variables(
         {"from": 1951, "to": 2024},
     )
     assert daily["variables"] == [
-        {"key": "H", "variable": "H", "unit": "cm", "period": None},
-        {"key": "Q", "variable": "Q", "unit": "m3/s", "period": None},
-        {"key": "T", "variable": "T", "unit": "degC", "period": None},
+        {"key": key, "name": name, "variable": key, "unit": unit, "period": None}
+        for key, name, unit in (
+            ("H", "water level", "cm"),
+            ("Q", "discharge", "m3/s"),
+            ("T", "water temperature", "degC"),
+        )
     ]
     rain = next(item for item in items if item["dataset"] == PRECIPITATION)
     assert (rain["kind"], rain["year_type"], rain["years"]) == (
