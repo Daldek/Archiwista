@@ -1,6 +1,6 @@
 # Archiwista Architecture
 
-**Version described:** release 0.12.0 (with Kartograf `v0.16.0` and
+**Version described:** release 0.13.0 (with Kartograf `v0.16.3` and
 Obserwator `v3.14.0`) and the changes after it under "Unreleased" of the changelog; the releases
 before it, back to 0.2.0 "Podglądy" (Previews), are in the changelog.
 History: [`CHANGELOG.md`](CHANGELOG.md), instructions:

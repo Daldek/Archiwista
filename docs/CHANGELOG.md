@@ -49,20 +49,6 @@ command-line interface may change.
 
 ### Changed
 
-- **The map opens empty and shows what a person switches on.** „Produkt i filtry” lists the kinds of data
-  as switches, with „Pokaż wszystko” above them (`show=all` in the address); a second click switches one
-  off. The browser keeps the choice for the next time. A search, a unit code, „Pokaż na mapie” and
-  „Pokaż wynik na mapie” of the Catalog show their files by themselves. An old link without a product
-  opens the empty map.
-- **Every product of Kartograf and Obserwator has one name, in Polish and in English**: in the filters, the
-  lists, the cards, on the map, at the source, in „Zadania” and in the `README.txt` of an export. The page
-  mixed Polish names, English ones and keys such as `nmt`; the keys are now one click away. The words of a
-  soil variant are Polish too („zawartość iłu · 0–5 cm · średnia”). The names of the segments change with
-  the first scan after the update. Groundwater stations are „Stacje hydrogeologiczne”.
-- The API names products in the language of the request: `name` of `GET /products` (it was Polish always),
-  the new `product_name` of a segment and the new `availability_names` of `GET /sources`.
-- `GET /availability` answers `204` while the index has no report of the area and the product; it was `404`,
-  which it stays for an unknown area or store.
 - **`archiwista version list-pinned` refuses to answer when the settings name no project directory**
   (`data_error`, reason `no_project_dirs`, exit code 7) instead of printing an empty list with exit code 0.
   Its JSON has `listed_at`, the time at which the reading of the projects began.
@@ -92,15 +78,6 @@ command-line interface may change.
   Obserwator too; the project file and the settings are not rewritten. The project card and the schedule show the
   command line of such a call.
 - An open „Źródła i warunki” stays open when the lines of other data arrive; it closed.
-- **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
-  top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
-- On a phone the comparison of stations and the chart of a station card are as wide as the screen. The chips of
-  the Catalog's active filters name a dataset and its states, not their keys.
-- Outlines of files over one another no longer add up to a dark colour that hides the map.
-- The mark of Kartograf in the menu „Aplikacje”.
-- **A download in Poland and Czechia says when the file of one country is missing**: it ends „zakończone
-  częściowo”, names the country and why, and can be repeated. Until Kartograf 0.16.2 it ended as a success with
-  a warning.
 - The preview of an own file in a folder that may not be read says so (`unreadable`), not that the file is missing.
 - The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
   file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK from its next release. Every size was
@@ -112,6 +89,45 @@ command-line interface may change.
 - **The badge „pobrane” finds LAZ tiles.** A tile that names its survey work (Kartograf from its next release) counts by it, one
   stored before by the name of its file; the tiles need not be downloaded again. A report kept from before asks for a new
   check („Sprawdź u źródła”) first.
+
+## [0.13.0] - 2026-12-26
+
+### Changed
+
+- **The map opens empty and shows what a person switches on.** „Produkt i filtry” lists the kinds of data
+  as switches, with „Pokaż wszystko” above them (`show=all` in the address); a second click switches one
+  off. The browser keeps the choice for the next time. A search, a unit code, „Pokaż na mapie” and
+  „Pokaż wynik na mapie” of the Catalog show their files by themselves. An old link without a product
+  opens the empty map.
+- **Every product of Kartograf and Obserwator has one name, in Polish and in English**: in the filters, the
+  lists, the cards, on the map, at the source, in „Zadania” and in the `README.txt` of an export. The page
+  mixed Polish names, English ones and keys such as `nmt`; the keys are now one click away. The words of a
+  soil variant are Polish too („zawartość iłu · 0–5 cm · średnia”). The names of the segments change with
+  the first scan after the update. Groundwater stations are „Stacje hydrogeologiczne”.
+- The API names products in the language of the request: `name` of `GET /products` (it was Polish always),
+  the new `product_name` of a segment and the new `availability_names` of `GET /sources`.
+- `GET /availability` answers `204` while the index has no report of the area and the product; it was `404`,
+  which it stays for an unknown area or store.
+- Kartograf is pinned at `v0.16.3` (0.12.0 pinned `v0.16.0`). A Czech surface model at 0.5 m can be
+  downloaded again, a CORINE GeoTIFF with a key of CLMS is no longer refused, and „Sprawdź u źródła” of a large
+  area takes seconds, not minutes.
+
+### Fixed
+
+- **On Windows a downloaded file keeps its last byte** (Kartograf 0.16.3). Kartograf 0.8.0 to 0.16.2 cut it off about
+  one stored file in 256 (GeoTIFF, LAZ, GeoPackage). **If you download on Windows, look for such files once**: the
+  entry [0.16.3 of Kartograf's changelog](https://github.com/Daldek/Kartograf/blob/v0.16.3/docs/CHANGELOG.md#0163---2026-12-26)
+  has a script that finds them without changing anything and says how to fetch them again. Nothing to do on Linux
+  and macOS.
+- **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
+  top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
+- On a phone the comparison of stations and the chart of a station card are as wide as the screen. The chips of
+  the Catalog's active filters name a dataset and its states, not their keys.
+- Outlines of files over one another no longer add up to a dark colour that hides the map.
+- The mark of Kartograf in the menu „Aplikacje”.
+- **A download in Poland and Czechia says when the file of one country is missing**: it ends „zakończone
+  częściowo”, names the country and why, and can be repeated. Until Kartograf 0.16.2 it ended as a success with
+  a warning.
 
 ## [0.12.0] - 2026-12-26
 

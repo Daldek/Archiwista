@@ -214,12 +214,12 @@ MESSAGES = {
     "shared_gui": Text(
         (
             "gui of [{table}] in the settings file of the Nogat tools {path} is not"
-            ' a table of GUI addresses (e.g. hydrolog = "http://127.0.0.1:8070/"):'
+            ' a table of GUI addresses (e.g. hydrolog = "https://hydrolog.example.org/"):'
             " {value}"
         ),
         (
             "gui w [{table}] pliku ustawień narzędzi Nogat {path} nie jest tabelą"
-            ' adresów GUI (np. hydrolog = "http://127.0.0.1:8070/"): {value}'
+            ' adresów GUI (np. hydrolog = "https://hydrolog.example.org/"): {value}'
         ),
     ),
     "shared_gui_address": Text(
