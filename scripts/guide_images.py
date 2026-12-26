@@ -249,6 +249,12 @@ class Images:
             "() => requestAnimationFrame(resolve)))"
         )
 
+    def settle(self) -> None:
+        """Wait until no tile or station of the map is on its way."""
+        busy = self.page.locator(".map-count-busy .spinner")
+        expect(busy).to_have_count(0)
+        self.page.wait_for_timeout(2_000)
+
     def button(
         self, name: str | re.Pattern[str], scope: Page | Locator | None = None
     ) -> Locator:
@@ -266,6 +272,7 @@ class Images:
     def view(self, view: str, **params: str) -> None:
         """Open a view using an ordinary bookmark."""
         query = urlencode({"view": view, **params})
+        self.tiles = 0
         self.page.goto(f"{self.origin}/?{query}")
 
     def snap(
@@ -332,6 +339,8 @@ def project(images: Images) -> None:
     images.map_ready()
     expect(page.locator(".cmp-pane canvas").first).to_be_visible()
     expect(page.locator(".cmp-side .spinner")).to_have_count(0, timeout=60_000)
+    # a preview a busy computer did not finish makes no picture of the comparison
+    expect(images.button("cieniowanie")).to_be_visible()
     clip = details.bounding_box()
     assert clip is not None
     images.snap("06-comparison", clip=clip)
@@ -388,7 +397,7 @@ def snapshots(images: Images) -> None:
     # after another isolated CLI scan of this same fixture.
     cli = str(Path(sys.executable).with_name("archiwista"))
     subprocess.run(
-        [cli, "own-scan", "--project", PROJECT_ID],
+        [cli, "file", "scan", "--project", PROJECT_ID],
         env=environment(images.root),
         cwd=images.root,
         check=True,
@@ -425,7 +434,7 @@ def capture(images: Images) -> None:
     source = page.get_by_role("region", name="U źródła")
     images.snap("04-at-source", source)
     area = parse_qs(urlsplit(page.url).query)["area_id"][0]
-    images.view("map", area_id=area, center=MAP_CENTRE, zoom=MAP_ZOOM)
+    images.view("map", area_id=area, center=MAP_CENTRE, zoom=MAP_ZOOM, show="all")
     images.map_ready()
     images.click("Wybór")
     expect(page.locator(".map-count")).to_contain_text("6 obrysów w widoku")
@@ -512,12 +521,15 @@ def remaining(images: Images) -> None:
     images.view("map", product="hydro", dataset="pl.imgw.hydro_daily")
     images.map_ready()
     images.click("Wybór")
+    expect(page.locator(".map-count")).to_contain_text("w widoku")
+    images.settle()
     images.snap("+station-map", page.locator(".map-canvas"))
     images.view("map", product="nmt")
     page.get_by_placeholder(re.compile(r"np\. N-34")).fill(SHEET)
     images.click("Wybierz")
     images.click("Wachlarz")
     images.click("Wybór")
+    expect(page.get_by_text("podglądy: 1 z 1")).to_have_count(2, timeout=60_000)
     images.snap("+fan", page.locator("main"), top=50, height=610)
 
 
