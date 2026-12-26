@@ -370,6 +370,8 @@ export class NogatSources extends HTMLElement {
 
   connectedCallback() {
     this._resized ??= new ResizeObserver(() => this._measure());
+    // a dialog moved with the element counts as open, but is no longer modal
+    this.replaceChildren();
     this.render();
   }
 
@@ -402,15 +404,17 @@ export class NogatSources extends HTMLElement {
     this.querySelector("dialog")?.close();
   }
 
-  /** Draw the strip and the dialog from the lines. */
+  /** Draw the strip and the dialog from the lines; an open dialog stays open. */
   render() {
     const full = this.attribution;
     const notice = this.termsNotice;
-    this.replaceChildren();
     this._resized?.disconnect();
     this.removeAttribute("clipped");
     this.hidden = full.length === 0 && notice.length === 0;
-    if (this.hidden) return;
+    if (this.hidden) {
+      this.replaceChildren();
+      return;
+    }
 
     const strip = document.createElement("p");
     strip.className = "nogat-sources-strip";
@@ -442,12 +446,20 @@ export class NogatSources extends HTMLElement {
     button.addEventListener("click", () => this.open());
     strip.append(shown, toggle, " ", button);
 
-    this.append(strip, this._dialog(full, notice, button));
+    const open = this.querySelector("dialog[open]");
+    if (open) {
+      this.querySelector(".nogat-sources-strip").replaceWith(strip);
+      fillSources(open.querySelector(".nogat-sources-content"), { attribution: full, termsNotice: notice });
+      // a focused link of the former lines is gone
+      if (!open.contains(document.activeElement)) open.querySelector(".nogat-sources-close").focus();
+    } else {
+      this.replaceChildren(strip, this._dialog(full, notice));
+    }
     this._resized?.observe(shown);
     this._measure();
   }
 
-  _dialog(full, notice, button) {
+  _dialog(full, notice) {
     const dialog = document.createElement("dialog");
     dialog.className = "nogat-sources-dialog";
     dialog.id = this._id;
@@ -483,7 +495,7 @@ export class NogatSources extends HTMLElement {
       if (event.target === dialog) this.close();
     });
     dialog.addEventListener("close", () => {
-      button.focus();
+      this.querySelector(".nogat-sources-more")?.focus();
       this.dispatchEvent(new CustomEvent("nogat-sources-close", { bubbles: true }));
     });
     return dialog;

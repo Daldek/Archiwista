@@ -355,6 +355,36 @@ def test_the_strip_of_a_station_shows_its_catalogs_border_line_short(
     tab.assert_clean()
 
 
+def test_an_open_panel_of_sources_stays_open_when_lines_arrive(
+    serve: Serve, tab: Tab, obserwator_store: Stores, tmp_path: Path
+) -> None:
+    """New lines are drawn under the open dialog; Esc gives the focus to the strip."""
+    # Arrange
+    served = serve(station_settings(obserwator_store("complete"), tmp_path))
+    page = open_session(tab, served)
+    page.goto(
+        address(served, view="catalog", product="hydro", station=station_of(RABA))
+    )
+    card = dialog(page, "Raba Górna")
+    strip = card.locator(SOURCES)
+    button = strip.get_by_role("button", name=SOURCES_BUTTON)
+    button.click()
+    sources = page.get_by_role("dialog", name=SOURCES_DIALOG)
+    sources.get_by_role("link").first.focus()
+
+    # Act
+    strip.evaluate("(node) => { node.attribution = [...node.attribution, 'Nowa']; }")
+
+    # Assert
+    expect(sources).to_be_visible()
+    expect(sources.get_by_role("listitem").filter(has_text="Nowa")).to_be_visible()
+    expect(sources.get_by_role("button", name="Zamknij", exact=True)).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(sources).to_be_hidden()
+    expect(button).to_be_focused()
+    tab.assert_clean()
+
+
 def test_on_a_phone_the_strip_is_one_line_that_unfolds_in_place(
     serve: Serve, tab: Tab, obserwator_store: Stores, tmp_path: Path
 ) -> None:
