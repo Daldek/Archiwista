@@ -326,18 +326,18 @@ def test_installed_kartograf_within_supported_range() -> None:
 
 
 def test_the_supported_range_is_kartograf_0_17() -> None:
-    """Kartograf 0.17 and its development versions are inside the range, no other.
+    """Kartograf 0.18 and its development versions are inside the range, no other.
 
     Kartograf 0.10 has no ``UnitExtent`` and no footprint ``unit`` and ``outline``
-    (A-ADR-064); while the release of 0.17 is pending the range starts at its
+    (A-ADR-064); while the release of 0.18 is pending the range starts at its
     development versions (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("0.16.0"), prereleases=True)
-    assert supported.contains(Version("0.17.0.dev0"), prereleases=True)
-    assert supported.contains(Version("0.17.0"), prereleases=True)
-    assert not supported.contains(Version("0.18.0.dev0"), prereleases=True)
+    assert not supported.contains(Version("0.17.0"), prereleases=True)
+    assert supported.contains(Version("0.18.0.dev0"), prereleases=True)
+    assert supported.contains(Version("0.18.0"), prereleases=True)
+    assert not supported.contains(Version("0.19.0.dev0"), prereleases=True)
 
 
 def test_adapter_entries_match_iter_store(

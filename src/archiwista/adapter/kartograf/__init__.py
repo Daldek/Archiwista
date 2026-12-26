@@ -19,7 +19,7 @@ PACKAGE = "kartograf"
 # ADR-065, A-ADR-064), so a 0.10 without them is `incompatible`; from 0.13.0
 # the range is that of the minor release Archiwista pins, 0.17, whose release is
 # pending.
-SUPPORTED_VERSIONS = ">=0.17.0.dev0,<0.18"
+SUPPORTED_VERSIONS = ">=0.18.0.dev0,<0.19"
 SCHEMAS = ("kartograf-meta/1", "kartograf-store/1")
 
 

@@ -229,17 +229,17 @@ def test_installed_obserwator_within_supported_range() -> None:
 
 
 def test_the_supported_range_starts_at_the_builds_of_obserwator_3_15() -> None:
-    """Obserwator below 3.15 is outside the range, its 3.x from it on inside.
+    """Obserwator below 3.16 is outside the range, its 3.x from it on inside.
 
     An Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one below
-    3.11.1 spends hours on FMI's refusals; while the release of 3.15 is pending the
+    3.11.1 spends hours on FMI's refusals; while the release of 3.16 is pending the
     range starts at its development versions (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
-    assert not supported.contains(Version("3.14.0"), prereleases=True)
-    assert supported.contains(Version("3.15.0.dev0"), prereleases=True)
-    assert supported.contains(Version("3.15.0"), prereleases=True)
+    assert not supported.contains(Version("3.15.0"), prereleases=True)
+    assert supported.contains(Version("3.16.0.dev0"), prereleases=True)
+    assert supported.contains(Version("3.16.0"), prereleases=True)
     assert not supported.contains(Version("4.0.0.dev0"), prereleases=True)
 
 

@@ -21,7 +21,19 @@
       "producer": "kartograf"
     },
     {
+      "line": "kartograf imagery availability --product --country --geometry",
+      "producer": "kartograf"
+    },
+    {
       "line": "kartograf imagery download --product orto --country pl --geometry /srv/data/archiwista/areas/5f2b9c0e7d41a3b6.geojson --sheet-system 1992",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf landcover availability --product --geometry",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf models3d availability --product --geometry",
       "producer": "kartograf"
     },
     {
