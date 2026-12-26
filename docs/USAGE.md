@@ -1,4 +1,4 @@
-# User guide: Archiwista 0.12.0
+# User guide: Archiwista 0.13.0
 
 Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
@@ -39,8 +39,8 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. For the 0.12.0 release,
-`uv sync --locked --all-extras` installs Kartograf `v0.16.0` (`>=0.16.0,<0.17`)
+downloads it; no other system package is needed. For the 0.13.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.16.3` (`>=0.16.0,<0.17`)
 and Obserwator `v3.14.0` (`>=3.14.0,<4`). Obserwator is included by the optional
 extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
@@ -78,6 +78,11 @@ The first start after an update that changes the schema of the local index
 scan: with a disconnected store, wait with the update or connect the store before the scan.
 An addition within version 1 (0.4.0's, 0.7.0's) is made in place on the first start, keeping
 everything the index holds, and needs no scan.
+
+**Upgrading to 0.13.0.** Install the release with `uv sync --locked --all-extras`, which brings
+Kartograf 0.16.3. The map opens empty: choose what it shows. If you downloaded on Windows, look
+once for files that lost their last byte; [CHANGELOG.md](CHANGELOG.md) says how. From 0.11.1 or
+older read the next paragraph first.
 
 **Upgrading to 0.12.0.** Install the release with `uv sync --locked --all-extras`, which brings
 Kartograf 0.16.0 and Obserwator 3.14.0; older ones are reported incompatible. The commands of
@@ -2113,7 +2118,7 @@ Archiwista itself writes nothing in a store: from v0.3 a download goes through t
 | `state_dir` | the index, `jobs/`, `work/` and the server's logs lie in `<state_dir>/archiwista/`; by default the user state directory of `nogat`, `~/.local/state/nogat`; no project's data folder may overlap it |
 | `lang` | `pl` or `en`: the text for a person on the command line (help, a command's output, the line before an error document) unless a command's `--lang` says otherwise; `--json` output stays English and the API follows each request's `Accept-Language` |
 | `log_level` | `debug`, `info`, `warning` or `error`: the level of a command's log on standard error, after `--verbose` and `--quiet`, `ARCHIWISTA_LOG_LEVEL` and `NOGAT_LOG_LEVEL` |
-| `gui` | the table of the ecosystem's GUIs of this deployment, their registry names with their addresses, e.g. `[nogat.gui]` with `hydrolog = "http://127.0.0.1:8070/"` and `archiwista = "http://127.0.0.1:8090/"` (absolute, or a path on this host): the top bar's menu „Aplikacje” (Nogat's kit) lists them and opens each in its own tab, and „Do Hydrologa” of the station card links „Otwórz Hydrologa” after a copy; without another GUI there is no menu. With Archiwista's own absolute address the start page's Open Graph tags name `og:url` (that address with the request's query) and `og:image` (`static/nogat/og-image.png` under it), which are left out without it or with a path on this host (Nogat DEV-15.18). `archiwista serve` reads it at its start |
+| `gui` | the table of the ecosystem's GUIs of this deployment, their registry names with their addresses, e.g. `[nogat.gui]` with `hydrolog = "https://hydrolog.example.org/"` and `archiwista = "http://127.0.0.1:8090/"` (absolute, or a path on this host): the top bar's menu „Aplikacje” (Nogat's kit) lists them and opens each in its own tab, and „Do Hydrologa” of the station card links „Otwórz Hydrologa” after a copy; without another GUI there is no menu. With Archiwista's own absolute address the start page's Open Graph tags name `og:url` (that address with the request's query) and `og:image` (`static/nogat/og-image.png` under it), which are left out without it or with a path on this host (Nogat DEV-15.18). `archiwista serve` reads it at its start |
 
 A path is absolute after `~` is expanded. The `NOGAT_<KEY>` variables are not read, apart from `NOGAT_LOG_LEVEL`: the data directory holds the state database, which cannot be rebuilt. Without the file the data folder stays the user data directory of `archiwista`. A file Archiwista cannot use (not TOML, a key with a value that is not valid, a `gui` that is not a table of addresses, a file `NOGAT_CONFIG` names that does not exist) stops every command but `archiwista doctor`, which reports it. Setting `data_dir` later starts Archiwista on an empty data folder: move `state.sqlite` and `areas/` of the old one there first, while the server is stopped. Archiwista's SQLite files must lie on a disk of the computer that runs it: `archiwista serve` refuses to start when the folder of `state.sqlite`, the state folder or the caches lie on an SMB share without the mount option `posix` (`io_error`, reason `sqlite_on_share`; "Updating to 0.9.0" above).
 
@@ -2237,8 +2242,9 @@ Archiwista holds no data of its own besides the project files it writes on a per
 
 ## Releases
 
-Release **0.12.0** pins Kartograf `v0.16.0` and Obserwator `v3.14.0` and brings the command line of
-Nogat's convention. Release **0.11.1** pinned Kartograf `v0.15.3` and Obserwator `v3.13.1` and
+Release **0.13.0** pins Kartograf `v0.16.3` and Obserwator `v3.14.0`, opens the map empty and gives
+every product one name. Release **0.12.0** pinned Kartograf `v0.16.0` and Obserwator `v3.14.0` and
+brought the command line of Nogat's convention. Release **0.11.1** pinned Kartograf `v0.15.3` and Obserwator `v3.13.1` and
 changed nothing else.
 Release **0.11.0** pinned Kartograf `v0.15.0` and Obserwator `v3.13.0` and added the demo
 mode, a stable id of a project and the list of the pinned versions. Release **0.10.0** pins Kartograf `v0.14.0` and Obserwator `v3.12.0` and adds the
