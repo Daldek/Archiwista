@@ -11,7 +11,7 @@ requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Piotr de Bever", email = "git@debever.pl" }]
 dependencies = [
-    # Kartograf is pinned by tag: 0.12.0 pins v0.16.0, 0.11.1 pinned v0.15.3, 0.11.0 pinned v0.15.0, 0.10.0 pinned v0.14.0 (0.9.0 pinned tag v0.13.0, 0.8.0 to
+    # Kartograf is pinned by tag: 0.13.0 pins v0.16.3, 0.12.0 pinned v0.16.0, 0.11.1 pinned v0.15.3, 0.11.0 pinned v0.15.0, 0.10.0 pinned v0.14.0 (0.9.0 pinned tag v0.13.0, 0.8.0 to
     # 0.8.3 v0.12.0, 0.7.0 and 0.7.1 v0.11.0, 0.6.0 v0.10.1, 0.5.0 v0.10.0,
     # 0.4.1 to 0.4.4 v0.9.0): the store root `root`, the marker `kartograf-store.json`, the
     # default root (`store_root()`), `kartograf.testing` (ADR-054),
@@ -29,7 +29,7 @@ dependencies = [
     # (A-ADR-024 erratum 11). The versions the adapter reads are `SUPPORTED_VERSIONS` in
     # `archiwista.adapter.kartograf` (REL-5.6), `>=0.17.0.dev0,<0.18`, from the minor pinned.
     # While its release is pending: its commit in Nogat's candidate-35 (REL-5.3).
-    "kartograf @ git+https://github.com/Daldek/Kartograf@84f850d96b6e759dd19ced7af3b115b84a2504c2",
+    "kartograf @ git+https://github.com/Daldek/Kartograf@ced51055fd7c417dc19bab32f8088a040104fd6e",
     "fastapi>=0.115,<1",
     # The server's TLS is Archiwista's own context (`security.tls_context`), given
     # through `Config(ssl_context_factory=...)`; 0.54 is the version tested with it.
@@ -86,7 +86,7 @@ dependencies = [
 # `>=3.11.1,<4`: an Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one
 # below 3.11.1 spends hours on FMI's refusals).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@371527d9464e2ffff184901cff9e31a56cdcade5",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@b5cf35442a7fa2118a7e0096b5167e74c1a430da",
 ]
 
 [dependency-groups]

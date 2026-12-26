@@ -13,8 +13,8 @@ command-line interface may change.
   catchments of CAMELS-CZ are a Shapefile, whose files are listed under „Pliki zestawu” in the metadata of the
   version. In the API, `members` of the version card and `member` of `GET /stores/{store}/versions/{version}/file`.
 - **The step "U źródła" checks the Polish orthophoto and the packages of counties and voivodeships** (BDOT10k with its
-  archive, BDOO, 3D buildings and trees) with a Kartograf that reports them (its next release; 0.15 offers NMT, NMPT and LAZ
-  as before). An orthophoto row has its pixel and colour. A row of packages says how many units have one ("częściowe · 3/4 jedn.") and its
+  archive, BDOO, 3D buildings and trees) with a Kartograf that reports them: a later one than 0.17, which this release pins and
+  which offers NMT, NMPT and LAZ as before. An orthophoto row has its pixel and colour. A row of packages says how many units have one ("częściowe · 3/4 jedn.") and its
   size; the store badge counts the format and the release that are shown. A variant without a download command is shown after those
   that have one.
 - **BDOT10k is asked of its current edition and the last three years**, because a report takes at most 100 packages and all the
@@ -28,9 +28,9 @@ command-line interface may change.
 - **„Zadania” and „Dziennik” name a project by its name**, not by its folder. A project in
   `GET /projects` has `id`, the stable id of its file, which is the `target` of the log's entries.
 - **The options of a producer's command have Polish names** in the Store view and in the schedule, with an
-  Obserwator that gives them (`label` in `GET /commands`); an older one shows `datasets` or `years` as before.
+  Obserwator that gives them (`label` in `GET /commands`); 3.15 shows `datasets` or `years` as before.
 - **Kartograf's data sets have Polish names** in the Catalog, on the map and on the cards, with a Kartograf that
-  gives them (`name_pl`). The names change with the first scan after its update.
+  gives them (`name_pl`), later than 0.17. The names change with the first scan after its update.
 - **The variables of stations have names, in Polish and in English**: „stan wody”, „największy przepływ, półrocze
   zimowe” instead of `H` and `Q_max@winter` in „Kolor punktów”, the filters and the timeline of the Catalog, on
   the station card, its chart and the comparison. The names are Obserwator's; the key is in the tooltip. In the
@@ -49,6 +49,47 @@ command-line interface may change.
 
 ### Changed
 
+- **`archiwista version list-pinned` refuses to answer when the settings name no project directory**
+  (`data_error`, reason `no_project_dirs`, exit code 7) instead of printing an empty list with exit code 0.
+  Its JSON has `listed_at`, the time at which the reading of the projects began.
+- **The first scan of each store after the update reads all its files again**, once
+  ([A-ADR-076](decisions/0076-a-renamed-key-and-one-reading-again.md)): the index takes the ids of the providers
+  and the height systems of the stations. The same happens when Obserwator renames a dataset's key
+  (`xx.cmems.latest` to `eu.cmems.latest`). Links, projects and schedules with the old key keep working.
+- **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
+  spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
+- Archiwista reads Kartograf 0.17 and Obserwator 3.15 and later 3.x
+  (`>=0.17.0.dev0,<0.18`, `>=3.15.0.dev0,<4`), which give the names of the variables and
+  the height systems listed under Added.
+- **CORINE needs the key file of a CLMS account** (Kartograf 0.17): without it a download ends before any request with
+  `forbidden` and the name of the file. The preview, a picture without classes, is chosen by the format PNG; the command of a stored
+  preview has it.
+
+### Removed
+
+- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
+  `--bbox-crs`, `--since` …), which 0.12.0 still takes with a warning: they are refused as unknown.
+  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
+  table of 0.12.0 names what to write.
+
+### Fixed
+
+- The preview of an own file in a folder that may not be read says so (`unreadable`), not that the file is missing.
+- The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
+  file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK with one later than 0.17. Every size was
+  „rozmiar nieznany”.
+- **A map of soil contents names the unit of its values** (`g/kg`, `cg/kg`, `pH x 10`…) in the legend, and the `README.txt` of
+  an export names it with the divisor to the usual unit (g/kg divided by 10: %) and the number of cells of 0 that are areas
+  without data. The unit comes from the sidecar the index already holds: no new scan. Two contents of different units no
+  longer share one colour scale in a comparison.
+- **The badge „pobrane” finds LAZ tiles.** A tile that names its survey work (Kartograf later than 0.17) counts by it, one
+  stored before by the name of its file; the tiles need not be downloaded again. A report kept from before asks for a new
+  check („Sprawdź u źródła”) first.
+
+## [0.13.0] - 2026-12-26
+
+### Changed
+
 - **The map opens empty and shows what a person switches on.** „Produkt i filtry” lists the kinds of data
   as switches, with „Pokaż wszystko” above them (`show=all` in the address); a second click switches one
   off. The browser keeps the choice for the next time. A search, a unit code, „Pokaż na mapie” and
@@ -63,27 +104,17 @@ command-line interface may change.
   the new `product_name` of a segment and the new `availability_names` of `GET /sources`.
 - `GET /availability` answers `204` while the index has no report of the area and the product; it was `404`,
   which it stays for an unknown area or store.
-- **`archiwista version list-pinned` refuses to answer when the settings name no project directory**
-  (`data_error`, reason `no_project_dirs`, exit code 7) instead of printing an empty list with exit code 0.
-  Its JSON has `listed_at`, the time at which the reading of the projects began.
-- **The first scan of each store after the update reads all its files again**, once
-  ([A-ADR-076](decisions/0076-a-renamed-key-and-one-reading-again.md)): the index takes the ids of the providers
-  and the height systems of the stations. The same happens when Obserwator renames a dataset's key
-  (`xx.cmems.latest` to `eu.cmems.latest`). Links, projects and schedules with the old key keep working.
-- **The CSV files of the action log and of a comparison have no byte-order mark**: they are plain UTF-8. A
-  spreadsheet that shows Polish letters wrongly is told the encoding when it imports the file.
-- Archiwista reads Kartograf 0.17 and Obserwator 3.15 and later 3.x
-  (`>=0.17.0.dev0,<0.18`, `>=3.15.0.dev0,<4`), which give what is listed under Added.
-
-### Removed
-
-- **The old names of the command line** (`archiwista project-init`, `search`, a value without its flag,
-  `--bbox-crs`, `--since` …), which 0.12.0 still takes with a warning: they are refused as unknown.
-  `--bbox` without `--crs`, and `users remove` and `groups remove` without `--yes`, are refused too. The
-  table of 0.12.0 names what to write.
+- Kartograf is pinned at `v0.16.3` (0.12.0 pinned `v0.16.0`). A Czech surface model at 0.5 m can be
+  downloaded again, a CORINE GeoTIFF with a key of CLMS is no longer refused, and „Sprawdź u źródła” of a large
+  area takes seconds, not minutes.
 
 ### Fixed
 
+- **On Windows a downloaded file keeps its last byte** (Kartograf 0.16.3). Kartograf 0.8.0 to 0.16.2 cut it off about
+  one stored file in 256 (GeoTIFF, LAZ, GeoPackage). **If you download on Windows, look for such files once**: the
+  entry [0.16.3 of Kartograf's changelog](https://github.com/Daldek/Kartograf/blob/v0.16.3/docs/CHANGELOG.md#0163---2026-12-26)
+  has a script that finds them without changing anything and says how to fetch them again. Nothing to do on Linux
+  and macOS.
 - **On a phone the page is as wide as the screen for a person signed in too**: the account is its icon in the
   top bar. With a long name the page reached past the screen, and with it the button that closes „Filtry”.
 - On a phone the comparison of stations and the chart of a station card are as wide as the screen. The chips of
@@ -93,17 +124,6 @@ command-line interface may change.
 - **A download in Poland and Czechia says when the file of one country is missing**: it ends „zakończone
   częściowo”, names the country and why, and can be repeated. Until Kartograf 0.16.2 it ended as a success with
   a warning.
-- The preview of an own file in a folder that may not be read says so (`unreadable`), not that the file is missing.
-- The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
-  file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK from its next release. Every size was
-  „rozmiar nieznany”.
-- **A map of soil contents names the unit of its values** (`g/kg`, `cg/kg`, `pH x 10`…) in the legend, and the `README.txt` of
-  an export names it with the divisor to the usual unit (g/kg divided by 10: %) and the number of cells of 0 that are areas
-  without data. The unit comes from the sidecar the index already holds: no new scan. Two contents of different units no
-  longer share one colour scale in a comparison.
-- **The badge „pobrane” finds LAZ tiles.** A tile that names its survey work (Kartograf from its next release) counts by it, one
-  stored before by the name of its file; the tiles need not be downloaded again. A report kept from before asks for a new
-  check („Sprawdź u źródła”) first.
 
 ## [0.12.0] - 2026-12-26
 
