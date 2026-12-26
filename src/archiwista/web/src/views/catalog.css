@@ -145,7 +145,7 @@
 .st-name { display: block; font-weight: 600; font-size: var(--text-base); line-height: 18px; color: var(--text); text-overflow: ellipsis; }
 .cat-rows .cat-row.unlocated .st-name { color: var(--text-2); }
 .st-var { font-size: var(--text-sm); color: var(--text-2); }
-.st-key { flex: 0 0.1 auto; min-width: 1.6em; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
+.st-key { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
 .st-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .st-full { flex: none; }
 .cat-grid.stations .cat-rows .cat-row.st-group-row { display: flex; align-items: center; padding: 0 10px; background: var(--surface-2); cursor: default; }
