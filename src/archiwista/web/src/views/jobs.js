@@ -28,6 +28,7 @@ import { int, plural, size, stamp } from "../format.js";
 import { usePolled } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { jobs as L } from "../labels/jobs.js";
+import { useProductNames } from "../product-names.js";
 import { setParams } from "../router.js";
 import {
   html,
@@ -138,12 +139,13 @@ function QueueTab({ route }) {
     (page) => page.items.some((job) => ACTIVE.has(job.state)),
     [limit],
   );
+  const productName = useProductNames();
   const shown = queue.data ? queue.data.items.filter((job) => kept(filter, job, session)) : [];
   let list;
   if (!queue.data) list = queue.problem ? null : html`<${Spinner} />`;
   else if (shown.length) {
     list = html`<ul class="jobs-list" aria-label=${L.list}>${shown.map(
-      (job) => html`<${JobRow} key=${job.id} job=${job} refresh=${queue.refresh} />`,
+      (job) => html`<${JobRow} key=${job.id} job=${job} productName=${productName} refresh=${queue.refresh} />`,
     )}</ul>`;
   } else list = html`<p class="hint">${L.empty[filter]}</p>`;
   return html`<div class="jobs-tools">
@@ -181,9 +183,10 @@ function mine(job, session) {
 /**
  * A job of the list: what, who, its state and progress, what can be done.
  *
- * @param {{job: import("../types.js").JobDetail, refresh: () => void}} props
+ * @param {{job: import("../types.js").JobDetail, productName: (product: string) => string,
+ *   refresh: () => void}} props
  */
-function JobRow({ job, refresh }) {
+function JobRow({ job, productName, refresh }) {
   const { session, health } = useApp();
   const titleId = useId();
   const reasonId = useId();
@@ -209,7 +212,7 @@ function JobRow({ job, refresh }) {
     }
   };
   const toggle = (part) => setOpen(open === part ? null : part);
-  const about = job.hidden ? null : subject(job, health);
+  const about = job.hidden ? null : subject(job, health, productName);
   return html`<li class="jobs-item" data-job=${job.id} data-state=${job.state} aria-labelledby=${titleId}>
     <div class="jobs-row">
       <${Badge} level=${JOB_LEVELS[job.state] ?? "plain"}>
@@ -357,7 +360,7 @@ function when(job) {
 }
 
 /** What a job works on: its store, project, calls or objects; `null`: nothing to say. */
-function subject(job, health) {
+function subject(job, health, productName) {
   const params = job.params ?? {};
   const store = job.store ? t(L.subject.store, { store: storeName(health, job.store) }) : null;
   const project = params.project ? t(L.subject.project, { project: params.project }) : null;
@@ -368,7 +371,7 @@ function subject(job, health) {
   if (job.kind === "link_check") return [store, params.slot].filter(Boolean).join(" · ");
   if (job.kind === "own_scan") return project ?? L.subject.every_project;
   if (job.kind === "availability") {
-    return t(L.subject.availability, { producer: params.producer, product: params.product });
+    return t(L.subject.availability, { producer: params.producer, product: productName(params.product) });
   }
   if (job.kind === "preview") {
     const refs = params.refs?.length ?? 0;
@@ -376,7 +379,7 @@ function subject(job, health) {
   }
   if (job.kind === "preview_warm") {
     const warmed = params.store ? t(L.subject.store, { store: storeName(health, params.store) }) : null;
-    return [warmed, params.product, project].filter(Boolean).join(" · ") || null;
+    return [warmed, params.product ? productName(params.product) : null, project].filter(Boolean).join(" · ") || null;
   }
   return project ?? store;
 }

@@ -134,12 +134,26 @@ function dataLayers(colors) {
     },
     { id: "cells-label", type: "symbol", source: "cells", ...text("label", 11) },
     {
+      // The outlines' tint: flat extrusions, which MapLibre draws as one surface, so
+      // outlines over one another do not add up to a darker colour as fills do.
+      id: "footprints-tint",
+      type: "fill-extrusion",
+      source: "footprints",
+      paint: {
+        "fill-extrusion-color": colors.footprint,
+        "fill-extrusion-height": 0,
+        "fill-extrusion-opacity": 0.1,
+        "fill-extrusion-vertical-gradient": false,
+      },
+    },
+    {
+      // The outline under the pointer; the others are found by it, not painted.
       id: "footprints-fill",
       type: "fill",
       source: "footprints",
       paint: {
         "fill-color": colors.footprint,
-        "fill-opacity": ["case", HOVER, 0.35, 0.1],
+        "fill-opacity": ["case", HOVER, 0.25, 0],
         "fill-antialias": false,
       },
     },

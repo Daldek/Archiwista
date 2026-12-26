@@ -112,18 +112,25 @@ export const map = {
     to_project_done: "Ustawiono obszar projektu „{project}”.",
   },
   product: {
-    all: "Wszystkie produkty",
-    all_hint: "tylko magazyn · {slots}",
+    all: "Pokaż wszystko",
+    all_hint: "wszystkie dane magazynu · {slots}",
     unknown: "Nierozpoznane segmenty",
     unknown_hint: "Segmenty, których producent nie rozpoznaje: ich pliki są tylko w Katalogu.",
     search: "Szukaj produktu",
-    list: "Produkty w indeksie",
+    list: "Dane w magazynie",
     variants: "Warianty (segmenty)",
     producer_name: "nazwa producenta",
     segment: "segment",
     dataset_key: "klucz zbioru",
     empty: "Indeks nie ma jeszcze produktów — poczekaj na koniec skanu magazynu.",
     change: "Zmień",
+  },
+  /** The map before a choice (map/shown.js); `beside`: next to the Catalog. */
+  empty: {
+    text: "Wybierz, co pokazać na mapie.",
+    beside: "Wybierz produkt w filtrach albo pokaż wszystko.",
+    choose: "Wybierz dane",
+    all: "Pokaż wszystko",
   },
   countries: { PL: "Polska", CZ: "Czechy", GLOBAL: "cały świat" },
   filters: {
@@ -277,11 +284,11 @@ export const map = {
       synoptic: "stacja synoptyczna",
       climate: "stacja klimatologiczna",
       precipitation: "posterunek opadowy",
-      groundwater: "stacja wód podziemnych",
+      groundwater: "stacja hydrogeologiczna",
     },
     // The object of a groundwater station (`groundwater_kind`), after its family.
     groundwater_kinds: { bore: "otwór obserwacyjny", spring: "źródło" },
-    groundwater_type: "stacja wód podziemnych: {kind}",
+    groundwater_type: "stacja hydrogeologiczna: {kind}",
     cluster: "{count} w skupisku",
     cluster_click: "Kliknij, aby przybliżyć; stacje w jednym miejscu rozsuną się wokół skupiska (Esc zwija)",
     cell: "{count} w tej komórce",
@@ -314,13 +321,10 @@ export const map = {
       triangle: "wodowskaz",
       square: "stacja klimatologiczna albo synoptyczna",
       circle: "posterunek opadowy",
-      diamond: "stacja wód podziemnych: otwór obserwacyjny albo źródło",
+      diamond: "stacja hydrogeologiczna: otwór obserwacyjny albo źródło",
       fills: "Kolor punktów: pokrycie {variable} w zakresie lat",
       no_variable: "Bez szeregów stacji: punkty bez koloru pokrycia (nieznane).",
-      all_products:
-        "Stacje wszystkich typów, bez koloru pokrycia: wybierz „Stacje hydrologiczne”, " +
-        "„Stacje meteorologiczne” albo „Stacje wód podziemnych”, aby zobaczyć pokrycie " +
-        "szeregów.",
+      all_products: "stacja dowolnego typu, bez koloru pokrycia",
       states: {
         continuous: "ciągły — wartość w każdej znanej jednostce",
         gaps: "luki — braki w znanych latach",

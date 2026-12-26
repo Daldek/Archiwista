@@ -323,10 +323,10 @@
  * A producer plugin of `GET /sources`: its state, its default store root, its default
  * data root (null for a producer without one, as Kartograf, or an unavailable plugin) and
  * the products whose availability at the source it checks (`POST /availability`), in
- * its order; none when the plugin is not available or checks none.
+ * its order, with their names; none when the plugin is not available or checks none.
  *
  * @typedef {SourceInfo & {default_root: DefaultRoot|null, default_data_root: DefaultRoot|null,
- *   availability: string[]}} SourceListItem
+ *   availability: string[], availability_names: Object<string, string>}} SourceListItem
  */
 
 /**
@@ -613,6 +613,8 @@
  * @property {string} label - Producer's human-readable name of the segment.
  * @property {string} producer - Producer id, e.g. `kartograf`.
  * @property {string|null} product - Product, e.g. `nmt`.
+ * @property {string|null} product_name - Name of the product; null for a segment not
+ *   recognised or a producer whose products Archiwista does not name.
  * @property {string|null} country - Country code, e.g. `PL`.
  * @property {string|null} dataset_key - Producer's source key.
  * @property {boolean} known - Whether the producer recognises the segment.

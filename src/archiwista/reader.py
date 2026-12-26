@@ -441,7 +441,7 @@ def _slot_text(card: SlotCard) -> str:
             "cli.entry_facts",
             segment=card.segment.label,
             unit=_value(card.unit),
-            product=_value(card.product),
+            product=_value(card.segment.product_name or card.product),
             country=_value(card.country),
             status=card.status,
         ),

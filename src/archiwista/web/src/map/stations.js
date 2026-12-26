@@ -232,7 +232,7 @@ export function stationState(station, variable) {
 
 /**
  * The name of a station's type for people: "wodowskaz", "posterunek opadowy",
- * "stacja wód podziemnych: źródło"…
+ * "stacja hydrogeologiczna: źródło"…
  *
  * @param {{kind: string|null, meteo_kind: string|null,
  *   groundwater_kind?: string|null}} station

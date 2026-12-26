@@ -210,15 +210,15 @@ def test_a_request_the_check_cannot_take_is_refused_before_a_job(
     assert standin.CALLS == []
 
 
-def test_get_without_a_report_is_404(paths: AppPaths, standin: ModuleType) -> None:
-    """An area without a report, an unknown area: `404`, and no producer call."""
+def test_get_without_a_report_is_empty(paths: AppPaths, standin: ModuleType) -> None:
+    """An area without a report is `204`, an unknown area `404`; no producer call."""
     with _api(paths) as (owner, _), no_network() as attempts:
         none = owner.request("GET", QUERY)
         unknown = owner.request(
             "GET", f"/availability?area_id={UNKNOWN_AREA}&product=dem"
         )
 
-    assert_problem(none, 404, "not_found")
+    assert (none.status_code, none.content) == (204, b"")
     assert_problem(unknown, 404, "not_found")
     assert standin.CALLS == []
     assert attempts == []

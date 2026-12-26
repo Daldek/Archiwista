@@ -29,7 +29,7 @@ export const catalog = {
     store_any: "Wszystkie magazyny",
     product: "Produkt",
     product_any: "Wszystkie produkty",
-    product_option: "{product} — {name} · {count}",
+    product_option: "{name} · {count}",
     segment: "Wariant",
     segment_any: "Wszystkie warianty",
     segment_option: "{name} · {count}",
@@ -308,7 +308,7 @@ export const catalog = {
       kinds: {
         hydro: "wodowskazy",
         meteo: "stacje meteorologiczne",
-        groundwater: "stacje wód podziemnych",
+        groundwater: "stacje hydrogeologiczne",
       },
       meteo_kind: "Typ stacji",
       meteo_kind_hint: "Bez wybranego typu: stacje każdego typu.",
@@ -348,7 +348,7 @@ export const catalog = {
       year_type_hint: "Rok hydrologiczny trwa od 1 XI do 31 X. Wybór trafia do adresu i jest zapamiętywany dla danych {family}.",
       year_type_failed: "Nie udało się zapamiętać wyboru lat.",
       // The remembered year type of groundwater data is meteo's (`YearTypes.of_kind`).
-      families: { hydro: "hydrologicznych", meteo: "meteorologicznych i wód podziemnych" },
+      families: { hydro: "hydrologicznych", meteo: "meteorologicznych i hydrogeologicznych" },
       boundary: "Uwzględnij stacje na granicy obszaru",
     },
   },

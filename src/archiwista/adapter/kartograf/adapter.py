@@ -47,6 +47,7 @@ from archiwista.adapter.kartograf.unit_cache import (
 )
 from archiwista.errors import ProducerError, SourceUnavailableError
 from archiwista.messages import current_language, message, with_detail
+from archiwista.product_names import product_name, variant_words
 from archiwista.sources import (
     ActionPlan,
     ActionProgress,
@@ -72,7 +73,7 @@ from archiwista.sources import (
     SourceStatus,
 )
 from archiwista.sources.markers import STORE_MARKERS
-from archiwista.values import as_date, as_datetime, as_mapping, as_text
+from archiwista.values import as_date, as_datetime, as_mapping, as_polish, as_text
 
 _MARKER = STORE_MARKERS[PRODUCER]
 
@@ -113,22 +114,6 @@ _EXPORT_FOLDERS = {
     "topographic": "MAPS",
     "control": "GEODETIC_CONTROL",
     "geoid": "GEOID",
-}
-# The names of the products that hold the data of several countries: their
-# segments are named by one country's dataset each ("DMR 4G - Digitalni model
-# reliefu…"), so no segment names the product. Another product is named after its
-# biggest segment.
-_PRODUCT_NAMES = {
-    "nmt": "source.kartograf_product_nmt",
-    "nmpt": "source.kartograf_product_nmpt",
-    "laz": "source.kartograf_product_laz",
-    "orto": "source.kartograf_product_orto",
-    "admin": "source.kartograf_product_admin",
-    "map": "source.kartograf_product_map",
-    "geographic": "source.kartograf_product_geographic",
-    "topographic": "source.kartograf_product_topographic",
-    "control": "source.kartograf_product_control",
-    "geoid": "source.kartograf_product_geoid",
 }
 
 
@@ -405,14 +390,18 @@ class KartografAdapter:
             raise _unavailable(root, error) from error
 
     def describe_segment(self, segment: str) -> SourceSegment:
-        """Describe a segment with ``describe_segment`` (no disk access)."""
+        """Describe a segment with ``describe_segment`` (no disk access).
+
+        Its name is the Polish one of Kartograf's catalog, the words of the variant
+        too: ``name_pl``, before it the Polish variant of ``name``.
+        """
         info = describe_segment(segment)
         return SourceSegment(
             segment=info.segment,
             product=info.product,
             country=info.country,
             dataset_key=info.dataset_key,
-            name=info.name,
+            name=variant_words(getattr(info, "name_pl", as_polish(info.name)), "pl"),
             known=info.known,
         )
 
@@ -636,14 +625,8 @@ class KartografAdapter:
         return None if product is None else _EXPORT_FOLDERS.get(product)
 
     def product_name(self, product: str) -> str | None:
-        """Name a product that holds the data of several countries.
-
-        One name whichever country's files a store holds most of; the datasets
-        keep their own names at the segments. Any other product keeps the
-        default name.
-        """
-        key = _PRODUCT_NAMES.get(product)
-        return None if key is None else str(message(key, "pl"))
+        """Name a product of Kartograf's catalog (``archiwista.product_names``)."""
+        return product_name(PRODUCER, product)
 
     def _state(
         self,

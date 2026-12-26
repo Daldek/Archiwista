@@ -10,6 +10,7 @@ import { count, size, stamp } from "../format.js";
 import { useResource } from "../hooks.js";
 import { demo as L } from "../labels/demo.js";
 import { T, t } from "../labels/index.js";
+import { SHOW_ALL, SHOW_PARAM } from "../map/shown.js";
 import { ViewLayout } from "../panels.js";
 import { SourcesStrip, useProviderLines } from "../provider-lines.js";
 import { Link } from "../router.js";
@@ -41,7 +42,7 @@ export default function DemoSet() {
                 : null}
             </p>
             <div class="pc-actions">
-              <${Link} class="btn sm primary" view="map" params=${{ area_id: area }}>
+              <${Link} class="btn sm primary" view="map" params=${{ area_id: area, [SHOW_PARAM]: SHOW_ALL }}>
                 <${Icon} name="map" size=${14} />${L.on_map}</${Link}>
               <${Link} class="btn sm" view="catalog"><${Icon} name="table" size=${14} />${L.in_catalog}</${Link}>
             </div>
