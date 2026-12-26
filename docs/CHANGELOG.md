@@ -65,6 +65,7 @@ command-line interface may change.
 
 ### Fixed
 
+- The preview of an own file in a folder that may not be read says so (`unreadable`), not that the file is missing.
 - The plan names the sizes Kartograf knows, in „Okno planu” and the API (`size_bytes`): a file of an ATOM feed or a national
   file already with the pinned Kartograf, sheets, LAZ tiles and packages of GUGiK from its next release. Every size was
   „rozmiar nieznany”.
