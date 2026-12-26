@@ -24,7 +24,7 @@ from pydantic import (
     with_config,
 )
 
-from archiwista import attribution
+from archiwista import attribution, providers
 from archiwista.api.models import (
     WGS84,
     AreaRef,
@@ -74,6 +74,10 @@ STATION_YEARS_PATTERN = r"^\d{4}(-\d{4})?$"
 COVERAGE_PATTERN = rf"^[^:\s]+:({'|'.join(SERIES_STATES)})$"
 # ``Q:30``: a variable (or variable key) and its least number of full years.
 MIN_YEARS_PATTERN = r"^[^:\s]+:\d{1,4}$"
+_VARIABLE_NAME = (
+    "Its name for a person, in the request's language: `przepływ`,"
+    " `największy przepływ, półrocze zimowe`; its id when the producer gives none."
+)
 # What a year of the Timeline shows (SPEC 6.7): a value in every unit, in
 # some, in none, or a year that is not known.
 type YearCell = Literal["full", "fraction", "none", "unknown"]
@@ -116,6 +120,7 @@ _SIDECAR_ATTRIBUTION = ". ".join(_IMGW_LINES)
 _GAP_EXAMPLE = {"from": "1981-06-02", "to": "1982-12-31", "units": 578}
 _VARIABLE_EXAMPLE: dict[str, Any] = {
     "key": "Q",
+    "name": "przepływ",
     "variable": "Q",
     "unit": "m3/s",
     "period": None,
@@ -200,6 +205,7 @@ _AREA_EXAMPLE = {
 }
 _TIMELINE_VARIABLE_EXAMPLE = {
     "key": "Q",
+    "name": "przepływ",
     "variable": "Q",
     "unit": "m3/s",
     "period": None,
@@ -265,6 +271,7 @@ _POINT_EXAMPLE = {
 }
 _DATASET_VARIABLE_EXAMPLE = {
     "key": "Q",
+    "name": "przepływ",
     "variable": "Q",
     "unit": "m3/s",
     "period": None,
@@ -282,13 +289,26 @@ _DATASET_EXAMPLE = {
     "series_version": f"{_SERIES_DIR}/series.json",
     "months": [],
     "variables": [
-        {"key": "H", "variable": "H", "unit": "cm", "period": None},
+        {
+            "key": "H",
+            "name": "stan wody",
+            "variable": "H",
+            "unit": "cm",
+            "period": None,
+        },
         _DATASET_VARIABLE_EXAMPLE,
-        {"key": "T", "variable": "T", "unit": "degC", "period": None},
+        {
+            "key": "T",
+            "name": "temperatura wody",
+            "variable": "T",
+            "unit": "degC",
+            "period": None,
+        },
     ],
 }
 _CHART_VARIABLE_EXAMPLE = {
     "key": "Q",
+    "name": "przepływ",
     "variable": "Q",
     "unit": "m3/s",
     "points": [{"t": "1950-11-01", "min": 2.9, "mean": 3.6, "max": 5.1}],
@@ -327,6 +347,7 @@ _ANNUAL_POINT_EXAMPLE = {
 }
 _CHART_CHOICE_VARIABLE_EXAMPLE = {
     "key": "Q",
+    "name": "przepływ",
     "unit": "m3/s",
     "first": "1950-11-01",
     "last": "2025-10-31",
@@ -1029,6 +1050,7 @@ class VariableCoverageItem(BaseModel):
     model_config = _examples(_VARIABLE_EXAMPLE)
 
     key: str = Field(description="Key in the series index: `Q`, `Q_max@winter`.")
+    name: str = Field(description=_VARIABLE_NAME)
     variable: str = Field(description="The variable: `H`, `Q`, `T`, `P`, `Tmax`, …")
     unit: str = Field(description="Unit of its values, e.g. `m3/s`.")
     period: str | None = Field(
@@ -1092,6 +1114,7 @@ class VariableCoverageItem(BaseModel):
         label = variable.label
         return cls(
             key=variable.key,
+            name=providers.variable_name(variable.variable, variable.period),
             variable=variable.variable,
             unit=variable.unit,
             period=variable.period,
@@ -1430,6 +1453,7 @@ class ChartChoiceVariable(BaseModel):
     key: str = Field(
         description="The `variable` of `GET /stations/{code}/series` (`Q`)."
     )
+    name: str = Field(description=_VARIABLE_NAME)
     unit: str = Field(description="Unit of its values, e.g. `m3/s`.")
     first: date | None = Field(
         description="Its first day with a value (of any statistic of it)."
@@ -1547,6 +1571,7 @@ class TimelineVariable(BaseModel):
     model_config = _examples(_TIMELINE_VARIABLE_EXAMPLE)
 
     key: str
+    name: str = Field(description=_VARIABLE_NAME)
     variable: str
     unit: str
     period: str | None
@@ -1565,6 +1590,7 @@ class TimelineVariable(BaseModel):
         """
         return cls.model_construct(
             key=variable.key,
+            name=providers.variable_name(variable.variable, variable.period),
             variable=variable.variable,
             unit=variable.unit,
             period=variable.period,
@@ -1900,6 +1926,7 @@ class DatasetVariableItem(BaseModel):
     model_config = _examples(_DATASET_VARIABLE_EXAMPLE)
 
     key: str = Field(description="Key in the series index: `Q`, `Q_max@winter`.")
+    name: str = Field(description=_VARIABLE_NAME)
     variable: str = Field(description="The variable: `H`, `Q`, `T`, `P`, `Tmax`, …")
     unit: str = Field(description="Unit of its values, e.g. `m3/s`.")
     period: str | None = Field(
@@ -1911,6 +1938,7 @@ class DatasetVariableItem(BaseModel):
         """Return the model of a dataset's variable."""
         return cls(
             key=variable.key,
+            name=providers.variable_name(variable.variable, variable.period),
             variable=variable.variable,
             unit=variable.unit,
             period=variable.period,
@@ -2151,6 +2179,7 @@ class ChartVariable(BaseModel):
             " variable they describe."
         )
     )
+    name: str = Field(description=_VARIABLE_NAME)
     variable: str
     unit: str = Field(description="Unit of its values, e.g. `m3/s`.")
     points: list[ChartPoint] | list[AnnualPoint] = Field(
@@ -2227,6 +2256,7 @@ class StationChart(_Coded, IndexAnswer):
             "variables": [
                 {
                     "key": "Q",
+                    "name": "przepływ",
                     "variable": "Q",
                     "unit": "m3/s",
                     "points": [_ANNUAL_POINT_EXAMPLE],

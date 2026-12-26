@@ -26,7 +26,7 @@ import { inDemo } from "../demo.js";
 import { int } from "../format.js";
 import { useResource } from "../hooks.js";
 import { catalog as L } from "../labels/catalog.js";
-import { providerName, t } from "../labels/index.js";
+import { providerName, t, variableTitle } from "../labels/index.js";
 import { projects as P } from "../labels/projects.js";
 import { productTitle } from "../map/products.js";
 import { METEO_KINDS, STATION_KINDS, STATION_STATES } from "../map/stations.js";
@@ -279,7 +279,7 @@ function StationFields({ query, stations, errors, onChange }) {
       <select id="cat-f-variable" value=${query.variable ?? ""} onChange=${select("variable")}>
         <option value="">${SF.variable_any}</option>
         ${withCurrent(variables.map((item) => item.key), query.variable).map(
-          (key) => html`<option value=${key}>${key}</option>`,
+          (key) => html`<option value=${key}>${variables.find((item) => item.key === key)?.name ?? key}</option>`,
         )}
       </select>
     </${Field}>
@@ -289,8 +289,8 @@ function StationFields({ query, stations, errors, onChange }) {
       ${dataset
         ? variables.map(
             (variable) => html`<div class="st-cov" key=${variable.key} role="group"
-              aria-label=${t(SF.coverage_variable, { variable: variable.key })}>
-              <span class="st-cov-key">${variable.key}</span>
+              aria-label=${t(SF.coverage_variable, { variable: variable.name })}>
+              <span class="st-cov-key" title=${variableTitle(variable)}>${variable.name}</span>
               ${STATION_STATES.map((state) => {
                 const value = `${variable.key}:${state}`;
                 const on = coverage.includes(value);
@@ -299,7 +299,7 @@ function StationFields({ query, stations, errors, onChange }) {
                   ${SF.states[state]}</button>`;
               })}
               <span class="st-cov-years">${SF.min_years}
-                <${TextFilter} id=${`cat-f-min-${variable.key}`} label=${t(SF.min_years_label, { variable: variable.key })}
+                <${TextFilter} id=${`cat-f-min-${variable.key}`} label=${t(SF.min_years_label, { variable: variable.name })}
                   value=${yearsOf(variable.key)} numeric invalid=${Boolean(errors.min_complete_years)}
                   onCommit=${(value) => setYears(variable.key, value)} /></span>
             </div>`,

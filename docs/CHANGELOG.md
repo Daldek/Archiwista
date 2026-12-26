@@ -31,6 +31,10 @@ command-line interface may change.
   Obserwator that gives them (`label` in `GET /commands`); an older one shows `datasets` or `years` as before.
 - **Kartograf's data sets have Polish names** in the Catalog, on the map and on the cards, with a Kartograf that
   gives them (`name_pl`). The names change with the first scan after its update.
+- **The variables of stations have names, in Polish and in English**: „stan wody”, „największy przepływ, półrocze
+  zimowe” instead of `H` and `Q_max@winter` in „Kolor punktów”, the filters and the timeline of the Catalog, on
+  the station card, its chart and the comparison. The names are Obserwator's; the key is in the tooltip. In the
+  API each variable has `name`.
 - **A station can be named with its provider**: `--station IMGW:149190310` and
   `/stations/IMGW:149190310`, where the code alone means stations of several providers.
 - **A scheduled download that failed is tried once more** an hour later, unless its next time comes sooner.

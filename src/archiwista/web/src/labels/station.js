@@ -103,7 +103,7 @@ export const station = {
     extremes_note: "○ min. i maks. opublikowane przez dostawcę (z datą w podpowiedzi)",
     accumulated_note: "◇ suma zbiorcza: suma dni przed nią, nie wartość dnia",
     summary_range: "{from}–{to} ({units})",
-    summary_variable: "{key}: {valued} z {points} z wartością",
+    summary_variable: "{name}: {valued} z {points} z wartością",
     points: ["punktu", "punktów", "punktów"],
     years_of: ["roku", "lat", "lat"],
     gaps: ["luka", "luki", "luk"],
@@ -115,26 +115,26 @@ export const station = {
       kind_daily: "wartości dobowe",
       kind_annual: "maksima roczne (pełne lata hydrologiczne)",
       variable: "Zmienna",
-      summary: "przekazanie: {what} {variable} [{unit}]",
+      summary: "przekazanie: {what}, {variable} [{unit}]",
       range_shown: " w zakresie wykresu",
       copy_title:
-        "Skopiuj {what} {variable} jako przekazanie dla Hydrologa (Statystyka przepływów → " +
+        "Skopiuj {what} ({variable}) jako przekazanie dla Hydrologa (Statystyka przepływów → " +
         "„{load}” → „{paste}”)",
       file_title:
-        "Zapisz {what} {variable} jako plik archiwista_handoff_….json do wczytania w Hydrologu " +
+        "Zapisz {what} ({variable}) jako plik archiwista_handoff_….json do wczytania w Hydrologu " +
         "(Statystyka przepływów → „{load}” → „{open_file}”)",
       field: "Tekst przekazania dla Hydrologa",
       what_daily: "wartości dobowe",
       what_annual: "maksima roczne pełnych lat hydrologicznych",
       left_out: "pominięte lata bez jednego z półroczy: {years}",
     },
-    readout_mean: "{key} śr.",
-    readout_band: "{key} min.–maks.",
+    readout_mean: "{name} śr.",
+    readout_band: "{name} min.–maks.",
     legend_gap: "luka w danych",
-    tip_gap: "{key}: luka (brak danych)",
-    tip_unknown: "{key}: brak wartości (okres nieznany albo poza latami szeregu)",
+    tip_gap: "{name}: luka (brak danych)",
+    tip_unknown: "{name}: brak wartości (okres nieznany albo poza latami szeregu)",
     tip_year: "rok hydrologiczny {year}",
-    tip_annual: "{key} {kind}: {value} {unit} · {when} ({half})",
+    tip_annual: "{name} {kind}: {value} {unit} · {when} ({half})",
     halves: { winter: "półrocze zimowe", summer: "półrocze letnie" },
     halves_both: "oba półrocza",
     occurrences: ["wystąpienie", "wystąpienia", "wystąpień"],

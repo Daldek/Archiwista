@@ -332,7 +332,7 @@ def test_river_and_coverage_filters_change_the_address_and_the_rows(
     covered, counts = expected(page, **chip)
     open_list(page, served, product="hydro")
     code = page.get_by_label("Kod hydrograficzny rzeki")
-    variable = page.get_by_role("group", name="Pokrycie Q")
+    variable = page.get_by_role("group", name="Pokrycie: przepływ")
 
     # Act
     code.fill("21")

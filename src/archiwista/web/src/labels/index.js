@@ -42,13 +42,12 @@ export function providerName(id) {
 }
 
 /**
- * A station variable for a person: its key with its name when the dictionary
- * has one (`H_asl — rzędna zwierciadła wody`), else the key as it is.
+ * A station variable in a title: its name, then its key, which the page shows
+ * nowhere else („przepływ · Q”).
  *
- * @param {string} key - The variable's key, as the API gives it.
+ * @param {{name: string, key: string}} variable - As the API gives it.
  * @returns {string}
  */
-export function variableName(key) {
-  const name = common.variables[key];
-  return name ? `${key} — ${name}` : key;
+export function variableTitle({ name, key }) {
+  return name === key ? key : `${name} · ${key}`;
 }

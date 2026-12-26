@@ -29,7 +29,7 @@
 
 import { count, int, unitText, unitTime } from "../format.js";
 import { catalog as L } from "../labels/catalog.js";
-import { providerName, t, variableName } from "../labels/index.js";
+import { providerName, t, variableTitle } from "../labels/index.js";
 import { StationSymbol, stationShape, stationType } from "../map/stations.js";
 import {
   html,
@@ -125,8 +125,9 @@ export function StationTimeline(props) {
   const [hover, setHover] = useState(null);
   const [inside, setInside] = useState(false);
   const variables = dataset?.variables ?? items[0]?.series[0]?.variables ?? [];
-  const color = (variables.find((item) => item.key === props.color) ?? variables[0])?.key ?? null;
-  const rows = useMemo(() => timelineRows(items, expanded, color), [items, expanded, color]);
+  const rowVariable = variables.find((item) => item.key === props.color) ?? variables[0] ?? null;
+  const color = rowVariable?.key ?? null;
+  const rows = useMemo(() => timelineRows(items, expanded, rowVariable), [items, expanded, color]);
   const span = useMemo(() => yearSpan(items), [items]);
   const places = useMemo(() => new Map(rows.map((row, at) => [row.key, at])), [rows]);
   const years = span ? span.last - span.first + 1 : 0;
@@ -352,10 +353,10 @@ function RowVariable({ variables, color, onChoose }) {
     <span class="stl-colors-label" aria-hidden="true">${TL.row_variable}:</span>
     ${variables.map((item) => {
       const on = item.key === color;
-      const title = t(TL.row_variable_title, { variable: variableName(item.key), unit: unitText(item.unit) });
+      const title = t(TL.row_variable_title, { variable: variableTitle(item), unit: unitText(item.unit) });
       return html`<button type="button" key=${item.key} class=${`chip${on ? " on" : ""}`}
         aria-pressed=${on ? "true" : "false"} title=${title}
-        onClick=${() => onChoose(item.key)}>${item.key}</button>`;
+        onClick=${() => onChoose(item.key)}>${item.name}</button>`;
     })}
   </div>`;
 }
@@ -375,7 +376,7 @@ function Legend() {
 function TimelineRow({ row, index, span, yearType, focusAt, described, tipId, total, cardHref }) {
   const station = row.level === 1;
   const expanded = station && row.size ? (row.open ? "true" : "false") : null;
-  const title = station ? stationTitle(row.station) : variableTitle(row.variable);
+  const title = station ? stationTitle(row.station) : rowTitle(row.variable);
   return html`<div class=${`stl-row ${station ? "station" : "variable"}`} role="row"
     aria-rowindex=${index + 2} aria-level=${row.level} aria-expanded=${expanded}
     aria-posinset=${row.position + 1} aria-setsize=${station ? (total ?? -1) : row.size}
@@ -394,7 +395,7 @@ function stationHead(row, cardHref) {
   const state = row.variable?.state ?? "no_data";
   const name = station.name ?? S.unnamed;
   let variable = null;
-  if (row.variable) variable = html`<span class="stl-key mono">${row.variable.key}</span>`;
+  if (row.variable) variable = html`<span class="stl-key ell">${row.variable.name}</span>`;
   else if (row.missing) {
     variable = html`<span class="stl-missing faint"
       title=${t(TL.no_variable_title, { variable: row.missing })}>
@@ -410,12 +411,12 @@ function stationHead(row, cardHref) {
     ${variable}`;
 }
 
-/** The heading of a variable's row: its symbol, key, unit and label. */
+/** The heading of a variable's row: its symbol, name, unit and label. */
 function variableHead(row) {
   const variable = row.variable;
   const shape = stationShape(row.station);
   return html`<${StationSymbol} shape=${shape} state=${variable.state} size=${12} />
-    <span class="stl-key mono">${variable.key}</span>${" "}
+    <span class="stl-key">${variable.name}</span>${" "}
     <span class="faint">${unitText(variable.unit)}</span>${" "}
     <span class="stl-label ell">${variable.label}</span>`;
 }
@@ -477,7 +478,7 @@ function Tip({ row, col, span, yearType }) {
       })
     : null;
   const unit = html`<span class="faint">(${unitText(variable.unit)})</span>`;
-  return html`<div><b>${name} · ${variable.key}</b> ${unit}</div>
+  return html`<div><b>${name} · ${variable.name}</b> ${unit}</div>
     <div class="stl-tip-year">${yearTitle(year, yearType)}</div>
     <div>${cellText(entry, row, forms)}</div>
     ${units ? html`<div class="tabular">${units}</div>` : null}
@@ -491,9 +492,9 @@ function Tip({ row, col, span, yearType }) {
  *
  * @param {import("../types.js").StationTimelineItem[]} items
  * @param {Set<string>} expanded - Ids of the expanded stations.
- * @param {string|null} color - Key of the station rows' variable.
+ * @param {{key: string, name: string}|null} shown - The station rows' variable.
  */
-function timelineRows(items, expanded, color) {
+function timelineRows(items, expanded, shown) {
   const rows = [];
   items.forEach((station, position) => {
     const id = `${station.store}/${station.provider}/${station.station_code}`;
@@ -501,8 +502,8 @@ function timelineRows(items, expanded, color) {
     const variables = series?.variables ?? [];
     const open = expanded.has(id) && variables.length > 0;
     const key = `s:${id}`;
-    const variable = variables.find((item) => item.key === color) ?? null;
-    const missing = variable ? null : color;
+    const variable = variables.find((item) => item.key === shown?.key) ?? null;
+    const missing = variable ? null : (shown?.name ?? null);
     const size = variables.length;
     rows.push({
       key,
@@ -617,10 +618,10 @@ function stationTitle(station) {
     .join(" · ");
 }
 
-/** A variable for its row heading's title: key, unit and label. */
-function variableTitle(variable) {
-  const { key, unit, label } = variable;
-  return t(S.variable_title, { variable: variableName(key), unit, label });
+/** A variable for its row heading's title: name, key, unit and label. */
+function rowTitle(variable) {
+  const { unit, label } = variable;
+  return t(S.variable_title, { variable: variableTitle(variable), unit: unitText(unit), label });
 }
 
 /** Scroll a focused cell out from under the sticky row headings, into the view. */

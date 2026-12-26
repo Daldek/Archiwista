@@ -297,7 +297,7 @@ def test_legend_counter_and_chips_stand_beside_the_map(
     rows = [
         text.strip() for text in legend.locator(".nogat-legend-row").all_inner_texts()
     ]
-    colours.get_by_role("button", name="Q", exact=True).click()
+    colours.get_by_role("button", name="przepływ", exact=True).click()
     coloured = query_of(page)
     with page.expect_response(lambda response: of_daily(response.request)):
         page.get_by_role("button", name="Dane hydrologiczne dobowe", exact=True).click()

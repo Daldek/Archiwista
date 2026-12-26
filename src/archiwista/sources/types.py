@@ -380,6 +380,9 @@ class ProviderCatalog:
         Every attribution line in the order of DEV-20.4.
     terms_order : tuple of str
         Every terms line in the order of DEV-20.7.
+    variables : Mapping[str, str]
+        By its id, the name of a variable of the stations for a person
+        (``Q_max``: ``highest discharge``), a message in both languages.
     """
 
     names: Mapping[str, str]
@@ -388,6 +391,7 @@ class ProviderCatalog:
     series: Mapping[str, DataOrigin]
     order: tuple[str, ...]
     terms_order: tuple[str, ...]
+    variables: Mapping[str, str]
 
 
 @dataclass(frozen=True, slots=True)

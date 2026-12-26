@@ -108,9 +108,9 @@ def cells_of(series: dict[str, Any]) -> list[str]:
     return [year["cell"] for year in series["variables"][0]["years"]]
 
 
-def head_of(item: dict[str, Any], key: str) -> str:
+def head_of(item: dict[str, Any], variable: str) -> str:
     """Return the heading of a station's row: name, code, the row's variable."""
-    return f"{item['name']} {item['code']} {key}"
+    return f"{item['name']} {item['code']} {variable}"
 
 
 def hydrological(year: int) -> str:
@@ -141,7 +141,9 @@ def test_the_tab_is_one_click_from_the_list_and_keeps_the_filters(
 
     # Assert
     assert {name: opened[name] for name in filters} == filters
-    assert [row["head"] for row in rows] == [head_of(item, "H") for item in stations]
+    assert [row["head"] for row in rows] == [
+        head_of(item, "stan wody") for item in stations
+    ]
     assert [row["level"] for row in rows] == [1] * len(stations)
     expect(page.get_by_role("searchbox", name="Szukaj w katalogu")).to_have_value(
         "raba"
@@ -177,13 +179,13 @@ def test_a_station_row_shows_its_years_and_a_tooltip_names_the_longest_gap(
     row.locator(".stl-c.fraction").first.hover()
     expect(tooltip).to_be_visible()
     tip = tooltip.inner_text()
-    variables.get_by_role("button", name="Q", exact=True).click()
+    variables.get_by_role("button", name="przepływ", exact=True).click()
     expect(page).to_have_url(re.compile(r"[?&]color=Q(&|$)"))
-    expect(row.get_by_role("rowheader")).to_contain_text("Q")
+    expect(row.get_by_role("rowheader")).to_contain_text("przepływ")
     after = shown(page, len(stations))[at]
 
     # Assert
-    assert before["head"] == head_of(stations[at], "H")
+    assert before["head"] == head_of(stations[at], "stan wody")
     assert before["cells"] == cells_of(water)
     assert "fraction" in before["cells"]
     assert header == hydrological(fraction["year"])
@@ -193,7 +195,7 @@ def test_a_station_row_shows_its_years_and_a_tooltip_names_the_longest_gap(
     days = f"{fraction['units']} dni w roku · znane: {fraction['known']}"
     assert f"{days} · z wartością: {fraction['with_value']}" in tip
     assert water["variables"][0]["label"] in tip
-    assert after["head"] == head_of(stations[at], "Q")
+    assert after["head"] == head_of(stations[at], "przepływ")
     assert after["cells"] == cells_of(flow)
     engine_tab.assert_clean()
 

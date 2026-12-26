@@ -34,7 +34,7 @@
 import { listStations, listStationTimeline } from "../api.js";
 import { count, int, unitText } from "../format.js";
 import { catalog as L } from "../labels/catalog.js";
-import { providerName, T, t, variableName } from "../labels/index.js";
+import { providerName, T, t, variableTitle } from "../labels/index.js";
 import {
   COMPARE_VIEW,
   compareParams,
@@ -710,7 +710,7 @@ function groupHeading(item, props) {
   </div>`;
 }
 
-/** A line per variable of each series: the fill of its state, its key, label and full years. */
+/** A line per variable of each series: the fill of its state, its name, label and full years. */
 function coverageLines(item, datasetNames) {
   if (!item.series.length) return html`<span class="st-line faint">${S.no_series}</span>`;
   const several = item.series.length > 1;
@@ -719,13 +719,13 @@ function coverageLines(item, datasetNames) {
     Object.values(series.coverage).map(
       (variable) => html`<span class="st-line st-var" key=${`${series.dataset}/${variable.key}`}
         title=${t(S.variable_title, {
-          variable: variableName(variable.variable),
+          variable: variableTitle(variable),
           unit: unitText(variable.unit),
           label: variable.label,
         })}>
         <${StationSymbol} shape=${shape} state=${variable.state} size=${12} />
         ${several ? html`<span class="faint">${datasetNames.get(series.dataset) ?? series.dataset} · </span>` : null}
-        <b class="st-key">${variable.key}</b>
+        <b class="st-key">${variable.name}</b>
         <span class="st-label">${variable.label}</span>
         <span class="faint st-full"> · ${count(variable.complete_years, S.full_years)}</span>
       </span>`,

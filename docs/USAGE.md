@@ -1560,8 +1560,8 @@ GG:MM UTC–…” and its gaps in UTC hours („2026.09.15 06:00–11:00 UTC”
 wholly known. Obserwator keeps such a series as one version per month, and Archiwista
 joins the months into one series: „Pochodzenie” names the months in the row „Miesiące
 szeregu” and gives the file and the series index of the latest month. Groundwater
-stations show `H_asl` as „rzędna zwierciadła wody” [m] and `spring_yield` as „wydajność
-źródła” [l/s], and their years follow the year type remembered for meteorological data.
+stations show „rzędna zwierciadła wody” [m] and „wydajność źródła” [l/s] (`H_asl`,
+`spring_yield`), and their years follow the year type remembered for meteorological data.
 Neither kind of series has a chart in Archiwista: „Wykres” draws the station's daily,
 monthly and annual series, also when the address names an hourly or weekly one, and the
 comparison of such a series shows the server's refusal (Obserwator's interface draws the

@@ -941,6 +941,7 @@
  *
  * @typedef {object} DatasetVariable
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable - `H`, `Q`, `T`, `P`, `Tmax`…
  * @property {string} unit - Unit of its values, e.g. `m3/s`.
  * @property {string|null} period - Half-year period of a characteristic.
@@ -1065,6 +1066,7 @@
  *
  * @typedef {object} VariableCoverage
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {string|null} period - Half-year period of a characteristic.
@@ -1159,6 +1161,7 @@
  *
  * @typedef {object} ChartChoiceVariable
  * @property {string} key - The `variable` of the chart (`Q`).
+ * @property {string} name - For a person, in the request's language.
  * @property {string} unit
  * @property {string|null} first - Its first day with a value.
  * @property {string|null} last - Its last day with a value.
@@ -1259,6 +1262,7 @@
  *
  * @typedef {object} ChartVariable
  * @property {string} key
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {ChartPoint[]|AnnualPoint[]} points - One a unit, or one an interval;
@@ -1421,6 +1425,7 @@
  *
  * @typedef {object} TimelineVariable
  * @property {string} key - Key in the series index: `Q`, `Q_max@winter`.
+ * @property {string} name - For a person, in the request's language.
  * @property {string} variable
  * @property {string} unit
  * @property {string|null} period - Half-year period of a characteristic.

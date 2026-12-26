@@ -238,7 +238,7 @@ def test_bore_card_counts_its_weekly_coverage_in_weeks_and_charts_days_only(
     )
     block = card.locator(".sc-series").nth(answer["station"]["series"].index(weekly))
     line = block.locator(".sc-var").filter(
-        has=page.locator(".sc-key", has_text="H_asl")
+        has=page.locator(".sc-key", has_text="rzędna zwierciadła wody")
     )
     expect(card.locator(".sch-frame svg").first).to_be_visible()
     charted = [url for url in asked if series.search(url)]
@@ -246,7 +246,9 @@ def test_bore_card_counts_its_weekly_coverage_in_weeks_and_charts_days_only(
     # Assert
     assert weekly["time_unit"] == "week"
     assert [item["time_unit"] for item in answer["charts"]] == ["day"]
-    expect(line.locator(".sc-name")).to_have_text("rzędna zwierciadła wody")
+    expect(line).to_have_attribute(
+        "title", re.compile("rzędna zwierciadła wody · H_asl")
+    )
     expect(line.locator(".sc-label")).to_have_text(weekly["coverage"]["H_asl"]["label"])
     assert gap is not None
     expect(line.locator(".sc-gap")).to_contain_text(plural(gap["units"], WEEKS))

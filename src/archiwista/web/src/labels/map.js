@@ -322,7 +322,7 @@ export const map = {
       square: "stacja klimatologiczna albo synoptyczna",
       circle: "posterunek opadowy",
       diamond: "stacja hydrogeologiczna: otwór obserwacyjny albo źródło",
-      fills: "Kolor punktów: pokrycie {variable} w zakresie lat",
+      fills: "Kolor punktów: pokrycie w zakresie lat ({variable})",
       no_variable: "Bez szeregów stacji: punkty bez koloru pokrycia (nieznane).",
       all_products: "stacja dowolnego typu, bez koloru pokrycia",
       states: {

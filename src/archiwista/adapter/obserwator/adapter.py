@@ -69,6 +69,7 @@ from obserwator import (
     get_dataset,
     get_provider,
     iter_store,
+    list_variables,
     provider_origin,
     providers,
     read_catalog,
@@ -87,7 +88,7 @@ from archiwista.errors import (
     SourceUnavailableError,
     UnsupportedError,
 )
-from archiwista.messages import message, with_detail
+from archiwista.messages import both, message, with_detail
 from archiwista.product_names import product_name
 from archiwista.sources import (
     ActionPlan,
@@ -1614,7 +1615,7 @@ def _origin_key(origins: Sequence[str], form: str) -> DataOrigin:
 
 @cache
 def _catalog() -> ProviderCatalog:
-    """Return the providers of Obserwator's registry and the lines of their data.
+    """Return Obserwator's providers, the lines of their data and its variables.
 
     Every line is ``obserwator.attribution``'s: each provider's own origin and
     each dataset's origins as published and processed, each provider's
@@ -1651,7 +1652,18 @@ def _catalog() -> ProviderCatalog:
         series=MappingProxyType(series),
         order=lines.attribution,
         terms_order=lines.terms_notice,
+        variables=MappingProxyType(
+            {item.id: _in_both(item.label) for item in list_variables().variables}
+        ),
     )
+
+
+def _in_both(text: str) -> str:
+    """Return a text of Obserwator's catalog as a message in both languages."""
+    localized = getattr(text, "localized", None)
+    if not callable(localized):
+        return text
+    return both(str(localized("en")), str(localized("pl")))
 
 
 def _source_files(value: object) -> tuple[str, ...]:

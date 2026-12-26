@@ -3219,6 +3219,7 @@
             "first": "1950-11-01",
             "key": "Q",
             "last": "2025-10-31",
+            "name": "przepływ",
             "unit": "m3/s"
           }
         ],
@@ -3254,6 +3255,11 @@
             "description": "Its last day with a value.",
             "title": "Last"
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "unit": {
             "description": "Unit of its values, e.g. `m3/s`.",
             "title": "Unit",
@@ -3262,6 +3268,7 @@
         },
         "required": [
           "key",
+          "name",
           "unit",
           "first",
           "last"
@@ -3429,6 +3436,11 @@
             "title": "Markers",
             "type": "array"
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "points": {
             "anyOf": [
               {
@@ -3459,6 +3471,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "points",
@@ -4096,6 +4109,7 @@
                   "value": 412.0
                 }
               ],
+              "name": "przepływ",
               "points": [
                 {
                   "max": 5.1,
@@ -4128,6 +4142,7 @@
                 "units": 578
               },
               "missing_share": 0.0215,
+              "name": "przepływ",
               "only": [],
               "percent": 3,
               "state": "gaps",
@@ -4945,6 +4960,7 @@
         "examples": [
           {
             "key": "Q",
+            "name": "przepływ",
             "unit": "m3/s",
             "variable": "Q"
           }
@@ -4953,6 +4969,11 @@
           "key": {
             "description": "Key in the series index: `Q`, `Q_max@winter`.",
             "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "title": "Name",
             "type": "string"
           },
           "period": {
@@ -4980,6 +5001,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "period"
@@ -15018,6 +15040,7 @@
                     "first": "1950-11-01",
                     "key": "Q",
                     "last": "2025-10-31",
+                    "name": "przepływ",
                     "unit": "m3/s"
                   }
                 ]
@@ -15082,6 +15105,7 @@
                         "units": 578
                       },
                       "missing_share": 0.0215,
+                      "name": "przepływ",
                       "only": [],
                       "percent": 3,
                       "state": "gaps",
@@ -15232,6 +15256,7 @@
                     "value": 412.0
                   }
                 ],
+                "name": "przepływ",
                 "points": [
                   {
                     "max": 5.1,
@@ -15279,6 +15304,7 @@
                 "gaps": [],
                 "key": "Q",
                 "markers": [],
+                "name": "przepływ",
                 "points": [
                   {
                     "max": {
@@ -15532,6 +15558,7 @@
                 "first": "1950-11-01",
                 "key": "Q",
                 "last": "2025-10-31",
+                "name": "przepływ",
                 "unit": "m3/s"
               }
             ]
@@ -15604,6 +15631,7 @@
                       "value": 412.0
                     }
                   ],
+                  "name": "przepływ",
                   "points": [
                     {
                       "max": 5.1,
@@ -15636,6 +15664,7 @@
                     "units": 578
                   },
                   "missing_share": 0.0215,
+                  "name": "przepływ",
                   "only": [],
                   "percent": 3,
                   "state": "gaps",
@@ -15899,16 +15928,19 @@
             "variables": [
               {
                 "key": "H",
+                "name": "stan wody",
                 "unit": "cm",
                 "variable": "H"
               },
               {
                 "key": "Q",
+                "name": "przepływ",
                 "unit": "m3/s",
                 "variable": "Q"
               },
               {
                 "key": "T",
+                "name": "temperatura wody",
                 "unit": "degC",
                 "variable": "T"
               }
@@ -16052,16 +16084,19 @@
                 "variables": [
                   {
                     "key": "H",
+                    "name": "stan wody",
                     "unit": "cm",
                     "variable": "H"
                   },
                   {
                     "key": "Q",
+                    "name": "przepływ",
                     "unit": "m3/s",
                     "variable": "Q"
                   },
                   {
                     "key": "T",
+                    "name": "temperatura wody",
                     "unit": "degC",
                     "variable": "T"
                   }
@@ -16245,6 +16280,7 @@
                       "units": 578
                     },
                     "missing_share": 0.0215,
+                    "name": "przepływ",
                     "only": [],
                     "percent": 3,
                     "state": "gaps",
@@ -16601,6 +16637,7 @@
                           "units": 578
                         },
                         "missing_share": 0.0215,
+                        "name": "przepływ",
                         "only": [],
                         "percent": 3,
                         "state": "gaps",
@@ -17203,6 +17240,7 @@
                   "units": 578
                 },
                 "missing_share": 0.0215,
+                "name": "przepływ",
                 "only": [],
                 "percent": 3,
                 "state": "gaps",
@@ -17397,6 +17435,7 @@
                       "to": "1982-12-31",
                       "units": 578
                     },
+                    "name": "przepływ",
                     "state": "gaps",
                     "unit": "m3/s",
                     "variable": "Q",
@@ -17562,6 +17601,7 @@
                       "to": "1982-12-31",
                       "units": 578
                     },
+                    "name": "przepływ",
                     "state": "gaps",
                     "unit": "m3/s",
                     "variable": "Q",
@@ -17784,6 +17824,7 @@
                           "to": "1982-12-31",
                           "units": 578
                         },
+                        "name": "przepływ",
                         "state": "gaps",
                         "unit": "m3/s",
                         "variable": "Q",
@@ -18593,6 +18634,7 @@
                   "to": "1982-12-31",
                   "units": 578
                 },
+                "name": "przepływ",
                 "state": "gaps",
                 "unit": "m3/s",
                 "variable": "Q",
@@ -18705,6 +18747,7 @@
               "to": "1982-12-31",
               "units": 578
             },
+            "name": "przepływ",
             "state": "gaps",
             "unit": "m3/s",
             "variable": "Q",
@@ -18757,6 +18800,11 @@
               }
             ]
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "period": {
             "anyOf": [
               {
@@ -18790,6 +18838,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "period",
@@ -19244,6 +19293,7 @@
               "units": 578
             },
             "missing_share": 0.0215,
+            "name": "przepływ",
             "only": [],
             "percent": 3,
             "state": "gaps",
@@ -19355,6 +19405,11 @@
             "title": "Missing Share",
             "type": "number"
           },
+          "name": {
+            "description": "Its name for a person, in the request's language: `przepływ`, `największy przepływ, półrocze zimowe`; its id when the producer gives none.",
+            "title": "Name",
+            "type": "string"
+          },
           "only": {
             "description": "For `no_data` of a hydro series: the station's variables with a value (\"no data (only H)\").",
             "items": {
@@ -19426,6 +19481,7 @@
         },
         "required": [
           "key",
+          "name",
           "variable",
           "unit",
           "period",

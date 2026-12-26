@@ -34,7 +34,7 @@ from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Path, Query
 
-from archiwista import attribution
+from archiwista import attribution, providers
 from archiwista.api.dependencies import (
     index_queries,
     plugin_registry,
@@ -575,6 +575,7 @@ def station_comparison(
             chart = (
                 ChartVariable(
                     key=variable.key,
+                    name=providers.variable_name(variable.variable, variable.period),
                     variable=variable.variable,
                     unit=variable.unit,
                     points=[],
