@@ -132,7 +132,7 @@ const PREVIEW_MS = 300;
  * schedule and, for an administrator, its changes.
  */
 export function ScheduleTab() {
-  const { session, settings } = useApp();
+  const { session, settings, settingsError } = useApp();
   const admin = session.roles.includes("admin");
   const schedule = usePolled(
     (signal) => listSchedule({ signal }),
@@ -142,7 +142,8 @@ export function ScheduleTab() {
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [done, setDone] = useState(null);
-  const data = schedule.data;
+  // The settings add a line above the table: its buttons wait for them.
+  const data = settings || settingsError ? schedule.data : null;
   const items = data?.items ?? [];
   const open = (set, value) => {
     setDone(null);
