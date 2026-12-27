@@ -16,7 +16,7 @@
 
 import { exportProject, exportZipAddress, listProjectExports } from "../api.js";
 import { stamp } from "../format.js";
-import { useResource } from "../hooks.js";
+import { answered, useReady, useResource } from "../hooks.js";
 import { exports as L } from "../labels/exports.js";
 import { t } from "../labels/index.js";
 import { projectFolders } from "../project-folders.js";
@@ -26,15 +26,17 @@ import { pathToCopy, ServerPath } from "./cards.js";
 /**
  * The exports of a project and „Eksportuj…”.
  *
- * @param {{card: import("../types.js").ProjectCard}} props - The project's card;
- *   the list is read again when the index read the project again.
+ * @param {{card: import("../types.js").ProjectCard, children: *}} props - The project's
+ *   card; the list is read again when the index read the project again. `children` stand
+ *   below the list and wait for it, so that it does not move their buttons.
  */
-export function ProjectExports({ card }) {
+export function ProjectExports({ card, children }) {
   const id = useId();
   const list = useResource(
     (signal) => listProjectExports(card.project, { signal }),
     [card.project, card.scanned_at],
   );
+  const ready = useReady(answered(list));
   const [form, setForm] = useState(null);
   const [done, setDone] = useState(null);
   const why = card.project_write ? null : L.why_write;
@@ -75,7 +77,8 @@ export function ProjectExports({ card }) {
           )}
         </ul>`
       : null}
-  </section>`;
+  </section>
+  ${ready ? children : null}`;
 }
 
 /**

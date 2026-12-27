@@ -677,9 +677,10 @@ function ProjectCard({ id, onChanged, onDeleted }) {
       : null}
     <${Groups} card=${card} jobs=${jobs} context=${context} why=${why} base=${whyId}
       onChanged=${changed} />
-    <${ProjectExports} card=${card} />
-    <${OwnData} key=${card.project} project=${card.project} round=${folderRound} />
-    <${ProjectActivity} card=${card} />
+    <${ProjectExports} card=${card}>
+      <${OwnData} key=${card.project} project=${card.project} round=${folderRound} />
+      <${ProjectActivity} card=${card} />
+    </${ProjectExports}>
     ${sharing
       ? html`<${SharingDialog} project=${card.project} name=${card.name} layout=${card.layout}
           onChanged=${(what) => {

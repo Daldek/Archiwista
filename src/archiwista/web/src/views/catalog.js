@@ -30,7 +30,7 @@ import { listProducts, listSlots, listStationDatasets } from "../api.js";
 import { useApp } from "../context.js";
 import { inDemo } from "../demo.js";
 import { count, int } from "../format.js";
-import { NARROW, useMedia, useResource, useSize } from "../hooks.js";
+import { answered, NARROW, useMedia, useReady, useResource, useSize } from "../hooks.js";
 import { catalog as L } from "../labels/catalog.js";
 import { T, t } from "../labels/index.js";
 import { pins as P } from "../labels/pins.js";
@@ -65,6 +65,7 @@ import { activeStationFilters, CatalogStations, stationFamily, stationQuery } fr
 import { timelineDataset } from "./catalog-station-timeline.js";
 import { CatalogTimeline, useTimelineLayers } from "./catalog-timeline.js";
 import { PinButton, pinQuery, queryRows } from "./pin-dialog.js";
+import { useProjectAreas } from "./project-areas.js";
 import { DetailsToggle, SetDetails } from "./set-details.js";
 import { LAYOUT_PARAM, MODE_PARAM, SPLIT_MIN, TIMELINE_LAYOUT, ViewSwitch } from "./switch.js";
 
@@ -133,10 +134,20 @@ export default function Catalog({ route }) {
       stationMode ? listStationDatasets(params.store ? { store: params.store } : {}, { signal }) : Promise.resolve(null),
     [stationMode, params.store ?? "", indexStamp],
   );
+  const projects = useProjectAreas();
+  // The filters wait for the answers that add a field to them.
+  const ready = useReady(
+    answered(products) &&
+      answered(projects) &&
+      Boolean(app.health || app.healthError) &&
+      (!stationMode || Boolean(datasets.data || datasets.error)),
+  );
   const timeline = !stationMode && params[LAYOUT_PARAM] === TIMELINE_LAYOUT;
   const key = JSON.stringify(slotQuery(params));
   const query = useMemo(() => JSON.parse(key), [key]);
   const pages = usePages(query, key, known && !stationMode && !timeline);
+  // The number of files stands before the buttons of its row, which wait for it.
+  const counted = useReady(Boolean(pages.groups || pages.error));
   const shared = useTimelineLayers(params, timeline);
   const [centre, setCentre] = useState(null);
   const centreWidth = useSize(centre).width;
@@ -211,7 +222,7 @@ export default function Catalog({ route }) {
     const shown = timelineShown ? timelineDataset(params, productDatasets) : null;
     const station = { ...stationQuery(params, family), ...(shown ? { dataset: shown } : {}) };
     const filters = html`<${CatalogFilters} query=${params} stores=${stores} products=${products}
-      errors=${{}} onChange=${(patch) => setParams(patch)}
+      projects=${projects} errors=${{}} onChange=${(patch) => setParams(patch)}
       stations=${{
         datasets: productDatasets,
         kind: station.kind === family ? family : null,
@@ -222,7 +233,7 @@ export default function Catalog({ route }) {
       label=${L.search.label} placeholder=${L.stations.search_placeholder} hint=${L.stations.search_hint}
       onLeave=${() => grid.current?.focusRow(0)} />`;
     return html`<${ViewLayout} id="catalog"
-      left=${{ label: L.filters.label, open: panel, onClose: () => setPanel(false), content: filters }}>
+      left=${{ label: L.filters.label, open: panel, onClose: () => setPanel(false), content: ready ? filters : html`<${Spinner} />` }}>
       <div class=${`cat-split${split ? " split" : ""}`} ref=${setCentre}>
       ${split && MapView ? html`<div class="cat-beside"><${MapView} route=${route} embedded /></div>` : null}
       <${CatalogStations} params=${params} product=${family} datasets=${productDatasets}
@@ -251,6 +262,7 @@ export default function Catalog({ route }) {
   };
 
   const filters = html`<${CatalogFilters} query=${query} stores=${stores} products=${products} stations=${null}
+    projects=${projects}
     errors=${errors} onChange=${(patch) => setParams(patch)} />`;
   // The map of the chosen layer: framed on the area, so no position of before.
   const showOnMap = () => navigate("map", { ...params, [MODE_PARAM]: null, center: null, zoom: null });
@@ -265,7 +277,7 @@ export default function Catalog({ route }) {
     : undefined;
 
   return html`<${ViewLayout} id="catalog" right=${right}
-    left=${{ label: L.filters.label, open: panel, onClose: () => setPanel(false), content: filters }}>
+    left=${{ label: L.filters.label, open: panel, onClose: () => setPanel(false), content: ready ? filters : html`<${Spinner} />` }}>
     <div class=${`cat-split${split ? " split" : ""}`} ref=${setCentre}>
     ${split && MapView ? html`<div class="cat-beside"><${MapView} route=${route} embedded /></div>` : null}
     <section class="cat" aria-label=${L.title}>
@@ -298,11 +310,11 @@ export default function Catalog({ route }) {
                 ? html`<${PinButton} source="catalog" query=${pinQuery(query)} rows=${total}
                     what=${P.from_catalog} />`
                 : null}
-              ${map && location !== "none"
+              ${counted && map && location !== "none"
                 ? html`<${Link} view="map" params=${{ ...pick(query, MAP_PARAMS), ...(isShown(query) ? {} : { [SHOW_PARAM]: SHOW_ALL }) }} class="btn sm"
                     title=${L.result.show_on_map_title}><${Icon} name="map" size=${14} />${L.result.show_on_map}</${Link}>`
                 : null}
-              ${inDemo()
+              ${inDemo() || !counted
                 ? null
                 : html`<span class="cat-api"><${Tech} value=${[[L.result.api_title, apiAddress(query)]]}>
                     <span class="faint">${L.result.api}</span></${Tech}></span>`}

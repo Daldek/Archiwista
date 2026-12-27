@@ -33,6 +33,7 @@
 
 import { listStations, listStationTimeline } from "../api.js";
 import { count, int, unitText } from "../format.js";
+import { useReady } from "../hooks.js";
 import { catalog as L } from "../labels/catalog.js";
 import { providerName, T, t, variableTitle } from "../labels/index.js";
 import {
@@ -238,6 +239,8 @@ export function CatalogStations(props) {
   const located = counts && location !== "none" ? counts.located : 0;
   const unlocated = counts && location !== "with" ? counts.unlocated : 0;
   const stations = counts === null ? null : located + unlocated;
+  // The number of stations stands before the buttons of its row, which wait for it.
+  const counted = useReady(stations !== null || Boolean(pages.error));
   // Rows to load: the stations without a position only while their group is open.
   const wanted = located + (reading ? unlocated : 0);
   const loaded = order.reduce((sum, group) => sum + pages.parts[group].items.length, 0);
@@ -330,7 +333,7 @@ export function CatalogStations(props) {
                 ? html`<span class="faint tabular">${t(L.result.loaded, { loaded: int(loaded), total: int(stations) })}</span>`
                 : null}
             </span>`}
-        ${map && location !== "none"
+        ${counted && map && location !== "none"
           ? html`<${Link} view="map" params=${mapParams(params)} class="btn sm" title=${S.show_on_map_all_title}>
               <${Icon} name="map" size=${14} />${S.show_on_map_all}</${Link}>`
           : null}
@@ -342,8 +345,10 @@ export function CatalogStations(props) {
               <button type="button" class="btn ghost sm" onClick=${() => setPicked([])}>${S.pick_clear}</button>
             </span>`
           : null}
-        <span class="cat-api"><${Tech} value=${[[L.result.api_title, api]]}>
-          <span class="faint">${L.result.api}</span></${Tech}></span>
+        ${counted
+          ? html`<span class="cat-api"><${Tech} value=${[[L.result.api_title, api]]}>
+              <span class="faint">${L.result.api}</span></${Tech}></span>`
+          : null}
       </div>
       ${!panel && active.length ? html`<${ActiveFilters} names=${active} params=${params} datasets=${datasets} storeNames=${storeNames} />` : null}
       <${Notes} counts=${counts} location=${location} pages=${pages} />
