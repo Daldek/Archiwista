@@ -109,6 +109,9 @@ export const projectJobs = {
     repin_not_written:
       "Nie całe pobranie się udało, więc przypięcia zestawu „{group}” zostały bez zmian " +
       "(pobrane pliki są w magazynie).",
+    export: "Zapisano eksport „{name}”: wersje {count}.",
+    export_no_store: "Pominięte bez magazynu z ustawień: {count}.",
+    export_missing: "Pominięte brakujące wersje: {count}.",
     seconds: "Czas: {seconds} s.",
   },
   /**

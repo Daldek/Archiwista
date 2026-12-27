@@ -222,7 +222,7 @@ Rules of the session:
   An agent does not issue tokens for further sessions (`POST /session/tokens`
   → `403 forbidden`, `permission_denied`): the owner gives a new token
   (`archiwista token create`).
-- The body of a request is at most 1 MiB (token exchange: 4 KiB; sign-in: 16
+- The body of a request is at most 1 MiB (pins of a set: 16 MiB; token exchange: 4 KiB; sign-in: 16
   KiB; area files: 50 MB), otherwise `400 validation_error`
   (`request_too_large`).
 
@@ -517,6 +517,13 @@ cursor is safe in a URL).
   `unsupported_project_schema`, `unknown_store`, `area_missing`,
   `area_changed`, `area_invalid`, `missing_pin`, `pin_sha256_mismatch`).
   `--store` / `?store=` lists the projects with a store of that id.
+  `GET /projects/{project}?pins=N` (0 to 1,000, also in every change that answers
+  the card) lists only the first `N` pins of each group and of the problems of its
+  pins, and gives the group's `counts` (`total`, `size_bytes`, `states`,
+  `producers`, `own_calls`, `own_not_rebuildable`, `only_call`); without `pins`
+  every pin is listed and `counts` is `null`. `GET
+  /projects/{project}/groups/{group}/pins` (`q`, `limit` to 1,000, `offset`) answers
+  `{total, items}`: the pins whose path or label holds `q`.
 - `archiwista project init --project-dir KATALOG [--name NAZWA] [--description TEKST]
   [--area-id OBSZAR]` / `POST /projects` (`{"path", "name"?, "description"?,
   "area_id"?}`): Archiwista writes the project file (the directory made when
@@ -583,7 +590,8 @@ cursor is safe in a URL).
   change (`403 permission_denied`, `404` for a hidden project; `409
   invalid_project_file`, `unsupported_project_schema`; `500 io_error`, the old
   export kept) and is logged as `project.export` (`details`: `name`, `pins`); the
-  project file is not written. `archiwista project list-exports --project PROJEKT` / `GET
+  project file is not written. A large set copies for minutes: start the job
+  `{"kind": "export"}` instead (section 9). `archiwista project list-exports --project PROJEKT` / `GET
   /projects/{project}/exports` (whoever sees the project) answers `ProjectExports
   {items}`: each export of `exports/` and `eksport/` (a directory with `README.txt`; a name under both once, from the project's own folder) with `name`,
   `path`, `files`, `zip`, `written_at` (of its `README.txt`) and `changed_since` (the
@@ -710,7 +718,7 @@ cursor is safe in a URL).
   before, or named twice), `skipped` (`[{store, version, reason}]`, `missing`
   or `no_sha256`) and `state` (the set's, `open` or `closed`, after the
   request). The first pin of a producer names the project's store of that
-  producer. Refused before anything is written: more than 10,000 versions
+  producer. Refused before anything is written: more than 60,000 versions
   (`400 too_many_pins`, `details.count`), a name breaking the rule (`400
   invalid_group_name`), a taken name (`409 group_exists`, compared
   case-folded), no such set (`404`, `group_not_found`), a closed set (`409
@@ -1477,7 +1485,7 @@ Long operations return `202 Accepted` with a job (`JobDetail`) and the header
 | `POST /previews/warm` | none, or any of `{"store": "…", "product": "…", "segment": "…", "project": "…", "area_id": "…"}` | the first look at current versions prepared in the preview cache (v0.3, [ADR-041](decisions/0041-preview-warm-up.md)): the job `preview_warm` has no `store`, its `params` are the filters (and `since`, set only by the scheduler's warm-up after a scan); any session may ask; a store that is not configured, a project the session does not see and an unknown area → `404` before a job; a request of the filters of a waiting warm-up returns that job |
 | `POST /availability` | `{"area_id": "…", "product": "…"}`, optionally `"producer"`, `"force"`, and `"store"`, `"horizontal"`, `"resolution"`, `"vertical_crs"` for the rows of a `200` | what the source has for a kept area (v0.3): a report younger than seven days answers `200` without a job (unless `force`), else the `availability` job `202`; offline → `409 conflict` (`offline_mode`); a store that is not configured → `404` before a job |
 | `POST /jobs` | `{"kind": "check", "producer": "…", "store": "…", "calls": [{"command": "…", "options": {…}}, …]}` (1 to 1000 calls, in their order; one for one line); for a run `"kind": "download"`, optionally `"plan_job": "…"` (a `check` job of the same store, producer and calls in the same order) and `"pin": {"project": "…", "group": "…"}` (a new set of the project, written closed, that the run's files and its plans' other positions are pinned into when it succeeds; with `"open": true` the new set is left in the making, with `"add": true` the job's calls and pins go into the set in the making `group`, not both; section 5 at `jobs start --kind download … --pin`) | a job of calls of commands of the producer's catalog that work on a store and have a check (v0.3): all the lines of a report's row, or of a pasted list, in one job ([ADR-044](decisions/0044-one-job-per-row.md)). `check` plans a run of each call in the store's directory of the producer without its effects, one after the other, and keeps a plan of each; a call the producer refuses, or none of whose positions could be checked, keeps none and the job ends `partial` (it fails only when no call was planned, with the first call's error); `download` runs the calls there (with `plan_job` each call only its plan's positions to download, one whose source changed since a failed item, `stale_plan`; a call without a kept plan or with nothing to download is skipped), the next call running after one that failed; both over the network. `result.calls` says what became of each call (`status`, `line`, `error`; a download's `reason` of a skipped one), `files[]` and `items[]` of a download carry the `call`; with `pin`, `result.pin` says what was pinned. Refused before a job exists: a download by a session without `store_writer` (and without the setting `store_write_for_all`) `403` (`permission_denied`; an agent has the roles of the person who issued its token), a store that is not configured `404`, a command outside the catalog `400` (`unknown_command`), a store without a directory of the producer `400` (`store_without_producer`), a command on no store or without a check `422` (`no_store`, `no_check`), an option that is a file path `403` (`path_outside_root`), the producer's refusal of the options `400` (its text, `details.option`), each refusal of one call naming its place in `calls` (`details.call`, from 0), a `plan_job` the session does not see or that kept no plan `404`, one of another store, producer or calls `409` (`plan_mismatch`, `details.job`), `plan_job` or `pin` with `check` `400`, a `pin` the project refuses (`404`, `403`, `400 invalid_group_name`, `409 group_exists`, `other_store`, `unknown_store`; with `add` `404 group_not_found`, `409 set_closed`, `409 set_producer`, `400 too_many_calls`; `add` with `open` `400 validation_error`), a missing plugin `503`, offline `409` (`offline_mode`); the job keeps the options as the producer read them. A download that shares a call (store, producer, command, options) with an active download starts with the warning notice `overlapping_job` |
-| `POST /projects/{project}/jobs` | `{"kind": "verify"}`, `"check"`, `"restore"` (optionally `"groups": ["…"]`, every group when left out) or `{"kind": "repin", "groups": ["…"]}` (exactly one); a `repin` or a `restore` optionally with `"plan_job": "…"` | a job over a project's groups ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 11; the kinds `project_verify`, `project_check`, `project_repin`, `project_restore`, with no `store` and the `params` `project` and `groups`, a re-pin's and a restore's also `plan_job`, `null` when not given): who sees the project starts a verification or a check; a re-pin and a restore need `project.write` and `store.write` (`403`). `plan_job` is the `project_check` job whose plan the person confirmed (the card's plan window, [ADR-042](decisions/0042-actions-in-the-interface.md) erratum 2); the job asks the source again. Refused before a job: a group the project does not have (`404`), a re-pin of not exactly one group and a `plan_job` of a verification or a check (`400`), a group whose producer offers no commands (`422 unsupported`, `no_commands`), a re-pin of a local group with a pin whose call cannot be rebuilt (`422 unsupported`, `command_not_rebuildable`), a re-pin of a closed set (`409 conflict`, `set_closed`; erratum 6), a project store matching no configured one (`409 conflict`, `unknown_store`), a `plan_job` the session does not see (`404`, as an unknown one) or without its plan (`404`: it waits, runs or failed), one that is no check of the named groups of the project or whose groups changed since (`409 conflict`, `plan_mismatch`, `details.job`), a second job of the project (`409 conflict`, `details.job`), offline mode for all but `verify` (`409`, `offline_mode`) |
+| `POST /projects/{project}/jobs` | `{"kind": "verify"}`, `"check"`, `"restore"` (optionally `"groups": ["…"]`, every group when left out) or `{"kind": "repin", "groups": ["…"]}` (exactly one), or `{"kind": "export", "name": "…"}` (optionally `"groups"` and `"zip": true`); a `repin` or a `restore` optionally with `"plan_job": "…"` | a job over a project's groups ([A-ADR-049](decisions/0049-projects-in-archiwista.md) decision 11; the kinds `project_verify`, `project_check`, `project_repin`, `project_restore`, `project_export`, with no `store` and the `params` `project` and `groups`, a re-pin's and a restore's also `plan_job`, `null` when not given): who sees the project starts a verification or a check; a re-pin and a restore need `project.write` and `store.write` (`403`), an export `project.write`. `plan_job` is the `project_check` job whose plan the person confirmed (the card's plan window, [ADR-042](decisions/0042-actions-in-the-interface.md) erratum 2); the job asks the source again. Refused before a job: a group the project does not have (`404`), a re-pin of not exactly one group and a `plan_job` of a verification or a check (`400`), a group whose producer offers no commands (`422 unsupported`, `no_commands`), a re-pin of a local group with a pin whose call cannot be rebuilt (`422 unsupported`, `command_not_rebuildable`), a re-pin of a closed set (`409 conflict`, `set_closed`; erratum 6), a project store matching no configured one (`409 conflict`, `unknown_store`), a `plan_job` the session does not see (`404`, as an unknown one) or without its plan (`404`: it waits, runs or failed), one that is no check of the named groups of the project or whose groups changed since (`409 conflict`, `plan_mismatch`, `details.job`), a second job of the project (`409 conflict`, `details.job`), offline mode for all but `verify` (`409`, `offline_mode`) |
 
 An unknown store gives `404 not_found`, a wrong body `400 validation_error`.
 When a job that writes the store's index (a scan or outlines) runs already, the
@@ -1486,14 +1494,15 @@ job instead of creating another.
 
 A job (`GET /jobs/{id}`) has the fields `id`, `kind` (`scan`, `footprints`,
 `link_check`, `preview`, `own_scan`, `snapshot`, `availability`, `check`, `download`,
-`preview_warm`, `project_verify`, `project_check`, `project_repin`, `project_restore`), `state` (`queued`, `running`,
+`preview_warm`, `project_verify`, `project_check`, `project_repin`, `project_restore`, `project_export`), `state` (`queued`, `running`,
 `succeeded`, `partial` (part of its units failed: `result` names them), `failed`, `interrupted`, `cancelled`), `actor`, `actor_kind`,
 `session`, `store`, `params`, `created_at`, `started_at`, `finished_at`,
 `progress`, `result`, `error` and `hidden` (v0.4: a job only of projects the
 session does not see, listed with empty `params`, `null` `session`, `result` and
 `error`, and `progress` with `current` and `total` only). The list: `GET
 /jobs?kind=&store=&state=&project=` with `limit` (1–200) and `cursor`, newest
-first. Jobs with project data check the visibility of the project in a single
+first; `brief=true` leaves the rows of each pin (`pins`, `added`, `calls`) out of
+the results of project jobs, of which a large set has tens of thousands. Jobs with project data check the visibility of the project in a single
 card and in the SSE stream too.
 
 **The shared queue (v0.4, [ADR-047](decisions/0047-team-shared-work.md)).** A `download` with `plan_job` claims the
@@ -1567,7 +1576,12 @@ needs that store readable (`store_unavailable` fails the job). Their `result`:
   `content_match` (its `content_sha256` returned with other bytes, never
   re-pinned silently), `not_restored` (`reason` `other_content` or
   `not_returned`) or `not_restorable` (no call: D5). It ends `partial` when some
-  missing pins were not restored and fails (`run_failed`) when none was.
+  missing pins were not restored and fails (`run_failed`) when none was;
+- `project_export` (no network; `params` also `name` and `zip`): writes the export
+  `name` as `POST /projects/{project}/exports` does, for a set too large for one
+  request; `project`, `groups`, `name`, `zip`, `copied` (versions) and `skipped`
+  (`no_store`, `missing`). Its progress counts the versions copied. Cancelled, it
+  leaves the older export of that name; its half-written copy goes with the next one.
 
 After a run the slots of its files are read again into the index. A retry asks
 the permissions of the kind again and keeps the job's `plan_job`, unchecked.

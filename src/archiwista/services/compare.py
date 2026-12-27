@@ -289,7 +289,7 @@ def _own_file(
     detail = queries.own_file(project, own_file_id(path), visible=visible)
     if detail is not None:
         return detail
-    if queries.project(project, visible=visible) is None:
+    if queries.project_ref(project, visible=visible) is None:
         raise NotFoundError(message("project.not_found", project=project))
     text = message("compare.file_not_found", project=project, path=path)
     raise NotFoundError(text)

@@ -34,7 +34,7 @@ from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, Self, get_args
 
 import shapely
 from shapely.geometry import shape
@@ -82,6 +82,7 @@ from archiwista.index.types import (
     FootprintPage,
     GridCell,
     GroupMember,
+    GroupPinPage,
     IndexStatus,
     IssueRef,
     JobRef,
@@ -101,6 +102,7 @@ from archiwista.index.types import (
     OwnProblem,
     OwnSnapshotRef,
     PinCommand,
+    PinCounts,
     PinGroupRef,
     PinnedVersion,
     PinRef,
@@ -237,6 +239,32 @@ _PIN_STATE = (
     " WHEN v.id IS NULL OR v.state <> 'present' THEN 'missing'"
     " WHEN p.sha256 IS NOT NULL AND v.sha256 IS NOT NULL AND p.sha256 <> v.sha256"
     " THEN 'sha256_mismatch' ELSE 'ok' END"
+)
+# The states of a pin that are a problem of its project.
+_NOT_OK: tuple[PinState, ...] = ("missing", "sha256_mismatch")
+# A project's pins joined with what the index knows of their versions.
+_PIN_SELECT = (
+    "SELECT p.group_position, p.producer, st.key AS store, p.version_path,"
+    " p.sha256, p.content_sha256, p.size_bytes, p.unit, p.label,"
+    f" p.pinned_at, p.pinned_by, {_PIN_STATE} AS state, s.path AS slot,"
+    " coalesce(v.id = s.current_version_id, 0) AS is_current,"
+    " vc.call AS known_call, vc.refusal AS command_refusal,"
+    " vc.refusal_pl AS command_refusal_pl, p.calls AS pin_calls"
+    f" FROM {_PIN_SOURCE} LEFT JOIN slots s ON s.id = v.slot_id"
+    " LEFT JOIN stores st ON st.id = p.store_id"
+    " LEFT JOIN version_calls vc ON vc.store_id = p.store_id"
+    " AND vc.version_path = p.version_path"
+)
+# The pins of a project counted by what ``PinCounts`` tells apart: few rows
+# however many pins.
+_PIN_COUNTS = (
+    f"SELECT p.group_position, p.producer, {_PIN_STATE} AS state,"
+    " p.calls AS pin_calls, vc.call IS NULL AND vc.refusal IS NOT NULL AS refused,"
+    " count(*) AS pins, sum(p.size_bytes) AS size_bytes"
+    f" FROM {_PIN_SOURCE}"
+    " LEFT JOIN version_calls vc ON vc.store_id = p.store_id"
+    " AND vc.version_path = p.version_path"
+    " WHERE p.project_id = ? GROUP BY 1, 2, 3, 4, 5"
 )
 # Paths of one query of ``version_calls`` (SQLite's limit of variables is 32766).
 _VERSION_CALLS_BATCH = 500
@@ -564,19 +592,12 @@ class IndexQueries:
         filters = _filters(query)
         with self._read() as connection:
             stores = _stores(connection)
-            where = _where(connection, filters, stores, visible)
-            area = None if query.area is None else _area(connection, query.area)
-            if area is not None:
-                where.add(area.admits, *area.params)
+            where = _slot_rows(connection, query, filters, stores, visible)
             groups = _groups(connection, filters.versions, where)
-            page = _Where(list(where.conditions), list(where.params))
-            if query.location == "with":
-                page.add(f"{_LOCATION} <> 'none'")
-            elif query.location == "none":
-                page.add(f"{_LOCATION} = 'none'")
+            page = _located(where, query)
             fingerprint = _fingerprint(query)
             current = filters.versions == "current"
-            keys = ["s.name", "s.path", "s.store_id"] + ([] if current else ["v.path"])
+            keys = _slot_order(query)
             after = _decode_cursor(query.cursor, fingerprint, len(keys))
             if after is not None:
                 marks = ", ".join("?" for _ in keys)
@@ -614,6 +635,34 @@ class IndexQueries:
                 values.append(last["version_path"])
             next_cursor = _encode_cursor(fingerprint, values)
         return SlotPage(items=items, next_cursor=next_cursor, groups=groups)
+
+    def query_versions(
+        self, query: SlotQuery, *, visible: ProjectVisibility, limit: int
+    ) -> list[tuple[str, str]]:
+        """Return the store and version of a query's rows, without their pages.
+
+        The rows of every page of ``slots`` in its order, read at once: at most
+        ``limit`` of them. A row without a version (a slot without a current
+        one) gives none; ``query.limit`` and ``query.cursor`` do not apply.
+
+        Raises
+        ------
+        IndexQueryError
+            As ``slots``.
+        """
+        filters = _filters(query)
+        with self._read() as connection:
+            stores = _stores(connection)
+            where = _slot_rows(connection, query, filters, stores, visible)
+            page = _located(where, query)
+            source, _ = _SOURCES[filters.versions]
+            rows = connection.execute(
+                f"SELECT s.store_id, v.path FROM {source} WHERE {page.sql()}"
+                " AND v.path IS NOT NULL"
+                f" ORDER BY {', '.join(_slot_order(query))} LIMIT ?",
+                [*page.params, limit],
+            ).fetchall()
+        return [(stores[row[0]], row[1]) for row in rows]
 
     def slot(
         self, store: str, slot: str, *, visible: ProjectVisibility
@@ -1896,7 +1945,22 @@ class IndexQueries:
             stores = _project_stores(connection, [row["id"] for row in rows])
         return tuple(_project_ref(row, stores.get(row["id"], ())) for row in rows)
 
-    def project(self, key: str, *, visible: ProjectVisibility) -> ProjectRecord | None:
+    def project_ref(self, key: str, *, visible: ProjectVisibility) -> ProjectRef | None:
+        """Return a project without its groups: whether the principal sees it.
+
+        ``None`` for an unknown project and for one not visible, alike. A large
+        project's pins are not read, unlike ``project``.
+        """
+        with self._read() as connection:
+            row = _project_row(connection, key, visible)
+            if row is None:
+                return None
+            stores = _project_stores(connection, [row["id"]])
+        return _project_ref(row, stores.get(row["id"], ()))
+
+    def project(
+        self, key: str, *, visible: ProjectVisibility, pins: int | None = None
+    ) -> ProjectRecord | None:
         """Return a project with its groups and their pins, in the file's order.
 
         Parameters
@@ -1905,6 +1969,9 @@ class IndexQueries:
             Project key (``ProjectRef.key``).
         visible : ProjectVisibility
             Projects the principal sees.
+        pins : int or None, optional
+            At most so many first pins of each group; ``None``: every pin.
+            With a number each group has its ``counts`` (``PinCounts``).
 
         Returns
         -------
@@ -1912,11 +1979,8 @@ class IndexQueries:
             ``None`` for an unknown project and for one the principal does
             not see, alike (``404``).
         """
-        condition, params = _visible(visible)
         with self._read() as connection:
-            row = connection.execute(
-                f"{_PROJECT_SELECT} WHERE pr.key = ? AND {condition}", (key, *params)
-            ).fetchone()
+            row = _project_row(connection, key, visible)
             if row is None:
                 return None
             stores = _project_stores(connection, [row["id"]])
@@ -1926,56 +1990,111 @@ class IndexQueries:
                 " FROM pin_groups WHERE project_id = ? ORDER BY position",
                 (row["id"],),
             ).fetchall()
-            pins = connection.execute(
-                "SELECT p.group_position, p.producer, st.key AS store, p.version_path,"
-                " p.sha256, p.content_sha256, p.size_bytes, p.unit, p.label,"
-                f" p.pinned_at, p.pinned_by, {_PIN_STATE} AS state, s.path AS slot,"
-                " coalesce(v.id = s.current_version_id, 0) AS is_current,"
-                " vc.call AS known_call, vc.refusal AS command_refusal,"
-                " vc.refusal_pl AS command_refusal_pl,"
-                " p.calls AS pin_calls"
-                f" FROM {_PIN_SOURCE} LEFT JOIN slots s ON s.id = v.slot_id"
-                " LEFT JOIN stores st ON st.id = p.store_id"
-                " LEFT JOIN version_calls vc ON vc.store_id = p.store_id"
-                " AND vc.version_path = p.version_path"
-                " WHERE p.project_id = ? ORDER BY p.group_position, p.id",
-                (row["id"],),
-            ).fetchall()
-        by_group: dict[int, list[ProjectPinRef]] = {}
-        for pin in pins:
-            by_group.setdefault(int(pin["group_position"]), []).append(
-                ProjectPinRef(
-                    producer=pin["producer"],
-                    store=pin["store"],
-                    version=pin["version_path"],
-                    sha256=pin["sha256"],
-                    content_sha256=pin["content_sha256"],
-                    size_bytes=int(pin["size_bytes"]),
-                    unit=pin["unit"],
-                    label=pin["label"],
-                    pinned_at=datetime.fromisoformat(pin["pinned_at"]),
-                    pinned_by=pin["pinned_by"],
-                    state=pin["state"],
-                    slot=pin["slot"],
-                    is_current=bool(pin["is_current"]),
-                    command=_pin_command(pin["known_call"], pin["command_refusal"]),
-                    command_refusal=_refusal(
-                        pin["command_refusal"], pin["command_refusal_pl"]
-                    ),
-                    calls=(
-                        None
-                        if pin["pin_calls"] is None
-                        else tuple(int(place) for place in json.loads(pin["pin_calls"]))
-                    ),
+            counts: dict[int, list[sqlite3.Row]] = {}
+            by_group: dict[int, tuple[ProjectPinRef, ...]] = {}
+            not_ok: dict[int, tuple[ProjectPinRef, ...]] = {}
+            if pins is None:
+                found = connection.execute(
+                    f"{_PIN_SELECT} WHERE p.project_id = ?"
+                    " ORDER BY p.group_position, p.id",
+                    (row["id"],),
                 )
-            )
+                listed: dict[int, list[ProjectPinRef]] = {}
+                for pin in found:
+                    listed.setdefault(int(pin["group_position"]), []).append(
+                        _pin_ref(pin)
+                    )
+                by_group = {place: tuple(items) for place, items in listed.items()}
+            else:
+                for item in connection.execute(_PIN_COUNTS, (row["id"],)):
+                    counts.setdefault(int(item["group_position"]), []).append(item)
+                for place, items in counts.items() if pins else ():
+                    chosen = "WHERE p.project_id = ? AND p.group_position = ?"
+                    first = connection.execute(
+                        f"{_PIN_SELECT} {chosen} ORDER BY p.id LIMIT ?",
+                        (row["id"], place, pins),
+                    )
+                    by_group[place] = tuple(_pin_ref(pin) for pin in first)
+                    if any(item["state"] in _NOT_OK for item in items):
+                        wrong = connection.execute(
+                            f"{_PIN_SELECT} {chosen} AND {_PIN_STATE} IN (?, ?)"
+                            " ORDER BY p.id LIMIT ?",
+                            (row["id"], place, *_NOT_OK, pins),
+                        )
+                        not_ok[place] = tuple(_pin_ref(pin) for pin in wrong)
         return ProjectRecord(
             project=_project_ref(row, stores.get(row["id"], ())),
             groups=tuple(
-                _pin_group(group, tuple(by_group.get(int(group["position"]), ())))
+                _pin_group(
+                    group,
+                    by_group.get(int(group["position"]), ()),
+                    None if pins is None else counts.get(int(group["position"]), []),
+                    not_ok.get(int(group["position"]), ()),
+                )
                 for group in groups
             ),
         )
+
+    def group_pins(
+        self,
+        key: str,
+        group: str,
+        *,
+        visible: ProjectVisibility,
+        text: str | None = None,
+        limit: int,
+        offset: int = 0,
+    ) -> GroupPinPage | None:
+        """Return some pins of a project's group, in the file's order.
+
+        Parameters
+        ----------
+        key, visible
+            As ``project``.
+        group : str
+            The group's name, compared case-folded.
+        text : str or None, optional
+            Only pins whose version path or label holds this text (ASCII letters
+            in either case).
+        limit, offset : int
+            At most ``limit`` pins after the first ``offset`` matching ones.
+
+        Returns
+        -------
+        GroupPinPage or None
+            ``None`` for a project the principal does not see and for a group
+            it does not have, alike.
+        """
+        with self._read() as connection:
+            row = _project_row(connection, key, visible)
+            if row is None:
+                return None
+            named = connection.execute(
+                "SELECT position, name FROM pin_groups WHERE project_id = ?",
+                (row["id"],),
+            )
+            wanted = group.casefold()
+            places = [
+                item["position"] for item in named if item["name"].casefold() == wanted
+            ]
+            if not places:
+                return None
+            where = "p.project_id = ? AND p.group_position = ?"
+            params: list[object] = [row["id"], places[0]]
+            if text:
+                where += (
+                    " AND (p.version_path LIKE ? ESCAPE '\\'"
+                    " OR p.label LIKE ? ESCAPE '\\')"
+                )
+                params += [f"%{_like_escaped(text)}%"] * 2
+            total = connection.execute(
+                f"SELECT count(*) FROM pins p WHERE {where}", params
+            ).fetchone()[0]
+            items = connection.execute(
+                f"{_PIN_SELECT} WHERE {where} ORDER BY p.id LIMIT ? OFFSET ?",
+                (*params, limit, offset),
+            ).fetchall()
+        return GroupPinPage(total=total, items=tuple(_pin_ref(pin) for pin in items))
 
     def pinned_versions(self, keys: Collection[str]) -> tuple[PinnedVersion, ...]:
         """Return the indexed versions the pins of these projects name, each once.
@@ -2454,8 +2573,7 @@ class IndexQueries:
             where.add(condition, *values)
         words = (q or "").split()
         for word in words:
-            escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            where.add("f.path LIKE ? ESCAPE '\\'", f"%{escaped}%")
+            where.add("f.path LIKE ? ESCAPE '\\'", f"%{_like_escaped(word)}%")
         fingerprint = hashlib.sha256(
             json.dumps([project, state, words]).encode()
         ).hexdigest()[:16]
@@ -2636,6 +2754,11 @@ def _refusal(text: str | None, polish: str | None) -> str | None:
     return text if text is None or polish is None else both(text, polish)
 
 
+def _like_escaped(text: str) -> str:
+    """Return a text for ``LIKE``, escaped by a backslash, that matches itself."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def _pin_command(call: str | None, refusal: str | None) -> PinCommand:
     """Return what ``version_calls`` knows of a pin's call."""
     if call is not None:
@@ -2768,6 +2891,37 @@ def _search(where: _Where, text: str, *, current: bool) -> None:
         where.add(
             "s.id IN (SELECT rowid FROM search WHERE search MATCH ?)", " ".join(phrases)
         )
+
+
+def _slot_rows(
+    connection: sqlite3.Connection,
+    query: SlotQuery,
+    filters: _Filters,
+    stores: Mapping[int, str],
+    visible: ProjectVisibility,
+) -> _Where:
+    """Conditions of a catalog query's rows in every location group."""
+    where = _where(connection, filters, stores, visible)
+    if query.area is not None:
+        area = _area(connection, query.area)
+        where.add(area.admits, *area.params)
+    return where
+
+
+def _located(where: _Where, query: SlotQuery) -> _Where:
+    """Return the conditions of the rows of the query's location group."""
+    page = _Where(list(where.conditions), list(where.params))
+    if query.location == "with":
+        page.add(f"{_LOCATION} <> 'none'")
+    elif query.location == "none":
+        page.add(f"{_LOCATION} = 'none'")
+    return page
+
+
+def _slot_order(query: SlotQuery) -> list[str]:
+    """Return the order of a catalog query's rows: by name, then what tells them."""
+    keys = ["s.name", "s.path", "s.store_id"]
+    return keys if query.versions == "current" else [*keys, "v.path"]
 
 
 def _area(connection: sqlite3.Connection, area: AreaFilter) -> _Area:
@@ -3754,8 +3908,83 @@ def _project_stores(
     return {project: tuple(items) for project, items in found.items()}
 
 
-def _pin_group(row: sqlite3.Row, pins: tuple[ProjectPinRef, ...]) -> PinGroupRef:
-    """Return a group of a project from its row of ``pin_groups``."""
+def _project_row(
+    connection: sqlite3.Connection, key: str, visible: ProjectVisibility
+) -> sqlite3.Row | None:
+    """Return the row of a project the principal sees (``_PROJECT_SELECT``)."""
+    condition, params = _visible(visible)
+    row: sqlite3.Row | None = connection.execute(
+        f"{_PROJECT_SELECT} WHERE pr.key = ? AND {condition}", (key, *params)
+    ).fetchone()
+    return row
+
+
+def _pin_ref(pin: sqlite3.Row) -> ProjectPinRef:
+    """Return a pin from its row of ``_PIN_SELECT``."""
+    return ProjectPinRef(
+        producer=pin["producer"],
+        store=pin["store"],
+        version=pin["version_path"],
+        sha256=pin["sha256"],
+        content_sha256=pin["content_sha256"],
+        size_bytes=int(pin["size_bytes"]),
+        unit=pin["unit"],
+        label=pin["label"],
+        pinned_at=datetime.fromisoformat(pin["pinned_at"]),
+        pinned_by=pin["pinned_by"],
+        state=pin["state"],
+        slot=pin["slot"],
+        is_current=bool(pin["is_current"]),
+        command=_pin_command(pin["known_call"], pin["command_refusal"]),
+        command_refusal=_refusal(pin["command_refusal"], pin["command_refusal_pl"]),
+        calls=(
+            None
+            if pin["pin_calls"] is None
+            else tuple(int(place) for place in json.loads(pin["pin_calls"]))
+        ),
+    )
+
+
+def _pin_counts(origin: str, calls: int, rows: Sequence[sqlite3.Row]) -> PinCounts:
+    """Return what the rows of ``_PIN_COUNTS`` say of a group of ``calls`` calls."""
+    states: dict[PinState, int] = dict.fromkeys(get_args(PinState.__value__), 0)
+    own = refused = total = size = 0
+    only: list[int] | None = None if origin == "local" else [0] * calls
+    for row in rows:
+        pins = int(row["pins"])
+        total += pins
+        size += int(row["size_bytes"])
+        states[row["state"]] += pins
+        places = None if row["pin_calls"] is None else json.loads(row["pin_calls"])
+        if origin == "local" or places == []:
+            own += pins
+            refused += pins if row["refused"] else 0
+        if places is None:
+            only = None
+        elif only is not None and len(places) == 1 and places[0] < calls:
+            only[places[0]] += pins
+    return PinCounts(
+        total=total,
+        size_bytes=size,
+        states=states,
+        producers=tuple(sorted({row["producer"] for row in rows})),
+        own_calls=own,
+        own_not_rebuildable=refused,
+        only_call=None if only is None else tuple(only),
+    )
+
+
+def _pin_group(
+    row: sqlite3.Row,
+    pins: tuple[ProjectPinRef, ...],
+    counted: Sequence[sqlite3.Row] | None,
+    not_ok: tuple[ProjectPinRef, ...],
+) -> PinGroupRef:
+    """Return a group of a project from its row of ``pin_groups``.
+
+    ``counted`` are its rows of ``_PIN_COUNTS``, ``None`` when not asked for;
+    ``not_ok`` the first of its pins with a problem, read with them.
+    """
     producer = row["producer"]
     calls = json.loads(row["calls"]) if row["calls"] else []
     selections = json.loads(row["selections"]) if row["selections"] else []
@@ -3780,6 +4009,10 @@ def _pin_group(row: sqlite3.Row, pins: tuple[ProjectPinRef, ...]) -> PinGroupRef
         closed_by=row["closed_by"],
         pins_sha256=row["pins_sha256"],
         digest_state=row["digest_state"],
+        counts=(
+            None if counted is None else _pin_counts(row["origin"], len(calls), counted)
+        ),
+        not_ok=not_ok,
     )
 
 
@@ -3812,6 +4045,8 @@ def _pins(
     if not wanted:
         return {}
     seen, params = _visible(visible)
+    # The stores are named for the index ``pins_version``: without them every pin
+    # of the index would be read, on every page of the catalog.
     rows = connection.execute(
         "SELECT p.store_id, p.version_path, pg.name, p.sha256, pr.name, pr.key,"
         " p.producer, v.sha256 AS version_sha256, v.state AS version_state"
@@ -3820,9 +4055,13 @@ def _pins(
         " JOIN pin_groups pg ON pg.project_id = p.project_id"
         " AND pg.position = p.group_position"
         " LEFT JOIN versions v ON v.store_id = p.store_id AND v.path = p.version_path"
-        f" WHERE p.version_path IN ({_IDS}) AND {seen}"
+        f" WHERE p.store_id IN ({_IDS}) AND p.version_path IN ({_IDS}) AND {seen}"
         " ORDER BY pr.key, p.group_position, p.producer",
-        (json.dumps(sorted({path for _, path in wanted})), *params),
+        (
+            json.dumps(sorted({store for store, _ in wanted})),
+            json.dumps(sorted({path for _, path in wanted})),
+            *params,
+        ),
     ).fetchall()
     found: dict[tuple[int, str], list[PinRef]] = {}
     for row in rows:

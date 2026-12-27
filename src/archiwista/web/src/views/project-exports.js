@@ -5,7 +5,8 @@
  * (`eksport/<name>/` in a project in 0.5.0's names; the texts name the
  * card's own folder): the pinned versions' data copied into one folder per
  * category (`NMT`, `BDOT`, `ORTO`…) and `README.txt`, with `<name>.zip`
- * beside it when asked; the answer tells the versions exported and the pins
+ * beside it when asked, by a job followed here (`project_export`): a large
+ * set copies for minutes. Its summary tells the versions copied and the pins
  * left out. The list shows each export of the project with its directory to
  * copy, „Pobierz ZIP” when it has a ZIP file, when it was written and, when
  * the project file changed after it, „projekt zmieniony po eksporcie —
@@ -14,37 +15,46 @@
  * disabled with the reason.
  */
 
-import { exportProject, exportZipAddress, listProjectExports } from "../api.js";
-import { stamp } from "../format.js";
+import { exportZipAddress, listProjectExports, startProjectJob } from "../api.js";
+import { size, stamp } from "../format.js";
 import { answered, useReady, useResource } from "../hooks.js";
 import { exports as L } from "../labels/exports.js";
 import { t } from "../labels/index.js";
+import { projectJobs } from "../labels/project-jobs.js";
 import { projectFolders } from "../project-folders.js";
 import { CopyButton, html, Icon, ProblemView, Spinner, useId, useState } from "../ui.js";
-import { pathToCopy, ServerPath } from "./cards.js";
+import { FINAL_STATES, JobStatus, pathToCopy, ServerPath } from "./cards.js";
+import { projectJobSummary } from "./project-jobs.js";
+
+// Data to copy above which the form warns of the time and the disk space.
+const LARGE_BYTES = 5e9;
 
 /**
  * The exports of a project and „Eksportuj…”.
  *
- * @param {{card: import("../types.js").ProjectCard, children: *}} props - The project's
- *   card; the list is read again when the index read the project again. `children` stand
- *   below the list and wait for it, so that it does not move their buttons.
+ * @param {{card: import("../types.js").ProjectCard,
+ *   jobs: ReturnType<typeof import("./project-jobs.js").useProjectJobs>, children: *}}
+ *   props - The project's card and its jobs, one at a time: an export is one. The list
+ *   is read again when the index read the project again and when an export ends.
+ *   `children` stand below the list and wait for it, so that it does not move their
+ *   buttons.
  */
-export function ProjectExports({ card, children }) {
+export function ProjectExports({ card, jobs, children }) {
   const id = useId();
+  const { job } = jobs;
+  const exporting = job.kind === "project_export";
+  const ended = exporting && FINAL_STATES.has(job.events?.state) ? job.id : null;
   const list = useResource(
     (signal) => listProjectExports(card.project, { signal }),
-    [card.project, card.scanned_at],
+    [card.project, card.scanned_at, ended],
   );
   const ready = useReady(answered(list));
   const [form, setForm] = useState(null);
-  const [done, setDone] = useState(null);
-  const why = card.project_write ? null : L.why_write;
+  let why = null;
+  if (!card.project_write) why = L.why_write;
+  else if (jobs.busy) why = projectJobs.why.running;
   const folders = projectFolders(card.layout);
-  const open = (name = "") => {
-    setDone(null);
-    setForm({ name });
-  };
+  const open = (name = "") => setForm({ name });
   const items = list.data?.items ?? [];
   return html`<section class="det-sec" aria-labelledby=${`${id}-title`}>
     <div class="own-group-head">
@@ -59,13 +69,14 @@ export function ProjectExports({ card, children }) {
     ${form
       ? html`<${ExportForm} key=${form.name} card=${card} name=${form.name}
           onClose=${() => setForm(null)}
-          onWritten=${(answer) => {
+          onStarted=${(started) => {
             setForm(null);
-            setDone(answer);
-            list.reload();
+            job.follow(started.id, started.kind);
           }} />`
       : null}
-    ${done ? html`<${Written} answer=${done} />` : null}
+    ${exporting
+      ? html`<${JobStatus} job=${job} summary=${(events) => projectJobSummary(events, job.kind)} />`
+      : null}
     ${list.error ? html`<${ProblemView} problem=${list.error.problem} compact />` : null}
     ${list.data === undefined && !list.error ? html`<p class="faint"><${Spinner} /></p>` : null}
     ${list.data && !items.length ? html`<p class="faint">${L.empty}</p>` : null}
@@ -86,7 +97,7 @@ export function ProjectExports({ card, children }) {
  * it copies (all of them at first; all checked sends none, so every group)
  * and „Utwórz też plik ZIP”.
  */
-function ExportForm({ card, name, onClose, onWritten }) {
+function ExportForm({ card, name, onClose, onStarted }) {
   const id = useId();
   const groups = card.groups.map((group) => group.name);
   const [value, setValue] = useState(name);
@@ -96,6 +107,8 @@ function ExportForm({ card, name, onClose, onWritten }) {
   const [refusal, setRefusal] = useState(null);
   const trimmed = value.trim();
   const ready = trimmed !== "" && (!groups.length || chosen.length > 0) && !writing;
+  const bytes = card.groups.reduce(
+    (sum, group) => sum + (chosen.includes(group.name) ? group.counts.size_bytes : 0), 0);
   const toggle = (group, on) => {
     setChosen((now) => (on ? groups.filter((item) => item === group || now.includes(item))
       : now.filter((item) => item !== group)));
@@ -107,9 +120,10 @@ function ExportForm({ card, name, onClose, onWritten }) {
     setWriting(true);
     setRefusal(null);
     try {
-      const body = chosen.length === groups.length ? { name: trimmed } : { name: trimmed, groups: chosen };
+      const body = { kind: "export", name: trimmed };
+      if (chosen.length < groups.length) body.groups = chosen;
       if (zip) body.zip = true;
-      onWritten(await exportProject(card.project, body));
+      onStarted(await startProjectJob(card.project, body));
     } catch (error) {
       if (!error.problem) throw error;
       setRefusal(error.problem);
@@ -150,6 +164,11 @@ function ExportForm({ card, name, onClose, onWritten }) {
       <span class="field-hint" id=${`${id}-zip-note`}>
         ${t(L.zip_hint, projectFolders(card.layout))}</span>
     </div>
+    ${bytes
+      ? html`<p class=${bytes > LARGE_BYTES ? "hint warn" : "hint"}>
+          ${t(zip ? L.bytes_zip : L.bytes, { size: size(bytes) })}
+          ${bytes > LARGE_BYTES ? ` ${L.large}` : ""}</p>`
+      : null}
     ${refusal ? html`<${ProblemView} problem=${refusal} compact />` : null}
     <div class="pc-form-actions">
       <button type="submit" class="btn sm primary" disabled=${!ready}>
@@ -161,19 +180,6 @@ function ExportForm({ card, name, onClose, onWritten }) {
         ${L.cancel}</button>
     </div>
   </form>`;
-}
-
-/** The export just written: the versions exported and the pins left out. */
-function Written({ answer }) {
-  const { no_store: noStore, missing } = answer.skipped;
-  return html`<p class="pc-done" role="status">
-    <${Icon} name="check" size=${15} />
-    <span>
-      ${t(L.written, { name: answer.name, pins: answer.pins })}
-      ${noStore ? html` ${t(L.skipped_no_store, { count: noStore })}` : null}
-      ${missing ? html` ${t(L.skipped_missing, { count: missing })}` : null}
-    </span>
-  </p>`;
 }
 
 /**

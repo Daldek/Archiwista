@@ -259,6 +259,9 @@ export function StaleNote({ stores }) {
   </div>`;
 }
 
+// Most problems drawn at once: a store unplugged makes one of every pinned file.
+const SHOWN_ISSUES = 100;
+
 /**
  * Problems with what is wrong, how to fix it, the technical values and links
  * to the file card or the project concerned.
@@ -269,10 +272,13 @@ export function StaleNote({ stores }) {
  *   `currentSlot` or `currentProject`, where the list already is; `empty`
  *   shows „Brak problemów” for an empty list.
  */
-export function IssueList({ issues, store, currentSlot, currentProject, empty = true }) {
+export function IssueList({
+  issues, total = issues.length, store, currentSlot, currentProject, empty = true,
+}) {
   if (!issues.length) return empty ? html`<p class="faint">${L.issues.none}</p>` : null;
+  const shown = issues.slice(0, SHOWN_ISSUES);
   return html`<ul class="issues">
-    ${issues.map(
+    ${shown.map(
       (issue, index) => html`<li key=${`${issue.code}:${issue.path}:${index}`} class="issue">
         <p class="issue-message"><${Icon} name="alert" size=${14} /><span>${issue.message}</span></p>
         <p class="issue-fix"><b>${L.issues.fix}</b>${" "}${issue.instruction}</p>
@@ -293,7 +299,10 @@ export function IssueList({ issues, store, currentSlot, currentProject, empty = 
         </div>
       </li>`,
     )}
-  </ul>`;
+  </ul>
+  ${total > shown.length
+    ? html`<p class="faint">${t(T.common.and_more, { count: int(total - shown.length) })}</p>`
+    : null}`;
 }
 
 function issueFound(issue) {

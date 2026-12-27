@@ -38,7 +38,7 @@ import {
 await loadStylesheet(new URL("./pin.css", import.meta.url));
 
 /** Pins a group holds at most (`MAX_GROUP_PINS` of the server). */
-export const MAX_GROUP_PINS = 10_000;
+export const MAX_GROUP_PINS = 60_000;
 /** Characters of a group's name at most (`MAX_GROUP_NAME_CHARS`). */
 export const MAX_GROUP_NAME = 80;
 /** The filters of `GET /slots` a pin request's `query` holds (`SlotFilters`). */

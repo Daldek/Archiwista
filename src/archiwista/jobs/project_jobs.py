@@ -59,7 +59,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from archiwista.auth import ALL_PROJECTS
+from archiwista.auth import ALL_PROJECTS, Principal
 from archiwista.errors import (
     ArchiwistaError,
     CheckFailedError,
@@ -131,6 +131,8 @@ if TYPE_CHECKING:
 
 # Bytes of a pinned file read at a time while it is hashed.
 HASH_CHUNK_BYTES = 1024 * 1024
+# How often a job over thousands of files tells how many it has done.
+PROGRESS_STEP_S = 0.25
 # The states of a verified pin, of a checked pin and of a restored missing pin.
 VERIFY_STATUSES = ("ok", "corrupt", "missing", "content_match", "no_store")
 CHECK_STATUSES = (
@@ -425,6 +427,55 @@ def restore(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
         "seconds": _seconds(started),
     }
     return summary, ok
+
+
+def export(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
+    """Copy the pinned versions of a project's groups into an export (no network).
+
+    A cancelled job leaves the export of that name as it was; its half-written
+    copy goes with the next export of the project (``write_export``).
+    """
+    from archiwista.services.projects import write_project_export
+
+    started = time.perf_counter()
+    job = _job(spec)
+    told = 0.0
+
+    def copied(done: int, total: int) -> None:
+        nonlocal told
+        now = time.perf_counter()
+        if done == total or now - told >= PROGRESS_STEP_S:
+            told = now
+            emit.progress(done, total)
+
+    with IndexQueries(spec.index_path) as queries:
+        written = write_project_export(
+            spec.settings,
+            queries,
+            job.registry,
+            StateStore(spec.app_paths.state_file),
+            job.project,
+            job.groups,
+            name=str(spec.params["name"]),
+            with_zip=bool(spec.params["zip"]),
+            actor=Principal(
+                id=spec.actor,
+                kind=spec.actor_kind,
+                roles=frozenset(),
+                groups=frozenset(),
+                session=spec.session,
+            ),
+            on_file=copied,
+        )
+    summary: JsonObject = {
+        **_head(job),
+        "name": written.export.name,
+        "zip": written.export.zip,
+        "copied": written.export.versions,
+        "skipped": {"no_store": written.no_store, "missing": written.missing},
+        "seconds": _seconds(started),
+    }
+    return summary, True
 
 
 def _job(spec: JobSpec) -> _Job:

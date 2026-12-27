@@ -577,6 +577,15 @@ def _job_text(detail: JobDetail) -> str:
                 dropped=repinned["dropped"],
             )
         )
+    if detail.kind == "project_export":
+        lines.append(
+            message(
+                "cli.jobs_project_export",
+                name=result["name"],
+                copied=result["copied"],
+                left_out=sum(result["skipped"].values()),
+            )
+        )
     return "\n".join(lines)
 
 

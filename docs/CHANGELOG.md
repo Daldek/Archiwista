@@ -5,6 +5,28 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Added
+
+- **A set holds up to 60,000 versions**, was 10,000: the terrain model of a large river basin at 5 m is some
+  25,000 sheets. The project file keeps its limit of 32 MB, about one such set of 60,000 sheets. Archiwista 0.15.0 and
+  older cannot read a project with a set above 10,000.
+- The card of a project shows the first 200 versions of a set, with „Pokaż więcej” and „Szukaj wersji”, so that a large
+  set opens at once.
+- API: `GET /projects/{project}?pins=N` lists the first `N` pins of each group and counts the rest in `counts`,
+  `GET /projects/{project}/groups/{group}/pins` finds the others, `GET /jobs?brief=true` lists jobs without their rows of
+  pins, and `POST /projects/{project}/jobs` takes `{"kind": "export", "name": "…"}`.
+
+### Changed
+
+- **„Eksportuj…” works in the background** and shows how many files it has copied; before, a large export kept the page
+  waiting and could end with an error of the connection. The form says how much data it copies.
+- „Dodaj do projektu…” of a year layer on the map takes a layer of up to 60,000 sheets; above some 5,000 it was refused
+  as too large a request.
+- Pinning, closing and changing a project with many versions is several times faster. When more than 1,000 versions are
+  pinned at once, the mark „bez polecenia” appears only after „Sprawdź aktualizacje”.
+
 ## [0.15.0] - 2026-12-27
 
 ### Changed

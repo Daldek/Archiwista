@@ -39,8 +39,8 @@ change state only from the same origin and read only from the same origin,
 by a direct navigation (``none``) or, outside ``/api/``, by a top-level
 navigation from another site (a link, a sign-in proxy's redirect). Request
 bodies are capped before a route reads them: 4 KiB for the token exchange,
-16 KiB for a sign-in, 1 MiB otherwise (area files keep their own 50 MB
-limit). Every response carries a
+16 KiB for a sign-in, 16 MiB for the versions pinned by name, 1 MiB otherwise
+(area files keep their own 50 MB limit). Every response carries a
 CSP computed from the current settings,
 ``Referrer-Policy: no-referrer`` and ``X-Content-Type-Options: nosniff``;
 there is no CORS. Files are opened only through ``archiwista.paths``.
@@ -154,6 +154,9 @@ TOKEN_TTL: Mapping[TokenKind, timedelta] = MappingProxyType(
 SESSION_BODY_LIMIT_BYTES = 4 * 1024
 LOGIN_BODY_LIMIT_BYTES = 16 * 1024
 BODY_LIMIT_BYTES = 1024**2
+# Versions pinned by name (a year layer of the map): ``MAX_GROUP_PINS`` of them.
+PINS_BODY_LIMIT_BYTES = 16 * 1024**2
+_PINS_PATH = re.compile(rf"{re.escape(API_PREFIX)}/projects/[^/]+/groups(/[^/]+/pins)?")
 
 _TOKEN_BYTES = 16  # 128-bit one-time and CSRF tokens
 _SESSION_ID_BYTES = 32
@@ -1142,9 +1145,9 @@ def body_limit(method: str, path: str) -> int | None:
     """Return how many bytes a request body may have before a route reads it.
 
     4 KiB for ``/api/v1/session`` (the token exchange needs no session), 16
-    KiB for ``/api/v1/session/login`` (a sign-in needs none either), 1 MiB
-    otherwise; ``None`` for ``POST /api/v1/areas``, which reads an area file
-    itself up to its own limit.
+    KiB for ``/api/v1/session/login`` (a sign-in needs none either), 16 MiB
+    for a pin of versions named one by one, 1 MiB otherwise; ``None`` for
+    ``POST /api/v1/areas``, which reads an area file itself up to its own limit.
     """
     if path == SESSION_PATH:
         return SESSION_BODY_LIMIT_BYTES
@@ -1152,6 +1155,8 @@ def body_limit(method: str, path: str) -> int | None:
         return LOGIN_BODY_LIMIT_BYTES
     if method == "POST" and path == _AREAS_PATH:
         return None
+    if method == "POST" and _PINS_PATH.fullmatch(path):
+        return PINS_BODY_LIMIT_BYTES
     return BODY_LIMIT_BYTES
 
 

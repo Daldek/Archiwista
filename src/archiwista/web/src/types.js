@@ -1612,7 +1612,25 @@
  *   the pins the file holds; `mismatch`: the file was changed outside
  *   Archiwista; null without a digest.
  * @property {GroupOrigin} origin
- * @property {ProjectPin[]} pins
+ * @property {ProjectPin[]} pins - The first ones the card was asked for (`pins`).
+ * @property {PinCounts} counts - Every pin of the group counted; null only in a card
+ *   asked for without `pins`, which the page never does.
+ */
+
+/**
+ * What the pins of a group say together.
+ *
+ * @typedef {object} PinCounts
+ * @property {number} total
+ * @property {number} size_bytes - Bytes of the pinned versions.
+ * @property {{ok: number, missing: number, sha256_mismatch: number, unknown: number}}
+ *   states - Pins by their state.
+ * @property {string[]} producers
+ * @property {number} own_calls - Pins checked by their own call: a local group's, and
+ *   those added by hand to a plan group.
+ * @property {number} own_not_rebuildable - Those of them without a rebuildable call.
+ * @property {number[]|null} only_call - For each call of a plan group the pins only it
+ *   pinned; null for a local group and when a pin's `calls` is null.
  */
 
 /**
@@ -1677,7 +1695,7 @@
  *   and path; older ones too.
  * @property {Object<string, string>} [query] - The filters and area of `GET /slots`
  *   (no `limit`, no `cursor`): the versions of its rows on every page; more than
- *   10,000 rows are refused (`too_many_pins`).
+ *   60,000 rows are refused (`too_many_pins`).
  */
 
 /**
@@ -1702,42 +1720,18 @@
  */
 
 /**
- * Body of `POST /projects/{project}/exports`: the export `exports/<name>/`
- * (`eksport/<name>/` in a project in 0.5.0's names).
- *
- * @typedef {object} ExportRequest
- * @property {string} name - 1 to 64 letters, digits, '.', '_' and '-', not starting
- *   with '.'.
- * @property {string[]} [groups] - Only these groups' pins; left out: every group's.
- * @property {boolean} [zip] - Also write `<name>.zip` beside it; left out: no ZIP.
- */
-
-/**
  * Body of `POST /projects/{project}/jobs`: a job over a project's groups.
  *
  * @typedef {object} ProjectJobRequest
- * @property {"verify"|"check"|"repin"|"restore"} kind
+ * @property {"verify"|"check"|"repin"|"restore"|"export"} kind
  * @property {string[]} [groups] - Only these groups; left out: every group (a re-pin
  *   names exactly one).
  * @property {string} [plan_job] - `repin` and `restore` only: the `project_check` job
  *   whose plan the person confirmed (the card's plan window, ADR-042 erratum 2): a
  *   check of this project and of every group named that ended with its plan, the
  *   groups' pins unchanged since; the worker plans again.
- */
-
-/**
- * An export just written (`POST /projects/{project}/exports`).
- *
- * @typedef {object} ProjectExport
- * @property {string} name
- * @property {CopyPath} path - The export's directory.
- * @property {string[]} files - Every file written, relative with `/`
- *   (`NMT/M-33-44-A-d-2-2.asc`), `README.txt` last.
- * @property {number} pins - Versions exported, each once.
- * @property {boolean} zip - `<name>.zip` was written too.
- * @property {{no_store: number, missing: number}} skipped - Pins left out: their store
- *   is not configured, or their version is not present.
- * @property {string} written_at
+ * @property {string} [name] - `export` only, and required by it: the export's name.
+ * @property {boolean} [zip] - `export` only: also `<name>.zip` beside it.
  */
 
 /**
@@ -1977,7 +1971,7 @@
  * @property {string} id
  * @property {"scan"|"footprints"|"link_check"|"preview"|"own_scan"|"snapshot"
  *   |"availability"|"check"|"download"|"preview_warm"|"project_verify"
- *   |"project_check"|"project_repin"|"project_restore"} kind
+ *   |"project_check"|"project_repin"|"project_restore"|"project_export"} kind
  * @property {"queued"|"running"|"succeeded"|"partial"|"failed"|"interrupted"|"cancelled"} state -
  *   `partial`: part of its units failed, `result` names them.
  * @property {string} actor - Who started it.

@@ -568,7 +568,7 @@ def list_jobs(
         cursor=filters.cursor,
         visible=visible,
     )
-    return JobList.of(page)
+    return JobList.of(page, brief=filters.brief)
 
 
 @router.get(

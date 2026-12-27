@@ -52,12 +52,15 @@ from archiwista.projects.files import (
     folder_permissions,
     give_permissions,
 )
+from archiwista.sandbox import owner_alive, process_owner
 from archiwista.sources.types import RasterValues
 
 README = "README.txt"
 # The lines the providers' terms require, one a line (Nogat DEV-20.5).
 ATTRIBUTION = "ATTRIBUTION.txt"
 ZIP_SUFFIX = ".zip"
+# A half-written export or ZIP, named by the process writing it (``write_export``).
+_LEFTOVER = re.compile(r"\..+\.(?P<owner>[A-Za-z0-9.-]+_[0-9]+)_[0-9a-f]{8}\.tmp")
 MAX_EXPORT_NAME_CHARS = 64
 # An export's name: 1 to 64 letters, digits, ".", "_" and "-", not starting
 # with "." (A-ADR-049 decision 13); the same rule in Python and in the API.
@@ -191,6 +194,7 @@ def write_export(
     project: str,
     with_zip: bool,
     layout: Layout,
+    on_file: Callable[[int], None] | None = None,
 ) -> ExportResult:
     """Write the export ``<name>/`` of a project, with ``with_zip`` ``<name>.zip``.
 
@@ -213,6 +217,8 @@ def write_export(
         Also write the folder's content as ``<name>.zip`` beside it.
     layout : {"en", "pl"}
         The project's layout (its file's member ``layout``).
+    on_file : callable or None, optional
+        Told how many versions are copied, after each.
 
     Returns
     -------
@@ -234,12 +240,13 @@ def write_export(
     base = _exports_dir(directory, layout)
     target = base / name
     archive = base / f"{name}{ZIP_SUFFIX}"
-    token = secrets.token_hex(4)
+    _remove_leftovers(base)
+    token = f"{process_owner()}_{secrets.token_hex(4)}"
     temp = base / f".{name}.{token}.tmp"
     temp_zip = base / f".{name}{ZIP_SUFFIX}.{token}.tmp"
     try:
         temp.mkdir()
-        files = _write_tree(temp, name, project, _place(items))
+        files = _write_tree(temp, name, project, _place(items), on_file)
         permissions = folder_permissions(base)
         _give_tree(temp, files, permissions)
         if with_zip:
@@ -265,6 +272,23 @@ def write_export(
         zip=with_zip,
         written_at=datetime.fromtimestamp(written, UTC),
     )
+
+
+def _remove_leftovers(base: Path) -> None:
+    """Remove what exports of this host's ended processes left half-written.
+
+    A cancelled export job is killed as it copies: its hidden copy, which may be
+    as large as the store's part it was copying, goes with the next export.
+    """
+    for entry in list(os.scandir(base)):
+        found = _LEFTOVER.fullmatch(entry.name)
+        if found is None or owner_alive(found["owner"]):
+            continue
+        if entry.is_dir(follow_symlinks=False):
+            shutil.rmtree(entry.path, ignore_errors=True)
+        else:
+            with suppress(OSError):
+                os.unlink(entry.path)
 
 
 def list_exports(
@@ -417,12 +441,16 @@ def _packed_raster(file: Path) -> str | None:
 
 
 def _write_tree(
-    target: Path, name: str, project: str, placed: Sequence[_Placed]
+    target: Path,
+    name: str,
+    project: str,
+    placed: Sequence[_Placed],
+    on_file: Callable[[int], None] | None,
 ) -> tuple[str, ...]:
     """Copy the files into their folders, write ``README.txt``; return the files."""
     files: list[str] = []
     sizes: list[tuple[int, str]] = []
-    for place in placed:
+    for copied_versions, place in enumerate(placed, start=1):
         folder = target / place.item.folder
         folder.mkdir(exist_ok=True)
         written = folder / place.name
@@ -434,6 +462,8 @@ def _write_tree(
         for source, copied in zip(place.companions, place.companion_names, strict=True):
             shutil.copyfile(source, folder / copied)
             files.append(f"{place.item.folder}/{copied}")
+        if on_file is not None:
+            on_file(copied_versions)
     sources = merge(place.item.lines for place in placed)
     readme = target / README
     readme.write_bytes(_readme(name, project, placed, sizes, sources))

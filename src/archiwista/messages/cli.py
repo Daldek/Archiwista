@@ -3172,6 +3172,10 @@ MESSAGES = {
         "Positions of the calls without a pin: {added}.",
         "Pozycje wywołań bez przypięcia: {added}.",
     ),
+    "jobs_project_export": Text(
+        "export {name}: {copied} versions copied, {left_out} pins left out",
+        "eksport {name}: skopiowanych wersji {copied}, pominiętych przypięć {left_out}",
+    ),
     "jobs_project_repin": Text(
         "Group {group}: {status}; pins kept {kept}, new {new}, dropped {dropped}.",
         "Zestaw {group}: {status}; przypięcia zachowane {kept}, nowe {new},"

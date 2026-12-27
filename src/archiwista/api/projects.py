@@ -62,6 +62,8 @@ from archiwista.api.files import CACHE_CONTROL
 from archiwista.api.jobs import job_supervisor
 from archiwista.api.models import (
     AreaChoice,
+    GroupPins,
+    GroupPinsQuery,
     GroupRequest,
     JobDetail,
     PinOutcome,
@@ -92,7 +94,7 @@ from archiwista.auth.authorize import Authorizer
 from archiwista.config import AppSettings, SettingsService
 from archiwista.errors import NotFoundError
 from archiwista.file_names import download_name, name_slug
-from archiwista.index import IndexQueries
+from archiwista.index import MAX_GROUP_PINS_LIMIT, IndexQueries
 from archiwista.jobs import JobSupervisor
 from archiwista.messages import message
 from archiwista.security import current_principal
@@ -169,6 +171,21 @@ def read_projects(
     )
 
 
+# At most so many first pins of each group on a card, and of its pins' problems.
+_PinLimit = Annotated[
+    int | None,
+    Query(
+        alias="pins",
+        ge=0,
+        le=MAX_GROUP_PINS_LIMIT,
+        description=(
+            "List at most so many first pins of each group, and of the problems of"
+            " its pins, and count the rest in `counts`; every pin when left out."
+        ),
+    ),
+]
+
+
 def project_card(
     queries: IndexQueries,
     settings: AppSettings,
@@ -178,18 +195,20 @@ def project_card(
     *,
     visible: ProjectVisibility,
     writable: WritableProjects,
+    pins: int | None = None,
 ) -> ProjectCard:
     """Return a project's groups, pins and problems from the index.
 
     ``writable`` says whether the principal may change the project; the
-    lines are those of the data it pins (A-ADR-055).
+    lines are those of the data it pins (A-ADR-055). ``pins`` lists only so
+    many first pins of each group, with the group's ``counts``.
 
     Raises
     ------
     NotFoundError
         Unknown project, or one the principal does not see.
     """
-    detail = project_detail(queries, key, visible=visible)
+    detail = project_detail(queries, key, visible=visible, pins=pins)
     if detail is None:
         raise NotFoundError(message("project.not_found", project=key))
     stores = {item.store for item in detail.project.stores if item.store is not None}
@@ -207,6 +226,7 @@ def _changed_card(
     registry: PluginRegistry,
     preferences: Preferences,
     key: str,
+    pins: int | None,
 ) -> ProjectCard:
     """Return the card of a project just changed, read after the change."""
     return project_card(
@@ -217,6 +237,7 @@ def _changed_card(
         key,
         visible=decisions.visible_projects(principal),
         writable=decisions.writable_projects(principal),
+        pins=pins,
     )
 
 
@@ -256,6 +277,7 @@ def create_project(
     queries: _Queries,
     index: _Index,
     response: Response,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Create a project: Archiwista writes `archiwista-project.json` in `path`.
 
@@ -295,7 +317,7 @@ def create_project(
     response.headers["Location"] = f"{API_PREFIX}/projects/{key}"
     # Read after the creation: a new project is the creator's now.
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 
@@ -308,6 +330,7 @@ def get_project(
     settings: _Settings,
     preferences: _Preferences,
     queries: _Queries,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Return a project: its stores, area, groups with their pins, and problems.
 
@@ -326,6 +349,7 @@ def get_project(
         project,
         visible=visible,
         writable=writable,
+        pins=pins,
     )
 
 
@@ -341,6 +365,7 @@ def update_project(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Change a project's name or description (`project.update` in the log).
 
@@ -365,7 +390,7 @@ def update_project(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 
@@ -381,6 +406,7 @@ def set_project_area(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Set a project's area from `/areas`, or clear it with `null` (`project.area`).
 
@@ -406,7 +432,7 @@ def set_project_area(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 
@@ -427,6 +453,7 @@ def set_project_store(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Set the configured store of a producer's pins (`project.store` in the log).
 
@@ -451,7 +478,7 @@ def set_project_store(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 
@@ -535,6 +562,7 @@ def add_project_group(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> PinOutcome:
     """Pin versions the store holds into a new group, or make an empty draft.
 
@@ -550,7 +578,7 @@ def add_project_group(
     empty draft); a group whose every version was skipped is open too.
     Logged as `project.pin` with `open`. Needs the project's owner or an
     administrator (`403`). Refused: a taken name (`409`, `group_exists`), a
-    name breaking the rule (`400`, `invalid_group_name`), more than 10,000
+    name breaking the rule (`400`, `invalid_group_name`), more than 60,000
     versions (`400`, `too_many_pins`, `details.count`; nothing written), an
     open group given versions of several producers (`409`, `set_producer`),
     a version of another store than the project's (`409`, `other_store`), a
@@ -570,6 +598,7 @@ def add_project_group(
         queries=queries,
         index=index,
         new=True,
+        pins=pins,
     )
 
 
@@ -731,6 +760,7 @@ def add_group_pins(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> PinOutcome:
     """Pin versions the store holds into an open group (`project.pin`).
 
@@ -756,6 +786,7 @@ def add_group_pins(
         queries=queries,
         index=index,
         new=False,
+        pins=pins,
     )
 
 
@@ -776,6 +807,7 @@ def unpin_group_pins(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Remove pins of an open group (`project.unpin`); the versions stay in the store.
 
@@ -798,7 +830,7 @@ def unpin_group_pins(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 
@@ -818,6 +850,7 @@ def remove_project_group(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Remove a group with its pins (`project.unpin`); the versions stay.
 
@@ -839,7 +872,7 @@ def remove_project_group(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 
@@ -860,6 +893,7 @@ def remove_group_call(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Remove a call of an open group with the pins only its run pinned.
 
@@ -889,8 +923,40 @@ def remove_group_call(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
+
+
+@router.get(
+    "/{project}/groups/{group}/pins",
+    response_model=GroupPins,
+    responses=problem_responses(404),
+)
+def list_group_pins(
+    project: _Project,
+    group: _Group,
+    query: Annotated[GroupPinsQuery, Query()],
+    visible: _Visible,
+    queries: _Queries,
+) -> GroupPins:
+    """List some pins of a group in the file's order, or those that match a text.
+
+    A set may hold tens of thousands of pins: the card gives the first ones
+    (`pins`) with every pin counted, this finds the others (`q`).
+    """
+    page = queries.group_pins(
+        project,
+        group,
+        visible=visible,
+        text=query.q,
+        limit=query.limit,
+        offset=query.offset,
+    )
+    if page is None:
+        if queries.project_ref(project, visible=visible) is None:
+            raise NotFoundError(message("project.not_found", project=project))
+        raise pin_service.group_missing(project, group)
+    return GroupPins.of(page)
 
 
 @router.post(
@@ -909,6 +975,7 @@ def reopen_project_group(
     preferences: _Preferences,
     queries: _Queries,
     index: _Index,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     """Open a closed set for editing (`project.set_open`), „Otwórz do edycji”.
 
@@ -932,7 +999,7 @@ def reopen_project_group(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 
@@ -950,6 +1017,7 @@ def pin_outcome(
     queries: IndexQueries,
     index: FilePath,
     new: bool,
+    pins: int | None = None,
 ) -> PinOutcome:
     """Pin a request's versions into a group; return the outcome with the card."""
     result = pin_service.pin_local(
@@ -969,7 +1037,14 @@ def pin_outcome(
         open_set=isinstance(body, GroupRequest) and body.open,
     )
     card = _changed_card(
-        decisions, principal, queries, settings, registry, preferences, result.project
+        decisions,
+        principal,
+        queries,
+        settings,
+        registry,
+        preferences,
+        result.project,
+        pins,
     )
     return PinOutcome.of(result, card)
 
@@ -1023,7 +1098,9 @@ def start_project_job(
     pins with the source, without effects; `repin` runs one group's calls in
     the producer's update mode and pins the group anew only when every call
     and unit succeeded; `restore` downloads the missing pinned versions
-    again in the default mode and never changes the file. A `repin` or a
+    again in the default mode and never changes the file; `export` writes the
+    export `name` of `POST /projects/{project}/exports` without keeping the
+    request waiting while it copies. A `repin` or a
     `restore` may name `plan_job`, the `check` job whose plan the person
     confirmed (the card's plan window, ADR-042 erratum 2); the worker plans
     again. The job has no store (`store` `null`) and the parameters `project`
@@ -1032,20 +1109,19 @@ def start_project_job(
     `Location: /api/v1/jobs/{job_id}`; follow the job with `GET
     /jobs/{job_id}/events`. A project the session does not see is `404`, as is
     a group it does not have; `repin` and `restore` need `project.write` and
-    `store.write` (`403 permission_denied`). Refused before a job exists: a
-    `repin` without exactly one group and a `plan_job` of a `verify` or a
-    `check` (`400`), a `repin` of a closed set (`409 set_closed`: open it for
-    editing first), a group whose producer offers no commands (`422
-    no_commands`), a local group, or a pin added by hand to a plan group, to
-    re-pin with a pin known not rebuildable (`422 command_not_rebuildable`), a
-    group whose producer's store the project names matches no configured
-    store (`409 unknown_store`), a `plan_job` the session does not see or
-    without a plan yet (`404`: waiting, running or failed) or that is no
-    check of the named groups of the project as they are now (`409
-    plan_mismatch`, the job in `details.job`), a second job of the project
-    (`409 conflict`, that job in `details.job`), offline mode for all but
-    `verify` (`409 offline_mode`) and a producer whose plugin is missing
-    (`503`).
+    `store.write` (`403 permission_denied`), `export` `project.write`.
+    Refused before a job exists: a `repin` without exactly one group and a
+    `plan_job` of a `verify` or a `check` (`400`), a `repin` of a closed set (`409
+    set_closed`: open it for editing first), a group whose producer offers no
+    commands (`422 no_commands`), a local group, or a pin added by hand to a plan
+    group, to re-pin with a pin known not rebuildable (`422
+    command_not_rebuildable`), a group whose producer's store the project names
+    matches no configured store (`409 unknown_store`), a `plan_job` the session does
+    not see or without a plan yet (`404`: waiting, running or failed) or that is no
+    check of the named groups of the project as they are now (`409 plan_mismatch`,
+    the job in `details.job`), a second job of the project (`409 conflict`, that job
+    in `details.job`), offline mode for all but `verify` and `export` (`409
+    offline_mode`) and a producer whose plugin is missing (`503`).
     """
     job = project_jobs.start(
         registry,
@@ -1059,6 +1135,7 @@ def start_project_job(
         actor=principal,
         visible=visible,
         plan_job=body.plan_job,
+        export=body.export(),
     )
     response.headers["Location"] = f"{API_PREFIX}/jobs/{job.id}"
     return JobDetail.of(job)
@@ -1081,6 +1158,7 @@ def close_project_group(
     queries: _Queries,
     index: _Index,
     jobs: _Jobs,
+    pins: _PinLimit = None,
 ) -> ProjectCard:
     r"""Close an open set (`project.set_close`), „Zamknij zestaw”.
 
@@ -1111,7 +1189,7 @@ def close_project_group(
         visible=visible,
     )
     return _changed_card(
-        decisions, principal, queries, config, registry, preferences, key
+        decisions, principal, queries, config, registry, preferences, key, pins
     )
 
 

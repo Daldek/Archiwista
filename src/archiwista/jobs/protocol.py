@@ -71,6 +71,7 @@ type JobKind = Literal[
     "project_check",
     "project_repin",
     "project_restore",
+    "project_export",
 ]
 type MessageType = Literal["progress", "notice", "result", "partial", "error"]
 type NoticeLevel = Literal["info", "warning"]
@@ -80,12 +81,14 @@ JOB_KINDS: tuple[JobKind, ...] = get_args(JobKind.__value__)
 # The kinds of a job over the groups of one project (``params.project`` and
 # ``params.groups``, no store; A-ADR-049 decision 11): the pinned files
 # hashed in the store, the pins compared with the source, a group re-pinned to
-# the source's newer versions and the missing pins downloaded again.
+# the source's newer versions, the missing pins downloaded again and the pinned
+# versions copied into an export.
 PROJECT_KINDS: tuple[JobKind, ...] = (
     "project_verify",
     "project_check",
     "project_repin",
     "project_restore",
+    "project_export",
 )
 # The filters of a ``preview_warm`` job (``archiwista.index.WarmQuery``), each
 # a text or ``None``: ``since`` (ISO 8601 with its offset) only from the

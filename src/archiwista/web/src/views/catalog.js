@@ -23,7 +23,7 @@
  * where the centre is wide enough, the map stands beside the catalog
  * (views/map.js `embedded`). „Dodaj do projektu…” over the list pins the
  * versions of every row of the result (views/pin-dialog.js), disabled with
- * the reason above 10 000 rows.
+ * the reason above 60 000 rows.
  */
 
 import { listProducts, listSlots, listStationDatasets } from "../api.js";

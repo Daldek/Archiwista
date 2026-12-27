@@ -172,6 +172,8 @@
 .pc-opt-name { color: var(--code-muted); }
 .pc-cmd .copy-btn { color: var(--code-muted); flex: none; }
 .pc-pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pc-pins-search { width: 100%; max-width: 320px; height: var(--control); padding: 0 10px; margin: 0 0 6px; border: 1px solid var(--line-2); border-radius: var(--radius-md); background: var(--surface); }
+.pc-pins-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
 .pc-pin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: var(--text-sm); }
 .pc-pin a { display: inline-flex; align-items: center; gap: 4px; }
 .pc-pin .path { font-size: var(--text-xs); }
