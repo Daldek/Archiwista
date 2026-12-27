@@ -6051,15 +6051,15 @@
             },
             "sources": [
               {
-                "message": "Wtyczka kartograf: wersja 0.18.0 (wspierane >=0.18.0,<0.19; schematy: kartograf-meta/1, kartograf-store/1)",
-                "package_version": "0.18.0",
+                "message": "Wtyczka kartograf: wersja 0.19.0 (wspierane >=0.19.0.dev0,<0.20; schematy: kartograf-meta/1, kartograf-store/1)",
+                "package_version": "0.19.0",
                 "producer": "kartograf",
                 "schemas": [
                   "kartograf-meta/1",
                   "kartograf-store/1"
                 ],
                 "status": "available",
-                "supported_versions": ">=0.18.0,<0.19"
+                "supported_versions": ">=0.19.0.dev0,<0.20"
               }
             ],
             "stores": [
@@ -14791,15 +14791,15 @@
         "description": "A producer plugin: state, versions, schemas and how to fix it (SPEC 5.8).",
         "examples": [
           {
-            "message": "Wtyczka kartograf: wersja 0.18.0 (wspierane >=0.18.0,<0.19; schematy: kartograf-meta/1, kartograf-store/1)",
-            "package_version": "0.18.0",
+            "message": "Wtyczka kartograf: wersja 0.19.0 (wspierane >=0.19.0.dev0,<0.20; schematy: kartograf-meta/1, kartograf-store/1)",
+            "package_version": "0.19.0",
             "producer": "kartograf",
             "schemas": [
               "kartograf-meta/1",
               "kartograf-store/1"
             ],
             "status": "available",
-            "supported_versions": ">=0.18.0,<0.19"
+            "supported_versions": ">=0.19.0.dev0,<0.20"
           },
           {
             "detail": "missing module obserwator",
@@ -14916,15 +14916,15 @@
                   "path": "/srv/nogat/kartograf",
                   "source": "default"
                 },
-                "message": "Wtyczka kartograf: wersja 0.18.0 (wspierane >=0.18.0,<0.19; schematy: kartograf-meta/1, kartograf-store/1)",
-                "package_version": "0.18.0",
+                "message": "Wtyczka kartograf: wersja 0.19.0 (wspierane >=0.19.0.dev0,<0.20; schematy: kartograf-meta/1, kartograf-store/1)",
+                "package_version": "0.19.0",
                 "producer": "kartograf",
                 "schemas": [
                   "kartograf-meta/1",
                   "kartograf-store/1"
                 ],
                 "status": "available",
-                "supported_versions": ">=0.18.0,<0.19"
+                "supported_versions": ">=0.19.0.dev0,<0.20"
               }
             ]
           }
@@ -14965,15 +14965,15 @@
               "path": "/srv/nogat/kartograf",
               "source": "default"
             },
-            "message": "Wtyczka kartograf: wersja 0.18.0 (wspierane >=0.18.0,<0.19; schematy: kartograf-meta/1, kartograf-store/1)",
-            "package_version": "0.18.0",
+            "message": "Wtyczka kartograf: wersja 0.19.0 (wspierane >=0.19.0.dev0,<0.20; schematy: kartograf-meta/1, kartograf-store/1)",
+            "package_version": "0.19.0",
             "producer": "kartograf",
             "schemas": [
               "kartograf-meta/1",
               "kartograf-store/1"
             ],
             "status": "available",
-            "supported_versions": ">=0.18.0,<0.19"
+            "supported_versions": ">=0.19.0.dev0,<0.20"
           }
         ],
         "properties": {
