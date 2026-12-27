@@ -35,8 +35,9 @@ jobs:
     name: gate (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.experimental }}
-    # The suite takes about 40 minutes on a hosted runner, which 30 minutes cut short.
-    timeout-minutes: 90
+    # On a hosted runner the suite takes some 60 minutes with Python 3.15 and 82 or more
+    # with 3.12, which 90 minutes cut short.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
