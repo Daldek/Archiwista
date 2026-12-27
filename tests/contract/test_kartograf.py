@@ -326,16 +326,16 @@ def test_installed_kartograf_within_supported_range() -> None:
 
 
 def test_the_supported_range_is_kartograf_0_19() -> None:
-    """Kartograf 0.19.x and its dev builds are inside the range; 0.18.x is not.
+    """Kartograf 0.19.x is inside the range; 0.18.x and 0.19's dev builds are not.
 
     Kartograf 0.10 has no ``UnitExtent`` and no footprint ``unit`` and ``outline``
     (A-ADR-064), and 0.18 no 5 m sheets built from the lists of points; Archiwista
-    pins a commit of 0.19, so the range starts at 0.19.0.dev0 (REL-5.6).
+    pins a tag of 0.19, so the range starts at 0.19.0 (REL-5.6).
     """
     supported = SpecifierSet(SUPPORTED_VERSIONS)
 
     assert not supported.contains(Version("0.18.0"), prereleases=True)
-    assert supported.contains(Version("0.19.0.dev0"), prereleases=True)
+    assert not supported.contains(Version("0.19.0.dev0"), prereleases=True)
     assert supported.contains(Version("0.19.0"), prereleases=True)
     assert not supported.contains(Version("0.20.0.dev0"), prereleases=True)
 

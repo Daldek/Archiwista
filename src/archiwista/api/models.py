@@ -332,11 +332,11 @@ _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
     "package_version": "0.19.0",
-    "supported_versions": ">=0.19.0.dev0,<0.20",
+    "supported_versions": ">=0.19.0,<0.20",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.19.0 (wspierane >=0.19.0.dev0,<0.20;"
+        "Wtyczka kartograf: wersja 0.19.0 (wspierane >=0.19.0,<0.20;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,

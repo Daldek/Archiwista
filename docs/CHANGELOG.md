@@ -23,7 +23,7 @@ command-line interface may change.
 - **„Eksportuj…” works in the background** and shows how many files it has copied; before, a large export kept the page
   waiting and could end with an error of the connection. The form says how much data it copies.
 - **A download of the 5 m terrain model also gives the 787 sheets that GUGiK published only as lists of points.** Archiwista reads
-  Kartograf 0.19 (`>=0.19.0.dev0,<0.20`), which writes them as ordinary ASC grids beside the others; the plan, the catalog,
+  Kartograf 0.19 (`>=0.19.0,<0.20`), which writes them as ordinary ASC grids beside the others; the plan, the catalog,
   the map and the preview need nothing new. The metadata of such a sheet say that its data are processed and name GUGiK's archive.
 - **„Sprawdź aktualizacje” of a large set asks GUGiK about 500 sheets of NMT or NMPT at once**, not one by one: 300
   sheets take 16 seconds, before some 14 minutes. „Przepnij” downloads only the sheets that have a newer version. Other

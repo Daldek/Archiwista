@@ -2272,7 +2272,7 @@ Obserwator `v3.13.0`, release 0.11.1 Kartograf `v0.15.3` and Obserwator `v3.13.1
 release 0.12.0 Kartograf `v0.16.0` and Obserwator `v3.14.0`, release 0.13.0 Kartograf
 `v0.16.3` and Obserwator `v3.14.0`, release 0.14.0 Kartograf `v0.17.0` and Obserwator `v3.15.0`,
 release 0.15.0 Kartograf `v0.18.0` and Obserwator `v3.16.0`;
-the adapters read Kartograf `>=0.19.0.dev0,<0.20` (from 0.7.0 Kartograf's `UnitExtent` and a
+the adapters read Kartograf `>=0.19.0,<0.20` (from 0.7.0 Kartograf's `UnitExtent` and a
 footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.18.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
 REL-5.6 (release 0.15.0 reads Kartograf `>=0.18.0,<0.19` and Obserwator `>=3.16.0,<4`, release 0.14.0 `>=0.17.0,<0.18` and Obserwator `>=3.15.0,<4`, releases 0.12.0 and 0.13.0 read Kartograf `>=0.16.0,<0.17` and Obserwator `>=3.14.0,<4`, release 0.11.0 Kartograf `>=0.15.0,<0.16` and Obserwator

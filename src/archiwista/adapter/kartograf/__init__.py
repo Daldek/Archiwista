@@ -18,7 +18,7 @@ PACKAGE = "kartograf"
 # From 0.11.0: `UnitExtent` and a footprint's `unit` and `outline` (Kartograf
 # ADR-065, A-ADR-064), so a 0.10 without them is `incompatible`; from 0.13.0
 # the range is that of the minor release Archiwista pins, 0.19.
-SUPPORTED_VERSIONS = ">=0.19.0.dev0,<0.20"
+SUPPORTED_VERSIONS = ">=0.19.0,<0.20"
 SCHEMAS = ("kartograf-meta/1", "kartograf-store/1")
 
 
