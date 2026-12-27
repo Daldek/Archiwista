@@ -39,7 +39,7 @@ import { int, plural } from "../format.js";
 import { useResource } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { projectJobs as L } from "../labels/project-jobs.js";
-import { html, Icon, Tech, useEffect, useMemo } from "../ui.js";
+import { html, Icon, Tech, useEffect, useMemo, useRef } from "../ui.js";
 import { Badge, FINAL_STATES, seconds, SUMMARY_STATES, useJob } from "./cards.js";
 
 // The job kind of each action.
@@ -130,13 +130,23 @@ export function useProjectJobs(project, onEnd) {
     if (waiting && !job.running) job.follow(waiting.id, waiting.kind);
   }, [waiting?.id]);
   const marks = useMemo(() => pinMarks(job), [job.events?.state, job.events?.result]);
+  const last = useRef(null);
+  const send = (body) => {
+    last.current = body;
+    return job.run(() => startProjectJob(project, body), KINDS[body.kind]);
+  };
   const start = (kind, groups = null, planJob = null) => {
     const body = { kind };
     if (groups) body.groups = groups;
     if (planJob) body.plan_job = planJob;
-    return job.run(() => startProjectJob(project, body), KINDS[kind]);
+    return send(body);
   };
-  return { job, busy, contextOf, start, marks, reload: active.reload };
+  // „Zapytaj mimo to”: the job that ended because it would ask the source too often.
+  const refused = job.events?.error?.details?.reason === "many_questions";
+  const askMany = refused && last.current
+    ? () => send({ ...last.current, many_questions: true })
+    : null;
+  return { job, busy, contextOf, start, askMany, marks, reload: active.reload };
 }
 
 /**
@@ -152,6 +162,12 @@ async function activeJobs(project, signal) {
     ACTIVE_STATES.map((state) => listJobs({ project, state, limit: ACTIVE_LIMIT }, { signal })),
   );
   return pages.flatMap((page) => page.items);
+}
+
+/** „Zapytaj mimo to” under a job refused for its many questions to the source. */
+export function AskMany({ onAsk }) {
+  return html`<button type="button" class="btn sm" title=${L.ask_many_title} onClick=${onAsk}>
+    <${Icon} name="search" size=${14} />${L.ask_many}</button>`;
 }
 
 /** A reason of the card's list (`L.why[key]`; `key` may carry `:<producer>`). */

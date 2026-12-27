@@ -98,6 +98,7 @@ def start(
     visible: ProjectVisibility,
     plan_job: str | None = None,
     export: ExportOrder | None = None,
+    many_questions: bool = False,
 ) -> "JobRecord":
     """Check a request for a job of a project's groups, then start the job.
 
@@ -132,6 +133,10 @@ def start(
         pins (producer, version and SHA-256) still those it checked.
     export : ExportOrder or None, optional
         An export only, and required by it: its name and ZIP.
+    many_questions : bool, optional
+        A check, a re-pin or a restore: the person confirmed that it asks the source
+        more than ``MAX_QUESTIONS`` times (``jobs.project_jobs``); without it such a
+        job ends at once, refused (``many_questions``).
 
     Returns
     -------
@@ -215,6 +220,8 @@ def start(
         params["plan_job"] = plan_job
     if export is not None:
         params.update(name=export.name, zip=export.with_zip)
+    if many_questions and job_kind in _CALLING:
+        params["many_questions"] = True
     return jobs.submit(job_kind, params=params, actor=actor)
 
 

@@ -47,7 +47,7 @@ import {
   useState,
 } from "../ui.js";
 import { Badge, FINAL_STATES, JobFailure, loadCardStyles, SUMMARY_STATES } from "./cards.js";
-import { groupJobReason, markLevel, reason } from "./project-jobs.js";
+import { AskMany, groupJobReason, markLevel, reason } from "./project-jobs.js";
 
 await loadCardStyles();
 await loadStylesheet(new URL("./plan.css", import.meta.url));
@@ -126,6 +126,9 @@ export function ProjectPlan({ kind, group, jobs, context, onClose }) {
       : null}
     ${offered && !plan ? html`<${Checking} events=${events} />` : null}
     ${ended && !plan ? html`<${CheckFailure} events=${events} />` : null}
+    ${ended && jobs.askMany
+      ? html`<${AskMany} onAsk=${() => jobs.askMany().then(setCheck)} />`
+      : null}
     ${plan ? html`<${SetPlan} kind=${kind} plan=${plan} events=${events} />` : null}
     ${why ? html`<p class="hint" id=${whyId}>${why.text}</p>` : null}
     <div class="modal-actions">
@@ -292,6 +295,9 @@ function CallRow({ call }) {
     <div class="cmd">
       <code class="path">${call.line}</code><${CopyButton} text=${call.line} label=${L.copy_line} />
     </div>
+    ${call.calls > 1
+      ? html`<p class="faint">${t(L.alike, { count: int(call.calls - 1) })}</p>`
+      : null}
     <div class="pp-call-state">
       <${Badge} level=${CALL_LEVELS[call.status] ?? "plain"}>
         <${Tech} value=${[["status", call.status], ["command", call.command]]}>

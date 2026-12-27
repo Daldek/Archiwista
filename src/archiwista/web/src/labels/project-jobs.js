@@ -28,6 +28,9 @@ export const projectJobs = {
   restore_label: "Przywróć brakujące wersje zestawu {group}",
   restore_title:
     "Pobierz ponownie wersje zestawu, których nie ma w magazynie; plik projektu się nie zmienia",
+  /** After a check, a re-pin or a restore refused for its many questions (`many_questions`). */
+  ask_many: "Zapytaj mimo to",
+  ask_many_title: "Uruchom zadanie jeszcze raz; zapyta źródło o każdą wersję osobno",
   /** Why a job cannot start now, in the order the card checks them (ADR-042 decision 4). */
   why: {
     write:
@@ -125,8 +128,8 @@ export const projectJobs = {
     },
     checking: "Sprawdzanie zestawu u źródła…",
     checking_progress: "Sprawdzanie zestawu u źródła: {current} z {total} {commands}…",
-    /** After „z”: the genitive („z 1 polecenia”, „z 2 poleceń”). */
-    commands: ["polecenia", "poleceń", "poleceń"],
+    /** After „z”: the genitive („z 1 pytania”, „z 2 pytań”). */
+    commands: ["pytania", "pytań", "pytań"],
     /** A check that ended without its plan and without an error to tell. */
     ended: "Sprawdzenie zakończone stanem „{state}” nie dało planu.",
     pins: "Wersje zestawu: {total} — {counts}.",
@@ -139,6 +142,8 @@ export const projectJobs = {
     /** A version's pinned label and the one the source has now. */
     change: "{pinned} → {available}",
     calls: "Polecenia producenta",
+    /** One question asked the source about many sheets: under the line of the first. */
+    alike: "i {count} takich samych poleceń dla innych arkuszy, sprawdzonych razem",
     copy_line: "polecenie producenta",
     /** How the check of each call went (`status` of `result.calls`). */
     call: {

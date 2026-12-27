@@ -1136,6 +1136,7 @@ def start_project_job(
         visible=visible,
         plan_job=body.plan_job,
         export=body.export(),
+        many_questions=body.many_questions,
     )
     response.headers["Location"] = f"{API_PREFIX}/jobs/{job.id}"
     return JobDetail.of(job)

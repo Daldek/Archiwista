@@ -22,6 +22,11 @@ command-line interface may change.
 
 - **„Eksportuj…” works in the background** and shows how many files it has copied; before, a large export kept the page
   waiting and could end with an error of the connection. The form says how much data it copies.
+- **„Sprawdź aktualizacje” of a large set asks GUGiK about 500 sheets of NMT or NMPT at once**, not one by one: 300
+  sheets take 16 seconds, before some 14 minutes. „Przepnij” downloads only the sheets that have a newer version. Other
+  data (orthophoto, LAZ, stations) are still asked about one by one; above 200 questions the job stops at once, says how
+  many there are and waits for „Zapytaj mimo to” (`many_questions` of `POST /projects/{project}/jobs`, `--many-questions`
+  at the terminal).
 - „Dodaj do projektu…” of a year layer on the map takes a layer of up to 60,000 sheets; above some 5,000 it was refused
   as too large a request.
 - Pinning, closing and changing a project with many versions is several times faster. When more than 1,000 versions are

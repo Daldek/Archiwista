@@ -100,6 +100,17 @@ class ProjectJobRequest(BaseModel):
         description="`export` only: also write `<name>.zip` beside the export.",
     )
 
+    many_questions: bool = Field(
+        default=False,
+        description=(
+            "`check`, `repin` and `restore`: ask the source more than 200 times, one"
+            " version after another, which may take hours. Without it such a job fails"
+            " at once (`409` `many_questions`, the number in `details.count`). The"
+            " sheets of the Polish NMT and NMPT are asked about together and do not"
+            " count; a job with `plan_job` needs none."
+        ),
+    )
+
     @field_validator("plan_job")
     @classmethod
     def _only_a_writing_job_confirms_a_plan(

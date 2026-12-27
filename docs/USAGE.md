@@ -1024,6 +1024,8 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   ("Zestaw „…” zmienił się po sprawdzeniu…": check it again). The job still asks the
   source again, so it fetches what the source has then. "Anuluj" closes the window and
   leaves the check running as the card's job.
+  A check asks GUGiK about up to 500 sheets of NMT or NMPT at once. Other data are asked about one version at a time:
+  above 200 the job stops, says how many questions it needs, and "Zapytaj mimo to" starts it.
   Of a set of more than 200 versions the card shows the first 200, how many there are,
   "Pokaż więcej" and "Szukaj wersji", which finds a sheet by its name or label.
   Below come the exports, the own data and the activity.

@@ -124,6 +124,7 @@ import { ProjectActivity } from "./project-activity.js";
 import { ProjectExports } from "./project-exports.js";
 import { ProjectPlan } from "./project-plan.js";
 import {
+  AskMany,
   closeReasons,
   groupJobReason,
   JobButton,
@@ -664,6 +665,7 @@ function ProjectCard({ id, onChanged, onDeleted }) {
       ? null
       : html`<${JobStatus} job=${jobs.job}
           summary=${(events) => projectJobSummary(events, jobs.job.kind)} />`}
+    ${jobs.askMany ? html`<${AskMany} onAsk=${jobs.askMany} />` : null}
     ${editing
       ? html`<${EditProject} card=${card} onClose=${() => setEditing(false)}
           onChanged=${changed}

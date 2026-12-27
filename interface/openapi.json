@@ -11626,6 +11626,12 @@
             "$ref": "#/components/schemas/ProjectJobKind",
             "description": "`verify`: hash the pinned files in the store, without the network; `check`: compare the pins with the source over the network, without effects. Both need only to see the project. `repin`: run one group's calls in the producer's update mode and, when all of them succeeded, pin the group anew; `restore`: download the missing pinned versions again in the producer's default mode. Both write the store, so they need `project.write` of the project and the role `store_writer` or the setting `store_write_for_all`. `export`: write the export `name` as `POST /projects/{project}/exports` does, in the background, which a large set needs: it copies every pinned file; `project.write`."
           },
+          "many_questions": {
+            "default": false,
+            "description": "`check`, `repin` and `restore`: ask the source more than 200 times, one version after another, which may take hours. Without it such a job fails at once (`409` `many_questions`, the number in `details.count`). The sheets of the Polish NMT and NMPT are asked about together and do not count; a job with `plan_job` needs none.",
+            "title": "Many Questions",
+            "type": "boolean"
+          },
           "name": {
             "anyOf": [
               {

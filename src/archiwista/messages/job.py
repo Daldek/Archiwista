@@ -399,6 +399,12 @@ MESSAGES = {
         "None of the {count} pins could be checked at the source.",
         "Żadnej z {count} przypiętych wersji nie udało się sprawdzić u źródła.",
     ),
+    "many_questions": Text(
+        "The set '{group}' would ask the source {count} times, one version after"
+        " another, which may take hours; confirm it to go on",
+        "Zestaw „{group}” zapytałby źródło {count} razy, po jednej wersji, co może"
+        " potrwać godziny; potwierdź, aby zacząć",
+    ),
     "project_restore_failed": Text(
         "None of the {count} missing pins was restored.",
         "Nie przywrócono żadnej z {count} brakujących przypiętych wersji.",

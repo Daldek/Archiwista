@@ -14,7 +14,7 @@ import json
 import os
 import shlex
 from collections import Counter
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -612,6 +612,14 @@ class KartografAdapter:
     def command_for_version(self, version: str, *, root: Path) -> CommandCall:
         """Return the call of a stored version (its sidecar, ``command_for_file``)."""
         return actions.command_for_version(version, root=root)
+
+    def asked_together(self, call: CommandCall) -> str | None:
+        """Return what the calls that one question answers have in common."""
+        return actions.asked_together(call)
+
+    def together(self, calls: Sequence[CommandCall], area_file: Path) -> CommandCall:
+        """Return the call that asks about the sheets of ``calls`` at once."""
+        return actions.together(calls, area_file)
 
     def current_call(self, call: CommandCall) -> CommandCall:
         """Return a call under Kartograf's names now (``former_names``)."""

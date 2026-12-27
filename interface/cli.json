@@ -2187,6 +2187,13 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--many-questions",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "name": "--project",
               "required": true,
               "type": "string"
@@ -2736,6 +2743,13 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--many-questions",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": null,
               "name": "--plan",
               "required": false,
@@ -2785,6 +2799,13 @@
               "name": "--lang",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--many-questions",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": null,
