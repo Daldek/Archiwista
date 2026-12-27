@@ -5,12 +5,12 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.15.0] - 2026-12-27
 
 ### Changed
 
 - Archiwista reads Kartograf 0.18 and Obserwator 3.16 and later 3.x
-  (`>=0.18.0.dev0,<0.19`, `>=3.16.0.dev0,<4`), which give what 0.14.0 asks
+  (`>=0.18.0,<0.19`, `>=3.16.0,<4`) and pins their tags `v0.18.0` and `v3.16.0`, which give what 0.14.0 asks
   of releases later than Kartograf 0.17 and Obserwator 3.15: the Polish names of options and data sets, the sizes in
   a plan and the survey work of a LAZ tile.
 

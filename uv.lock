@@ -58,7 +58,7 @@ wheels = [
 
 [[package]]
 name = "archiwista"
-version = "0.15.0.dev0"
+version = "0.15.0"
 source = { editable = "." }
 dependencies = [
     { name = "affine" },
@@ -100,9 +100,9 @@ requires-dist = [
     { name = "affine", specifier = ">=3,<4" },
     { name = "argon2-cffi", specifier = ">=23.1,<26" },
     { name = "fastapi", specifier = ">=0.115,<1" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=d5914eb0dca3ab7b90f9e1318774f7e8af2d5cf9" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf?rev=v0.18.0" },
     { name = "laspy", extras = ["lazrs"], specifier = ">=2.7,<3" },
-    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=eb203c486827d091cdb78e3d26b6e2bdda337095" },
+    { name = "obserwator", extras = ["store"], marker = "extra == 'obserwator'", git = "https://github.com/Daldek/Obserwator?rev=v3.16.0" },
     { name = "packaging", specifier = ">=24" },
     { name = "platformdirs", specifier = ">=4,<5" },
     { name = "pydantic", specifier = ">=2,<3" },
@@ -125,7 +125,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=5,<8" },
     { name = "ruff", specifier = ">=0.8,<1" },
     { name = "trustme", specifier = ">=1.2,<2" },
-    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35" },
+    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=v0.1.1" },
 ]
 
 [[package]]
@@ -836,8 +836,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.18.0.dev0"
-source = { git = "https://github.com/Daldek/Kartograf?rev=d5914eb0dca3ab7b90f9e1318774f7e8af2d5cf9#d5914eb0dca3ab7b90f9e1318774f7e8af2d5cf9" }
+version = "0.18.0"
+source = { git = "https://github.com/Daldek/Kartograf?rev=v0.18.0#22178d0a83f2966b72df0cdc1a2baac130e62853" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1246,8 +1246,8 @@ wheels = [
 
 [[package]]
 name = "obserwator"
-version = "3.16.0.dev0"
-source = { git = "https://github.com/Daldek/Obserwator?rev=eb203c486827d091cdb78e3d26b6e2bdda337095#eb203c486827d091cdb78e3d26b6e2bdda337095" }
+version = "3.16.0"
+source = { git = "https://github.com/Daldek/Obserwator?rev=v3.16.0#1f467c00741959a02a372cbe2223f5324a1a21ad" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },
@@ -2490,7 +2490,7 @@ wheels = [
 [[package]]
 name = "tuga"
 version = "0.1.1"
-source = { git = "https://github.com/Daldek/Tuga.git?rev=4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35#4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35" }
+source = { git = "https://github.com/Daldek/Tuga.git?rev=v0.1.1#4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35" }
 
 [package.optional-dependencies]
 testing = [

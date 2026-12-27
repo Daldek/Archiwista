@@ -1,4 +1,4 @@
-# User guide: Archiwista 0.14.0
+# User guide: Archiwista 0.15.0
 
 Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
@@ -39,9 +39,9 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. For the 0.14.0 release,
-`uv sync --locked --all-extras` installs Kartograf `v0.17.0` (`>=0.17.0,<0.18`)
-and Obserwator `v3.15.0` (`>=3.15.0,<4`). Obserwator is included by the optional
+downloads it; no other system package is needed. For the 0.15.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.18.0` (`>=0.18.0,<0.19`)
+and Obserwator `v3.16.0` (`>=3.16.0,<4`). Obserwator is included by the optional
 extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
@@ -79,6 +79,11 @@ scan: with a disconnected store, wait with the update or connect the store befor
 An addition within version 1 (0.4.0's, 0.7.0's, 0.14.0's) is made in place on the first start and
 keeps everything the index holds. After the update to 0.14.0 the next scan of each store reads all
 its files once, so it takes as long as a full scan.
+
+**Upgrading to 0.15.0.** Install the release with `uv sync --locked --all-extras`, which brings
+Kartograf 0.18.0 and Obserwator 3.16.0; older ones are reported incompatible. A script that reads `code`, `lon`
+or `lat` of a station reads `station_code`, `longitude` and `latitude` instead. Projects and schedules need no
+change. From 0.13.0 or older read the next paragraphs first.
 
 **Upgrading to 0.14.0.** Install the release with `uv sync --locked --all-extras`, which brings
 Kartograf 0.17.0 and Obserwator 3.15.0; older ones are reported incompatible. Scripts that still call
@@ -2257,8 +2262,9 @@ Archiwista holds no data of its own besides the project files it writes on a per
 
 ## Releases
 
-Release **0.14.0** pins Kartograf `v0.17.0` and Obserwator `v3.15.0`, names the variables of the stations and
-takes the old command names no more. Release **0.13.0** pinned Kartograf `v0.16.3` and Obserwator `v3.14.0`,
+Release **0.15.0** pins Kartograf `v0.18.0` and Obserwator `v3.16.0`, has Polish names of options and data sets, and keeps
+the buttons in place while a page loads. Release **0.14.0** pinned Kartograf `v0.17.0` and Obserwator `v3.15.0`, named the variables of the stations and
+took the old command names no more. Release **0.13.0** pinned Kartograf `v0.16.3` and Obserwator `v3.14.0`,
 opened the map empty and gave every product one name. Release **0.12.0** pinned Kartograf `v0.16.0` and Obserwator `v3.14.0` and
 brought the command line of Nogat's convention. Release **0.11.1** pinned Kartograf `v0.15.3` and Obserwator `v3.13.1` and
 changed nothing else.
