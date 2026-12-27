@@ -65,20 +65,19 @@ STORE = "pomiary"
 # Olga's project in the directory ``tajny``.
 PROJECT_NAME = "Zlewnia Raby"
 WAIT_S = 60.0
+DOWNLOADED_FILE = {
+    "call": 0,
+    "path": "nmt/pl_1992_1m_evrf2007/wycinek.tif",
+    "version_path": None,
+    "sha256": "ab" * 32,
+    "status": "new",
+    "size_bytes": 4096,
+}
 # What a run of ``--country auto`` leaves when the file of one country is missing.
 PARTIAL_DOWNLOAD = {
     "counts": {"new": 1},
     "failed": 1,
-    "files": [
-        {
-            "call": 0,
-            "path": "nmt/pl_1992_1m_evrf2007/wycinek.tif",
-            "version_path": None,
-            "sha256": "ab" * 32,
-            "status": "new",
-            "size_bytes": 4096,
-        }
-    ],
+    "files": [DOWNLOADED_FILE],
     "items": [
         {
             "call": 0,
@@ -628,10 +627,9 @@ def test_a_large_download_folds_its_repeated_notices_and_its_files(
         for sheet in sheets
     ]
     other = {"level": "warning", "code": "some_nodata", "message": "Bez danych"}
-    (file,) = PARTIAL_DOWNLOAD["files"]
     download = PARTIAL_DOWNLOAD | {
         "counts": {"new": 780, "unchanged": 0, "relabeled": 0},
-        "files": [file | {"path": f"nmt/{sheet}.asc"} for sheet in sheets],
+        "files": [DOWNLOADED_FILE | {"path": f"nmt/{sheet}.asc"} for sheet in sheets],
     }
     paths, _, _ = team_paths(tmp_path)
     registry = load_registry(cache_dir=paths.cache_dir)
