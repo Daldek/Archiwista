@@ -29,7 +29,10 @@ of the catalog), as Nogat's kit recognises them.
 Archiwista shows a stored file as it is (a file of IMGW-PIB as published
 carries S alone) and processes everything else: Obserwator's series and
 station catalogs are processed forms, and Archiwista's labels, tables, charts,
-annual extremes and hand-offs process them further.
+annual extremes and hand-offs process them further. A file of Kartograf that
+is as GUGiK or ČÚZK publishes it carries GO or ZO (DEV-20.18), a processed
+one G or Z: a version shows its own line, an export holds both kinds of files
+unchanged and so both lines, GO before G.
 
 A mark of processing of an older product with words in parentheses after it
 („Dane ČHMÚ zostały przetworzone (…)”, before ECO-071) is the mark itself
@@ -63,17 +66,21 @@ _PLACEHOLDER = re.compile(r"<[a-z_]+>")
 
 
 @cache
-def _borders() -> tuple[re.Pattern[str], ...]:
-    """Return the patterns of G and Z, in the order of DEV-20.4.
+def _geodata() -> tuple[tuple[re.Pattern[str], re.Pattern[str]], ...]:
+    """Return the patterns of GO with G and of ZO with Z, in the order of DEV-20.4.
 
     Each is the line's fixed text around any values, as Nogat's kit
     recognises the lines (``nogat-sources.js``).
     """
-    templates = (
-        message("legal.gugik_source", products=_HOLE, period=_HOLE, date=_HOLE),
-        message("legal.cuzk_source", products=_HOLE, date=_HOLE),
+    values = {"products": _HOLE, "period": _HOLE, "date": _HOLE}
+
+    def pattern(key: str) -> re.Pattern[str]:
+        return _pattern(str(message(f"legal.{key}", **values)).split(_HOLE))
+
+    return (
+        (pattern("gugik_published"), pattern("gugik_source")),
+        (pattern("cuzk_published"), pattern("cuzk_source")),
     )
-    return tuple(_pattern(str(text).split(_HOLE)) for text in templates)
 
 
 def _pattern(parts: Sequence[str]) -> re.Pattern[str]:
@@ -83,11 +90,16 @@ def _pattern(parts: Sequence[str]) -> re.Pattern[str]:
 
 @dataclass(frozen=True, slots=True)
 class _Template:
-    """A line with values: its place in the order, its pattern, its unfilled form."""
+    """A line with values: its place in the order, its pattern, its unfilled form.
+
+    ``published``: the line of a file as published (GO, ZO), before the line of
+    processed data in the same place.
+    """
 
     place: int
     pattern: re.Pattern[str]
     unfilled: str | None
+    published: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,9 +121,9 @@ _built: tuple[ProviderCatalog, _Order] | None = None
 def _order() -> _Order:
     """Return the order of the lines declared so far.
 
-    The producer's lines in its order; a line with placeholders and G and Z
-    are patterns, G and Z in the place of the producer's filled G and Z (else
-    after its lines).
+    The producer's lines in its order; a line with placeholders, GO, G, ZO and
+    Z are patterns, those four in the place of the producer's filled G and Z
+    (else after its lines).
     """
     global _built
     catalog = providers.declared()
@@ -124,17 +136,18 @@ def _order() -> _Order:
             templates.append(_Template(place, _pattern(_PLACEHOLDER.split(line)), line))
         else:
             places.setdefault(line, place)
-    for index, pattern in enumerate(_borders()):
+    for index, (published, processed) in enumerate(_geodata()):
         place = next(
-            (at for line, at in places.items() if pattern.fullmatch(line)),
+            (at for line, at in places.items() if processed.fullmatch(line)),
             len(catalog.order) + index,
         )
-        templates.append(_Template(place, pattern, None))
+        templates.append(_Template(place, published, None, published=True))
+        templates.append(_Template(place, processed, None))
     found = _Order(
         places,
         tuple(templates),
         {line: place for place, line in enumerate(catalog.terms_order)},
-        len(catalog.order) + len(_borders()),
+        len(catalog.order) + len(_geodata()),
     )
     _built = (catalog, found)
     return found
@@ -349,15 +362,15 @@ def _ordered(lines: Iterable[str], order: _Order) -> tuple[str, ...]:
         ):
             del given[unfilled]
 
-    def place(line: str) -> int:
+    def place(line: str) -> tuple[int, bool]:
         if line in order.places:
-            return order.places[line]
+            return order.places[line], True
         matched = (
-            template.place
+            (template.place, not template.published)
             for template in order.templates
             if template.pattern.fullmatch(line)
         )
-        return next(matched, order.others)
+        return next(matched, (order.others, True))
 
     return tuple(sorted(given, key=place))
 

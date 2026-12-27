@@ -21,6 +21,9 @@ command-line interface may change.
 
 ### Fixed
 
+- **Files as GUGiK and ČÚZK publish them keep their place among the sources.** Kartograf 0.18 writes „pliki w postaci
+  opublikowanej przez GUGiK, bez zmian” for a file it only downloaded. The strip of sources shows „Źródło: GUGiK (…)” and
+  „Źródło: ČÚZK, CC BY 4.0” for such files too, and `ATTRIBUTION.txt` of an export has that line beside the one of processed files.
 - **Projects and schedules with the former names of Kartograf's options keep working.** Kartograf 0.18 no longer
   knows `bbox_crs`, `min_year`, `max_year`, `min_density` and the other names of its releases before 0.16, and a
   project's saved call with one ended in „nieznana opcja”. Archiwista reads them itself now, for good, those of

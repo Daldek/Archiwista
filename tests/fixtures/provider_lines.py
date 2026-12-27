@@ -65,6 +65,16 @@ CUZK_RUIAN = (
     " 2026-11-13), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/);"
     " dane przetworzone"
 )
+# GO and ZO: files as GUGiK and ČÚZK publish them (DEV-20.18).
+GUGIK_NMT_PUBLISHED = (
+    "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (wytworzono 2025,"
+    " pozyskano 2026-12-27); pliki w postaci opublikowanej przez GUGiK, bez zmian"
+)
+CUZK_DMR_PUBLISHED = (
+    "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), DMR 5G (pozyskano"
+    " 2026-12-27), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/);"
+    " pliki w postaci opublikowanej przez ČÚZK, bez zmian"
+)
 PIG_SOURCE_TEMPLATE = (
     "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy"
     " (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej"
