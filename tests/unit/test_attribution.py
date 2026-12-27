@@ -27,9 +27,11 @@ from tests.fixtures.provider_lines import (
     CHMU_PROCESSED_OLD,
     CHMU_SOURCE,
     CMEMS_SOURCE,
+    CUZK_DMR_PUBLISHED,
     CUZK_RUIAN,
     FMI_PROCESSED,
     FMI_SOURCE,
+    GUGIK_NMT_PUBLISHED,
     GUGIK_PRG,
     IMGW_PROCESSED,
     IMGW_SOURCE,
@@ -224,6 +226,49 @@ def test_the_fixtures_g_z_and_cp_are_the_kits_lines_with_their_values() -> None:
 
     # Assert
     assert (gugik, cuzk, lines["CP"]) == (GUGIK_PRG, CUZK_RUIAN, CHMU_PROCESSED)
+
+
+def test_a_file_as_published_keeps_its_line_beside_those_of_processed_files() -> None:
+    """An export of both kinds has GO before G and ZO before Z, all before others."""
+    # Arrange
+    foreign = "Źródło: inny dostawca"
+    sidecars = [foreign, CUZK_RUIAN, CUZK_DMR_PUBLISHED, GUGIK_PRG, GUGIK_NMT_PUBLISHED]
+
+    # Act
+    merged = attribution.merge(attribution.version(None, line) for line in sidecars)
+
+    # Assert
+    assert merged.attribution == (
+        GUGIK_NMT_PUBLISHED,
+        GUGIK_PRG,
+        CUZK_DMR_PUBLISHED,
+        CUZK_RUIAN,
+        foreign,
+    )
+
+
+def test_the_fixtures_go_and_zo_are_the_strips_lines_with_their_values() -> None:
+    """The strip recognises the lines of files as published that Archiwista carries."""
+    # Arrange
+    source = KIT_SOURCES.read_text(encoding="utf-8")
+    lines = {
+        mark: json.loads(found)
+        for mark, found in re.findall(r'^  (GO|ZO): ("[^"\n]*"),$', source, re.M)
+    }
+
+    # Act
+    gugik = (
+        lines["GO"]
+        .replace("`<products>`", "NMT")
+        .replace("`<period>`", "2025")
+        .replace("`<date>`", "2026-12-27")
+    )
+    cuzk = (
+        lines["ZO"].replace("`<products>`", "DMR 5G").replace("`<date>`", "2026-12-27")
+    )
+
+    # Assert
+    assert (gugik, cuzk) == (GUGIK_NMT_PUBLISHED, CUZK_DMR_PUBLISHED)
 
 
 def test_attribution_filled_finds_g_and_z_whatever_their_values() -> None:

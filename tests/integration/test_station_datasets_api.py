@@ -291,12 +291,15 @@ def test_meteo_kind_keeps_the_stations_of_a_type_with_their_counts(
     refused = mixed.get("/stations?meteo_kind=hydro")
 
     # Assert
-    assert sorted(item["code"] for item in rain["items"]) == ["123750000", "123760000"]
+    assert sorted(item["station_code"] for item in rain["items"]) == [
+        "123750000",
+        "123760000",
+    ]
     assert {item["meteo_kind"] for item in rain["items"]} == {"precipitation"}
     assert rain["counts"] == {"located": 1, "boundary": 0, "unlocated": 1, "hidden": 0}
     assert both["items"] == rain["items"]
     assert (climate["items"], climate["counts"]["unlocated"]) == ([], 0)
-    assert [item["code"] for item in drawn["items"]] == ["123750000"]
+    assert [item["station_code"] for item in drawn["items"]] == ["123750000"]
     assert drawn["counts"] == rain["counts"]
     assert everything["total"] > drawn["total"]
     assert_problem(refused, 400, "validation_error")

@@ -3,7 +3,7 @@
  * visible, a call of one control, media queries and element sizes.
  */
 
-import { useEffect, useLayoutEffect, useState } from "../vendor/preact/hooks.mjs";
+import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/preact/hooks.mjs";
 
 /** Phone layout below this width: panels as bottom sheets, navigation at the bottom. */
 export const NARROW = "(max-width: 860px)";
@@ -41,6 +41,29 @@ export function useResource(load, deps) {
     return () => controller.abort();
   }, [...deps, round]);
   return { ...state, reload: () => setRound((n) => n + 1) };
+}
+
+/**
+ * Whether a resource of `useResource` was answered once: its data or its error is known.
+ *
+ * @param {{data?: *, error?: *}} resource
+ */
+export function answered(resource) {
+  return resource.data !== undefined || resource.error !== undefined;
+}
+
+/**
+ * Whether controls may be shown: from the first time `known` holds on. An answer that adds
+ * a field above them would move them from under a press, so they wait for the first ones;
+ * a later reading keeps what is shown.
+ *
+ * @param {boolean} known
+ * @returns {boolean}
+ */
+export function useReady(known) {
+  const ready = useRef(false);
+  if (known) ready.current = true;
+  return ready.current;
 }
 
 /**

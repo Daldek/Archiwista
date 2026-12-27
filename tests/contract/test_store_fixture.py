@@ -9,6 +9,7 @@ import re
 import struct
 import zipfile
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from typing import Any, get_args
 
@@ -85,7 +86,7 @@ def test_store_fixture_root_has_the_marker_kartograf_writes(
 
     assert (marked.created, marked.tool) == (False, "kartograf")
     assert marked.marker.name == "kartograf-store.json"
-    assert marked.created_at == MARKED_AT.isoformat(timespec="seconds")
+    assert datetime.fromisoformat(marked.created_at) == MARKED_AT
 
 
 def test_store_fixture_sidecars_give_expected_metadata(store: StoreManifest) -> None:

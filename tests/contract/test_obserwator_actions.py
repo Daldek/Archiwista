@@ -194,7 +194,7 @@ def test_obserwator_validate_errors_with_the_option_offline(
 def test_obserwator_call_kept_under_earlier_names_reads_under_the_names_of_now(
     adapter: ObserwatorAdapter, root: Path
 ) -> None:
-    """The names are Obserwator's own (``parse_command``), the values stay."""
+    """Obserwator takes the call read by Archiwista's table; the values stay."""
     assert isinstance(adapter, RenamedCallAdapter)
     kept = CommandCall("obserwator", "store sync", {**SYNC, "pace_minutes": 30})
     unknown = CommandCall("obserwator", "store sync", {**SYNC, "colour": "red"})

@@ -18,7 +18,6 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    computed_field,
     field_validator,
     model_validator,
     with_config,
@@ -164,8 +163,6 @@ _LOCATION_EXAMPLE = {
     "kind": "point",
     "longitude": 19.9247,
     "latitude": 49.7963,
-    "lon": 19.9247,
-    "lat": 49.7963,
     "reason": None,
     "source": "pl.imgw.hydro_now",
     "uncertainty_m": 150.0,
@@ -175,7 +172,6 @@ _STATION_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
     "station_code": "149190310",
-    "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
     "meteo_kind": None,
@@ -240,7 +236,6 @@ _TIMELINE_ITEM_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
     "station_code": "149190310",
-    "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
     "meteo_kind": None,
@@ -255,7 +250,6 @@ _POINT_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
     "station_code": "149190310",
-    "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
     "meteo_kind": None,
@@ -263,8 +257,6 @@ _POINT_EXAMPLE = {
     "river": "Raba",
     "longitude": 19.9247,
     "latitude": 49.7963,
-    "lon": 19.9247,
-    "lat": 49.7963,
     "uncertainty_m": 150.0,
     "on_boundary": False,
     "coverage": {
@@ -364,7 +356,6 @@ _COMPARED_EXAMPLE = {
     "store": "zespol",
     "provider": "IMGW",
     "station_code": "149190310",
-    "code": "149190310",
     "name": "STROZA",
     "kind": "hydro",
     "river": "Raba",
@@ -1216,15 +1207,6 @@ class _Coded(BaseModel):
 
     station_code: str = Field(description="Station code, as its provider writes it.")
 
-    @computed_field(  # type: ignore[prop-decorator]
-        json_schema_extra={"deprecated": True},
-        description="The old name of `station_code`, until 0.15.0.",
-    )
-    @property
-    def code(self) -> str:
-        """The code under its old name."""
-        return self.station_code
-
 
 class StationLocationItem(BaseModel):
     """Where a station is (P13, A-ADR-022): a point, or nowhere with the reason."""
@@ -1235,8 +1217,6 @@ class StationLocationItem(BaseModel):
             "kind": "none",
             "longitude": None,
             "latitude": None,
-            "lon": None,
-            "lat": None,
             "reason": "zero",
             "source": None,
             "uncertainty_m": None,
@@ -1263,24 +1243,6 @@ class StationLocationItem(BaseModel):
             " without an area."
         )
     )
-
-    @computed_field(  # type: ignore[prop-decorator]
-        json_schema_extra={"deprecated": True},
-        description="The old name of `longitude`, until 0.15.0.",
-    )
-    @property
-    def lon(self) -> float | None:
-        """The longitude under its old name."""
-        return self.longitude
-
-    @computed_field(  # type: ignore[prop-decorator]
-        json_schema_extra={"deprecated": True},
-        description="The old name of `latitude`, until 0.15.0.",
-    )
-    @property
-    def lat(self) -> float | None:
-        """The latitude under its old name."""
-        return self.latitude
 
     @classmethod
     def of(cls, row: StationRow) -> Self:
@@ -1647,7 +1609,6 @@ class StationTimeline(_Coded, IndexAnswer):
             "store": "zespol",
             "provider": "IMGW",
             "station_code": "149190310",
-            "code": "149190310",
             "name": "STROZA",
             "series": [_TIMELINE_SERIES_EXAMPLE],
             **_SERIES_LINES,
@@ -1816,24 +1777,6 @@ class StationPoint(_Coded):
             " colour, its tooltip every label, P16); empty without it."
         )
     )
-
-    @computed_field(  # type: ignore[prop-decorator]
-        json_schema_extra={"deprecated": True},
-        description="The old name of `longitude`, until 0.15.0.",
-    )
-    @property
-    def lon(self) -> float:
-        """The longitude under its old name."""
-        return self.longitude
-
-    @computed_field(  # type: ignore[prop-decorator]
-        json_schema_extra={"deprecated": True},
-        description="The old name of `latitude`, until 0.15.0.",
-    )
-    @property
-    def lat(self) -> float:
-        """The latitude under its old name."""
-        return self.latitude
 
     @classmethod
     def of(cls, row: StationRow, series: Iterable[StationCoverage]) -> Self:
@@ -2216,7 +2159,6 @@ class StationChart(_Coded, IndexAnswer):
             "store": "zespol",
             "provider": "IMGW",
             "station_code": "149190310",
-            "code": "149190310",
             "dataset": "pl.imgw.hydro_daily",
             "kind": "hydro",
             "time_unit": "day",
@@ -2240,7 +2182,6 @@ class StationChart(_Coded, IndexAnswer):
             "store": "zespol",
             "provider": "IMGW",
             "station_code": "152160140",
-            "code": "152160140",
             "dataset": "pl.imgw.hydro_semiannual",
             "kind": "hydro",
             "time_unit": "half_year",
@@ -2426,7 +2367,6 @@ class StationComparison(IndexAnswer):
                 {
                     **_COMPARED_EXAMPLE,
                     "station_code": "149200090",
-                    "code": "149200090",
                     "name": "PROSZOWKI",
                     "coverage": None,
                     "chart": None,

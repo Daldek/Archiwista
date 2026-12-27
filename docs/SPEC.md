@@ -1,7 +1,7 @@
 # Archiwista — specification
 
 **Date:** 2026-10-17
-**Status:** living specification of release 0.14.0 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
+**Status:** living specification of release 0.15.0 and the changes after it: v0.1 and v0.2 released; v0.3, v0.4 and the projects in release 0.3.0, with the defect fixes of 0.3.1 to 0.3.3, Obserwator 3.1.0 in 0.3.3 and Obserwator 3.2.0 in 0.4.0 ([A-ADR-059](decisions/0059-obserwator-3.2.0.md)); the later versions in development or planned (section 13); product requirements: [`docs/PRD.md`](PRD.md), scope and release priorities: [`docs/SCOPE.md`](SCOPE.md) (they take precedence on scope and priorities); details in this spec; decisions:
 [`docs/DECISIONS.md`](DECISIONS.md); interface mockup: the `mockup/` directory
 (section 16)
 **Dependency:** Kartograf 0.15 (tag `v0.15.3` in release 0.11.1) — public API
@@ -1778,7 +1778,7 @@ which producer wrote the file:
 | `run(command, options, *, root, plan, upgrade, on_progress, on_notice)` | action — only in the worker process (5.6); an interrupt (`KeyboardInterrupt`) goes through it | `run_command` (KB-5) | `run_command` → `sync_store` into the raw root (a kept plan as its plan file; IMGW-5, IMGW-11); an interrupt goes through and leaves whole versions only; without a plan it always takes the source's newer versions ([A-ADR-050](decisions/0050-obserwator-commands.md)) |
 | `with_area(call, *, area_file, geometry, countries)` | optional (`AreaCommandAdapter`): a call of the catalog with an area of Archiwista in place of the options that choose its own (`AreaCommand`: the call, `way` `geometry` or `bbox`, the `replaced` options), offline, no disk access; a command that takes no area is `unsupported` / `no_area_option` ([A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 5) | the schema's `one_of` group `area` replaced by `geometry` (the area's GeoJSON), else by `bbox` with `bbox_crs`; the area's `country` when the call gives none (`command_schema`, `pinned_transform`) | every command refused with `no_area_option`: IMGW-PIB's archives are files of the whole country ([A-ADR-050](decisions/0050-obserwator-commands.md)) |
 | `command_for_version(version, *, root)` | optional (`VersionCommandAdapter`): the call that selects a stored version, from its metadata, offline; the producer's coded refusal is `unsupported` / `command_not_rebuildable` (4.7, [A-ADR-049](decisions/0049-projects-in-archiwista.md)) | `command_for_file(sidecar)` (KB-6) | `command_for_version(version, root=…)` (IMGW-21) for a version of the raw root; a version of the data root (a series, a station catalog, analyses) is refused as `unsupported` / `command_not_rebuildable` with the text `source.obserwator_data_version`, which names the Obserwator command that builds it ([A-ADR-056](decisions/0056-obserwator-raw-and-data-roots.md)) |
-| `current_call(call)` | optional (`RenamedCallAdapter`): a call kept in a project file, a schedule or a job by an earlier version, under the names of commands and options the installed producer has now; the values stay, offline, by the producer's own aliases ([A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md)) | `write_command_line(command, options=…)` | `parse_command` of a line with the old option |
+| `current_call(call)` | optional (`RenamedCallAdapter`): a call kept in a project file, a schedule or a job by an earlier version, under the names of commands and options the installed producer has now; the values stay, offline, by the adapter's own table, which keeps a name after the producer forgot it (`adapter/former_names.py`, [A-ADR-075](decisions/0075-the-command-line-follows-nogats-convention.md) erratum 2) | the table and the options of `command_schema` | the table; a name it lacks by `parse_command` of a line with the old option |
 | `export_folder(product, dataset_key)` | optional (`ExportFolderAdapter`): the category folder of a version in a project's export (`NMT`, `BDOT`, `ORTO`…), a table in the adapter; without it the upper-cased product id (8.4, [A-ADR-049](decisions/0049-projects-in-archiwista.md) erratum 1) | a table of Kartograf's products in the adapter | the provider of the dataset key's prefix: `IMGW` (PMAXTP too), `CHMU`, `SMHI`, `SYKE`, `FMI`, `CMEMS`, …; none for a key of no provider |
 | `product_name(product)` | optional (`ProductNameAdapter`): the name of a product for people in the language of the call, offline; without it, or `None`, the product is named after its biggest segment (6.3) | every product, from the one table of names in both languages (`messages/product.py`): „Numeryczny model terenu” (`nmt`), „Ortofotomapa” (`orto`), … | the same table: „Stacje hydrologiczne” (`hydro`), „Stacje hydrogeologiczne” (`groundwater`), … |
 | `data_origin(path, segment)` | optional (`DataOriginAdapter`): whose data a version holds and in what form (`DataOrigin`, a key of the producer's `ProviderCatalog.origins`), offline, no disk access; Archiwista takes the lines of the providers' terms by it (4.8.5); without it, or `None`, a version carries its sidecar's attribution alone ([A-ADR-055](decisions/0055-provider-attribution.md)) | — | by tree and the dataset's origins in Obserwator's registry (`dataset_origins`), `<origins>_<form>`: `archives/` → `…_file` (`imgw_file`, `smhi_file`); `series/` and `analyses/` → `…_processed` (`imgw_processed`, `imgw+imgw_hydro_processed`, `camels_pl+e_obs_processed`); `stations/` → the provider's `…_stations` (`imgw_stations` with hydro.imgw.pl's positions); `pmaxtp/` → `pmaxtp_processed` |
@@ -2270,11 +2270,12 @@ Obserwator `v3.10.1`, release 0.9.0 Kartograf `v0.13.0` and Obserwator `v3.11.1`
 0.10.0 Kartograf `v0.14.0` and Obserwator `v3.12.0`, release 0.11.0 Kartograf `v0.15.0` and
 Obserwator `v3.13.0`, release 0.11.1 Kartograf `v0.15.3` and Obserwator `v3.13.1`,
 release 0.12.0 Kartograf `v0.16.0` and Obserwator `v3.14.0`, release 0.13.0 Kartograf
-`v0.16.3` and Obserwator `v3.14.0`, release 0.14.0 Kartograf `v0.17.0` and Obserwator `v3.15.0`;
-the adapters read Kartograf `>=0.17.0,<0.18` (from 0.7.0 Kartograf's `UnitExtent` and a
-footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.15.0,<4`,
+`v0.16.3` and Obserwator `v3.14.0`, release 0.14.0 Kartograf `v0.17.0` and Obserwator `v3.15.0`,
+release 0.15.0 Kartograf `v0.18.0` and Obserwator `v3.16.0`;
+the adapters read Kartograf `>=0.18.0,<0.19` (from 0.7.0 Kartograf's `UnitExtent` and a
+footprint's `unit` and `outline`, [A-ADR-064](decisions/0064-map-extent-and-unit-outlines.md)) and Obserwator `>=3.16.0,<4`,
 `SUPPORTED_VERSIONS`, which start at the development version while a commit is pinned,
-REL-5.6 (releases 0.12.0 and 0.13.0 read Kartograf `>=0.16.0,<0.17` and Obserwator `>=3.14.0,<4`, release 0.11.0 Kartograf `>=0.15.0,<0.16` and Obserwator
+REL-5.6 (release 0.14.0 reads Kartograf `>=0.17.0,<0.18` and Obserwator `>=3.15.0,<4`, releases 0.12.0 and 0.13.0 read Kartograf `>=0.16.0,<0.17` and Obserwator `>=3.14.0,<4`, release 0.11.0 Kartograf `>=0.15.0,<0.16` and Obserwator
 `>=3.13.0,<4`, release 0.10.0 Kartograf `>=0.14.0,<0.15` and Obserwator `>=3.12.0,<4`, release
 0.9.0 Kartograf `>=0.13.0,<0.14` and Obserwator `>=3.11.1,<4`, releases
 0.7.1 to 0.8.3 Obserwator `>=3.9.0,<4`; of Kartograf, releases 0.7.2 to 0.8.3 read
@@ -4321,7 +4322,7 @@ answer the same):
   "details": {
     "reason": "source_unavailable",
     "source": {"id": "obserwator", "state": "not_installed", "package_version": null,
-               "supported_versions": ">=3.15.0,<4",
+               "supported_versions": ">=3.16.0,<4",
                "requirement": "archiwista[obserwator] @ git+https://github.com/Daldek/Archiwista@v<version>"}
   }
 }

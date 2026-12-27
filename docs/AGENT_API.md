@@ -1,7 +1,7 @@
 # Archiwista API for agents and scripts
 
 For AI agents (for example Claude Code) and scripts using Archiwista without
-a browser: release 0.14.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
+a browser: release 0.15.0, with v0.3 "Actions", v0.4 "Team" and the projects (released as
 0.3.0), Obserwator 3.1.0's provider ids `IMGW` and `CHMU` (0.3.3), Obserwator 3.2.0
 (0.4.0: a version's tier and publication, groundwater stations, weekly and hourly
 series; [A-ADR-059](decisions/0059-obserwator-3.2.0.md)), Nogat's shared base maps (0.5.0: `basemaps` as ids,
@@ -964,8 +964,8 @@ code that several stations share answers `400` with `details.reason`
 `ambiguous_station` and the stations in `details.stations`: ask again with `store`
 and `provider`, or with the provider before the code (`/stations/IMGW:149190310`,
 `--station IMGW:149190310`). A station has `station_code`, and its `location`
-`longitude` and `latitude`; `code`, `lon` and `lat` are the same values under the
-names of before 0.14, deprecated and gone in 0.15.0. `gauge_zero_vertical_crs` and
+`longitude` and `latitude`; `code`, `lon` and `lat`, the names of before 0.14, are gone
+since 0.15.0. `gauge_zero_vertical_crs` and
 `vertical_crs` are the systems of `gauge_zero_m` and `elevation_m` (`EPSG:9651`), `null`
 where the catalog names none. Without Obserwator every station route answers `503
 missing_dependency` (`source_unavailable`) with the fix in `hint`. `GET

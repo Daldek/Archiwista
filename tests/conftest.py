@@ -32,6 +32,7 @@ collect_ignore = (
     []
     if importlib.util.find_spec("obserwator")
     else [
+        "contract/test_former_names.py",
         "contract/test_obserwator.py",
         "contract/test_obserwator_actions.py",
         "contract/test_obserwator_default_root.py",

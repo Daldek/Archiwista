@@ -138,7 +138,7 @@ def served(
 
 
 def _codes(body: dict[str, Any]) -> list[str]:
-    return [item["code"] for item in body["items"]]
+    return [item["station_code"] for item in body["items"]]
 
 
 def test_stations_lists_both_providers_page_by_page_with_the_location_groups(
@@ -165,7 +165,7 @@ def test_stations_lists_both_providers_page_by_page_with_the_location_groups(
         "zero",
         "outside_country",
     }
-    assert {item["location"]["lon"] for item in unlocated["items"]} == {None}
+    assert {item["location"]["longitude"] for item in unlocated["items"]} == {None}
     assert whole["stale"] is False and whole["area"] is None
 
 
@@ -193,8 +193,6 @@ def test_a_station_card_labels_each_series_with_its_file_licence_and_formula(
         "kind": "point",
         "longitude": 20.1,
         "latitude": 49.7,
-        "lon": 20.1,
-        "lat": 49.7,
         "reason": None,
         "source": "pl.imgw.hydro_now",
         "uncertainty_m": 5566.0,
@@ -376,7 +374,7 @@ def test_the_map_draws_located_stations_or_their_grid(served: Served) -> None:
         }
     )
     assert (labelled["total"], labelled["counts"]) == (8, points["counts"])
-    labels = {item["code"]: item["coverage"] for item in labelled["items"]}
+    labels = {item["station_code"]: item["coverage"] for item in labelled["items"]}
     assert {key: value["state"] for key, value in labels.pop(RABA).items()} == {
         "H": "gaps",
         "Q": "gaps",

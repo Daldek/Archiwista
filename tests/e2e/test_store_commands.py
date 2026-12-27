@@ -69,9 +69,9 @@ def test_store_commands_form_plans_and_downloads_imgw_archives(
 
     # Act
     section.get_by_label("Polecenie").select_option(label="obserwator · store sync")
-    datasets = section.get_by_role("group", name="datasets")
+    datasets = section.get_by_role("group", name="Zbiory danych")
     datasets.get_by_role("checkbox", name=re.compile(r"pl\.imgw\.hydro_daily$")).check()
-    section.get_by_label("years", exact=True).fill("2023, 2024")
+    section.get_by_label("Lata", exact=True).fill("2023, 2024")
     section.get_by_role("button", name="Zaplanuj…").click()
     dialog = page.get_by_role("dialog")
 

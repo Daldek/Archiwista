@@ -624,8 +624,8 @@ class RenamedCallAdapter(Protocol):
     """Optional capability: a call kept by an earlier version under today's names.
 
     A producer renames its commands and options and takes the old names for a time;
-    a project file, a schedule and a job keep the call as it was. Offline, and by the
-    producer's own aliases: Archiwista has no table of its producers' names.
+    a project file, a schedule and a job keep the call as it was, for years. Offline, by
+    the adapter's own table, which outlives the producer's (A-ADR-075 erratum 2).
     """
 
     def current_call(self, call: CommandCall) -> CommandCall:

@@ -252,7 +252,7 @@ def test_five_stations_at_most_neither_a_sixth_row_nor_an_added_one(
         for group in ("with", "none")
     ]
     order = [
-        f"{item['store']}/{item['provider']}/{item['code']}"
+        f"{item['store']}/{item['provider']}/{item['station_code']}"
         for items in found
         for item in items
     ]

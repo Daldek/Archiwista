@@ -33,8 +33,10 @@ from tests.fixtures.obserwator_roots import data_root
 
 CATCHMENTS = "catchments/versions/imgw_catchments"
 CATCHMENTS_KEY = "catchments:pl.imgw.catchments"
-PROFILES_DATASET = "xx.cmems.mooring_profiles"
+PROFILES_DATASET = "eu.cmems.mooring_profiles"
 PROFILES_MONTH = "2026-11"
+# The key that Obserwator 3.5.2 wrote into the files; a later one reads it as the new.
+_WRITTEN_DATASET = "xx.cmems.mooring_profiles"
 PROFILES = f"profiles/versions/cmems_mooring_profiles/{PROFILES_MONTH}"
 PROFILES_KEY = f"profiles:{PROFILES_DATASET}:{PROFILES_MONTH}"
 # The dataset of each directory of profiles/versions/ (Obserwator ADR-047).
@@ -130,7 +132,7 @@ def _write_profiles(data: Path) -> Path:
     """Write a version of the mooring profiles of ``PROFILES_MONTH``; return it."""
     index = {
         "attribution": [_ATTRIBUTION],
-        "dataset": PROFILES_DATASET,
+        "dataset": _WRITTEN_DATASET,
         "month": PROFILES_MONTH,
         "schema": "obserwator-profiles/1",
         "stations": {},
@@ -143,7 +145,7 @@ def _write_profiles(data: Path) -> Path:
     main.write_bytes(payload)
     sidecar = {
         "country": "XX",
-        "dataset": PROFILES_DATASET,
+        "dataset": _WRITTEN_DATASET,
         "downloaded_at": f"{_LABEL}T15:59:41.109866Z",
         "extra": {
             "derived": "profiles",
@@ -161,7 +163,7 @@ def _write_profiles(data: Path) -> Path:
         "producer_version": "3.5.2",
         "provider": "CMEMS",
         "publication": "public",
-        "request": {"dataset": PROFILES_DATASET, "month": PROFILES_MONTH},
+        "request": {"dataset": _WRITTEN_DATASET, "month": PROFILES_MONTH},
         "schema": "obserwator-meta/1",
         "sha256": digest,
         "size_bytes": len(payload),
