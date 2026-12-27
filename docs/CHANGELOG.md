@@ -21,6 +21,9 @@ command-line interface may change.
 
 ### Fixed
 
+- **The buttons of a project's card stay where they are while the card is still loading.** The number of files in the
+  project's area and the commands of its sets come after the card, and the buttons below moved down by a line: a
+  click made at that moment did nothing, in Firefox and in Chromium. In every release since 0.3.0.
 - **Projects and schedules with the former names of Kartograf's options keep working.** Kartograf 0.18 no longer
   knows `bbox_crs`, `min_year`, `max_year`, `min_density` and the other names of its releases before 0.16, and a
   project's saved call with one ended in „nieznana opcja”. Archiwista reads them itself now, for good, those of

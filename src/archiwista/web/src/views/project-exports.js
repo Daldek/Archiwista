@@ -65,7 +65,7 @@ export function ProjectExports({ card }) {
       : null}
     ${done ? html`<${Written} answer=${done} />` : null}
     ${list.error ? html`<${ProblemView} problem=${list.error.problem} compact />` : null}
-    ${list.data === undefined && !list.error ? html`<${Spinner} />` : null}
+    ${list.data === undefined && !list.error ? html`<p class="faint"><${Spinner} /></p>` : null}
     ${list.data && !items.length ? html`<p class="faint">${L.empty}</p>` : null}
     ${items.length
       ? html`<ul class="pc-exports" aria-label=${L.list}>
