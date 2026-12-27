@@ -53,6 +53,9 @@ export const cards = {
     folders: ["folder", "foldery", "folderów"],
     failed: "Zadanie zakończone stanem „{state}”: {detail}",
     notices: "Komunikaty zadania",
+    /** The rest of the notices of one kind, folded. */
+    more_notices: "Jeszcze {count} {notices} tego rodzaju",
+    notice_forms: ["komunikat", "komunikaty", "komunikatów"],
     entries: ["wpis", "wpisy", "wpisów"],
     /** A download's files, as `archiwista jobs show` says them (archiwista/messages/job.py). */
     download_files: "Pliki: {files} ({counts}); jednostki z błędem: {failed}.",

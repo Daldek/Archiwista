@@ -81,7 +81,7 @@ dependencies = [
 # adapter's actions, A-ADR-065), and 3.10.1 changes nothing the adapter calls. `[store]`
 # brings `pyarrow` for the
 # Parquet series. The versions the adapter reads are `SUPPORTED_VERSIONS` in
-# `archiwista.adapter.obserwator` (REL-5.6), `>=3.16.0,<4`, from the minor pinned (0.9.0 read
+# `archiwista.adapter.obserwator` (REL-5.6), `>=3.17.0,<4`, from the minor pinned (0.9.0 read
 # `>=3.11.1,<4`: an Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one
 # below 3.11.1 spends hours on FMI's refusals).
 obserwator = [

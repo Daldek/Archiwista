@@ -30,6 +30,8 @@ command-line interface may change.
   data (orthophoto, LAZ, stations) are still asked about one by one; above 200 questions the job stops at once, says how
   many there are and waits for „Zapytaj mimo to” (`many_questions` of `POST /projects/{project}/jobs`, `--many-questions`
   at the terminal).
+- A large download shows the first three messages of each kind and folds the others, and folds its list of files when it
+  has more than 20.
 - „Dodaj do projektu…” of a year layer on the map takes a layer of up to 60,000 sheets; above some 5,000 it was refused
   as too large a request.
 - Pinning, closing and changing a project with many versions is several times faster. When more than 1,000 versions are
