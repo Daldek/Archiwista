@@ -58,7 +58,7 @@ import { inDemo } from "../demo.js";
 import { useDownloadEnd } from "../downloads.js";
 import { Fan } from "../fan/fan.js";
 import { count, stamp } from "../format.js";
-import { NARROW, useMedia, useResource, useSize } from "../hooks.js";
+import { answered, NARROW, useMedia, useReady, useResource, useSize } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { map as L } from "../labels/map.js";
 import { setDetails as D } from "../labels/set-details.js";
@@ -167,7 +167,7 @@ const areas = new Map();
  *   switch), beside the catalog on a wide screen.
  */
 export default function MapScreen({ route, embedded = false }) {
-  const { settings, health } = useApp();
+  const { settings, settingsError, health } = useApp();
   const narrow = useMedia(NARROW);
   const params = route.params;
   const filtersKey = FILTERS.map((name) => params[name] ?? "").join("\n");
@@ -237,6 +237,14 @@ export default function MapScreen({ route, embedded = false }) {
     [stationMode, filters.store ?? "", indexKey],
   );
   const station = stationChoice(params, filters.product ?? null, datasets.data);
+  // The panel and the chips with a name wait for the answers that add to them.
+  const named = useReady(!filters.product || answered(products));
+  const ready = useReady(
+    answered(products) &&
+      answered(projectAreas) &&
+      (settings !== undefined || settingsError !== undefined) &&
+      (!stationMode || Boolean(datasets.data || datasets.error)),
+  );
   // Nothing is drawn until a person chooses (map/shown.js); „Pokaż wszystko” has the
   // stations of every kind beside the outlines, without a coverage fill.
   const shown = isShown(params);
@@ -577,8 +585,8 @@ export default function MapScreen({ route, embedded = false }) {
             <button type="button" class="btn ghost sm" onClick=${panel.onClear}>${L.area.clear}</button>
           </span>`
         : null}
-      <${FilterChips} filters=${filters} names=${names} stores=${stores} only=${stationMode ? STATION_FILTERS : FILTERS}
-        onRemove=${(name) => (name === "product" ? show({}) : setParams({ [name]: null }))} />
+      ${named && html`<${FilterChips} filters=${filters} names=${names} stores=${stores} only=${stationMode ? STATION_FILTERS : FILTERS}
+        onRemove=${(name) => (name === "product" ? show({}) : setParams({ [name]: null }))} />`}
       ${stationMode && station.color
         ? html`<${VariableChips} label=${L.stations.color} title=${L.stations.color_title} className="color-chips"
             variables=${station.dataset.variables} value=${station.color}
@@ -648,7 +656,7 @@ export default function MapScreen({ route, embedded = false }) {
       }
     : undefined;
   return html`<${ViewLayout} id="map" right=${details}
-    left=${{ label: L.panel, open: leftOpen, onClose: () => setLeftOpen(false), content: html`<${SelectionPanel} ...${panel} />` }}>
+    left=${{ label: L.panel, open: leftOpen, onClose: () => setLeftOpen(false), content: ready ? html`<${SelectionPanel} ...${panel} />` : html`<${Spinner} />` }}>
     ${centreView}
   </${ViewLayout}>`;
 }

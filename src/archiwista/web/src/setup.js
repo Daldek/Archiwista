@@ -66,7 +66,8 @@ function useWritable() {
 /** The wizard view (route `setup`). */
 export default function SetupView() {
   const app = useApp();
-  if (app.settings === undefined) {
+  // The sources of `/health` stand above the fields, and may add some.
+  if (app.settings === undefined || !(app.health || app.healthError)) {
     return html`<div class="page">
       ${app.settingsError ? html`<${ProblemView} problem=${app.settingsError.problem} />` : html`<${Spinner} />`}
     </div>`;

@@ -70,7 +70,7 @@ SHOWN_ROWS = """
         expanded: fold ? fold.getAttribute("aria-expanded") : null };
     }
     return {
-      code: text(row.querySelector(".c-code .mono")),
+      station_code: text(row.querySelector(".c-code .mono")),
       name: text(row.querySelector(".st-name")),
       lines: [...row.querySelectorAll(".st-var")].map((line) =>
         [text(line.querySelector(".st-key")), text(line.querySelector(".st-label"))]),
@@ -107,7 +107,7 @@ def row_of(item: dict[str, Any]) -> Row:
     """
     located = item["location"]["kind"] == "point"
     return {
-        "code": item["code"],
+        "station_code": item["station_code"],
         "name": item["name"],
         "lines": [
             [variable["name"], variable["label"]]
@@ -349,7 +349,9 @@ def test_river_and_coverage_filters_change_the_address_and_the_rows(
     filtered = settled(page, covered, row_count(counts))
 
     # Assert
-    assert {row["code"] for row in tributaries} > {row["code"] for row in covered}
+    assert {row["station_code"] for row in tributaries} > {
+        row["station_code"] for row in covered
+    }
     assert stations_of(with_tributaries) == tributaries
     assert stations_of(filtered) == covered
     assert counts["hidden"] > 0
@@ -453,7 +455,7 @@ def test_keys_move_through_the_rows_fold_the_group_open_the_card_and_the_map(
     assert heading == str(counts["located"] + 3)
     assert stations_of(folded) == rows[: counts["located"]]
     assert stations_of(unfolded) == rows
-    assert card == f"{first['store']}/{first['provider']}/{first['code']}"
+    assert card == f"{first['store']}/{first['provider']}/{first['station_code']}"
     lon, lat = (float(value) for value in opened["center"].split(","))
     located = first["location"]
     assert (round(lon, 4), round(lat, 4)) == (located["longitude"], located["latitude"])

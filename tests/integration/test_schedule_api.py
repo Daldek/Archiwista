@@ -230,6 +230,7 @@ def test_schedule_of_the_producers_earlier_names_runs_unchanged(
     # Assert
     assert (listed["state"], listed["problems"]) == ("scheduled", [])
     assert (listed["command"], listed["options"]) == ("series fetch", STATION)
+    assert "series fetch --station" in listed["line"]
     assert run.status_code == 202, run.text
     assert run.json()["params"]["calls"] == [
         {"command": "series fetch", "options": STATION}

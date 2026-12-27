@@ -152,7 +152,7 @@
 .pc-description-text { margin: 0; font-size: var(--text-base); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .pc-row-description { margin: 2px 0 0; font-size: var(--text-sm); max-width: 70ch; overflow-wrap: anywhere; }
 .pc-path, .pc-area { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.pc-area-holdings { flex-basis: 100%; }
+.pc-area-holdings { flex-basis: 100%; min-height: 2lh; }
 .pc-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pc-group { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 8px 10px; display: grid; gap: 6px; background: var(--surface); }
 .pc-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

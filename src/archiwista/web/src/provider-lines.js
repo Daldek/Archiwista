@@ -97,6 +97,19 @@ export function useProviderLines(answer) {
   useLayoutEffect(() => () => report?.(key, null), [report, key]);
 }
 
+/** Put „Kopiuj atrybucję” under the lines of the strip's dialog. */
+function addCopy(node, text) {
+  const content = node.querySelector("dialog .nogat-sources-content");
+  if (!content) return;
+  let place = content.querySelector(":scope > .sources-copy");
+  if (!place) {
+    place = document.createElement("p");
+    place.className = "sources-copy";
+    content.append(place);
+  }
+  render(html`<${CopyAction} text=${text} label=${L.copy} />`, place);
+}
+
 /**
  * The one strip of a view or an overlay: `<nogat-sources>` with the scope's
  * lines, and „Kopiuj atrybucję” in its dialog; hidden without lines. Esc in
@@ -111,22 +124,14 @@ export function SourcesStrip() {
   useLayoutEffect(() => {
     // Set once per change, before the browser paints: the element draws its strip and
     // dialog again, and the view's layout does not shift a frame later.
-    element.current.attribution = lines.attribution;
-    element.current.termsNotice = lines.terms_notice;
+    const node = element.current;
+    node.attribution = lines.attribution;
+    node.termsNotice = lines.terms_notice;
+    if (node.isOpen) addCopy(node, text.current); // an open dialog has only the new lines
   }, [shown]);
   useEffect(() => {
     const node = element.current;
-    const open = () => {
-      const content = node.querySelector("dialog .nogat-sources-content");
-      if (!content) return;
-      let place = content.querySelector(":scope > .sources-copy");
-      if (!place) {
-        place = document.createElement("p");
-        place.className = "sources-copy";
-        content.append(place);
-      }
-      render(html`<${CopyAction} text=${text.current} label=${L.copy} />`, place);
-    };
+    const open = () => addCopy(node, text.current);
     // Esc closes the dialog only, not the card or the overlay under it (shell.js).
     const key = (event) => {
       if (event.key === "Escape" && node.isOpen) event.stopPropagation();

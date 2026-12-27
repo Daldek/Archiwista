@@ -142,7 +142,7 @@ def test_station_not_chosen_for_a_subset_has_no_series_of_its_dataset(
     # Assert
     series = card["station"]["series"]
     assert HALF_YEAR not in [item["dataset"] for item in series]
-    assert [station["code"] for station in listed["items"]] == [LATE]
+    assert [station["station_code"] for station in listed["items"]] == [LATE]
 
 
 def test_map_draws_a_station_not_chosen_for_a_subset_without_coverage(
@@ -153,7 +153,7 @@ def test_map_draws_a_station_not_chosen_for_a_subset_without_coverage(
     body = served.json("/map/stations", {"bbox": "14,49,25,55", "dataset": HALF_YEAR})
 
     # Assert
-    points = {item["code"]: item["coverage"] for item in body["items"]}
+    points = {item["station_code"]: item["coverage"] for item in body["items"]}
     assert points[RABA] == {}
 
 

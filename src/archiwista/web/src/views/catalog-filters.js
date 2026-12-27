@@ -33,7 +33,7 @@ import { METEO_KINDS, STATION_KINDS, STATION_STATES } from "../map/stations.js";
 import { html, Icon, ProblemView, Seg, Tech, useEffect, useState } from "../ui.js";
 import { segmentVariantNames } from "../variant.js";
 import { STATION_FILTERS } from "./catalog-stations.js";
-import { ProjectAreaSelect, projectsOfArea, useProjectAreas } from "./project-areas.js";
+import { ProjectAreaSelect, projectsOfArea } from "./project-areas.js";
 import { useYearType, YEAR_TYPES } from "./year-type.js";
 
 const F = L.filters;
@@ -80,11 +80,12 @@ function joinYears(from, to) {
  * @param {Object<string, string>} props.query - The address's parameters of the list.
  * @param {Array<{store: string, name: string}>} props.stores - Configured stores.
  * @param {{data?: import("../types.js").ProductList}} props.products - `GET /products`.
+ * @param {ReturnType<typeof import("./project-areas.js").useProjectAreas>} props.projects
  * @param {StationPanel|null} props.stations - For a station product, else `null`.
  * @param {Object<string, string>} props.errors - API messages by parameter.
  * @param {(patch: Object<string, string|null>) => void} props.onChange
  */
-export function CatalogFilters({ query, stores, products, stations, errors, onChange }) {
+export function CatalogFilters({ query, stores, products, projects, stations, errors, onChange }) {
   const items = products.data?.items.filter((item) => item.product !== null) ?? [];
   const chosen = items.find((item) => item.product === query.product);
   const countries = [...new Set(items.flatMap((item) => item.countries))].sort();
@@ -124,7 +125,7 @@ export function CatalogFilters({ query, stores, products, stations, errors, onCh
       ? html`<${StationFields} query=${query} stations=${stations} errors=${errors} onChange=${onChange} />`
       : html`<${FileFields} query=${query} errors=${errors} onChange=${onChange} select=${select}
           countries=${countries} from=${from} to=${to} />`}
-    <${AreaFields} query=${query} errors=${errors} onChange=${onChange} />
+    <${AreaFields} query=${query} projects=${projects} errors=${errors} onChange=${onChange} />
     ${stations && (query.area_id || query.bbox)
       ? html`<label class="check-field st-check"><input type="checkbox" checked=${query.boundary !== "false"}
           onChange=${(event) => onChange({ boundary: event.currentTarget.checked ? null : "false" })} />
@@ -415,8 +416,7 @@ function VariantField({ product, query, errors, select }) {
 }
 
 /** The area of the map (`area_id`) or a typed rectangle (`bbox`, `bbox_crs`). */
-function AreaFields({ query, errors, onChange }) {
-  const projects = useProjectAreas();
+function AreaFields({ query, projects, errors, onChange }) {
   const projectNames = projectsOfArea(query.area_id, projects.items).map((item) => item.name);
   const area = useResource(
     (signal) => (query.area_id ? getArea(query.area_id, { signal }) : Promise.resolve(null)),

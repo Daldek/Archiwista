@@ -42,7 +42,7 @@ STATION_LINE = "standin series fetch --station 150160190 --kind hydro"
 # network; `-o` names a directory of the computer it was copied from.
 KARTOGRAF_LINE = (
     "kartograf elevation download --product nmt --country pl"
-    " --bbox 500000,250000,501000,251000 --bbox-crs EPSG:2180 --sheet-system 1992"
+    " --bbox 500000,250000,501000,251000 --crs EPSG:2180 --sheet-system 1992"
     " --resolution 1m --vertical-crs EVRF2007 --year 2023 -o ./dane"
 )
 # The kinds of the jobs a plan window starts; the scheduler's scans are others.

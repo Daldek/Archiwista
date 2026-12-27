@@ -17,7 +17,7 @@ from kartograf import read_sidecar
 
 from archiwista import attribution
 from archiwista.adapter.kartograf.adapter import _entry_meta
-from archiwista.api.models_stations import StationItem, StationLocationItem
+from archiwista.api.models_stations import StationItem
 from archiwista.api.stations import find_station
 from archiwista.errors import IndexQueryError
 from archiwista.index import IndexQueries, IndexWriter, initialize
@@ -132,18 +132,14 @@ def test_one_code_of_two_providers_is_two_stations(two_providers: Path) -> None:
     assert sorted(item["provider"] for item in named) == ["IMGW", "SMHI"]
 
 
-def test_an_answer_gives_the_new_names_beside_the_old(two_providers: Path) -> None:
-    """A client of either release finds the station and its place."""
+def test_an_answer_gives_the_present_names_alone(two_providers: Path) -> None:
+    """``code``, ``lon`` and ``lat``, the names of before 0.14, ended with 0.15.0."""
     with IndexQueries(two_providers) as queries:
         row = find_station(queries, "SMHI:2357", store=None, provider=None)
 
     station = StationItem.of(row, ()).model_dump(mode="json")
 
-    assert station["station_code"] == station["code"] == "2357"
+    assert station["station_code"] == "2357"
     place = station["location"]
     assert (place["longitude"], place["latitude"]) == (18.8, 68.3)
-    assert (place["lon"], place["lat"]) == (18.8, 68.3)
-    schema = StationLocationItem.model_json_schema(mode="serialization")
-    assert {
-        name for name, field in schema["properties"].items() if field.get("deprecated")
-    } == {"lon", "lat"}
+    assert not {"code", "lon", "lat"} & (station.keys() | place.keys())

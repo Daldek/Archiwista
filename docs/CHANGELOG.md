@@ -5,6 +5,37 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Changed
+
+- Archiwista reads Kartograf 0.18 and Obserwator 3.16 and later 3.x
+  (`>=0.18.0.dev0,<0.19`, `>=3.16.0.dev0,<4`), which give what 0.14.0 asks
+  of releases later than Kartograf 0.17 and Obserwator 3.15: the Polish names of options and data sets, the sizes in
+  a plan and the survey work of a LAZ tile.
+
+### Removed
+
+- **The names `code`, `lon` and `lat` of a station are gone** from the API and from `--json`, as 0.14.0 said:
+  read `station_code`, `longitude` and `latitude`.
+
+### Fixed
+
+- **Files as GUGiK and ČÚZK publish them keep their place among the sources.** Kartograf 0.18 writes „pliki w postaci
+  opublikowanej przez GUGiK, bez zmian” for a file it only downloaded. The strip of sources shows „Źródło: GUGiK (…)” and
+  „Źródło: ČÚZK, CC BY 4.0” for such files too, and `ATTRIBUTION.txt` of an export has that line beside the one of processed files.
+- **Buttons and fields stay where they are while a page is still loading.** On a project's card the number of files in
+  the project's area and the commands of its sets come after the card, and the buttons below moved down by a line: a
+  click made at that moment did nothing, in Firefox and in Chromium. In every release since 0.3.0. The filters of the
+  Catalog, the panel „Wybór” of the map, the settings, the schedule and „Dane własne” moved in the same way; they now
+  show when all that stands above them is known.
+- **Projects and schedules with the former names of Kartograf's options keep working.** Kartograf 0.18 no longer
+  knows `bbox_crs`, `min_year`, `max_year`, `min_density` and the other names of its releases before 0.16, and a
+  project's saved call with one ended in „nieznana opcja”. Archiwista reads them itself now, for good, those of
+  Obserwator too; the project file and the settings are not rewritten. The project card and the schedule show the
+  command line of such a call.
+- An open „Źródła i warunki” stays open when the lines of other data arrive; it closed.
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

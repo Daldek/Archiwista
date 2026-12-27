@@ -110,7 +110,7 @@ def cells_of(series: dict[str, Any]) -> list[str]:
 
 def head_of(item: dict[str, Any], variable: str) -> str:
     """Return the heading of a station's row: name, code, the row's variable."""
-    return f"{item['name']} {item['code']} {variable}"
+    return f"{item['name']} {item['station_code']} {variable}"
 
 
 def hydrological(year: int) -> str:
@@ -162,7 +162,7 @@ def test_a_station_row_shows_its_years_and_a_tooltip_names_the_longest_gap(
     served = serve(station_settings(obserwator_store("complete"), tmp_path))
     page = open_session(engine_tab, served)
     stations = timeline(page, kind="hydro", dataset=DAILY)
-    at = [item["code"] for item in stations].index(RABA)
+    at = [item["station_code"] for item in stations].index(RABA)
     water = coverage(page, RABA, dataset=DAILY, variable="H")
     flow = coverage(page, RABA, dataset=DAILY, variable="Q")
     years = water["variables"][0]["years"]
@@ -258,7 +258,7 @@ def test_the_year_type_switch_numbers_the_columns_anew(
     served = serve(station_settings(obserwator_store("complete"), tmp_path))
     page = open_session(engine_tab, served)
     stations = timeline(page, kind="hydro", dataset=DAILY)
-    at = [item["code"] for item in stations].index(RABA)
+    at = [item["station_code"] for item in stations].index(RABA)
     calendar = coverage(page, RABA, dataset=DAILY, variable="H", year_type="calendar")
     last = calendar["years"]["to"]
     open_timeline(page, served, product="hydro")

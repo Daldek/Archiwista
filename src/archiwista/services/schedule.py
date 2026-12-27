@@ -263,7 +263,8 @@ def entry_line(
         call = CommandCall(
             entry.producer, entry.command, entry.call_options(), {"root": str(root)}
         )
-        return actions(registry, entry.producer).format(call)
+        adapter = actions(registry, entry.producer)
+        return adapter.format(current_call(adapter, call))
     except ArchiwistaError:
         return None
 
