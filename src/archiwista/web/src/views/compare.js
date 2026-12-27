@@ -726,8 +726,7 @@ function CellValue({ row, value }) {
 // CSV -------------------------------------------------------------------------
 
 /**
- * Save rows as CSV (RFC 4180, UTF-8 with a BOM for spreadsheets, comma,
- * CRLF): group, field, its name, the raw values of A and B (dates ISO,
+ * Save rows as CSV (RFC 4180: UTF-8, comma, CRLF): group, field, its name, the raw values of A and B (dates ISO,
  * numbers with a dot, „tak”/„nie”) and whether they differ; with lines of
  * the providers' terms, their columns `attribution` and `terms_notice` last
  * (Nogat DEV-20.5, provider-lines.js `lineColumns`).
@@ -755,7 +754,7 @@ function saveCsv(rows, titles, lines) {
       ...(extra ? extra[index] : []),
     ]),
   ];
-  const text = `\ufeff${table.map((cells) => cells.map(csvCell).join(",")).join("\r\n")}\r\n`;
+  const text = `${table.map((cells) => cells.map(csvCell).join(",")).join("\r\n")}\r\n`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;

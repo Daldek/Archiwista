@@ -29,6 +29,9 @@ export const actions = {
     offline_title: "Tryb offline: Archiwista nie łączy się ze źródłem",
     offline_no_report:
       "Archiwista nie ma raportu źródła dla tego obszaru i produktu, a bez sieci go nie sprawdzi. Co z obszaru jest już w magazynie, pokazuje krok „Stan lokalny”.",
+    since_year: "Wydania od roku {year}.",
+    all_years: "Wszystkie lata",
+    all_years_title: "Zapytaj źródło także o starsze wydania; raport obejmie najwyżej trzy powiaty",
     failed_part: "Nie sprawdzono części „{part}”: {detail}",
     rows: "Lata u źródła",
     no_rows: "Źródło nie ma tego produktu dla obszaru.",

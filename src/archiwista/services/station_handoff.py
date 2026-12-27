@@ -167,7 +167,8 @@ def handoff(
         "provider": row.provider,
         "store": series.store,
         "dataset": series.dataset,
-        "station": row.code,
+        "station_code": row.code,
+        "station": row.code,  # the old name, for a reader of before DAT-10.1
         "series_version": series.series_version,
     }
     if annual:

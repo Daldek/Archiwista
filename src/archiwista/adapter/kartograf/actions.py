@@ -39,13 +39,15 @@ box that encloses it for a command without one; offline, no disk access.
 (``write_command_line``, which knows its old ones).
 """
 
+import functools
 import inspect
 import math
 import os
 from collections.abc import Callable, Collection, Mapping
 from contextlib import suppress
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
+from importlib import import_module
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
@@ -133,8 +135,19 @@ METADATA_CACHE_FILE = "metadata.db"
 # availability report's answers serve "Pobierz…" of its rows for an hour; an
 # older report's row asks the source again, and a run always does.
 PLAN_REFRESH_TTL_S = 3600
-# The command of ``check_availability`` in Kartograf's catalog.
-AVAILABILITY_COMMAND = "elevation availability"
+# The commands of Kartograf's catalog that report an availability, by the function
+# each calls. Those of images and of the packages of a unit came after 0.15; a
+# Kartograf without them offers the first alone.
+_SHEET_COMMANDS = ("elevation availability", "imagery availability")
+_UNIT_COMMANDS = ("landcover availability", "models3d availability")
+# The products asked of their last years by default, with the number of years. Kartograf
+# asks about at most 100 packages in a report, and the current BDOT10k with its archive
+# has 26 for each county: four counties would be refused.
+RECENT_YEARS: Mapping[str, int] = {"bdot10k": 3}
+# A public name of Kartograf after 0.15, so it cannot be imported by name yet.
+_check_units: Callable[..., Any] | None = getattr(
+    import_module(PACKAGE), "check_unit_availability", None
+)
 # The countries whose parts of an area Kartograf checks, in the order of its
 # report: an area of both goes as ``auto``.
 _AREA_COUNTRIES = ("PL", "CZ")
@@ -287,17 +300,42 @@ def format_line(call: CommandCall) -> str:
 
 
 def availability_products() -> tuple[str, ...]:
-    """Return the products ``check_availability`` reports on, in Kartograf's order.
+    """Return the products whose availability Kartograf reports, in its order.
 
-    They are the values of the ``product`` option of its command in Kartograf's
-    catalog (``elevation availability``).
+    They are the values of the ``product`` option of the ``availability``
+    commands in Kartograf's catalog.
     """
-    entry = command_schema(AVAILABILITY_COMMAND).commands[0]
+    return tuple(_availability_commands())
+
+
+@functools.cache
+def _availability_commands() -> Mapping[str, str]:
+    """Return the ``availability`` command of each product."""
+    known = {row.name for row in list_commands().commands}
+    return {
+        value: name
+        for name in (*_SHEET_COMMANDS, *_UNIT_COMMANDS)
+        if name in known
+        for value in _option_values(name, "product")
+    }
+
+
+def availability_calls() -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """Return the ``availability`` commands `availability` calls, with its options."""
+    sheets, units = ("product", "country", "geometry"), ("product", "geometry")
+    return tuple(
+        (name, units if name in _UNIT_COMMANDS else sheets)
+        for name in dict.fromkeys(_availability_commands().values())
+    )
+
+
+def _option_values(command: str, option: str) -> tuple[str, ...]:
+    """Return the values an option of a command takes, ``()`` when it lists none."""
     return tuple(
         str(choice.value)
-        for option in entry.options
-        if option.name == "product"
-        for choice in option.enum or ()
+        for item in command_schema(command).commands[0].options
+        if item.name == option
+        for choice in item.enum or ()
     )
 
 
@@ -308,14 +346,18 @@ def availability(
     countries: tuple[str, ...],
     cache_dir: Path,
     force: bool,
+    all_years: bool = False,
     on_notice: Callable[[AvailabilityNotice], None] | None,
 ) -> AvailabilityReport:
-    """Ask GUGiK and CUZK what they have for an area (``check_availability``).
+    """Ask GUGiK and CUZK what they have for an area.
 
-    The area is its GeoJSON ``area_file`` (``geometry``), with the country
-    of ``area_country``. ``cache_dir`` holds Archiwista's own metadata cache
+    ``check_availability``, or ``check_unit_availability`` for the packages of a
+    unit. The area is its GeoJSON ``area_file`` (``geometry``), with the country
+    of ``area_country``; an area of two countries goes as the one its product
+    has (the orthophoto: Poland). ``cache_dir`` holds Archiwista's own metadata cache
     of Kartograf (``METADATA_CACHE_FILE``); ``force`` asks the services again
-    and writes the answers over the cached ones.
+    and writes the answers over the cached ones. ``all_years`` lifts the bound of
+    ``RECENT_YEARS``.
 
     Raises
     ------
@@ -324,27 +366,36 @@ def availability(
         PL and CZ, a file it cannot read) or a service failed, with
         Kartograf's code and text.
     """
-    country = area_country(countries)
-    given: dict[str, object] = {
-        "product": product,
-        "country": country,
-        "geometry": str(area_file),
-    }
+    command = _availability_commands().get(product, _SHEET_COMMANDS[0])
+    choice: dict[str, Any] = {"product": product}
+    ask: Callable[..., Any] = check_availability
+    if command in _UNIT_COMMANDS and _check_units is not None:
+        ask = _check_units
+        if not all_years and product in RECENT_YEARS:
+            # without an end, so that the current edition, which has no year, is in
+            first = datetime.now(UTC).year - RECENT_YEARS[product] + 1
+            choice["years"] = f"{first}-"
+    else:
+        country = area_country(countries)
+        allowed = _option_values(command, "country")
+        if country == "auto" and len(allowed) == 1:
+            (country,) = allowed
+        choice["country"] = country
+    given: dict[str, object] = {**choice, "geometry": str(area_file)}
     cache = MetadataCache(cache_dir / METADATA_CACHE_FILE)
     try:
-        report = check_availability(
-            product=product,
-            country=country,
+        report = ask(
+            **choice,
             geometry=area_file,
             cache=cache,
             force=force,
             on_notice=None if on_notice is None else _forward(on_notice),
         )
     except KartografError as error:
-        raise call_error(error, command=AVAILABILITY_COMMAND, given=given) from error
+        raise call_error(error, command=command, given=given) from error
     finally:
         cache.close()
-    return _report(report)
+    return _report(report, units=command in _UNIT_COMMANDS)
 
 
 def check(
@@ -362,8 +413,8 @@ def check(
     ``PLAN_REFRESH_TTL_S`` (the availability report's) are not asked again.
     A root a run would refuse as a conflict (``nested_store``, ``not_empty``)
     is the one position of Kartograf's plan, its reason in ``conflict``.
-    Kartograf's plan names no size of a position (KC-3), so every
-    ``size_bytes`` is ``None``.
+    The size of a position is the one its ``fetch`` names (KC-3), ``None`` when
+    Kartograf does not know it or builds the file.
 
     Raises
     ------
@@ -821,7 +872,7 @@ def _outside(path: str, status: str, root: Path) -> BrokenContractError:
     )
 
 
-def _report(report: Any) -> AvailabilityReport:
+def _report(report: Any, *, units: bool) -> AvailabilityReport:
     """Convert ``kartograf-availability/1`` (``AvailabilityReport``)."""
     return AvailabilityReport(
         producer=PRODUCER,
@@ -843,7 +894,9 @@ def _report(report: Any) -> AvailabilityReport:
             )
             for area in report.areas
         ),
-        combinations=tuple(_combination(item) for item in report.combinations),
+        combinations=tuple(
+            _combination(item, units=units) for item in report.combinations
+        ),
         failed=tuple(
             AvailabilityFailure(failure.unit, str(failure.error), failure.kind)
             for failure in report.failed
@@ -853,11 +906,12 @@ def _report(report: Any) -> AvailabilityReport:
     )
 
 
-def _combination(item: Any) -> AvailabilityCombination:
+def _combination(item: Any, *, units: bool) -> AvailabilityCombination:
     """Convert one ``AvailabilityCombination`` with its KD-1 and KD-2 fields.
 
     Its ``download_hint`` (command lines after ``kartograf``, without the
-    store) are the combination's ``commands``.
+    store) are the combination's ``commands``. Kartograf 0.15 has no ``color``,
+    ``lod`` and ``segment``.
     """
     published = item.published
     return AvailabilityCombination(
@@ -885,6 +939,7 @@ def _combination(item: Any) -> AvailabilityCombination:
                 full_sheet=record.full_sheet,
                 acquisition_date=record.acquisition_date,
                 published=record.published,
+                file_name=record.url.rstrip("/").rsplit("/", 1)[-1] or None,
             )
             for record in item.sheet_records
         ),
@@ -897,6 +952,10 @@ def _combination(item: Any) -> AvailabilityCombination:
             for campaign in item.campaign_coverage
         ),
         commands=tuple(str(line) for line in item.download_hint),
+        color=getattr(item, "color", None),
+        lod=getattr(item, "lod", None),
+        segment=getattr(item, "segment", None),
+        units=units,
     )
 
 
@@ -920,6 +979,7 @@ def _plan_entry(item: PlanItem) -> PlanEntry:
         available_label=item.available_label,
         error=item.error,
         conflict=item.reason if item.action == "conflict" else None,
+        size_bytes=None if item.fetch is None else item.fetch.size_bytes,
     )
 
 

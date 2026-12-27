@@ -530,6 +530,7 @@ def test_the_command_line_ends_the_sessions_of_a_running_server(
             "from archiwista.cli import main; raise SystemExit(main())",
             "users",
             "end-sessions",
+            "--id",
             PERSON,
         ],
         capture_output=True,

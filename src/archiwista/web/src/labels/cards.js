@@ -92,6 +92,8 @@ export const cards = {
     action: "Pobierz plik",
     title: "Zapisz plik na tym komputerze",
     member_title: "Zapisz plik „{name}” na tym komputerze",
+    /** The files of a set (a Shapefile, a MapInfo TAB), each its own download. */
+    set_files: "Pliki zestawu",
     /** Why a file cannot be downloaded now (the disabled action's description). */
     why: {
       store_unavailable: "Magazyn jest niedostępny, więc pliku nie można teraz pobrać.",
@@ -119,6 +121,10 @@ export const cards = {
     "EPSG:9650": "PL-KRON86-NH",
     "EPSG:5514": "S-JTSK / Křovák",
     "EPSG:8357": "Bpv (Baltic 1957)",
+    "EPSG:5613": "RH 2000",
+    "EPSG:3900": "N2000",
+    "EPSG:5717": "N60",
+    "EPSG:7837": "DHHN2016",
     "EPSG:4326": "WGS 84",
     "EPSG:3857": "Web Mercator",
     "EPSG:4258": "ETRS89",

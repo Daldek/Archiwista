@@ -36,7 +36,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Self
 
-from archiwista import attribution
+from archiwista import attribution, providers
 from archiwista.api.models_stations import (
     AnnualExtreme,
     AnnualPoint,
@@ -594,6 +594,7 @@ def annual_chart(
         charted.append(
             ChartVariable(
                 key=item.key,
+                name=providers.variable_name(item.key),
                 variable=item.key,
                 unit=item.unit,
                 points=points,
@@ -622,7 +623,7 @@ def _chart_fields(
     return {
         "store": series.store,
         "provider": series.provider,
-        "code": series.code,
+        "station_code": series.code,
         "dataset": series.dataset,
         "kind": series.kind,
         "time_unit": series.time_unit,
@@ -663,9 +664,13 @@ def _chart_variable(
             greatest=source.greatest.variable,
         )
         gaps = [_gap_span(gap) for gap in chart_gaps(line.label.gap_runs, span)]
+    variable, period = (
+        (line.variable, line.period) if source.own_value else (source.key, None)
+    )
     return ChartVariable(
         key=source.key,
-        variable=line.variable if source.own_value else source.key,
+        name=providers.variable_name(variable, period),
+        variable=variable,
         unit=line.unit,
         points=points,
         gaps=gaps,
@@ -779,6 +784,7 @@ def _choice_variable(
     last = max(lasts) if lasts else None
     return ChartChoiceVariable(
         key=key,
+        name=providers.variable_name(key),
         unit=unit,
         first=None if first is None else day_of(unit_of(first, time_unit), time_unit),
         last=(

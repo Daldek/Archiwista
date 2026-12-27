@@ -34,7 +34,7 @@
 import { listStations, listStationTimeline } from "../api.js";
 import { count, int, unitText } from "../format.js";
 import { catalog as L } from "../labels/catalog.js";
-import { providerName, T, t, variableName } from "../labels/index.js";
+import { providerName, T, t, variableTitle } from "../labels/index.js";
 import {
   COMPARE_VIEW,
   compareParams,
@@ -249,7 +249,7 @@ export function CatalogStations(props) {
           dataset: params.dataset,
           meteo_kind: params.meteo_kind,
           year_type: params.year_type,
-          center: `${item.location.lon},${item.location.lat}`,
+          center: `${item.location.longitude},${item.location.latitude}`,
           zoom: STATION_ZOOM,
         })
     : null;
@@ -434,7 +434,7 @@ function ActiveFilters({ names, params, datasets, storeNames }) {
   </div>`;
 }
 
-/** The value of a filter for a person: the names of a store, a dataset, kinds and states. */
+/** The value of a filter for a person: names of datasets, variables, kinds and states. */
 function filterText(name, value, datasets, storeNames) {
   const F = S.filters;
   if (name === "store") return storeNames?.get(value) ?? value;
@@ -442,13 +442,19 @@ function filterText(name, value, datasets, storeNames) {
   if (name === "kind") return F.kinds[value] ?? value;
   if (name === "active") return F[`active_${value}`] ?? value;
   if (name === "river_scope") return F.river_tributaries;
+  const variables = datasets.flatMap((item) => item.variables);
+  const named = (key) => variables.find((item) => item.key === key)?.name ?? key;
   const one = {
     meteo_kind: (item) => F.meteo_kinds[item] ?? item,
+    variable: named,
     coverage: (item) => {
       const [key, state] = item.split(":");
-      return `${key}: ${F.states[state] ?? state}`;
+      return `${named(key)}: ${F.states[state] ?? state}`;
     },
-    min_complete_years: (item) => item.replace(":", ": "),
+    min_complete_years: (item) => {
+      const [key, years] = item.split(":");
+      return `${named(key)}: ${years}`;
+    },
   }[name];
   return one ? value.split(",").map(one).join(", ") : value;
 }
@@ -635,7 +641,7 @@ const STATION_ROWS = {
   Cells: StationCells,
   height: (item, narrow) =>
     item.group ? GROUP_ROW : PAD + LINE * (narrow ? lineCount(item) + 2 : Math.max(2, lineCount(item))),
-  key: (item) => (item.group ? `group:${item.group}` : `${item.store}/${item.provider}/${item.code}`),
+  key: (item) => (item.group ? `group:${item.group}` : `${item.store}/${item.provider}/${item.station_code}`),
   className: (item) => (item.group ? "st-group-row" : item.location.kind === "point" ? "" : "unlocated"),
   mappable: (item) => !item.group && item.location.kind === "point",
   pickable: (item) => !item.group,
@@ -680,7 +686,7 @@ function StationCells({ item, props }) {
         ${stationType(item)}${item.active === false ? ` · ${S.historical}` : ""}</span>
     </div>
     <div role="gridcell" class="cell c-code">
-      <span class="st-line mono ell">${item.code}</span>
+      <span class="st-line mono ell">${item.station_code}</span>
       <span class="st-line cell-sub">${providerName(item.provider)}${store}</span>
     </div>
     <div role="gridcell" class="cell c-river">
@@ -729,7 +735,7 @@ function groupHeading(item, props) {
   </div>`;
 }
 
-/** A line per variable of each series: the fill of its state, its key, label and full years. */
+/** A line per variable of each series: the fill of its state, its name, label and full years. */
 function coverageLines(item, datasetNames) {
   if (!item.series.length) return html`<span class="st-line faint">${S.no_series}</span>`;
   const several = item.series.length > 1;
@@ -738,13 +744,13 @@ function coverageLines(item, datasetNames) {
     Object.values(series.coverage).map(
       (variable) => html`<span class="st-line st-var" key=${`${series.dataset}/${variable.key}`}
         title=${t(S.variable_title, {
-          variable: variableName(variable.variable),
+          variable: variableTitle(variable),
           unit: unitText(variable.unit),
           label: variable.label,
         })}>
         <${StationSymbol} shape=${shape} state=${variable.state} size=${12} />
         ${several ? html`<span class="faint">${datasetNames.get(series.dataset) ?? series.dataset} · </span>` : null}
-        <b class="st-key">${variable.key}</b>
+        <b class="st-key">${variable.name}</b>
         <span class="st-label">${variable.label}</span>
         <span class="faint st-full"> · ${count(variable.complete_years, S.full_years)}</span>
       </span>`,

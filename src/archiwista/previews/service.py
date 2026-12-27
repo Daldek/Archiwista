@@ -591,7 +591,8 @@ class PreviewService:
         legends = {
             style: found
             for style in probe.styles
-            if (found := legend_model(legend(probe, style))) is not None
+            if (found := legend_model(legend(probe, style, unit=source.unit)))
+            is not None
         }
         return PreviewInfo(
             ref=located.text,

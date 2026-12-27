@@ -34,7 +34,7 @@ import { useApp } from "../context.js";
 import { count, day, int, unitText, unitTime } from "../format.js";
 import { useResource } from "../hooks.js";
 import { catalog as C } from "../labels/catalog.js";
-import { providerName, T, t, variableName } from "../labels/index.js";
+import { providerName, T, t, variableTitle } from "../labels/index.js";
 import { station as L } from "../labels/station.js";
 import {
   COMPARE_VIEW,
@@ -63,6 +63,7 @@ import {
   useId,
   useRef,
 } from "../ui.js";
+import { heightName } from "../variant.js";
 import { CopyAction, loadCardStyles, pathToCopy, ServerPath, StaleNote, storeName } from "./cards.js";
 import { CHART_PARAMS, chosenChart, StationChartTab } from "./station-chart.js";
 import { useYearType, YEAR_TYPES } from "./year-type.js";
@@ -232,7 +233,7 @@ function Heading({ station, params, annual = false }) {
       <${StationSymbol} shape=${stationShape(station)} state="shape" size=${14} />
       <span>${capitalized(stationType(station))}</span>
       ${river ? html` · <span>${river}</span>` : null}
-      ${" · "}<span class="mono">${station.code}</span>
+      ${" · "}<span class="mono">${station.station_code}</span>
     </p>
     <div class="chip-row">
       <span class="chip static">${providerName(station.provider)}</span>
@@ -280,8 +281,8 @@ function Location({ station }) {
       ${link}
     </div>`;
   }
-  const lat = DEGREES.format(location.lat);
-  const lon = DEGREES.format(location.lon);
+  const lat = DEGREES.format(location.latitude);
+  const lon = DEGREES.format(location.longitude);
   const parts = [t(L.location.point, { lat, lon })];
   if (location.source) {
     const source = C.stations.source[location.source] ?? location.source;
@@ -307,7 +308,7 @@ function Location({ station }) {
  */
 function stationPage(station) {
   if (station.provider !== "IMGW" || station.kind !== "hydro") return null;
-  return `https://hydro.imgw.pl/#/station/hydro/${encodeURIComponent(station.code)}`;
+  return `https://hydro.imgw.pl/#/station/hydro/${encodeURIComponent(station.station_code)}`;
 }
 
 /** „Pokaż na mapie” (with a position) and „Kopiuj ścieżkę pliku” (with a series file). */
@@ -324,7 +325,7 @@ function Actions({ card, params }) {
       dataset: params.dataset,
       color: params.color,
       year_type: params.year_type,
-      center: `${station.location.lon},${station.location.lat}`,
+      center: `${station.location.longitude},${station.location.latitude}`,
       zoom: STATION_ZOOM,
     });
   return html`<div class="sc-actions" role="group" aria-label=${L.actions.label}>
@@ -378,7 +379,7 @@ function SeriesCoverage({ series, name, shape }) {
  */
 function VariableLine({ variable, shape, forms, hourly = false }) {
   const gap = variable.longest_gap;
-  const { key, label } = variable;
+  const { name, label } = variable;
   const unit = unitText(variable.unit);
   let longest = null;
   if (gap && variable.state === "gaps") {
@@ -387,13 +388,10 @@ function VariableLine({ variable, shape, forms, hourly = false }) {
     const units = count(gap.units, forms);
     longest = t(L.coverage.longest_gap, { from: unitTime(gap.from), to: unitTime(gap.to), units });
   }
-  const name = T.common.variables[key];
-  const variableTitle = variableName(variable.variable);
-  const title = t(L.coverage.variable_title, { variable: variableTitle, unit, label });
+  const title = t(L.coverage.variable_title, { variable: variableTitle(variable), unit, label });
   return html`<li class="sc-var" title=${title}>
     <${StationSymbol} shape=${shape} state=${variable.state} size=${13} />
-    <b class="sc-key mono">${key}</b>
-    ${name ? html`<span class="sc-name">${name}</span>` : null}
+    <b class="sc-key">${name}</b>
     <span class="faint">${unit}</span>
     <span class="sc-label">${label}</span>
     <span class="faint sc-full">· ${count(variable.complete_years, L.coverage.full_years)}</span>
@@ -439,6 +437,10 @@ function Metadata({ station }) {
   const M = L.meta;
   const number = (value, text) =>
     value === null ? null : t(text, { value: DECIMAL.format(value) });
+  const height = (value, system) =>
+    value === null || !system
+      ? number(value, M.metres)
+      : t(M.metres_in, { value: DECIMAL.format(value), system: heightName(system) });
   const mono = (value) => (value ? html`<span class="mono">${value}</span>` : null);
   const state = station.active === null ? null : station.active ? L.active : L.historical;
   const catalog = station.catalog
@@ -446,16 +448,16 @@ function Metadata({ station }) {
         ${day(station.catalog)}</${Tech}>`
     : null;
   const rows = [
-    [M.code, mono(station.code)],
+    [M.code, mono(station.station_code)],
     [M.provider, providerName(station.provider)],
     [M.type, stationType(station)],
     [M.river, station.river],
     [M.hydrographic_code, mono(station.hydrographic_code)],
     [M.river_order, station.river_order === null ? null : int(station.river_order)],
     [M.established, station.established_year === null ? null : String(station.established_year)],
-    [M.gauge_zero, number(station.gauge_zero_m, M.metres)],
+    [M.gauge_zero, height(station.gauge_zero_m, station.gauge_zero_vertical_crs)],
     [M.river_km, number(station.river_km, M.kilometres)],
-    [M.elevation, number(station.elevation_m, M.metres)],
+    [M.elevation, height(station.elevation_m, station.vertical_crs)],
     [M.state, state],
     [M.catalog, catalog],
   ];
@@ -554,7 +556,7 @@ function Technical({ card, params }) {
   const { station } = card;
   const query = new URLSearchParams({ store: station.store, provider: station.provider });
   if (params.year_type) query.set("year_type", params.year_type);
-  const address = `/api/v1/stations/${encodeURIComponent(station.code)}?${query}`;
+  const address = `/api/v1/stations/${encodeURIComponent(station.station_code)}?${query}`;
   const text = JSON.stringify(card, null, 2);
   return html`<div class="fc-block">
     <h4 class="section-title">${L.tech.api}</h4>

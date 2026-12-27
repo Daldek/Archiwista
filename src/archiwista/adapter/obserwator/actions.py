@@ -98,6 +98,8 @@ STORE_COMMANDS = ("store sync",)
 # The options of a call Archiwista names beside them: the store root, the plain
 # mode of a run (a directory of plain files, ``--force``) and the plan file.
 _ROOT = "root"
+# The options that hold the keys of datasets.
+_DATASET_OPTIONS = frozenset({"dataset", "datasets"})
 _PLAN = "plan"
 BESIDE_OPTIONS = frozenset({_ROOT, "output_dir", "force", _PLAN})
 # The flags of a run of Obserwator's command line (``format_command``'s ``run``).
@@ -186,13 +188,14 @@ def parse(line: str) -> CommandCall:
     return CommandCall(PRODUCER, call.command, options, run)
 
 
-def current_call(call: CommandCall) -> CommandCall:
+def current_call(call: CommandCall, current_key: Callable[[str], str]) -> CommandCall:
     """Return a call under the names Obserwator has now (``RenamedCallAdapter``).
 
     Obserwator's parser reads the old names of a line, so each name the schema lacks
-    is read from a line of its own, and the value stays as the call has it. A call the
-    parser refuses, or one with an option under both its names, comes back unchanged:
-    ``validate`` says why.
+    is read from a line of its own, and the value stays as the call has it, but the
+    key of a dataset is the one ``current_key`` gives. A call the parser refuses, or
+    one with an option under both its names, comes back unchanged: ``validate`` says
+    why.
     """
     try:
         names = _parsed(call.command)
@@ -206,6 +209,12 @@ def current_call(call: CommandCall) -> CommandCall:
                 (name,) = _parsed(names.command, flag, str(value)).options
                 if name in call.options:
                     return call
+            if name in _DATASET_OPTIONS:
+                value = (
+                    [current_key(str(key)) for key in value]
+                    if isinstance(value, list | tuple)
+                    else ",".join(map(current_key, str(value).split(",")))
+                )
             options[name] = value
     except (ObserwatorError, ProducerError, ValueError):
         return call
@@ -538,6 +547,7 @@ def _option(option: Mapping[str, Any]) -> CommandOption:
         items=_items(option.get("items")),
         group=option.get("one_of"),
         path_role=cast(PathRole, role) if role in _PATH_ROLES else None,
+        label=option.get("label"),
     )
 
 

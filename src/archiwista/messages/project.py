@@ -19,6 +19,12 @@ MESSAGES = {
         "the directory is missing or cannot be read",
         "katalogu nie ma lub nie można go odczytać",
     ),
+    "no_dirs": Text(
+        "The settings name no project directory, so it is not known what the projects"
+        " pin.",
+        "Ustawienia nie podają żadnego katalogu projektów, więc nie wiadomo, co"
+        " przypinają projekty.",
+    ),
     "not_all_readable": Text(
         "Not every project can be read, so the pinned versions are not listed:"
         " {places}",

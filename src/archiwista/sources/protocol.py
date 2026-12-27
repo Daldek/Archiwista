@@ -212,6 +212,21 @@ class SeriesIndexAdapter(Protocol):
 
 
 @runtime_checkable
+class DatasetKeyAdapter(Protocol):
+    """Optional capability: the producer renames keys of its datasets.
+
+    A segment of the index is a dataset's key; a file keeps the key it was written
+    under for good, so the index is read again when a key is renamed.
+    """
+
+    producer: str
+
+    def current_key(self, key: str) -> str:
+        """Return the key a dataset has now; ``key`` itself when not renamed."""
+        ...
+
+
+@runtime_checkable
 class SeriesValuesAdapter(Protocol):
     """Optional capability: the values of a station's series (SPEC 6.7; IMGW-10).
 
@@ -451,6 +466,7 @@ class ActionAdapter(Protocol):
         area_file: Path,
         countries: tuple[str, ...],
         force: bool = False,
+        all_years: bool = False,
         on_notice: Callable[[AvailabilityNotice], None] | None = None,
     ) -> AvailabilityReport:
         """Ask the source what it has for an area: years, variants, sheets.
@@ -462,7 +478,10 @@ class ActionAdapter(Protocol):
         adapter gives its producer that file, so the command lines of the
         report may name it. The producer's
         metadata cache stands for its answers of the last days; ``force`` asks
-        the source again. ``on_notice`` receives each notice when it is said.
+        the source again. A product whose releases cost a request each may be asked
+        of its last years only (the report's ``request`` then has ``min_year``);
+        ``all_years`` asks of every year. ``on_notice`` receives each notice when it
+        is said.
 
         Raises
         ------

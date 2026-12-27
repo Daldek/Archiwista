@@ -64,6 +64,8 @@ AREA = AreaRecord(
     created_at=datetime(2026, 10, 26, tzinfo=UTC),
 )
 
+VIEW = "20.12,49.6,20.4,49.8"
+
 type Stores = Callable[[str], Path]
 type Params = dict[str, str | list[str]]
 
@@ -141,7 +143,7 @@ def doors(served: tuple[AppPaths, Caller], capsys: pytest.CaptureFixture[str]) -
         ({"limit": "4"}, 13),
         ({"area_id": AREA.id}, 1),
         ({"area_id": AREA.id, "boundary": "false"}, 0),
-        ({"bbox": "20.12,49.6,20.4,49.8", "location": "none"}, 5),
+        ({"bbox": VIEW, "bbox_crs": "EPSG:4326", "location": "none"}, 5),
         ({"dataset": DAILY, "coverage": ["Q:gaps", "Q:no_data"]}, 2),
         ({"dataset": DAILY, "min_complete_years": ["H:1"], "years": "2024"}, 0),
         ({"variable": ["Q", "T"], "year_type": "calendar"}, 2),

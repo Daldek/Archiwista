@@ -1936,6 +1936,16 @@ MESSAGES = {
         "Ask the source even when a report younger than seven days is kept.",
         "Zapytaj źródło także wtedy, gdy jest raport młodszy niż siedem dni.",
     ),
+    "availability_all_years_help": Text(
+        "Ask of every release; by default BDOT10k is asked of its current edition and"
+        " the last three years.",
+        "Zapytaj o wszystkie wydania; domyślnie BDOT10k: bieżące i z ostatnich trzech"
+        " lat.",
+    ),
+    "availability_since_year": Text(
+        "Asked of releases since {year}; --all-years asks of the older ones too.",
+        "Sprawdzono wydania od roku {year}; --all-years sprawdza też starsze.",
+    ),
     "availability_store_help": Text(
         "Configured store whose versions the badge of each variant counts.",
         "Skonfigurowany magazyn, którego wersje liczy plakietka każdego wariantu.",
@@ -1947,6 +1957,14 @@ MESSAGES = {
     "availability_resolution_help": Text(
         "Only variants of this resolution (e.g. 1m).",
         "Tylko warianty tej rozdzielczości (np. 1m).",
+    ),
+    "availability_color_help": Text(
+        "Only images of this colour (RGB, CIR, B/W).",
+        "Tylko zdjęcia w tej barwie (RGB, CIR, B/W).",
+    ),
+    "availability_lod_help": Text(
+        "Only 3D models of this level of detail (1, 2).",
+        "Tylko modele 3D o tym poziomie szczegółowości (1, 2).",
     ),
     "availability_vertical_crs_help": Text(
         "Only variants of this height system (e.g. EVRF2007).",
@@ -2665,8 +2683,8 @@ MESSAGES = {
         ),
     ),
     "stations_code_help": Text(
-        "station code as its provider gives it",
-        "kod stacji, jak podaje go dostawca",
+        "station code as its provider gives it, alone or as PROVIDER:CODE",
+        "kod stacji, jak podaje go dostawca, sam lub jako DOSTAWCA:KOD",
     ),
     "stations_store_help": Text(
         "store identifier",
@@ -2924,11 +2942,12 @@ MESSAGES = {
     "station_facts": Text(
         (
             "Kind {kind}; river {river} ({river_code}); active: {active}; since"
-            " {established}; gauge zero {gauge_zero} m; river km {river_km}."
+            " {established}; gauge zero {gauge_zero} m{system}; river km {river_km}."
         ),
         (
             "Rodzaj {kind}; rzeka {river} ({river_code}); czynna: {active}; od"
-            " {established}; zero wodowskazu {gauge_zero} m; km rzeki {river_km}."
+            " {established}; zero wodowskazu {gauge_zero} m{system}; km rzeki"
+            " {river_km}."
         ),
     ),
     "station_located": Text(
@@ -3061,18 +3080,6 @@ MESSAGES = {
     "station_marker_max": Text(
         "greatest value",
         "największa wartość",
-    ),
-    "station_period_winter": Text(
-        "winter half-year",
-        "półrocze zimowe",
-    ),
-    "station_period_summer": Text(
-        "summer half-year",
-        "półrocze letnie",
-    ),
-    "station_period_annual": Text(
-        "year",
-        "rok",
     ),
     "station_active_true": Text(
         "yes",

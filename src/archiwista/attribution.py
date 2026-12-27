@@ -269,8 +269,8 @@ def version(origin: DataOrigin | None, sidecar: str | None) -> Attribution:
     """
     if origin is not None:
         return merge([of([origin]), filled(sidecar)])
-    formula = (sidecar or "").strip()
-    return Attribution((_canonical(formula, _order()),) if formula else ())
+    lines = [line.strip() for line in (sidecar or "").splitlines()]
+    return Attribution(tuple(_canonical(line, _order()) for line in lines if line))
 
 
 def text(attribution: Sequence[str], terms_notice: Sequence[str]) -> list[str]:

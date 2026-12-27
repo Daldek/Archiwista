@@ -117,6 +117,7 @@ from archiwista.projects import (
 )
 from archiwista.refs import version_ref
 from archiwista.services import Problem, ProjectDetail, StoreSummary
+from archiwista.services.files import version_members
 from archiwista.services.log import ExportFormat, LogPage, entry_document
 from archiwista.services.pins import PinResult, SkipReason
 from archiwista.sources import (
@@ -319,12 +320,12 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.16.0",
-    "supported_versions": ">=0.16.0,<0.17",
+    "package_version": "0.17.0",
+    "supported_versions": ">=0.17.0,<0.18",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.16.0 (wspierane >=0.16.0,<0.17;"
+        "Wtyczka kartograf: wersja 0.17.0 (wspierane >=0.17.0,<0.18;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
@@ -368,6 +369,7 @@ _PROJECT_AREA_EXAMPLE = {
 }
 _PROJECT_EXAMPLE = {
     "project": "raba",
+    "id": "7c2e9f4a1b3d5e60",
     "name": "Raba",
     "description": "Zlewnia Raby do Dobczyc",
     "state": "ok",
@@ -382,6 +384,10 @@ _PROJECT_EXAMPLE = {
     "layout": "en",
     "project_write": True,
 }
+_PROJECT_ID = (
+    "The stable id in the project's file, which the entries of the action log name"
+    " it by (`target`); null while the file has none or cannot be read."
+)
 _PROJECT_LAYOUT = (
     "The names of the project's folders, as its file's member `layout` marks"
     f" them: `en` (`{ENGLISH.areas}/`, `{ENGLISH.exports}/`, `{ENGLISH.data}/`,"
@@ -1511,6 +1517,7 @@ class VersionCard(IndexAnswer):
             "attribution": ["Główny Urząd Geodezji i Kartografii"],
             "terms_notice": [],
             "source_files": [],
+            "members": ["N-34-130-D-d-2-4.asc"],
             "resolution": "1m",
             "nodata": -9999.0,
             "native_crs": "EPSG:2180",
@@ -1554,6 +1561,12 @@ class VersionCard(IndexAnswer):
     source_files: list[str] = Field(
         description="Store paths of the input versions of a derived file."
     )
+    members: list[str] = Field(
+        description=(
+            "Names of the version's files, the main one first: the `member` of"
+            " its download. More than one for a file kept as several (a Shapefile)."
+        )
+    )
     resolution: str | None
     nodata: float | None
     native_crs: str | None = Field(description="CRS of the native outline.")
@@ -1595,6 +1608,7 @@ class VersionCard(IndexAnswer):
             license=detail.license,
             **lines.fields(),
             source_files=list(detail.source_files),
+            members=version_members(detail.summary.path, sidecar),
             resolution=detail.resolution,
             nodata=detail.nodata,
             native_crs=detail.native_crs,
@@ -2711,6 +2725,7 @@ class ProjectItem(BaseModel):
     model_config = _examples(_PROJECT_EXAMPLE)
 
     project: str = Field(description="Project id: /projects/{project}.")
+    id: str | None = Field(description=_PROJECT_ID)
     name: str = Field(
         description="The file's name; the directory's when the file is invalid."
     )
@@ -2751,6 +2766,7 @@ def _project_fields(
     """Return what a listed project and its card share."""
     return {
         "project": project.key,
+        "id": None if project.access_key == project.directory else project.access_key,
         "name": project.name,
         "description": project.description,
         "state": project.state,
@@ -3173,6 +3189,7 @@ class ProjectCard(IndexAnswer):
     )
 
     project: str = Field(description="Project id: /projects/{project}.")
+    id: str | None = Field(description=_PROJECT_ID)
     name: str = Field(
         description="The file's name; the directory's when the file is invalid."
     )

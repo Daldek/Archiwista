@@ -20,3 +20,5 @@
 5. Nothing is written in a project, a store or the state database: a project without `id` ([ADR-071](0071-a-stable-id-of-a-project.md)) is not given one here.
 
 **Consequences:** `commands/pinned_versions.py`, `services/pinned_versions.py`, `index.projects.read_every_project`, `IndexQueries.version_datasets`. An installation without project directories answers `0` projects and no version: a script that deletes by the list checks `projects` first.
+
+**Erratum 1 (2026-12-25, release 0.14.0):** settings without a project directory refuse the list too: `data_error`, reason `no_project_dirs`, exit code 7. They answered `0` projects and no version with exit code 0, which a script reads as "nothing is pinned". Project directories that hold no project still answer `0`. The JSON has `listed_at`, the time before the first project file was read (UTC, whole seconds), so a producer that removes versions by the list can refuse an old one.

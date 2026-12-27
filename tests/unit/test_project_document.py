@@ -10,10 +10,12 @@ import copy
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from archiwista.errors import ProjectFileError
 from archiwista.messages import localize
@@ -25,8 +27,16 @@ from archiwista.projects import (
     document_json,
     parse_document,
     read_project_file,
+    seal_group,
 )
 
+SCHEMA = Draft202012Validator(
+    json.loads(
+        resources.files("archiwista")
+        .joinpath("schemas", "archiwista-project-1.schema.json")
+        .read_text(encoding="utf-8")
+    )
+)
 SHA = "a" * 64
 OTHER_SHA = "b" * 64
 VERSION = (
@@ -300,6 +310,38 @@ def test_project_document_parse_document_refuses_each_rule_at_its_pointer(
         "rule": rule,
     }
     assert pointer in localize(raised.value.message, "pl")
+
+
+# What only the reader holds: JSON Schema compares no two values, and ``format`` is
+# no rule of its validators.
+_NOT_IN_THE_SCHEMA = {"store_unique", "group_unique", "pin_unique", "plan_producer"}
+
+
+@pytest.mark.parametrize(("change", "pointer", "rule"), BROKEN)
+def test_the_published_schema_refuses_what_the_reader_refuses(
+    change: Change, pointer: str, rule: str
+) -> None:
+    """``archiwista-project-1.schema.json`` holds each rule a schema can."""
+    data = _changed(change)
+
+    valid = SCHEMA.is_valid(data)
+
+    a_day_that_is_not = data.get("created_at") == "2026-02-30T12:04:11Z"
+    assert valid is (rule in _NOT_IN_THE_SCHEMA or a_day_that_is_not)
+
+
+def test_the_published_schema_takes_what_a_writer_writes() -> None:
+    """Every form of a set, and members of a later version (DAT-6.1)."""
+    closed = _changed(lambda d: d.update(colour="blue", layout="en"))
+    seal_group(_plan(closed), closed_at="2026-11-02T08:00:00Z", closed_by="kasia")
+    _local(closed)["state"] = "open"
+    _pin(closed)["calls"] = [0]
+
+    for document in (DOCUMENT, closed, document_json(parse_document(closed))):
+        SCHEMA.validate(document)
+
+    _local(closed)["pins_sha256"] = SHA
+    assert not SCHEMA.is_valid(closed)
 
 
 def test_project_document_parse_document_refuses_a_value_that_is_no_object() -> None:

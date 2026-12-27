@@ -34,6 +34,14 @@ MESSAGES = {
         "coordinate reference system: {crs}", "układ współrzędnych: {crs}"
     ),
     "readme_vertical": Text("height system: {crs}", "układ wysokości: {crs}"),
+    "readme_unit": Text("unit of the values: {unit}", "jednostka wartości: {unit}"),
+    "readme_unit_converted": Text(
+        "; divided by {divisor}: {unit}", "; po podzieleniu przez {divisor}: {unit}"
+    ),
+    "readme_zero_pixels": Text(
+        "cells of 0 without data, not a measurement: {count}",
+        "komórki o wartości 0 bez danych, nie pomiar: {count}",
+    ),
     "readme_size": Text("size: {size} B", "rozmiar: {size} B"),
     "readme_sha256": Text("SHA-256 checksum: {sha256}", "suma SHA-256: {sha256}"),
     "readme_sets": Text("set: {sets}", "zestaw: {sets}"),

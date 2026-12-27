@@ -1,6 +1,7 @@
 """File download over HTTP (A-ADR-047 decision 5; SPEC 9.2, 10.2).
 
-- ``GET|HEAD /stores/{store}/versions/{version}/file``: a version's file;
+- ``GET|HEAD /stores/{store}/versions/{version}/file?member=``: a version's file,
+  or one of a version of several;
 - ``GET|HEAD /projects/{project}/files/{file_id}/file?member=``: an own-data
   working file, or one file of its set;
 - ``GET|HEAD …/files/{file_id}/snapshots/{label}/file?member=``: a file of a
@@ -68,6 +69,7 @@ from archiwista.services.files import (
     own_file,
     snapshot_file,
     version_file,
+    version_members,
 )
 
 router = APIRouter(tags=["files"])
@@ -188,15 +190,23 @@ def download_version_file(
     version: _Version,
     request: Request,
     principal: _Principal,
+    queries: _Queries,
     resolver: _Resolver,
     decisions: _Authorizer,
+    member: _Member = None,
 ) -> Response:
     """Download a version's file (also `HEAD`); `Range` gives a part.
 
-    A version the index knows, resolved inside its store; a link of the
+    A version the index knows, resolved inside its store, or one file of a
+    version of several (`member`, a name of the card's `members`); a link of the
     interface needs no `X-Archiwista-CSRF` (`Sec-Fetch-Site: same-origin`).
     """
-    found = version_file(resolver, store, version, principal=principal)
+    members: list[str] = []
+    if member is not None:
+        members = version_members(version, queries.sidecar(store, version))
+    found = version_file(
+        resolver, store, version, principal=principal, members=members, member=member
+    )
     return _answer(request, found, principal, decisions)
 
 

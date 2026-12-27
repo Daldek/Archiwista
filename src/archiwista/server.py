@@ -661,15 +661,16 @@ def serve_main(
             state=state,
             backups=StateBackups(paths.state_file, paths.backup_dir),
         )
+        alerts = ScheduleAlerts(jobs, settings, summarize=alert_summary)
         downloads = DownloadScheduler(
             jobs,
             settings,
             registry,
             paths=paths,
             authorizer=Authorizer(state, settings.get),
+            on_refused=alerts.refused,
             state=state,
         )
-        alerts = ScheduleAlerts(jobs, settings, summarize=alert_summary)
         # Team mode issues no startup token: people sign in at its origin.
         team = settings.get().team
         origin = team.origin if team.enabled else None

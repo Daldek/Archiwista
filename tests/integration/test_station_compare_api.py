@@ -58,8 +58,8 @@ IMGW_LINES = (
 )
 # The facts of a compared station that its card gives too.
 _CARD_FIELDS = (
-    "store", "provider", "code", "name", "kind", "river", "hydrographic_code",
-    "location",
+    "store", "provider", "station_code", "code", "name", "kind", "river",
+    "hydrographic_code", "location",
 )  # fmt: skip
 _SERIES_FIELDS = (
     "series",

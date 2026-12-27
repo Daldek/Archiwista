@@ -73,7 +73,14 @@ from archiwista.sources import (
     SourceStatus,
 )
 from archiwista.sources.markers import STORE_MARKERS
-from archiwista.values import as_date, as_datetime, as_mapping, as_polish, as_text
+from archiwista.values import (
+    as_date,
+    as_datetime,
+    as_lines,
+    as_mapping,
+    as_polish,
+    as_text,
+)
 
 _MARKER = STORE_MARKERS[PRODUCER]
 
@@ -525,13 +532,15 @@ class KartografAdapter:
         area_file: Path,
         countries: tuple[str, ...],
         force: bool = False,
+        all_years: bool = False,
         on_notice: Callable[[AvailabilityNotice], None] | None = None,
     ) -> AvailabilityReport:
         """Ask GUGiK and CUZK what they have for an area (``check_availability``).
 
         The area's GeoJSON goes as ``geometry``, with Archiwista's own
         metadata cache in ``cache_dir``, never Kartograf's default one;
-        ``force`` asks the services again.
+        ``force`` asks the services again. BDOT10k is asked of its last years
+        (``actions.RECENT_YEARS``) unless ``all_years``.
         """
         return actions.availability(
             product,
@@ -539,6 +548,7 @@ class KartografAdapter:
             countries=countries,
             cache_dir=self._cache_dir,
             force=force,
+            all_years=all_years,
             on_notice=on_notice,
         )
 
@@ -804,12 +814,13 @@ def _entry_meta(
     extra = as_mapping(sidecar.extra)
     version = as_mapping(extra.get("version"))
     licence = as_mapping(sidecar.license)
+    dataset_key = sidecar.dataset_key or (info.dataset_key if info else None)
     return EntryMeta(
         producer=PRODUCER,
         store=store,
         relative_path=relative,
         dataset=sidecar.dataset,
-        dataset_key=sidecar.dataset_key or (info.dataset_key if info else None),
+        dataset_key=dataset_key,
         product=sidecar.product or (info.product if info else None),
         label=label or as_text(version.get("label")),
         label_source=as_text(version.get("label_source")),
@@ -819,7 +830,10 @@ def _entry_meta(
         sha256=sidecar.sha256,
         size_bytes=sidecar.size_bytes,
         license=as_text(licence.get("id")),
-        attribution=as_text(licence.get("attribution")),
+        # A Kartograf that reads both forms gives the lines of the arrays in
+        # `license` too.
+        attribution=as_lines(licence.get("attribution"))
+        or as_lines(sidecar.raw.get("attribution"), sidecar.raw.get("terms_notice")),
         source_files=_source_files(extra.get("source_files")),
         raw_sidecar=sidecar.raw,
         country=sidecar.country or (info.country if info else None),
@@ -834,13 +848,23 @@ def _entry_meta(
         vertical_crs=sidecar.vertical_crs,
         resolution=sidecar.resolution,
         nodata=sidecar.nodata,
-        provider=as_text(sidecar.provider),
-        # A sidecar names the Kartograf version that wrote it and, before the
-        # data-output convention (DEV-19.16), no ``producer``: only Kartograf
-        # writes ``kartograf-meta/1``, so the writer is its package.
-        written_by=PACKAGE if sidecar.kartograf_version else None,
-        producer_version=as_text(sidecar.kartograf_version),
+        provider=_provider_id(dataset_key) or as_text(sidecar.provider),
+        # ``producer_version``, before the data-output convention (DEV-19.16)
+        # ``kartograf_version`` without a ``producer``: only Kartograf writes
+        # ``kartograf-meta/1``, so the writer is its package.
+        written_by=PACKAGE if sidecar.producer_version else None,
+        producer_version=as_text(sidecar.producer_version),
     )
+
+
+def _provider_id(dataset_key: str | None) -> str | None:
+    """Return the id of a dataset's provider, the second part of its key (DAT-2.2).
+
+    A sidecar has had the provider's name (``GUGiK``) where the ecosystem has its
+    id, ``GUGIK`` of ``pl.gugik.nmt``.
+    """
+    parts = (dataset_key or "").split(".")
+    return parts[1].upper() if len(parts) == 3 else None
 
 
 def _rebuilt(entry: SourceEntry) -> Any | None:

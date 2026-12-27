@@ -156,6 +156,7 @@ from archiwista.sources import (
     CommandCall,
     DateRange,
     GeoJSONGeometry,
+    RasterValues,
     SourceEntry,
     VariableCoverage,
     YearType,
@@ -294,6 +295,8 @@ _STATION_COLUMNS = """
     s.location_uncertainty_m AS location_uncertainty_m, s.active AS active,
     s.established_year AS established_year, s.gauge_zero_m AS gauge_zero_m,
     s.river_km AS river_km, s.elevation_m AS elevation_m,
+    s.gauge_zero_vertical_crs AS gauge_zero_vertical_crs,
+    s.vertical_crs AS vertical_crs,
     s.groundwater_kind AS groundwater_kind, cv.label AS catalog,
     c.version_path AS catalog_version, cv.attribution AS catalog_attribution
 """
@@ -383,6 +386,24 @@ class _Where:
 
     def copy(self) -> Self:
         return type(self)(list(self.conditions), list(self.params))
+
+
+def _held_key(table: str, column: str) -> str:
+    """Return the SQL of the key the index holds for the one asked for (``_held``).
+
+    The same key, else the one of its provider and name under another scope: a
+    producer that renames ``xx.cmems.latest`` to ``eu.cmems.latest`` leaves the
+    links and calls kept before with the old key (Nogat DAT-2.2).
+    """
+    return (
+        f"coalesce((SELECT {column} FROM {table} WHERE {column} = ? LIMIT 1),"
+        f" (SELECT {column} FROM {table}"
+        f" WHERE substr({column}, instr({column}, '.')) = ? LIMIT 1))"
+    )
+
+
+_IN_SEGMENT = f"g.segment = {_held_key('segments', 'segment')}"
+_DATASET = _held_key("series_catalogs", "dataset")
 
 
 @dataclass(frozen=True, slots=True)
@@ -681,10 +702,13 @@ class IndexQueries:
                 " v.nodata AS nodata, v.native_crs AS native_crs,"
                 " v.has_meta AS has_meta, v.is_box AS is_box,"
                 " v.min_lon AS min_lon, v.min_lat AS min_lat,"
-                " v.max_lon AS max_lon, v.max_lat AS max_lat, sh.wgs84 AS wgs84"
+                " v.max_lon AS max_lon, v.max_lat AS max_lat, sh.wgs84 AS wgs84,"
+                " json_extract(sc.raw, '$.extra.units') AS value_units,"
+                " json_extract(sc.raw, '$.extra.zero_pixels') AS zero_pixels"
                 " FROM versions v JOIN slots s ON s.id = v.slot_id"
                 " JOIN segments g ON g.id = s.segment_id"
                 " LEFT JOIN version_shapes sh ON sh.version_id = v.id"
+                " LEFT JOIN version_sidecars sc ON sc.version_id = v.id"
                 " WHERE v.store_id = ? AND v.path = ?",
                 (_store_id(stores, store), path),
             ).fetchone()
@@ -694,6 +718,7 @@ class IndexQueries:
         footprint = None
         if row["location"] == "footprint":
             footprint = _outline(row)
+        units = row["value_units"]  # an object is given as JSON text
         return VersionDetail(
             store=store,
             slot=row["slot_path"],
@@ -717,6 +742,12 @@ class IndexQueries:
             native_crs=row["native_crs"],
             footprint=footprint,
             has_meta=bool(row["has_meta"]),
+            values=RasterValues.of_extra(
+                json.loads(units)
+                if isinstance(units, str) and units.startswith("{")
+                else None,
+                row["zero_pixels"],
+            ),
         )
 
     def sidecar(self, store: str, path: str) -> dict[str, object] | None:
@@ -947,7 +978,7 @@ class IndexQueries:
                 max_lat,
             )
             if segment is not None:
-                where.add("g.segment = ?", segment)
+                where.add(_IN_SEGMENT, *_held(segment))
             if product is not None:
                 where.add("s.product = ?", product)
             rows = connection.execute(
@@ -993,7 +1024,7 @@ class IndexQueries:
             where.add("s.product = ?", product)
             where.add("v.state = 'present'")
             if segment is not None:
-                where.add("g.segment = ?", segment)
+                where.add(_IN_SEGMENT, *_held(segment))
             source = "versions v"
             shapes = ", NULL AS wgs84, NULL AS native"
             if bbox is not None:
@@ -1067,7 +1098,7 @@ class IndexQueries:
             if query.product is not None:
                 where.add("s.product = ?", query.product)
             if query.segment is not None:
-                where.add("g.segment = ?", query.segment)
+                where.add(_IN_SEGMENT, *_held(query.segment))
             if query.since is not None:
                 where.add("v.indexed_at >= ?", _utc_text(query.since))
             if query.project is not None:
@@ -1139,7 +1170,7 @@ class IndexQueries:
             )
             where.add("v.state = 'present'")
             if segment is not None:
-                where.add("g.segment = ?", segment)
+                where.add(_IN_SEGMENT, *_held(segment))
             rows = connection.execute(
                 "SELECT v.path, s.path, g.segment, g.producer FROM versions v"
                 " JOIN slots s ON s.id = v.slot_id"
@@ -1661,7 +1692,7 @@ class IndexQueries:
             where.add("s.provider = ?", provider)
             where.add("s.code = ?", code)
             if dataset is not None:
-                where.add("s.dataset = ?", dataset)
+                where.add(f"s.dataset = {_DATASET}", *_held(dataset))
             return _series_coverage(
                 connection,
                 stores,
@@ -2205,6 +2236,8 @@ class IndexQueries:
         year: int | None,
         survey_works: Sequence[str],
         vertical_crs: Sequence[str] = (),
+        file_names: Sequence[str] = (),
+        segment: str | None = None,
     ) -> frozenset[str]:
         """Return the units of which a store holds a version of a dataset.
 
@@ -2214,9 +2247,12 @@ class IndexQueries:
         one of ``survey_works``; ``None`` and an empty ``survey_works`` ask
         for any (the store badge of an availability combination, SPEC 6.4).
         ``vertical_crs``: the codes its height system may have, empty for any; a
-        version whose sidecar names none counts.
+        version whose sidecar names none counts. ``file_names``: the files of those
+        works at the source; a version whose sidecar names no survey work (LAZ tiles
+        written before Kartograf recorded it) counts when its file is one of them.
         A version's ``campaign`` is the producer's own id of its file and is
-        never compared: a source's report does not know it.
+        never compared: a source's report does not know it. ``segment``: only
+        versions of this segment.
         """
         if not units:
             return frozenset()
@@ -2230,7 +2266,15 @@ class IndexQueries:
                 where.add("v.data_year = ?", year)
             if survey_works:
                 where.add(
-                    f"v.survey_work_id IN ({_IDS})", json.dumps(list(survey_works))
+                    f"(v.survey_work_id IN ({_IDS})"
+                    f" OR v.survey_work_id IS NULL AND s.name IN ({_IDS}))",
+                    json.dumps(list(survey_works)),
+                    json.dumps(list(file_names)),
+                )
+            if segment is not None:
+                where.add(
+                    "s.segment_id IN (SELECT id FROM segments WHERE segment = ?)",
+                    segment,
                 )
             if vertical_crs:
                 where.add(
@@ -2292,7 +2336,7 @@ class IndexQueries:
             where.add("s.store_id = ?", store_id)
             where.add("s.product = ?", product)
             if segment is not None:
-                where.add("g.segment = ?", segment)
+                where.add(_IN_SEGMENT, *_held(segment))
             held = {
                 row[0]
                 for row in connection.execute(
@@ -2599,6 +2643,16 @@ def _pin_command(call: str | None, refusal: str | None) -> PinCommand:
     return "unknown" if refusal is None else "not_rebuildable"
 
 
+def _held(key: str) -> tuple[str, str | None]:
+    """Return the parameters of ``_IN_SEGMENT`` and ``_DATASET`` for a key asked for.
+
+    The key, and its provider and name with the dot before them; ``None`` for a
+    text that is no key ``<scope>.<provider>.<name>``, such as Kartograf's segment.
+    """
+    scope, dot, rest = key.partition(".")
+    return key, f".{rest}" if dot and "." in rest and "/" not in key else None
+
+
 def _call(text: str) -> CommandCall:
     """Read a call as ``version_calls.call`` keeps it."""
     data = json.loads(text)
@@ -2669,7 +2723,7 @@ def _where(
     if filters.product is not None:
         where.add("s.product = ?", filters.product)
     if filters.segment is not None:
-        where.add("g.segment = ?", filters.segment)
+        where.add(_IN_SEGMENT, *_held(filters.segment))
     if filters.country is not None:
         where.add("s.country = ?", filters.country)
     if filters.unit is not None:
@@ -2904,8 +2958,8 @@ def _station_where(query: StationQuery, stores: Mapping[int, str]) -> _Where:
     text = (query.q or "").strip()
     if text:
         _station_search(where, text)
-    dataset = () if query.dataset is None else (query.dataset,)
-    in_dataset = "" if query.dataset is None else " AND x.dataset = ?"
+    dataset = () if query.dataset is None else _held(query.dataset)
+    in_dataset = "" if query.dataset is None else f" AND x.dataset = {_DATASET}"
     if query.dataset is not None:
         where.add(f"EXISTS (SELECT 1 FROM {_STATION_SERIES}{in_dataset})", *dataset)
     for name in query.variables:
@@ -3085,6 +3139,8 @@ def _station(
         gauge_zero_m=row["gauge_zero_m"],
         river_km=row["river_km"],
         elevation_m=row["elevation_m"],
+        gauge_zero_vertical_crs=row["gauge_zero_vertical_crs"],
+        vertical_crs=row["vertical_crs"],
         catalog=row["catalog"],
         catalog_version=row["catalog_version"],
         catalog_attribution=row["catalog_attribution"],
@@ -3266,7 +3322,8 @@ def _covered(
         )
     }
     where = _Where()
-    where.add("s.dataset = ?", query.dataset)
+    if query.dataset is not None:
+        where.add(f"s.dataset = {_DATASET}", *_held(query.dataset))
     where.add(_SERIES_OF_STATIONS, json.dumps(sorted(ids)))
     where.add(
         f"(s.variable IN ({_IDS}) OR s.variable_key IN ({_IDS}))",
@@ -3318,7 +3375,7 @@ def _stations_coverage(
     where = _Where()
     where.add(_SERIES_OF_STATIONS, json.dumps([row["id"] for row in rows]))
     if query.dataset is not None:
-        where.add("s.dataset = ?", query.dataset)
+        where.add(f"s.dataset = {_DATASET}", *_held(query.dataset))
     return _series_coverage(
         connection,
         stores,
