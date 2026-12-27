@@ -746,18 +746,22 @@ function AreaValue({ area }) {
   </span>`;
 }
 
-/** Count all files intersecting the area, independently of the project's pins. */
+/**
+ * Count all files intersecting the area, independently of the project's pins.
+ * The numbers come after the card, whose buttons stand below: until then the
+ * line has its words and height, so that no button moves under a press.
+ */
 function AreaHoldings({ areaId }) {
   const slots = useResource(
     (signal) => listSlots({ area_id: areaId, limit: 1 }, { signal }),
     [areaId],
   );
   if (slots.error) return html`<${ProblemView} problem=${slots.error.problem} compact />`;
-  if (!slots.data) return html`<span class="pc-area-holdings"><${Spinner} /></span>`;
-  const { footprint, country } = slots.data.groups;
-  return html`<span class="pc-area-holdings">${t(L.card.area_files, {
-    footprint: count(footprint, T.common.units.files),
-    country: count(country, T.common.units.files),
+  const groups = slots.data?.groups;
+  const files = (n) => (groups ? count(n, T.common.units.files) : `… ${T.common.units.files[2]}`);
+  return html`<span class="pc-area-holdings" aria-busy=${groups ? null : "true"}>${t(L.card.area_files, {
+    footprint: files(groups?.footprint),
+    country: files(groups?.country),
   })}</span>`;
 }
 
@@ -1234,7 +1238,9 @@ function PlanCalls({ producer, calls, group, onUncall }) {
 
 /**
  * A call of a plan group as the producer's command line (`POST
- * /commands/format`), its command and options while the line is not known.
+ * /commands/format`), its command and options when the producer refuses it.
+ * Until the answer the line is written from the options, as long as the
+ * producer's, so that the sets below do not move under a press.
  */
 function Command({ producer, call }) {
   const formatted = useResource(
@@ -1244,9 +1250,10 @@ function Command({ producer, call }) {
   );
   const line = formatted.data?.line ?? null;
   const options = Object.entries(call.options);
+  const awaited = !line && !formatted.error;
   return html`<div class="cmd pc-cmd">
-    ${line
-      ? html`<code>${line}</code>`
+    ${line || awaited
+      ? html`<code aria-busy=${awaited ? "true" : null}>${line ?? draftLine(producer, call)}</code>`
       : html`<code>
           <span class="pc-cmd-name">${producer} ${call.command}</span>
           ${options.map(
@@ -1258,6 +1265,15 @@ function Command({ producer, call }) {
     <${CopyButton} text=${line ?? JSON.stringify({ command: call.command, options: call.options })}
       label=${L.card.copy_command} />
   </div>`;
+}
+
+/** A call's line as its producer's most likely is, until `POST /commands/format` answers. */
+function draftLine(producer, call) {
+  const flags = Object.entries(call.options).map(([name, value]) => {
+    const flag = `--${name.replaceAll("_", "-")}`;
+    return value === true ? flag : `${flag} ${value}`;
+  });
+  return [producer, call.command, ...flags].join(" ");
 }
 
 /** The requests that chose a set's versions from the store, in words. */

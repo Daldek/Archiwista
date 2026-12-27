@@ -31,6 +31,7 @@ on the card at once; the person it is shared with sees it too. With
 import hashlib
 import os
 import re
+import time
 import zipfile
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -39,7 +40,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Locator, Page, Route, expect
 
 from archiwista.areas import area_id
 from archiwista.auth import access_key
@@ -79,6 +80,8 @@ CHANGED = "projekt zmieniony po eksporcie — wygeneruj ponownie"
 NO_WRITE = "Eksport zapisuje tylko właściciel projektu albo administrator."
 SCREENSHOTS = "ARCHIWISTA_SCREENSHOTS"
 LOCAL = "Wodowskaz"
+# How long the page has to ask for what its card shows late.
+ANSWERS_S = 30.0
 OFFLINE = "Tryb offline: sprawdzanie, przepinanie i przywracanie potrzebują sieci."
 NO_GROUPS = "Projekt nie ma zestawów przypiętych wersji."
 NO_MISSING = "Zestaw nie ma brakujących wersji."
@@ -456,6 +459,51 @@ def test_verify_runs_offline_and_marks_each_pin_while_network_jobs_say_why(
     # Assert
     expect(page).to_have_url(re.compile(f"view=map.*area_id={area}"))
     tab.assert_clean()
+
+
+def test_a_late_answer_moves_no_button_from_under_a_press(
+    serve: Serve, engine_tab: Tab, tmp_path: Path
+) -> None:
+    """The numbers of the area and the sets' commands come while a button is pressed.
+
+    The button then stood elsewhere at the release: the browser gave the click to
+    what lay between the buttons, and „Weryfikuj” started nothing.
+    """
+    # Arrange: the card is shown, the two kinds of answers are held.
+    page = engine_tab.page
+    _, served = served_store(serve, tmp_path, with_area)
+    open_projects(page, served, served.token_url(), PROJECT)
+    engine_tab.settle()
+    held: list[Route] = []
+    for late in ("**/api/v1/slots?area_id=*", "**/api/v1/commands/format"):
+        page.route(late, lambda route: held.append(route))
+    page.goto(f"{served.base}/?view=projects&project={PROJECT}")
+    panel = page.get_by_role("complementary", name="Projekt")
+    verify = panel.get_by_role("button", name="Weryfikuj")
+    sets = panel.locator(".pc-groups .btn")
+    expect(verify).to_be_enabled()
+    expect(panel.locator(".pc-cmd")).to_have_count(3)
+    expect(panel.get_by_text("Projekt nie ma eksportów.")).to_be_visible()
+    deadline = time.monotonic() + ANSWERS_S
+    while len(held) < 4:  # the area's files and the commands of three sets
+        assert time.monotonic() < deadline, held
+        page.wait_for_timeout(50)
+    before = [verify.bounding_box(), *(button.bounding_box() for button in sets.all())]
+
+    # Act: press, let the answers come, release.
+    verify.hover()
+    page.mouse.down()
+    for route in held:
+        route.continue_()
+    expect(panel.locator(".pc-area-holdings")).to_contain_text("0 plików z obrysem")
+    engine_tab.settle()
+    after = [verify.bounding_box(), *(button.bounding_box() for button in sets.all())]
+    page.mouse.up()
+
+    # Assert
+    expect(panel.locator(".job-status")).to_contain_text("Wersje: 3")
+    assert after == before
+    engine_tab.assert_clean()
 
 
 def test_group_jobs_say_why_they_wait_check_and_repin_mark_the_pins(
