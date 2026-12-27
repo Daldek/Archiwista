@@ -669,6 +669,39 @@ def test_group_jobs_say_why_they_wait_check_and_repin_mark_the_pins(
     tab.assert_clean()
 
 
+def test_many_questions_to_the_source_wait_for_a_confirmation(
+    serve: Serve, tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """201 calls: the check says how many, „Zapytaj mimo to” asks."""
+    # Arrange
+    page = tab.page
+    stations = [str(150160180 + number) for number in range(201)]
+    files = {f"hydro/{station}/2024.csv": f"{station}\n" for station in stations}
+    served, _, project = standin_project(serve, tmp_path, page, files)
+    pin_files(page, project, LOCAL, *files)
+    panel = project_card(page, served, project)
+    status = panel.locator(".job-status")
+    ask = panel.get_by_role("button", name="Zapytaj mimo to")
+
+    # Act
+    panel.get_by_role("button", name="Sprawdź aktualizacje", exact=True).first.click()
+
+    # Assert: nothing was asked; the number and the way on.
+    expect(status).to_contain_text(f"Zestaw „{LOCAL}” zapytałby źródło 201 razy")
+    (refused,) = jobs_of(page, "project_check")
+    assert refused["error"]["details"]["count"] == 201
+
+    # Act
+    ask.click()
+
+    # Assert
+    expect(status).to_contain_text("Wersje: 201")
+    expect(ask).to_have_count(0)
+    confirmed = jobs_of(page, "project_check")[0]
+    assert confirmed["params"]["many_questions"] is True
+    tab.assert_clean()
+
+
 def test_a_plan_of_a_set_changed_since_its_check_is_refused_on_the_card(
     serve: Serve, tab: Tab, tmp_path: Path, standin: ModuleType
 ) -> None:
