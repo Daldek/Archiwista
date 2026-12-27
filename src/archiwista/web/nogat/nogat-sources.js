@@ -1,7 +1,8 @@
 // Nogat GUI kit: the providers' lines on screen (DEV-20.5, DEV-20.7, ECO-064, ECO-068).
 // <nogat-sources attribution='[…]' terms-notice='[…]'> once per
 // view: a compact strip with the lines the providers require on the product (S, P, PS,
-// PP) and the short forms CK, WK, GK, SK and ZK of C, W, G, SG and Z, each once in the
+// PP) and the short forms CK, WK, GK, SK and ZK of C, W, G, SG and Z (GK and ZK also of GO
+// and ZO, the lines of files as published), each once in the
 // order of DEV-20.4, and the button „Źródła i warunki”, which opens a dialog with every
 // line. `attribution` and `terms-notice` hold JSON arrays, the API's
 // `attribution` and `terms_notice`; the properties `attribution` and `termsNotice` take the
@@ -31,16 +32,18 @@ export const LINES = {
   W: "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej (wytworzono `<period>`, pozyskano `<date>`), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
   WK: "Źródło: PIG-PIB, CC BY 4.0",
   WP: "Dane PIG-PIB zostały przetworzone",
+  GO: "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, `<products>` (wytworzono `<period>`, pozyskano `<date>`); pliki w postaci opublikowanej przez GUGiK, bez zmian",
   G: "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, `<products>` (wytworzono `<period>`, pozyskano `<date>`); dane przetworzone",
   GK: "Źródło: GUGiK (`<products>`)",
   SG: "Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
   SK: "Źródło: ISRIC SoilGrids, CC BY 4.0",
+  ZO: "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), `<products>` (pozyskano `<date>`), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); pliki w postaci opublikowanej przez ČÚZK, bez zmian",
   Z: "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), `<products>` (pozyskano `<date>`), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
   ZK: "Źródło: ČÚZK, CC BY 4.0",
 };
 
 /** The full lines shown on screen, in the order of DEV-20.4, and the line each is shown as. */
-const SCREEN = { S: "S", P: "P", PS: "PS", PP: "PP", C: "CK", W: "WK", G: "GK", SG: "SK", Z: "ZK" };
+const SCREEN = { S: "S", P: "P", PS: "PS", PP: "PP", C: "CK", W: "WK", GO: "GK", G: "GK", SG: "SK", ZO: "ZK", Z: "ZK" };
 
 const LICENCE = "https://creativecommons.org/licenses/by/4.0/";
 
@@ -153,34 +156,39 @@ function declared(value) {
 
 /**
  * The lines of the strip found among the full lines, in the order of DEV-20.4: the mark of
- * each full line shown and the text it is shown as, C, W, G, SG and Z in their short forms.
- * The lines of one mark give one short form whose values join theirs with „, ”, each once,
- * so every G of the view gives one GK naming all their products.
+ * each full line shown and the text it is shown as, C, W, GO, G, SG, ZO and Z in their short
+ * forms. The lines of one short form give it once, its values joining theirs with „, ”, each
+ * once, so every GO and G of the view gives one GK naming all their products.
  *
  * @param {string[]} attribution the full lines a product carries
  * @returns {{mark: string, shown: string, text: string}[]} the lines of the strip
  */
 function onScreen(attribution) {
-  const found = [];
+  const found = new Map();
   for (const [mark, shown] of Object.entries(SCREEN)) {
     const matches = attribution.map((line) => PATTERNS[mark].exec(line)).filter(Boolean);
     if (!matches.length) continue;
+    const same = found.get(shown);
+    if (same) same.matches.push(...matches);
+    else found.set(shown, { mark, matches });
+  }
+  return [...found].map(([shown, { mark, matches }]) => {
     const text = LINES[shown].replace(VALUE, (_, name) =>
       [...new Set(matches.flatMap((match) => match.groups[name].split(", ")))].join(", "),
     );
-    found.push({ mark, shown, text });
-  }
-  return found;
+    return { mark, shown, text };
+  });
 }
 
 /**
  * The marks of the full lines shown on screen, in the order of DEV-20.4; a line other than
- * S, P, PS, PP, C, W, G, SG and Z (M, CP, WP, another provider's) stays in the dialog
+ * S, P, PS, PP, C, W, GO, G, SG, ZO and Z (M, CP, WP, another provider's) stays in the dialog
  * unless the GUI declares it for the strip (`screen-lines`), which this function does not
  * read.
  *
  * @param {string[]} attribution the full lines a product carries
- * @returns {string[]} the marks, C, W, G, SG and Z standing for their short forms
+ * @returns {string[]} the marks, C, W, GO, G, SG, ZO and Z standing for their short forms, one
+ *   mark for each
  */
 export function screenMarks(attribution) {
   return onScreen(attribution).map(({ mark }) => mark);
