@@ -15,7 +15,8 @@ from typing import Any
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_project_card import PROJECT, call, with_area
+from tests.e2e.test_acceptance_v03 import call
+from tests.e2e.test_project_card import PROJECT, with_area
 from tests.e2e.test_projects_view import open_projects, served_store
 from tests.fixtures.browser import Served, Tab
 
