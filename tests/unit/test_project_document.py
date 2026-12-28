@@ -206,7 +206,7 @@ BROKEN: list[tuple[Change, str, str]] = [
     (lambda d: _plan(d).pop("pins"), "/groups/0/pins", "required"),
     (
         lambda d: _local(d).update(
-            pins=[{**PIN, "version": f"v/{index}.asc"} for index in range(10_001)]
+            pins=[{**PIN, "version": f"v/{index}.asc"} for index in range(60_001)]
         ),
         "/groups/1/pins",
         "pins",

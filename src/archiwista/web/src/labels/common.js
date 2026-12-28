@@ -19,8 +19,10 @@ export const common = {
     remove: "Usuń",
     change: "Zmień",
     skip: "Pomiń",
+    show_more: "Pokaż więcej",
   },
   loading: "Ładowanie…",
+  and_more: "i {count} więcej",
   empty: "–",
   yes: "tak",
   no: "nie",
@@ -53,6 +55,7 @@ export const common = {
     project_check: "sprawdzenie projektu",
     project_repin: "przepięcie zestawu projektu",
     project_restore: "przywrócenie projektu",
+    project_export: "eksport projektu",
   },
   job_state: {
     queued: "w kolejce",

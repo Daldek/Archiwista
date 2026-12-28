@@ -18,6 +18,7 @@ import { pins } from "../labels/pins.js";
 import { Link, useRoute } from "../router.js";
 import {
   CopyButton,
+  Fragment,
   html,
   Icon,
   loadStylesheet,
@@ -259,6 +260,9 @@ export function StaleNote({ stores }) {
   </div>`;
 }
 
+// Most problems drawn at once: a store unplugged makes one of every pinned file.
+const SHOWN_ISSUES = 100;
+
 /**
  * Problems with what is wrong, how to fix it, the technical values and links
  * to the file card or the project concerned.
@@ -269,10 +273,13 @@ export function StaleNote({ stores }) {
  *   `currentSlot` or `currentProject`, where the list already is; `empty`
  *   shows „Brak problemów” for an empty list.
  */
-export function IssueList({ issues, store, currentSlot, currentProject, empty = true }) {
+export function IssueList({
+  issues, total = issues.length, store, currentSlot, currentProject, empty = true,
+}) {
   if (!issues.length) return empty ? html`<p class="faint">${L.issues.none}</p>` : null;
+  const shown = issues.slice(0, SHOWN_ISSUES);
   return html`<ul class="issues">
-    ${issues.map(
+    ${shown.map(
       (issue, index) => html`<li key=${`${issue.code}:${issue.path}:${index}`} class="issue">
         <p class="issue-message"><${Icon} name="alert" size=${14} /><span>${issue.message}</span></p>
         <p class="issue-fix"><b>${L.issues.fix}</b>${" "}${issue.instruction}</p>
@@ -293,7 +300,10 @@ export function IssueList({ issues, store, currentSlot, currentProject, empty = 
         </div>
       </li>`,
     )}
-  </ul>`;
+  </ul>
+  ${total > shown.length
+    ? html`<p class="faint">${t(T.common.and_more, { count: int(total - shown.length) })}</p>`
+    : null}`;
 }
 
 function issueFound(issue) {
@@ -326,6 +336,53 @@ export function distinctNotices(notices) {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
+  });
+}
+
+// Notices of one kind shown at once: a download may send one of each of 780 sheets.
+const NOTICES_SHOWN = 3;
+// Files of a download listed at once; a longer list is folded whole.
+const FILES_SHOWN = 20;
+
+/** A folded list of many lines, drawn only while it is open. */
+function Folded({ title, children }) {
+  const [open, setOpen] = useState(false);
+  return html`<details onToggle=${(event) => setOpen(event.currentTarget.open)}>
+    <summary>${title}</summary>
+    ${open ? children() : null}
+  </details>`;
+}
+
+/**
+ * The items of a list of notices: the notices of one kind (the same `level`
+ * and `code`) together, the first ones shown and the rest folded.
+ *
+ * @param {{notices: Array<{level: string, code: string, message: string}>}} props
+ */
+export function NoticeItems({ notices }) {
+  const kinds = new Map();
+  for (const notice of notices) {
+    const key = `${notice.level} ${notice.code}`;
+    const kind = kinds.get(key);
+    if (kind) kind.push(notice);
+    else kinds.set(key, [notice]);
+  }
+  const item = (notice) => html`<li key=${notice.message} class=${notice.level}>
+    <${Tech} value=${notice.code}>${notice.message}</${Tech}></li>`;
+  return [...kinds].map(([key, kind]) => {
+    // A fold of one line would hide it for nothing.
+    const shown = kind.length > NOTICES_SHOWN + 1 ? NOTICES_SHOWN : kind.length;
+    const more = kind.length - shown;
+    return html`<${Fragment} key=${key}>
+      ${kind.slice(0, shown).map(item)}
+      ${more
+        ? html`<li class=${kind[0].level}>
+            <${Folded} title=${t(L.job.more_notices, { count: int(more), notices: plural(more, L.job.notice_forms) })}>
+              ${() => html`<ul>${kind.slice(shown).map(item)}</ul>`}
+            </${Folded}>
+          </li>`
+        : null}
+    </${Fragment}>`;
   });
 }
 
@@ -460,10 +517,7 @@ function JobEventsView({ events, summary, kind }) {
     ${events.notices.length
       ? html`<div class="job-notices">
           <span class="section-title">${L.job.notices}</span>
-          <ul>${events.notices.map(
-            (notice, index) => html`<li key=${index} class=${notice.level}>
-              <${Tech} value=${notice.code}>${notice.message}</${Tech}></li>`,
-          )}</ul>
+          <ul><${NoticeItems} notices=${events.notices} /></ul>
         </div>`
       : null}
     ${SUMMARY_STATES.has(events.state) ? summary(events) : null}
@@ -600,19 +654,22 @@ export function downloadSummary(events) {
   const named = calls
     .map((call, place) => ({ ...call, place }))
     .filter((call) => call.status === "failed" || call.status === "skipped");
+  const list = () => html`<ul class="job-files" aria-label=${L.job.download_files_title}>${result.files.map(
+    (file) => html`<li key=${`${file.call}/${file.path}`}>
+      <${Tech} value=${[["version_path", file.version_path ?? "–"], ["sha256", file.sha256]]}><span class="mono">${file.path}</span></${Tech}>
+      <${Badge} level=${DOWNLOAD_FILE_LEVELS[file.status] ?? "plain"}>${statuses[file.status] ?? file.status}</${Badge}>
+      <span class="faint tabular">${size(file.size_bytes)}</span>
+    </li>`,
+  )}</ul>`;
   return html`<div class="job-download">
     <p class="job-summary">${t(L.job.download_files, { files: int(files), counts: counts.join(", "), failed: int(result.failed) })}</p>
     <${TakenList} taken=${result.taken ?? []} />
     ${result.pin ? html`<${PinResult} pin=${result.pin} />` : null}
-    ${result.files.length
-      ? html`<ul class="job-files" aria-label=${L.job.download_files_title}>${result.files.map(
-          (file) => html`<li key=${`${file.call}/${file.path}`}>
-            <${Tech} value=${[["version_path", file.version_path ?? "–"], ["sha256", file.sha256]]}><span class="mono">${file.path}</span></${Tech}>
-            <${Badge} level=${DOWNLOAD_FILE_LEVELS[file.status] ?? "plain"}>${statuses[file.status] ?? file.status}</${Badge}>
-            <span class="faint tabular">${size(file.size_bytes)}</span>
-          </li>`,
-        )}</ul>`
-      : null}
+    ${result.files.length > FILES_SHOWN
+      ? html`<${Folded} title=${L.job.download_files_title}>${list}</${Folded}>`
+      : result.files.length
+        ? list()
+        : null}
     ${failed.length
       ? html`<div class="job-failed">
           <span class="section-title">${L.job.download_failed}</span>

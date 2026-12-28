@@ -72,7 +72,7 @@ def start(
         sees, or the index keeps no area ``area_id``.
     """
     known_store(settings, store)
-    if project is not None and queries.project(project, visible=visible) is None:
+    if project is not None and queries.project_ref(project, visible=visible) is None:
         raise NotFoundError(message("project.not_found", project=project))
     if area_id is not None and queries.area(area_id) is None:
         raise NotFoundError(message("api.area_unknown", area=area_id))

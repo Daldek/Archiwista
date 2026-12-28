@@ -57,6 +57,7 @@
 
 import {
   addProjectGroup,
+  CARD_PINS,
   closeGroup,
   createProject,
   deleteProject,
@@ -123,6 +124,7 @@ import { ProjectActivity } from "./project-activity.js";
 import { ProjectExports } from "./project-exports.js";
 import { ProjectPlan } from "./project-plan.js";
 import {
+  AskMany,
   closeReasons,
   groupJobReason,
   JobButton,
@@ -135,6 +137,7 @@ import {
   reasonId,
   useProjectJobs,
 } from "./project-jobs.js";
+import { useGroupPins } from "./group-pins.js";
 import { SharingDialog } from "./sharing.js";
 
 await loadCardStyles();
@@ -150,6 +153,8 @@ const SHOWN_CALLS = 3;
 const DIGEST_SHOWN = 12;
 // The pins „Usuń polecenie” names before „i N więcej”.
 const SHOWN_PINS = 10;
+// The problems of a pin (`missing_pins` counts them).
+const PIN_PROBLEMS = new Set(["missing_pin", "pin_sha256_mismatch"]);
 
 /**
  * The Projects view (route `projects`).
@@ -595,7 +600,7 @@ function StoreField({ id, producer, value, current, problem, onChange }) {
 
 function ProjectCard({ id, onChanged, onDeleted }) {
   const cardId = useId();
-  const resource = useResource((signal) => getProject(id, { signal }), [id]);
+  const resource = useResource((signal) => getProject(id, { pins: CARD_PINS, signal }), [id]);
   const [editing, setEditing] = useState(false);
   const [done, setDone] = useState(null);
   const [sharing, setSharing] = useState(false);
@@ -656,7 +661,11 @@ function ProjectCard({ id, onChanged, onDeleted }) {
         why=${check.why} base=${whyId} onClick=${() => jobs.start("check", check.groups)} />
     </div>
     <${ReasonList} base=${whyId} reasons=${[why, verify.why, check.why, ...groupReasons]} />
-    <${JobStatus} job=${jobs.job} summary=${(events) => projectJobSummary(events, jobs.job.kind)} />
+    ${jobs.job.kind === "project_export"
+      ? null
+      : html`<${JobStatus} job=${jobs.job}
+          summary=${(events) => projectJobSummary(events, jobs.job.kind)} />`}
+    ${jobs.askMany ? html`<${AskMany} onAsk=${jobs.askMany} />` : null}
     ${editing
       ? html`<${EditProject} card=${card} onClose=${() => setEditing(false)}
           onChanged=${changed}
@@ -671,13 +680,14 @@ function ProjectCard({ id, onChanged, onDeleted }) {
       : null}
     ${card.problems.length
       ? html`<section class="det-sec">
-          <h3 class="section-title">${count(card.problems.length, T.common.units.problems)}</h3>
-          <${IssueList} issues=${card.problems} currentProject=${card.project} />
+          <h3 class="section-title">${count(problemCount(card), T.common.units.problems)}</h3>
+          <${IssueList} issues=${card.problems} total=${problemCount(card)}
+            currentProject=${card.project} />
         </section>`
       : null}
     <${Groups} card=${card} jobs=${jobs} context=${context} why=${why} base=${whyId}
       onChanged=${changed} />
-    <${ProjectExports} card=${card}>
+    <${ProjectExports} card=${card} jobs=${jobs}>
       <${OwnData} key=${card.project} project=${card.project} round=${folderRound} />
       <${ProjectActivity} card=${card} />
     </${ProjectExports}>
@@ -697,6 +707,12 @@ function ProjectCard({ id, onChanged, onDeleted }) {
           onDeleted=${() => onDeleted(card.name)} />`
       : null}
   </article>`;
+}
+
+/** A project's problems: its own and every pin's, of which the card lists the first. */
+function problemCount(card) {
+  const own = card.problems.filter((item) => !PIN_PROBLEMS.has(item.code));
+  return own.length + card.missing_pins;
 }
 
 /** The project's directory, stores, area, creation and reading of its file. */
@@ -918,14 +934,15 @@ function Group({ group, jobs, context, base, write, ask, closing, refused, onClo
   const change = write && open;
   const { name, origin } = group;
   // An empty set in the making has no origin to tell yet.
-  const told = group.pins.length > 0 || origin.kind === "plan" || origin.selections?.length;
-  const remove = () => ask({ kind: "remove", group: name, count: group.pins.length });
+  const { total } = group.counts;
+  const told = total > 0 || origin.kind === "plan" || origin.selections?.length;
+  const remove = () => ask({ kind: "remove", group: name, count: total });
   return html`<li class="pc-group">
     <div class="pc-group-head">
       <b>${name}</b>
       ${told ? html`<${Origin} origin=${origin} />` : null}
       <${SetState} group=${group} />
-      <span class="faint">${count(group.pins.length, L.card.pin_count)}</span>
+      <span class="faint">${count(total, L.card.pin_count)}</span>
     </div>
     ${group.digest_state === "mismatch"
       ? html`<p class="hint warn pc-set-warn" role="note"><${Icon} name="alert" size=${14} />
@@ -935,7 +952,7 @@ function Group({ group, jobs, context, base, write, ask, closing, refused, onClo
       closing=${closing} onCloseSet=${change ? onCloseSet : null}
       onReopen=${write && !open ? () => ask({ kind: "reopen", group: name }) : null}
       onRemove=${write ? remove : null} />
-    ${change && group.pins.length
+    ${change && total
       ? html`<p class="faint pc-set-advice">${PIN.close_advice}</p>`
       : null}
     ${refused ? html`<${ProblemView} problem=${refused} compact />` : null}
@@ -944,7 +961,7 @@ function Group({ group, jobs, context, base, write, ask, closing, refused, onClo
           onUncall=${change ? (call) => ask(uncalling(group, call)) : null} />`
       : null}
     <${Selections} selections=${origin.selections ?? []} />
-    <${PinList} pins=${group.pins} group=${name} plan=${origin.kind === "plan"}
+    <${PinList} project=${context.card.project} group=${group} plan=${origin.kind === "plan"}
       marks=${jobs.marks}
       onUnpin=${change ? (pin) => ask({ kind: "unpin", group: name, pin }) : null} />
   </li>`;
@@ -952,15 +969,15 @@ function Group({ group, jobs, context, base, write, ask, closing, refused, onClo
 
 /**
  * „Usuń polecenie” of a set's call, to ask: the pins only that call pinned
- * go; `pins` is null when the set holds a pin written before the sets had
+ * go (`count` of them, `pins` those the card gives); `pins` is null when the set holds a pin written before the sets had
  * states, which belongs to all its calls (the server refuses, saying why).
  */
 function uncalling(group, call) {
-  const known = group.pins.every((pin) => Array.isArray(pin.calls));
-  const pins = known
-    ? group.pins.filter((pin) => pin.calls.length === 1 && pin.calls[0] === call)
-    : null;
-  return { kind: "uncall", group: group.name, call, pins };
+  const gone = group.counts.only_call?.[call] ?? null;
+  const pins = gone === null
+    ? null
+    : group.pins.filter((pin) => pin.calls.length === 1 && pin.calls[0] === call);
+  return { kind: "uncall", group: group.name, call, pins, count: gone };
 }
 
 /**
@@ -978,7 +995,7 @@ function SetQuestion({ project, asking, onClose, onDone }) {
   return html`<${Modal} label=${asked.yes} onClose=${onClose}>
     <h2>${asked.yes}</h2>
     <p>${asked.text}</p>
-    ${asking.kind === "uncall" ? html`<${UncallPins} pins=${asking.pins} />` : null}
+    ${asking.kind === "uncall" ? html`<${UncallPins} pins=${asking.pins} total=${asking.count} />` : null}
     ${action.problem ? html`<${ProblemView} problem=${action.problem} compact />` : null}
     <div class="modal-actions">
       <button type="button" class="btn" disabled=${action.busy} onClick=${onClose}>
@@ -1041,13 +1058,13 @@ function question(project, asking) {
 }
 
 /** The pins „Usuń polecenie” unpins (`null`: the server decides); the files stay. */
-function UncallPins({ pins }) {
+function UncallPins({ pins, total }) {
   const kept = html`<p class="hint">${PIN.uncall_kept}</p>`;
   if (pins === null) return kept;
-  if (!pins.length) return html`<p>${PIN.uncall_no_pins}</p>${kept}`;
+  if (!total) return html`<p>${PIN.uncall_no_pins}</p>${kept}`;
   const shown = pins.slice(0, SHOWN_PINS);
-  const more = pins.length - shown.length;
-  return html`<p>${t(PIN.uncall_pins, { count: int(pins.length) })}</p>
+  const more = total - shown.length;
+  return html`<p>${t(PIN.uncall_pins, { count: int(total) })}</p>
     <ul class="pc-uncall-pins">
       ${shown.map(
         (pin) => html`<li key=${`${pin.producer}/${pin.version}`} class="mono">${pin.version}</li>`,
@@ -1297,12 +1314,14 @@ function Selections({ selections }) {
 }
 
 /**
- * A set's pins; in a set of the plan window those added by hand are marked.
+ * A set's pins, the first of a large one (`useGroupPins`); in a set of the plan window those added by hand are marked.
  * „Odepnij” at each (`onUnpin`, null: not offered).
  */
-function PinList({ pins, group, plan, marks, onUnpin }) {
-  if (!pins.length) return html`<p class="faint pc-no-pins">${L.card.no_pins}</p>`;
-  return html`<ul class="pc-pins" aria-label=${L.card.pins}>
+function PinList({ project, group: set, plan, marks, onUnpin }) {
+  const { pins, search, more } = useGroupPins(project, set);
+  const group = set.name;
+  if (!set.counts.total) return html`<p class="faint pc-no-pins">${L.card.no_pins}</p>`;
+  return html`${search}<ul class="pc-pins" aria-label=${L.card.pins}>
     ${pins.map(
       (pin) => html`<li key=${`${pin.producer}/${pin.version}`} class="pc-pin"
         data-version=${pin.version}>
@@ -1310,7 +1329,8 @@ function PinList({ pins, group, plan, marks, onUnpin }) {
           ? html`<${FileLink} store=${pin.store} slot=${pin.slot} version=${pin.version}
               title=${L.card.pin_open}>
               <${Icon} name="file" size=${13} /><span class="mono">${pin.label ?? pin.version}</span>
-            </${FileLink}>`
+            </${FileLink}>
+            ${search && pin.unit ? html`<span class="mono faint">${pin.unit}</span>` : null}`
           : html`<code class="path">${pin.version}</code>`}
         ${pin.state === "ok"
           ? html`<${Badge} level=${pin.is_current ? "info" : "plain"}>
@@ -1343,7 +1363,7 @@ function PinList({ pins, group, plan, marks, onUnpin }) {
           : null}
       </li>`,
     )}
-  </ul>`;
+  </ul>${more}`;
 }
 
 /**

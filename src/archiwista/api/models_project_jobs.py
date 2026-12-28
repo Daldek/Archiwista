@@ -18,7 +18,8 @@ from pydantic import (
     model_validator,
 )
 
-from archiwista.services.project_jobs import ProjectJobKind
+from archiwista.projects.exports import EXPORT_NAME_PATTERN, MAX_EXPORT_NAME_CHARS
+from archiwista.services.project_jobs import ExportOrder, ProjectJobKind
 
 # An example job id, 16 hexadecimal digits as the supervisor makes them.
 _JOB_ID = "8a41c0d29e7b5f13"
@@ -36,6 +37,7 @@ class ProjectJobRequest(BaseModel):
                 {"kind": "repin", "groups": ["NMT 2023"]},
                 {"kind": "repin", "groups": ["NMT 2023"], "plan_job": _JOB_ID},
                 {"kind": "restore"},
+                {"kind": "export", "name": "raba-2024", "zip": True},
             ]
         },
     )
@@ -49,7 +51,9 @@ class ProjectJobRequest(BaseModel):
             " pin the group anew; `restore`: download the missing pinned versions"
             " again in the producer's default mode. Both write the store, so they"
             " need `project.write` of the project and the role `store_writer` or"
-            " the setting `store_write_for_all`."
+            " the setting `store_write_for_all`. `export`: write the export `name`"
+            " as `POST /projects/{project}/exports` does, in the background, which"
+            " a large set needs: it copies every pinned file; `project.write`."
         )
     )
     groups: list[Annotated[str, Field(min_length=1)]] | None = Field(
@@ -80,6 +84,33 @@ class ProjectJobRequest(BaseModel):
         examples=[_JOB_ID],
     )
 
+    name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_EXPORT_NAME_CHARS,
+        pattern=EXPORT_NAME_PATTERN,
+        description=(
+            "`export` only, and required by it: the export's name, as `POST"
+            " /projects/{project}/exports` takes it."
+        ),
+        examples=["raba-2024"],
+    )
+    zip: bool = Field(
+        default=False,
+        description="`export` only: also write `<name>.zip` beside the export.",
+    )
+
+    many_questions: bool = Field(
+        default=False,
+        description=(
+            "`check`, `repin` and `restore`: ask the source more than 200 times, one"
+            " version after another, which may take hours. Without it such a job fails"
+            " at once (`409` `many_questions`, the number in `details.count`). The"
+            " sheets of the Polish NMT and NMPT are asked about together and do not"
+            " count; a job with `plan_job` needs none."
+        ),
+    )
+
     @field_validator("plan_job")
     @classmethod
     def _only_a_writing_job_confirms_a_plan(
@@ -98,3 +129,16 @@ class ProjectJobRequest(BaseModel):
         ):
             raise ValueError("a repin names exactly one group in groups")
         return self
+
+    @model_validator(mode="after")
+    def _only_an_export_has_a_name(self) -> Self:
+        """Refuse an export without its name, and another job with one or a ZIP."""
+        if self.kind == "export" and self.name is None:
+            raise ValueError("an export needs its name")
+        if self.kind != "export" and (self.name is not None or self.zip):
+            raise ValueError("only an export has a name and a zip")
+        return self
+
+    def export(self) -> ExportOrder | None:
+        """Return the export to write, ``None`` for another job."""
+        return None if self.name is None else ExportOrder(self.name, self.zip)

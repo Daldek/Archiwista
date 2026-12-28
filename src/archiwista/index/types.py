@@ -112,6 +112,8 @@ ROW_STATUSES: tuple[RowStatus, ...] = (
 )
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 200
+# Most pins of a group listed at once; a longer list is searched, not paged.
+MAX_GROUP_PINS_LIMIT = 1000
 MAP_FOOTPRINT_LIMIT = 5000
 DEFAULT_GRID_COLUMNS = 64
 MAX_GRID_COLUMNS = 512
@@ -1508,7 +1510,9 @@ class PinGroupRef:
     ``closed_at``, ``closed_by`` and ``pins_sha256`` are those of its
     closing, and ``digest_state`` compares that ``pins_sha256`` with the
     digest of the pins the file held when it was read (``ok``, ``mismatch``;
-    ``None`` without one).
+    ``None`` without one). ``counts`` describe every pin of the group when only
+    some were asked for (``IndexQueries.project``), else ``None``; ``not_ok``
+    are then its first pins that are missing or hold other content.
     """
 
     name: str
@@ -1522,6 +1526,49 @@ class PinGroupRef:
     closed_by: str | None = None
     pins_sha256: str | None = None
     digest_state: DigestState | None = None
+    counts: "PinCounts | None" = None
+    not_ok: tuple[ProjectPinRef, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PinCounts:
+    """What a group's pins say together, however many of them were read.
+
+    Attributes
+    ----------
+    total : int
+        Pins of the group.
+    size_bytes : int
+        Bytes of the pinned versions, as the pins name them.
+    states : dict[PinState, int]
+        Pins by their state in the index, every ``PinState`` named.
+    producers : tuple of str
+        Producers of the pins, sorted.
+    own_calls : int
+        Pins checked by their own call: a ``local`` group's, and those added by
+        hand to a ``plan`` group.
+    own_not_rebuildable : int
+        Those of ``own_calls`` whose call the producer cannot rebuild.
+    only_call : tuple of int or None
+        For each call of a ``plan`` group the pins only that call pinned; ``None``
+        for a ``local`` group and when a pin does not say its calls.
+    """
+
+    total: int
+    size_bytes: int
+    states: dict[PinState, int]
+    producers: tuple[str, ...]
+    own_calls: int
+    own_not_rebuildable: int
+    only_call: tuple[int, ...] | None
+
+
+@dataclass(frozen=True, slots=True)
+class GroupPinPage:
+    """Some pins of a group in the file's order, and how many match."""
+
+    total: int
+    items: tuple[ProjectPinRef, ...]
 
 
 @dataclass(frozen=True, slots=True)

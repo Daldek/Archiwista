@@ -41,7 +41,7 @@ runs pinned it. A call naming an area's GeoJSON names the project's
 
 import logging
 import unicodedata
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -399,7 +399,8 @@ def pin_local(
             data.setdefault("groups", []).append(target)
 
     document = change_project_file(directory, change)
-    _keep_calls(registry, settings, queries, index_path, candidates)
+    if len(candidates) <= MAX_ASKED_CALLS:
+        _keep_calls(registry, settings, queries, index_path, candidates)
     written = next(item for item in document.groups if _same(item.name, name))
     details: dict[str, object] = {
         "group": written.name,
@@ -1171,46 +1172,23 @@ def _rows(
     query: "SlotFilters",
     visible: ProjectVisibility,
 ) -> list[tuple[str, str]]:
-    """Return the versions of a query's rows through every page.
+    """Return the versions of a query's rows on every page, each once.
 
-    At most ``MAX_GROUP_PINS + 1`` rows are read: one more is refused
-    anyway. A row without a version (a slot without a current one) is no
-    version and is left out.
+    At most ``MAX_GROUP_PINS + 1`` rows are read: one more is refused anyway.
     """
-    found: list[tuple[str, str]] = []
-    limit = project_document.MAX_GROUP_PINS
-    for store, version in _pages(queries, settings, registry, query, visible):
-        if len(found) > limit:
-            break
-        if version is not None:
-            found.append((store, version))
-    return list(dict.fromkeys(found))
-
-
-def _pages(
-    queries: IndexQueries,
-    settings: AppSettings,
-    registry: PluginRegistry,
-    query: "SlotFilters",
-    visible: ProjectVisibility,
-) -> Iterator[tuple[str, str | None]]:
-    """Yield the store and version of each row of every page of ``query``."""
     # The API's catalog imports the services: imported here, where it is used.
     from archiwista.api.models import CatalogFilters
-    from archiwista.api.slots import search_slots
-    from archiwista.index.types import MAX_PAGE_LIMIT
+    from archiwista.api.slots import slot_versions
 
-    cursor: str | None = None
-    while True:
-        filters = CatalogFilters(
-            **query.model_dump(), limit=MAX_PAGE_LIMIT, cursor=cursor
-        )
-        page = search_slots(queries, settings, registry, filters, visible=visible)
-        for row in page.items:
-            yield row.store, None if row.version is None else row.version.path
-        cursor = page.next_cursor
-        if cursor is None:
-            return
+    found = slot_versions(
+        queries,
+        settings,
+        registry,
+        CatalogFilters(**query.model_dump()),
+        visible=visible,
+        limit=project_document.MAX_GROUP_PINS + 1,
+    )
+    return list(dict.fromkeys(found))
 
 
 def _resolve(
@@ -1298,6 +1276,11 @@ def _require_store(
         )
 
 
+# Most versions whose calls a pin asks the producer for at once: each reads the
+# version's sidecar, so tens of thousands on a slow disk would take minutes.
+MAX_ASKED_CALLS = 1000
+
+
 def _keep_calls(
     registry: PluginRegistry,
     settings: AppSettings,
@@ -1310,7 +1293,8 @@ def _keep_calls(
     Offline: ``command_for_version`` of the versions whose answer the index
     does not keep for the installed producer, each in the directory it lies
     in (A-ADR-056). A producer without the capability, or one that refuses
-    otherwise than D5, leaves its versions unknown: a job asks again.
+    otherwise than D5, leaves its versions unknown: a job asks again, as it
+    does for a pin of more than ``MAX_ASKED_CALLS`` versions.
     """
     paths: dict[tuple[str, str, Path], list[str]] = {}
     for fact in facts:

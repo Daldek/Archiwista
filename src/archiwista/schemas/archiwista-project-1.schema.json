@@ -140,7 +140,7 @@
             "properties": {"selections": {"$ref": "#/$defs/selections"}}
           }
         },
-        "pins": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/pin"}}
+        "pins": {"type": "array", "maxItems": 60000, "items": {"$ref": "#/$defs/pin"}}
       },
       "dependentRequired": {
         "closed_at": ["closed_by", "pins_sha256"],

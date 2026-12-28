@@ -136,6 +136,7 @@ from archiwista.messages import STORED_LANG, label, localize, message
 from archiwista.owndata.document import MAX_NOTE_CHARS
 from archiwista.paths import private_directory
 from archiwista.previews.types import CONTENT_KEY
+from archiwista.projects.exports import is_export_name
 from archiwista.sources import PLAN_TODO
 from archiwista.state import ActionRecorder, StateStore
 from archiwista.values import as_datetime
@@ -588,6 +589,7 @@ JOB_RULES: Mapping[JobKind, JobRule] = {
     "project_check": JobRule(store=False, network=True, conflict=_PROJECT_CONFLICT),
     "project_repin": JobRule(store=False, network=True, conflict=_PROJECT_CONFLICT),
     "project_restore": JobRule(store=False, network=True, conflict=_PROJECT_CONFLICT),
+    "project_export": JobRule(store=False, conflict=_PROJECT_CONFLICT),
 }
 
 
@@ -2285,15 +2287,27 @@ def _project_params(kind: JobKind, params: Mapping[str, object]) -> JsonObject:
     ``None``, every group of the project. A ``project_repin`` and a
     ``project_restore`` also take ``plan_job``, the ``project_check`` job
     whose plan the person confirmed (a non-empty text), kept as ``None``
-    when not given, as a ``download`` keeps its own.
+    when not given, as a ``download`` keeps its own. A ``project_export`` takes
+    the export's ``name`` and ``zip``. A job that asks the source keeps
+    ``many_questions`` when a person confirmed that it asks many times.
     """
     project = params.get("project")
     groups = params.get("groups")
     plan_job = params.get("plan_job")
     confirms = kind in ("project_repin", "project_restore")
-    allowed = {"project", "groups", "plan_job"} if confirms else {"project", "groups"}
+    exports = kind == "project_export"
+    allowed = {"project", "groups"}
+    if confirms:
+        allowed.add("plan_job")
+    if exports:
+        allowed |= {"name", "zip"}
+    many = params.get("many_questions", False)
+    if kind in _ASKING:
+        allowed.add("many_questions")
     if (
         set(params) - allowed
+        or (exports and not _is_export(params.get("name"), params.get("zip")))
+        or not isinstance(many, bool)
         or not (isinstance(project, str) and project)
         or not (plan_job is None or (isinstance(plan_job, str) and plan_job))
         or not (
@@ -2312,7 +2326,20 @@ def _project_params(kind: JobKind, params: Mapping[str, object]) -> JsonObject:
     checked: JsonObject = {"project": project, "groups": names}
     if confirms:
         checked["plan_job"] = plan_job
+    if exports:
+        checked.update(name=params["name"], zip=params["zip"])
+    if many:
+        checked["many_questions"] = True
     return checked
+
+
+# The project jobs that ask the source about each pin.
+_ASKING = frozenset({"project_check", "project_repin", "project_restore"})
+
+
+def _is_export(name: object, with_zip: object) -> bool:
+    """Whether these are the parameters of an export: its name, also as a ZIP."""
+    return isinstance(name, str) and is_export_name(name) and isinstance(with_zip, bool)
 
 
 def _warm_params(params: Mapping[str, object]) -> JsonObject:

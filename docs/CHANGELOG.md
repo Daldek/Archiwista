@@ -5,6 +5,40 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [0.16.0] - 2026-12-28
+
+### Added
+
+- **A set holds up to 60,000 versions**, was 10,000: the terrain model of a large river basin at 5 m is some
+  25,000 sheets. The project file keeps its limit of 32 MB, about one such set of 60,000 sheets. Archiwista 0.15.0 and
+  older cannot read a project with a set above 10,000.
+- The card of a project shows the first 200 versions of a set, with „Pokaż więcej” and „Szukaj wersji”, so that a large
+  set opens at once.
+- API: `GET /projects/{project}?pins=N` lists the first `N` pins of each group and counts the rest in `counts`,
+  `GET /projects/{project}/groups/{group}/pins` finds the others, `GET /jobs?brief=true` lists jobs without their rows of
+  pins, and `POST /projects/{project}/jobs` takes `{"kind": "export", "name": "…"}`.
+
+### Changed
+
+- **„Eksportuj…” works in the background** and shows how many files it has copied; before, a large export kept the page
+  waiting and could end with an error of the connection. The form says how much data it copies.
+- **A download of the 5 m terrain model also gives the 787 sheets that GUGiK published only as lists of points.** Archiwista reads
+  Kartograf 0.19 (`>=0.19.0,<0.20`), which writes them as ordinary ASC grids beside the others; the plan, the catalog,
+  the map and the preview need nothing new. The metadata of such a sheet say that its data are processed and name GUGiK's archive.
+- **„Sprawdź aktualizacje” of a large set asks GUGiK about 500 sheets of NMT or NMPT at once**, not one by one: 300
+  sheets take 16 seconds, before some 14 minutes. „Przepnij” downloads only the sheets that have a newer version. Other
+  data (orthophoto, LAZ, stations) are still asked about one by one; above 200 questions the job stops at once, says how
+  many there are and waits for „Zapytaj mimo to” (`many_questions` of `POST /projects/{project}/jobs`, `--many-questions`
+  at the terminal).
+- A large download shows the first three messages of each kind and folds the others, and folds its list of files when it
+  has more than 20.
+- **Archiwista pins Obserwator 3.19.0** (`>=3.19.0,<4`): one failed file no longer costs the whole current reading of
+  ČHMÚ's water levels; 3.18.0 and older are reported incompatible.
+- „Dodaj do projektu…” of a year layer on the map takes a layer of up to 60,000 sheets; above some 5,000 it was refused
+  as too large a request.
+- Pinning, closing and changing a project with many versions is several times faster. When more than 1,000 versions are
+  pinned at once, the mark „bez polecenia” appears only after „Sprawdź aktualizacje”.
+
 ## [0.15.0] - 2026-12-27
 
 ### Changed

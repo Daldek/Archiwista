@@ -29,6 +29,7 @@ on the card at once; the person it is shared with sees it too. With
 """
 
 import hashlib
+import itertools
 import os
 import re
 import time
@@ -69,6 +70,7 @@ from tests.e2e.test_acceptance_v03 import (
 from tests.e2e.test_map import create_project_area
 from tests.e2e.test_projects_view import AREA, card, group, open_projects, served_store
 from tests.fixtures.browser import Served, Tab
+from tests.fixtures.large_set import sheets
 from tests.fixtures.make_store import StoreManifest
 from tests.fixtures.permissions import add_people, principal, share
 
@@ -80,6 +82,8 @@ CHANGED = "projekt zmieniony po eksporcie — wygeneruj ponownie"
 NO_WRITE = "Eksport zapisuje tylko właściciel projektu albo administrator."
 SCREENSHOTS = "ARCHIWISTA_SCREENSHOTS"
 LOCAL = "Wodowskaz"
+# The members of a pin a generated one takes from a pin of the store.
+PIN_MEMBERS = ("producer", "sha256", "pinned_at", "pinned_by")
 # How long the page has to ask for what its card shows late.
 ANSWERS_S = 30.0
 OFFLINE = "Tryb offline: sprawdzanie, przepinanie i przywracanie potrzebują sieci."
@@ -143,7 +147,7 @@ def test_an_export_is_written_and_written_again_after_a_change(
     form.get_by_role("button", name="Zapisz eksport").click()
 
     # Assert: what was written, the list, the files on the disk.
-    done = section.get_by_role("status")
+    done = section.locator(".job-summary").first
     expect(done).to_have_text("Zapisano eksport „hydrograf”: wersje 2.")
     expect(form).to_have_count(0)
     listed = section.get_by_role("list", name="Eksporty projektu").get_by_role(
@@ -183,11 +187,81 @@ def test_an_export_is_written_and_written_again_after_a_change(
     form.get_by_role("button", name="Zapisz eksport").click()
 
     # Assert
-    expect(exports(page).get_by_role("status")).to_have_text(
+    expect(exports(page).locator(".job-summary").first).to_have_text(
         "Zapisano eksport „hydrograf”: wersje 3."
     )
     expect(item).not_to_contain_text(CHANGED)
     assert len(list((target / "NMT").iterdir())) == 2
+    tab.assert_clean()
+
+
+def test_a_large_set_shows_its_first_versions_and_finds_the_others(
+    serve: Serve, tab: Tab, tmp_path: Path
+) -> None:
+    """450 missing versions: the first rows, „Pokaż więcej”, the search, problems."""
+
+    # Arrange
+    def fill(store: StoreManifest) -> None:
+        def pins(data: dict[str, Any]) -> None:
+            chosen = data["groups"][0]
+            chosen["origin"] = {"kind": "local", "selections": []}
+            pin = {name: chosen["pins"][0][name] for name in PIN_MEMBERS}
+            for name in ("state", "closed_at", "closed_by", "pins_sha256"):
+                chosen.pop(name, None)
+            chosen["pins"] = [
+                {
+                    **pin,
+                    "version": f"nmt/pl_1992_5m_evrf2007/versions/{sheet}/a.asc",
+                    "unit": sheet,
+                    "label": f"{sheet}_2024",
+                    "size_bytes": 20_000_000,
+                }
+                for sheet in itertools.islice(sheets(), 450)
+            ]
+
+        change_project_file(store.base / store.project(PROJECT).path, pins)
+
+    store, served = served_store(serve, tmp_path, fill)
+    name = store.project(PROJECT).groups[0].name
+    page = tab.page
+    open_projects(page, served, served.token_url(), PROJECT)
+    large = group(page, name)
+    rows = large.locator(".pc-pin")
+
+    # Assert: the head counts every pin, the list has the first ones.
+    expect(large.locator(".pc-group-head")).to_contain_text("450")
+    expect(rows).to_have_count(200)
+    expect(large).to_contain_text("Pokazano 200 z 450")
+    problems = card(page).locator(".issues > li")
+    expect(problems).to_have_count(100)
+
+    # Act
+    large.get_by_role("button", name="Pokaż więcej").click()
+    expect(rows).to_have_count(400)
+    large.get_by_role("button", name="Pokaż więcej").click()
+
+    # Assert
+    expect(rows).to_have_count(450)
+    expect(large.get_by_role("button", name="Pokaż więcej")).to_have_count(0)
+
+    # Act: the last sheet, by its name.
+    last = next(itertools.islice(sheets(), 449, None))
+    field = large.get_by_role("searchbox", name=f"Szukaj wersji w zestawie {name}")
+    field.fill(last)
+
+    # Assert
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text(last)
+    field.fill("nie ma")
+    expect(large).to_contain_text("Nie ma takiej wersji w zestawie.")
+
+    # Act: how much an export of the set copies.
+    section = exports(page)
+    section.get_by_role("button", name="Eksportuj…").click()
+
+    # Assert: 450 files of 20 MB, more than the form lets pass without a word.
+    form = section.get_by_role("form", name="Nowy eksport")
+    expect(form).to_contain_text("na dysku projektu musi być tyle miejsca")
     tab.assert_clean()
 
 
@@ -213,7 +287,7 @@ def test_an_export_with_a_zip_is_downloaded_from_the_card(
     form.get_by_role("button", name="Zapisz eksport").click()
 
     # Assert: the data copied into category folders, README.txt naming the sets.
-    expect(section.get_by_role("status")).to_have_text(
+    expect(section.locator(".job-summary").first).to_have_text(
         f"Zapisano eksport „hydro”: wersje {len(pins)}."
     )
     target = directory / "eksport" / "hydro"
@@ -592,6 +666,39 @@ def test_group_jobs_say_why_they_wait_check_and_repin_mark_the_pins(
     (repin,) = jobs_of(page, "project_repin")
     assert planned["params"]["groups"] == [LOCAL]
     assert repin["params"]["plan_job"] == planned["id"]
+    tab.assert_clean()
+
+
+def test_many_questions_to_the_source_wait_for_a_confirmation(
+    serve: Serve, tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """201 calls: the check says how many, „Zapytaj mimo to” asks."""
+    # Arrange
+    page = tab.page
+    stations = [str(150160180 + number) for number in range(201)]
+    files = {f"hydro/{station}/2024.csv": f"{station}\n" for station in stations}
+    served, _, project = standin_project(serve, tmp_path, page, files)
+    pin_files(page, project, LOCAL, *files)
+    panel = project_card(page, served, project)
+    status = panel.locator(".job-status")
+    ask = panel.get_by_role("button", name="Zapytaj mimo to")
+
+    # Act
+    panel.get_by_role("button", name="Sprawdź aktualizacje", exact=True).first.click()
+
+    # Assert: nothing was asked; the number and the way on.
+    expect(status).to_contain_text(f"Zestaw „{LOCAL}” zapytałby źródło 201 razy")
+    (refused,) = jobs_of(page, "project_check")
+    assert refused["error"]["details"]["count"] == 201
+
+    # Act
+    ask.click()
+
+    # Assert
+    expect(status).to_contain_text("Wersje: 201")
+    expect(ask).to_have_count(0)
+    confirmed = jobs_of(page, "project_check")[0]
+    assert confirmed["params"]["many_questions"] is True
     tab.assert_clean()
 
 

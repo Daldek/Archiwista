@@ -1,4 +1,4 @@
-# User guide: Archiwista 0.15.0
+# User guide: Archiwista 0.16.0
 
 Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
@@ -39,9 +39,9 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. For the 0.15.0 release,
-`uv sync --locked --all-extras` installs Kartograf `v0.18.0` (`>=0.18.0,<0.19`)
-and Obserwator `v3.16.0` (`>=3.16.0,<4`). Obserwator is included by the optional
+downloads it; no other system package is needed. For the 0.16.0 release,
+`uv sync --locked --all-extras` installs Kartograf `v0.19.0` (`>=0.19.0,<0.20`)
+and Obserwator `v3.19.0` (`>=3.19.0,<4`). Obserwator is included by the optional
 extra `obserwator`; without it, Archiwista still reads Kartograf stores.
 
 `archiwista doctor` checks the settings file, `nogat.toml` (below), the producer plugins
@@ -79,6 +79,10 @@ scan: with a disconnected store, wait with the update or connect the store befor
 An addition within version 1 (0.4.0's, 0.7.0's, 0.14.0's) is made in place on the first start and
 keeps everything the index holds. After the update to 0.14.0 the next scan of each store reads all
 its files once, so it takes as long as a full scan.
+
+**Upgrading to 0.16.0.** Install the release with `uv sync --locked --all-extras`, which brings
+Kartograf 0.19.0 and Obserwator 3.19.0; older ones are reported incompatible. A project with a set above
+10,000 versions can no longer be read by 0.15.0 or older. From 0.14.0 or older read the next paragraphs first.
 
 **Upgrading to 0.15.0.** Install the release with `uv sync --locked --all-extras`, which brings
 Kartograf 0.18.0 and Obserwator 3.16.0; older ones are reported incompatible. A script that reads `code`, `lon`
@@ -1024,6 +1028,10 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   ("Zestaw „…” zmienił się po sprawdzeniu…": check it again). The job still asks the
   source again, so it fetches what the source has then. "Anuluj" closes the window and
   leaves the check running as the card's job.
+  A check asks GUGiK about up to 500 sheets of NMT or NMPT at once. Other data are asked about one version at a time:
+  above 200 the job stops, says how many questions it needs, and "Zapytaj mimo to" starts it.
+  Of a set of more than 200 versions the card shows the first 200, how many there are,
+  "Pokaż więcej" and "Szukaj wersji", which finds a sheet by its name or label.
   Below come the exports, the own data and the activity.
 - **The strip of sources** at the foot of the list: the lines the terms of the providers
   of the data the listed projects and the chosen one pin require ([A-ADR-055](decisions/0055-provider-attribution.md); for
@@ -1077,7 +1085,8 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   its problem and not changed.
 - **Exports** ("Eksport" on the project's card; the owner or an administrator writes
   one): "Eksportuj…" asks a name (letters, digits, `.`, `_` and `-`), the sets and
-  "Utwórz też plik ZIP", and writes `exports/<name>/` in the project directory, a flat
+  "Utwórz też plik ZIP", says how much it copies, and writes `exports/<name>/` in the
+  project directory in the background, as a job of the project; it is a flat
   folder to hand over: one folder per kind of data (`NMT`, `NMPT`, `LAZ`, `ORTO`,
   `BDOT`, `HSG`, `CORINE`, `SOILGRIDS`, `CONTOURS`, `IMGW`, …) holding a copy of each
   pinned version's data in its original format and under its original name, with the
@@ -1175,7 +1184,7 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   project pin --project PROJEKT --group ZESTAW --version-id MAGAZYN:WERSJA` pins a version, an older one
   too, into a new set of the project, closed at once (`--open` leaves it in the
   making), and `--query '{"store": "zespol", "product": "nmt"}'` the versions of a
-  catalog query (every page; at most 10,000); `--add` pins into a set in the making.
+  catalog query (every page; at most 60,000); `--add` pins into a set in the making.
   Nothing is downloaded: the SHA-256, the size, the unit and the label come from the
   index, a version not in the store or without a SHA-256 is skipped with the reason,
   and the first pin of a producer names the project's store. `project unpin --project PROJEKT
@@ -2262,7 +2271,8 @@ Archiwista holds no data of its own besides the project files it writes on a per
 
 ## Releases
 
-Release **0.15.0** pins Kartograf `v0.18.0` and Obserwator `v3.16.0`, has Polish names of options and data sets, and keeps
+Release **0.16.0** pins Kartograf `v0.19.0` and Obserwator `v3.19.0`, holds sets of up to 60,000 versions and exports a
+project in the background. Release **0.15.0** pinned Kartograf `v0.18.0` and Obserwator `v3.16.0`, had Polish names of options and data sets, and kept
 the buttons in place while a page loads. Release **0.14.0** pinned Kartograf `v0.17.0` and Obserwator `v3.15.0`, named the variables of the stations and
 took the old command names no more. Release **0.13.0** pinned Kartograf `v0.16.3` and Obserwator `v3.14.0`,
 opened the map empty and gave every product one name. Release **0.12.0** pinned Kartograf `v0.16.0` and Obserwator `v3.14.0` and

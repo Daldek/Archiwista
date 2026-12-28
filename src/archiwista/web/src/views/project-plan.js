@@ -43,10 +43,11 @@ import {
   Tech,
   useEffect,
   useId,
+  useMemo,
   useState,
 } from "../ui.js";
 import { Badge, FINAL_STATES, JobFailure, loadCardStyles, SUMMARY_STATES } from "./cards.js";
-import { groupJobReason, markLevel, reason } from "./project-jobs.js";
+import { AskMany, groupJobReason, markLevel, reason } from "./project-jobs.js";
 
 await loadCardStyles();
 await loadStylesheet(new URL("./plan.css", import.meta.url));
@@ -55,6 +56,8 @@ const L = JL.plan;
 /** The check's word of each status of a version. */
 const WORDS = JL.mark.project_check;
 /** The statuses of a checked version in the server's order (`CHECK_STATUSES`). */
+// Most rows of each list of the plan drawn: a large set has a call for each sheet.
+const SHOWN_ROWS = 100;
 const STATUSES = [
   "current",
   "newer",
@@ -103,7 +106,7 @@ export function ProjectPlan({ kind, group, jobs, context, onClose }) {
   const events = check && jobs.job.events?.id === check.id ? jobs.job.events : null;
   const ended = events !== null && FINAL_STATES.has(events.state);
   const result = ended && SUMMARY_STATES.has(events.state) ? events.result : null;
-  const plan = result ? planOf(result, group.name) : null;
+  const plan = useMemo(() => (result ? planOf(result, group.name) : null), [result, group.name]);
   // Nothing to confirm after a refused start or a check that gave no plan.
   const offered = check !== null && !(ended && plan === null);
   // While the window's check runs it says so itself; the card's reasons wait for the plan.
@@ -123,6 +126,9 @@ export function ProjectPlan({ kind, group, jobs, context, onClose }) {
       : null}
     ${offered && !plan ? html`<${Checking} events=${events} />` : null}
     ${ended && !plan ? html`<${CheckFailure} events=${events} />` : null}
+    ${ended && jobs.askMany
+      ? html`<${AskMany} onAsk=${() => jobs.askMany().then(setCheck)} />`
+      : null}
     ${plan ? html`<${SetPlan} kind=${kind} plan=${plan} events=${events} />` : null}
     ${why ? html`<p class="hint" id=${whyId}>${why.text}</p>` : null}
     <div class="modal-actions">
@@ -200,14 +206,15 @@ function SetPlan({ kind, plan, events }) {
     ${nothing ? html`<p>${L.no_changes}</p>` : null}
     <${PinSection} title=${kind === "repin" ? L.changes : L.missing} rows=${listed} />
     ${kind === "repin" && plan.added.length
-      ? html`<${Section} title=${L.added}>
-          ${plan.added.map((row) => html`<${AddedRow} key=${row.path} row=${row} />`)}
+      ? html`<${Section} title=${L.added} total=${plan.added.length}>
+          ${plan.added.slice(0, SHOWN_ROWS).map(
+            (row) => html`<${AddedRow} key=${row.path} row=${row} />`)}
         </${Section}>`
       : null}
     <${PinSection} title=${L.not_checked} rows=${unchecked} />
     ${plan.calls.length
-      ? html`<${Section} title=${L.calls}>
-          ${plan.calls.map((call, place) => html`<${CallRow} key=${place} call=${call} />`)}
+      ? html`<${Section} title=${L.calls} total=${plan.calls.length}>
+          ${plan.calls.slice(0, SHOWN_ROWS).map((call, place) => html`<${CallRow} key=${place} call=${call} />`)}
         </${Section}>`
       : null}
     <${Note} text=${L.note[kind]} />
@@ -231,19 +238,22 @@ function statusCounts(rows) {
     .join(", ");
 }
 
-/** A list of the plan under its title, which also names the list. */
-function Section({ title, children }) {
+/** A list of the plan under its title, which also names the list: its first rows. */
+function Section({ title, total, children }) {
   return html`<div class="pp-section">
     <h3 class="section-title">${title}</h3>
     <ul class="pp-rows" aria-label=${title}>${children}</ul>
+    ${total > SHOWN_ROWS
+      ? html`<p class="faint">${t(T.common.and_more, { count: int(total - SHOWN_ROWS) })}</p>`
+      : null}
   </div>`;
 }
 
 /** The set's versions of one part of the plan under its title; nothing without any. */
 function PinSection({ title, rows }) {
   if (!rows.length) return null;
-  return html`<${Section} title=${title}>
-    ${rows.map((row) => html`<${PinRow} key=${`${row.producer}\n${row.version}`} row=${row} />`)}
+  return html`<${Section} title=${title} total=${rows.length}>
+    ${rows.slice(0, SHOWN_ROWS).map((row) => html`<${PinRow} key=${`${row.producer}\n${row.version}`} row=${row} />`)}
   </${Section}>`;
 }
 
@@ -285,6 +295,9 @@ function CallRow({ call }) {
     <div class="cmd">
       <code class="path">${call.line}</code><${CopyButton} text=${call.line} label=${L.copy_line} />
     </div>
+    ${call.calls > 1
+      ? html`<p class="faint">${t(L.alike, { count: int(call.calls - 1) })}</p>`
+      : null}
     <div class="pp-call-state">
       <${Badge} level=${CALL_LEVELS[call.status] ?? "plain"}>
         <${Tech} value=${[["status", call.status], ["command", call.command]]}>

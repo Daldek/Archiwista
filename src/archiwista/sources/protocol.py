@@ -620,6 +620,27 @@ class VersionCommandAdapter(Protocol):
 
 
 @runtime_checkable
+class JoinedCheckAdapter(Protocol):
+    """Optional capability: one question to the source for many versions' calls.
+
+    A set of tens of thousands of sheets has a call for each; asked one by one, the
+    source answers for hours. Only to check: the call is never run.
+    """
+
+    def asked_together(self, call: CommandCall) -> str | None:
+        """Return a key equal for the calls one question answers, else ``None``."""
+        ...
+
+    def together(self, calls: Sequence[CommandCall], area_file: Path) -> CommandCall:
+        """Return the call whose plan has the positions of ``calls``.
+
+        ``calls`` have one ``asked_together``; ``area_file`` is where their area is
+        written.
+        """
+        ...
+
+
+@runtime_checkable
 class RenamedCallAdapter(Protocol):
     """Optional capability: a call kept by an earlier version under today's names.
 

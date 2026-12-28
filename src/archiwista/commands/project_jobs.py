@@ -94,6 +94,13 @@ def add_commands(commands: Commands) -> None:
                 metavar=message("metavar.group"),
                 help=message("cli.project_job_groups_help"),
             )
+        if kind != "verify":
+            parser.add_argument(
+                "--many-questions",
+                action=argparse.BooleanOptionalAction,
+                default=False,
+                help=message("cli.project_many_questions_help"),
+            )
         if kind in ("repin", "restore"):
             parser.add_argument(
                 "--plan",
@@ -140,6 +147,8 @@ def main(
         given["groups"] = args.groups
     if getattr(args, "plan_job", None) is not None:
         given["plan_job"] = args.plan_job
+    if getattr(args, "many_questions", False):
+        given["many_questions"] = True
     try:
         request = ProjectJobRequest.model_validate(given)
     except ValidationError as error:
@@ -169,6 +178,7 @@ def main(
                 actor=LOCAL_OWNER,
                 visible=ALL_PROJECTS,
                 plan_job=request.plan_job,
+                many_questions=request.many_questions,
             )
 
         return foreground(jobs, submit, args, out, err)

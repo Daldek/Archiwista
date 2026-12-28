@@ -38,7 +38,7 @@ import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from pathlib import PureWindowsPath
+from functools import lru_cache
 from typing import Any, Literal, get_args
 
 from archiwista.errors import ProjectFileError
@@ -49,7 +49,7 @@ from archiwista.sources.types import CommandCall
 PROJECT_FILE = "archiwista-project.json"
 PROJECT_SCHEMA = "archiwista-project/1"
 LOCK_NAME = ".archiwista-project.lock"
-MAX_GROUP_PINS = 10_000
+MAX_GROUP_PINS = 60_000
 MAX_PROJECT_FILE_BYTES = 32 * 1024**2
 MAX_NAME_CHARS = 200
 MAX_DESCRIPTION_CHARS = 2_000
@@ -74,6 +74,10 @@ _GROUP_ORDER = ("name", "state", *CLOSED_MEMBERS, "origin", "pins")
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 _SCHEMA = re.compile(r"archiwista-project/([1-9][0-9]{0,8})")
+# Parts no relative path of the file may hold.
+_DOTS = frozenset({"", ".", ".."})
+# Unicode's control characters (category ``Cc``).
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 _TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _PRODUCER = re.compile(r"[a-z][a-z0-9_]{0,31}")
@@ -612,7 +616,7 @@ def _member(parent: Mapping[str, object], pointer: str) -> object:
 
 def _plain(text: str) -> bool:
     """Whether a text holds no control character."""
-    return not any(unicodedata.category(char) == "Cc" for char in text)
+    return _CONTROL.search(text) is None
 
 
 def _name(parent: Mapping[str, object], pointer: str, rule: str, limit: int) -> str:
@@ -630,9 +634,14 @@ def _time(parent: Mapping[str, object], pointer: str) -> datetime:
     if not isinstance(value, str) or _TIME.fullmatch(value) is None:
         raise invalid_file(pointer, "time")
     try:
-        return datetime.strptime(value, TIME_FORMAT).replace(tzinfo=UTC)
+        return _moment(value)
     except ValueError:
         raise invalid_file(pointer, "time") from None
+
+
+@lru_cache(maxsize=1024)  # the pins of one request share their time
+def _moment(value: str) -> datetime:
+    return datetime.strptime(value, TIME_FORMAT).replace(tzinfo=UTC)
 
 
 def _account(parent: Mapping[str, object], pointer: str) -> str:
@@ -668,15 +677,15 @@ def _text(parent: Mapping[str, object], pointer: str) -> str | None:
 def _relative(path: str) -> bool:
     """Whether ``path`` is relative, ``/``-separated and without ``..``.
 
-    A Windows drive or UNC anchor (``C:/x``, ``C:x``) is refused as
-    :func:`archiwista.paths.indexed_path` refuses it.
+    A Windows drive (``C:/x``, ``C:x``) is refused as
+    :func:`archiwista.paths.indexed_path` refuses it; a leading ``/`` or
+    ``//server`` leaves an empty part.
     """
-    parts = path.split("/")
     return (
         _plain(path)
         and "\\" not in path
-        and not PureWindowsPath(path).anchor
-        and all(part not in ("", ".", "..") for part in parts)
+        and path[1:2] != ":"
+        and _DOTS.isdisjoint(path.split("/"))
     )
 
 

@@ -66,6 +66,9 @@ _VERSION = _fields(
 _PROJECT = _fields(
     "missing_pins name pins project scanned_at state", area=_fields("area_id state")
 )
+_PIN = _fields(
+    "is_current label producer sha256 size_bytes slot state store unit version"
+)
 _LAYER = _fields(
     "campaigns data_dates key kind outlines subtitle title units_count versions_count"
     " year",
@@ -238,15 +241,17 @@ SHOWN: Final[Mapping[str, ShownRoute]] = {
             **_fields(
                 groups=_fields(
                     "closed_at name state",
-                    pins=_fields(
-                        "is_current label producer sha256 size_bytes slot state store"
-                        " unit version"
-                    ),
+                    counts=_fields("total"),
+                    pins=_PIN,
                 )
             ),
             **_LINES,
             **_STALE,
-        }
+        },
+        _query("pins"),
+    ),
+    f"{API_PREFIX}/projects/{{project}}/groups/{{group}}/pins": ShownRoute(
+        _fields("total", items=_PIN), _query("q limit offset")
     ),
     f"{API_PREFIX}/areas/{{area_id}}": ShownRoute(
         _fields("area_crs area_km2 bbox countries geometry id source")

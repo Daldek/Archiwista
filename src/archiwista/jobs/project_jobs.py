@@ -50,16 +50,18 @@ the worker makes a ``partial`` result of the rest (``worker._ended``).
 """
 
 import hashlib
+import itertools
 import json
 import time
-from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections import Counter, deque
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
-from archiwista.auth import ALL_PROJECTS
+from archiwista.auth import ALL_PROJECTS, Principal
 from archiwista.errors import (
     ArchiwistaError,
     CheckFailedError,
@@ -99,6 +101,7 @@ from archiwista.projects import (
     group_state,
     project_area_options,
 )
+from archiwista.sandbox import process_work_dir
 from archiwista.services.commands import (
     actions,
     current_call,
@@ -119,6 +122,7 @@ from archiwista.sources import (
     ActionFile,
     ActionPlan,
     CommandCall,
+    JoinedCheckAdapter,
     PlanEntry,
     SourceAdapter,
 )
@@ -131,6 +135,14 @@ if TYPE_CHECKING:
 
 # Bytes of a pinned file read at a time while it is hashed.
 HASH_CHUNK_BYTES = 1024 * 1024
+# How often a job over thousands of files tells how many it has done.
+PROGRESS_STEP_S = 0.25
+# The calls one question to the source answers (some 30 requests of the sheets' index),
+# and the most calls asked about one by one unless a person confirms: seconds each.
+CALLS_TOGETHER = 500
+MAX_QUESTIONS = 200
+# The outline of the sheets asked about, in the job's own directory.
+ASKED = "asked.geojson"
 # The states of a verified pin, of a checked pin and of a restored missing pin.
 VERIFY_STATUSES = ("ok", "corrupt", "missing", "content_match", "no_store")
 CHECK_STATUSES = (
@@ -270,23 +282,11 @@ def check(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
     errors: list[ArchiwistaError] = []
     for group in job.groups:
         calls = _group_calls(spec, job, stores, group, group.pins)
-        plans: list[ActionPlan | None] = []
-        for place, call in enumerate(calls.calls):
-            adapter = actions(job.registry, call.producer)
-            _, root = stores.of(call.producer)
-            line = adapter.format(replace(call, run={"root": str(root)}))
-            try:
-                plan = _checked_plan(adapter, call, root, emit)
-            except ArchiwistaError as error:
-                errors.append(error)
-                plans.append(None)
-                section = _plan_section(call, line, error=error)
-            else:
-                plans.append(plan)
-                section = _plan_section(call, line, plan=plan)
-            sections.append({**section, "group": group.name})
-            emit.progress(place + 1, len(calls.calls), group=group.name)
-        rows += [_checked_pin(group, pin, calls, plans) for pin in group.pins]
+        plans, asked = _plans(spec, job, stores, calls.calls, emit, group=group.name)
+        sections += [{**section, "group": group.name} for section, _ in asked]
+        errors += [error for _, error in asked if error is not None]
+        found = _Entries()
+        rows += [_checked_pin(group, pin, calls, plans, found) for pin in group.pins]
         if group.origin == "plan":
             pinned = {_slot(pin) for pin in group.pins}
             for entry in _entries(plans[: calls.origin]).values():
@@ -302,7 +302,8 @@ def check(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
     not_asked = [row for row in rows if row["status"] in _NOT_ASKED]
     if rows and len(not_asked) == len(rows):
         text = message("job.project_check_failed", count=len(rows))
-        raise CheckFailedError(with_detail(text, not_asked[0]["detail"]))
+        why = not_asked[0]["detail"] or (errors[0].message if errors else None)
+        raise CheckFailedError(with_detail(text, why))
     if not rows and errors and len(errors) == len(sections):
         raise errors[0]
     ok = not not_asked and not errors
@@ -316,6 +317,120 @@ def check(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
         "seconds": _seconds(started),
     }
     return summary, ok
+
+
+def _plans(
+    spec: JobSpec,
+    job: _Job,
+    stores: _Stores,
+    calls: Sequence[CommandCall],
+    emit: "Emitter",
+    *,
+    group: str,
+) -> tuple[list[ActionPlan | None], list[tuple[JsonObject, ArchiwistaError | None]]]:
+    """Ask the source about ``calls``: the plan of each, and what was asked.
+
+    Calls one question answers (``JoinedCheckAdapter``) are asked in groups of
+    ``CALLS_TOGETHER`` and share its plan. A question refused for want of data is asked
+    again in halves, so that one withdrawn sheet does not hide the others; one the
+    source did not answer is not. A call without an answer has no plan (``None``).
+    The section of a shared question has the line of its first call and ``calls``, how
+    many it answers.
+
+    Raises
+    ------
+    ConflictError
+        More than ``MAX_QUESTIONS`` calls are asked about one by one, and nobody has
+        confirmed so many (``many_questions``).
+    """
+    waiting = deque(_questions(job, calls))
+    single = 0
+    plans: list[ActionPlan | None] = [None] * len(calls)
+    asked: list[tuple[JsonObject, ArchiwistaError | None]] = []
+    work = process_work_dir(spec.app_paths)
+    while waiting:
+        alone = sum(len(places) == 1 for places in waiting)
+        _require_confirmed(spec, single + alone, group)
+        places = waiting.popleft()
+        single += len(places) == 1
+        first = calls[places[0]]
+        adapter = actions(job.registry, first.producer)
+        _, root = stores.of(first.producer)
+        call = first
+        if len(places) > 1:
+            joining = cast(JoinedCheckAdapter, adapter)
+            call = joining.together([calls[place] for place in places], work / ASKED)
+        plan, refused = None, None
+        try:
+            plan = _checked_plan(adapter, call, root, emit)
+        except ArchiwistaError as error:
+            if len(places) > 1 and error.code != "source_unavailable":
+                half = len(places) // 2
+                waiting.extendleft((places[half:], places[:half]))
+                continue
+            refused = error
+        for place in places:
+            plans[place] = plan
+        line = adapter.format(replace(first, run={"root": str(root)}))
+        section = _plan_section(first, line, plan=plan, error=refused)
+        asked.append(({**section, "calls": len(places)}, refused))
+        emit.progress(len(asked), len(asked) + len(waiting), group=group)
+    return plans, asked
+
+
+def _require_confirmed(spec: JobSpec, count: int, group: str) -> None:
+    """Refuse to ask the source ``count`` times one by one unless a person said so.
+
+    With the job's own ``many_questions``, or by the plan it confirms (``plan_job``).
+
+    Raises
+    ------
+    ConflictError
+        More than ``MAX_QUESTIONS`` (``many_questions``, ``details.count``).
+    """
+    if count <= MAX_QUESTIONS:
+        return
+    if spec.params.get("many_questions") or spec.params.get("plan_job"):
+        return
+    raise ConflictError(
+        message("job.many_questions", count=count, group=group),
+        reason="many_questions",
+        details={"count": count, "limit": MAX_QUESTIONS, "group": group},
+    )
+
+
+def _questions(job: _Job, calls: Sequence[CommandCall]) -> list[tuple[int, ...]]:
+    """Return the places of the calls each question to the source answers, in order."""
+    found: list[tuple[int, ...]] = []
+    alike: dict[tuple[str, str], list[int]] = {}
+    for place, call in enumerate(calls):
+        adapter = actions(job.registry, call.producer)
+        key = (
+            adapter.asked_together(call)
+            if isinstance(adapter, JoinedCheckAdapter)
+            else None
+        )
+        if key is None:
+            found.append((place,))
+        else:
+            alike.setdefault((call.producer, key), []).append(place)
+    for places in alike.values():
+        found += itertools.batched(places, CALLS_TOGETHER)
+    return sorted(found)
+
+
+class _Entries:
+    """The positions of plans by path, read once for the pins that share the plans."""
+
+    def __init__(self) -> None:
+        self._found: dict[tuple[int, ...], dict[str, PlanEntry]] = {}
+
+    def of(self, plans: Sequence[ActionPlan | None]) -> dict[str, PlanEntry]:
+        """Return ``_entries`` of the plans, which outlive this object."""
+        key = tuple(id(plan) for plan in plans)
+        if key not in self._found:
+            self._found[key] = _entries(plans)
+        return self._found[key]
 
 
 def repin(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
@@ -338,8 +453,9 @@ def repin(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
         raise not_rebuildable(key[0], key[1], text)
     for error in calls.failed.values():
         raise error
+    wanted = _outdated(spec, job, stores, group, calls, emit)
     runs, sections, rescanned = _run_calls(
-        spec, job, stores, group, calls.calls, emit, upgrade=True
+        spec, job, stores, group, calls.calls, emit, upgrade=True, only=wanted
     )
     errors = [run.error for run, _ in runs if run.error is not None]
     if runs and len(errors) == len(runs):
@@ -425,6 +541,55 @@ def restore(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
         "seconds": _seconds(started),
     }
     return summary, ok
+
+
+def export(spec: JobSpec, emit: "Emitter") -> tuple[JsonObject, bool]:
+    """Copy the pinned versions of a project's groups into an export (no network).
+
+    A cancelled job leaves the export of that name as it was; its half-written
+    copy goes with the next export of the project (``write_export``).
+    """
+    from archiwista.services.projects import write_project_export
+
+    started = time.perf_counter()
+    job = _job(spec)
+    told = 0.0
+
+    def copied(done: int, total: int) -> None:
+        nonlocal told
+        now = time.perf_counter()
+        if done == total or now - told >= PROGRESS_STEP_S:
+            told = now
+            emit.progress(done, total)
+
+    with IndexQueries(spec.index_path) as queries:
+        written = write_project_export(
+            spec.settings,
+            queries,
+            job.registry,
+            StateStore(spec.app_paths.state_file),
+            job.project,
+            job.groups,
+            name=str(spec.params["name"]),
+            with_zip=bool(spec.params["zip"]),
+            actor=Principal(
+                id=spec.actor,
+                kind=spec.actor_kind,
+                roles=frozenset(),
+                groups=frozenset(),
+                session=spec.session,
+            ),
+            on_file=copied,
+        )
+    summary: JsonObject = {
+        **_head(job),
+        "name": written.export.name,
+        "zip": written.export.zip,
+        "copied": written.export.versions,
+        "skipped": {"no_store": written.no_store, "missing": written.missing},
+        "seconds": _seconds(started),
+    }
+    return summary, True
 
 
 def _job(spec: JobSpec) -> _Job:
@@ -568,9 +733,25 @@ def _group_calls(
             adapter = version_commands(job.registry, producer)
             installed = job.registry.state(producer).package_version or ""
             store = group_store(job.project, producer)
-            for pin in own:
-                if pin.producer != producer:
-                    continue
+            mine = [pin for pin in own if pin.producer == producer]
+            roots: dict[Path, list[str]] = {}
+            for pin in mine:
+                root = stores.root(store, producer, pin.version)
+                roots.setdefault(root, []).append(pin.version)
+            for root, versions in roots.items():
+                # Read together first; one that fails is told by its own turn below.
+                for paths in itertools.batched(versions, CALLS_TOGETHER):
+                    with suppress(ArchiwistaError):
+                        version_calls(
+                            adapter,
+                            installed,
+                            queries,
+                            writer,
+                            store=store,
+                            root=root,
+                            paths=paths,
+                        )
+            for pin in mine:
                 key = (pin.producer, pin.version)
                 root = stores.root(store, producer, pin.version)
                 try:
@@ -630,6 +811,7 @@ def _checked_pin(
     pin: ProjectPinRef,
     calls: _GroupCalls,
     plans: Sequence[ActionPlan | None],
+    entries: _Entries,
 ) -> JsonObject:
     """Return the state of one pin against the plans of its group's calls.
 
@@ -648,7 +830,7 @@ def _checked_pin(
         status = "missing"
     else:
         own = _own_runs(group, pin, calls, plans)
-        entry = _entries(own).get(_slot(pin))
+        entry = entries.of(own).get(_slot(pin))
         if entry is None:
             asked = [plan for plan in own if plan is not None]
             status = "removed" if len(asked) == len(own) and own else "check_failed"
@@ -671,6 +853,37 @@ def _checked_pin(
     }
 
 
+def _outdated(
+    spec: JobSpec,
+    job: _Job,
+    stores: _Stores,
+    group: PinGroupRef,
+    calls: _GroupCalls,
+    emit: "Emitter",
+) -> set[int]:
+    """Return the places of the calls a re-pin runs: not those with nothing newer.
+
+    The calls of the group's origin always run. Those of single pins, when one question
+    answers many of them, are asked about first, and a pin that is the newest keeps
+    its version without a run of its own.
+    """
+    every = set(range(len(calls.calls)))
+    own = calls.calls[calls.origin :]
+    if len(_questions(job, own)) == len(own):
+        return every
+    plans, _ = _plans(spec, job, stores, own, emit, group=group.name)
+    answers = [*([None] * calls.origin), *plans]
+    entries = _Entries()
+    for pin in group.pins:
+        place = calls.of_pin.get((pin.producer, pin.version))
+        if place is None or place < calls.origin:
+            continue
+        row = _checked_pin(group, pin, calls, answers, entries)
+        if row["status"] == "current":
+            every.discard(place)
+    return every
+
+
 def _run_calls(
     spec: JobSpec,
     job: _Job,
@@ -680,13 +893,17 @@ def _run_calls(
     emit: "Emitter",
     *,
     upgrade: bool = False,
+    only: Collection[int] | None = None,
 ) -> tuple[list[tuple[_CallRun, CommandCall]], list[JsonObject], int]:
     """Run a group's calls, then read the slots of their files again.
+
+    ``only``: the places of the calls to run, ``None`` for all.
 
     Returns each call's run with its call, the sections of the summary and
     the number of units read again. When the job is interrupted the slots
     the runs wrote or named are read again within ``RESCAN_STOP_S``.
     """
+    _require_confirmed(spec, len(calls if only is None else only), group.name)
     runs: list[tuple[_CallRun, CommandCall]] = []
     sections: list[JsonObject] = []
 
@@ -710,6 +927,8 @@ def _run_calls(
 
     try:
         for place, call in enumerate(calls):
+            if only is not None and place not in only:
+                continue
             adapter = actions(job.registry, call.producer)
             _, root = stores.of(call.producer)
             run = _CallRun(place, None)

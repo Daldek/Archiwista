@@ -301,11 +301,11 @@ def _managed_project(
     project: str,
 ) -> ProjectRef:
     """Find a project the principal sees, then require ``project.share``."""
-    record = queries.project(project, visible=authorizer.visible_projects(principal))
-    if record is None:
+    found = queries.project_ref(project, visible=authorizer.visible_projects(principal))
+    if found is None:
         raise NotFoundError(message("project.not_found", project=project))
-    authorizer.require(principal, "project.share", record.project.access_key)
-    return record.project
+    authorizer.require(principal, "project.share", found.access_key)
+    return found
 
 
 def _access(authorizer: Authorizer, ref: ProjectRef) -> ProjectAccess:

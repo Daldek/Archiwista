@@ -68,12 +68,10 @@ def project_activity(
     NotFoundError
         No project ``key`` the principal sees.
     """
-    record = queries.project(key, visible=visible)
-    if record is None:
+    found = queries.project_ref(key, visible=visible)
+    if found is None:
         raise NotFoundError(message("project.not_found", project=key))
-    page = state.project_activity(
-        record.project.access_key, key, before=cursor, limit=limit
-    )
+    page = state.project_activity(found.access_key, key, before=cursor, limit=limit)
     actors = {entry.actor for entry in page.entries}
     names = {user.id: user.name for user in state.users() if user.id in actors}
     return ActivityPage(page, names)

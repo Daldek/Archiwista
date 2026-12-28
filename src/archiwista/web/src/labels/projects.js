@@ -160,6 +160,12 @@ export const projects = {
     },
     copy_command: "polecenie zestawu",
     more_calls: "i {count} więcej",
+    /** The pins of a large set (views/group-pins.js). */
+    pins_search: "Szukaj wersji",
+    pins_search_label: "Szukaj wersji w zestawie {group}",
+    pins_shown: "Pokazano {shown} z {total}",
+    pins_none_found: "Nie ma takiej wersji w zestawie.",
+    pins_narrow: "Zawęź listę wyszukiwaniem.",
     selections: "Jak wybrano wersje zestawu",
     /** The parameters of a selection (`GET /slots`), in words. */
     query: {
