@@ -5,6 +5,13 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
+## [Unreleased]
+
+### Fixed
+
+- A job that ends with an unexpected error names only the error's type to those who may read jobs. The error's own text,
+  which may hold paths of the server, stays in the job's log.
+
 ## [0.16.0] - 2026-12-28
 
 ### Added

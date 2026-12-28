@@ -1581,7 +1581,9 @@ def _failure(error: Exception) -> tuple[Problem, str]:
 
     An ``ArchiwistaError`` is described as a request's problem is, so that a
     job and a request agree on the code and the reason; any other exception is
-    an ``internal_error``.
+    an ``internal_error`` that names only its type: whoever may read jobs reads
+    this text, and the exception's own may hold paths of the server. The job's log
+    has it.
     """
     if isinstance(error, ArchiwistaError):
         exception = (
@@ -1590,7 +1592,7 @@ def _failure(error: Exception) -> tuple[Problem, str]:
             else type(error).__name__
         )
         return describe(error), exception
-    detail = message("job.internal_error", detail=f"{type(error).__name__}: {error}")
+    detail = message("job.internal_error", detail=type(error).__name__)
     return Problem(CODE_INTERNAL_ERROR, detail), type(error).__name__
 
 
