@@ -97,7 +97,8 @@ def add_commands(commands: Commands) -> None:
         if kind != "verify":
             parser.add_argument(
                 "--many-questions",
-                action="store_true",
+                action=argparse.BooleanOptionalAction,
+                default=False,
                 help=message("cli.project_many_questions_help"),
             )
         if kind in ("repin", "restore"):
