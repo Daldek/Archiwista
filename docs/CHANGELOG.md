@@ -32,8 +32,8 @@ command-line interface may change.
   at the terminal).
 - A large download shows the first three messages of each kind and folds the others, and folds its list of files when it
   has more than 20.
-- **Archiwista pins Obserwator 3.18.0** (`>=3.18.0,<4`): one failed file no longer costs the whole current reading of
-  ČHMÚ's water levels; 3.17.0 and older are reported incompatible.
+- **Archiwista pins Obserwator 3.19.0** (`>=3.19.0,<4`): one failed file no longer costs the whole current reading of
+  ČHMÚ's water levels; 3.18.0 and older are reported incompatible.
 - „Dodaj do projektu…” of a year layer on the map takes a layer of up to 60,000 sheets; above some 5,000 it was refused
   as too large a request.
 - Pinning, closing and changing a project with many versions is several times faster. When more than 1,000 versions are
