@@ -15,6 +15,8 @@ erratum 2).
 
 import hashlib
 import json
+import subprocess
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +32,7 @@ from archiwista.config import AppPaths, ConfigStore, SettingsService
 from archiwista.jobs import JobSupervisor
 from archiwista.messages import message
 from archiwista.projects import PROJECT_FILE, change_project_file
+from archiwista.sandbox import process_owner
 from archiwista.sources.registry import load_registry
 from tests.fixtures.actions import (
     ACTION_WORKER,
@@ -679,6 +682,81 @@ def test_project_jobs_refuse_before_a_job_and_ask_again_on_retry(
     assert failed["error"]["details"]["reason"] == "run_failed"
     assert_problem(retried, 403, "forbidden", "permission_denied")
     assert_problem(hidden, 404, "not_found")
+
+
+def test_project_export_copies_the_pins_and_clears_a_dead_jobs_copy(
+    place: Place,
+) -> None:
+    """The export of the route, by a job: its result, its log entry, who may start it.
+
+    What a killed job left half-written goes; the copy of a running process stays.
+    """
+    # Arrange
+    _write(place, f"{FOLDER}/2023.csv", _line("2023.csv", "2023-12-31"))
+    _write(place, f"{FOLDER}/2024.csv", _line("2024.csv", "2024-06-30"))
+    _scan(place)
+    _pin(place, LOCAL, f"{FOLDER}/2023.csv", f"{FOLDER}/2024.csv")
+    (place.root / FOLDER / "2024.csv").unlink()
+    _scan(place)
+    folder = place.directory / "exports"
+    host = process_owner().rpartition("_")[0]
+    with subprocess.Popen([sys.executable, "-c", ""]) as ended:
+        pass
+    dead = folder / f".raba.{host}_{ended.pid}_0123abcd.tmp"
+    alive = folder / f".raba.{process_owner()}_0123abcd.tmp"
+    for left in (dead / "NMT", alive):
+        left.mkdir(parents=True)
+    other = place.api.session(principal(place.api.state, "other"))
+    body = {"kind": "export", "name": "raba", "zip": True, "groups": [LOCAL]}
+    url = f"/projects/{place.project}/jobs"
+
+    # Act
+    refused = other.request("POST", url, json=body)
+    unnamed = place.owner.request("POST", url, json={"kind": "export"})
+    named = place.owner.request("POST", url, json={"kind": "verify", "name": "raba"})
+    detail = _job(place, body)
+
+    # Assert
+    assert_problem(refused, 403, "forbidden", "permission_denied")
+    assert (unnamed.status_code, named.status_code) == (400, 400)
+    assert detail["state"] == "succeeded", detail
+    assert detail["params"] == {
+        "project": place.project,
+        "groups": [LOCAL],
+        "name": "raba",
+        "zip": True,
+    }
+    result = detail["result"]
+    assert (result["name"], result["zip"], result["copied"]) == ("raba", True, 1)
+    assert result["skipped"] == {"no_store": 0, "missing": 1}
+    copies = [path.name for path in (folder / "raba").rglob("*.csv")]
+    assert copies == ["2023.csv"]
+    assert (folder / "raba.zip").is_file()
+    assert (dead.exists(), alive.exists()) == (False, True)
+    entries = place.owner.request("GET", f"/projects/{place.project}/activity").json()
+    [entry] = [item for item in entries["items"] if item["action"] == "project.export"]
+    assert entry["details"] == {"name": "raba", "pins": 1}
+
+
+def test_a_brief_list_of_jobs_leaves_out_the_rows_of_pins(place: Place) -> None:
+    """``GET /jobs?brief=true``: the counts of a verification, not its pins."""
+    # Arrange
+    _write(place, f"{FOLDER}/2023.csv", _line("2023.csv", "2023-12-31"))
+    _scan(place)
+    _pin(place, LOCAL, f"{FOLDER}/2023.csv")
+    whole = _job(place, {"kind": "verify"})["result"]
+    url = f"/jobs?kind=project_verify&project={place.project}"
+
+    # Act
+    [listed] = place.owner.request("GET", url).json()["items"]
+    [brief] = place.owner.request("GET", f"{url}&brief=true").json()["items"]
+
+    # Assert
+    assert listed["result"] == whole
+    assert len(whole["pins"]) == 1
+    assert brief["result"] == {
+        name: value for name, value in whole.items() if name != "pins"
+    }
 
 
 def test_project_verify_from_the_command_line_equals_the_api(

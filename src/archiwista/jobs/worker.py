@@ -999,6 +999,13 @@ def run_project_restore(spec: JobSpec, emit: Emitter) -> JsonObject | PartialRes
     return _ended(*restore(spec, emit))
 
 
+def run_project_export(spec: JobSpec, emit: Emitter) -> JsonObject | PartialResult:
+    """Copy a project's pinned versions into an export (``project_jobs.export``)."""
+    from archiwista.jobs.project_jobs import export
+
+    return _ended(*export(spec, emit))
+
+
 def _ended(summary: JsonObject, ok: bool) -> JsonObject | PartialResult:
     """Return the summary of a job that did all its work, else its partial one.
 
@@ -1024,6 +1031,7 @@ RUNNERS: Mapping[JobKind, Runner] = {
     "project_check": run_project_check,
     "project_repin": run_project_repin,
     "project_restore": run_project_restore,
+    "project_export": run_project_export,
 }
 
 

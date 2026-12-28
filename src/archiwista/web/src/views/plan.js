@@ -69,7 +69,7 @@ import {
   useRef,
   useState,
 } from "../ui.js";
-import { Badge, distinctNotices, FINAL_STATES, loadCardStyles, SUMMARY_STATES } from "./cards.js";
+import { Badge, distinctNotices, FINAL_STATES, loadCardStyles, NoticeItems, SUMMARY_STATES } from "./cards.js";
 import { FieldNote, MAX_GROUP_NAME, pinRefusalField, useWritableProjects } from "./pin-dialog.js";
 
 await loadCardStyles();
@@ -732,9 +732,7 @@ function PlanSummary({ sum }) {
     ${notices.length
       ? html`<div class="job-notices plan-notices">
           <span class="section-title">${L.notices}</span>
-          <ul>${notices.map(
-            (notice, index) => html`<li key=${index} class=${notice.level}><${Tech} value=${notice.code}>${notice.message}</${Tech}></li>`,
-          )}</ul>
+          <ul><${NoticeItems} notices=${notices} /></ul>
         </div>`
       : null}
   </div>`;

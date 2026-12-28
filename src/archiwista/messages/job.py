@@ -394,9 +394,16 @@ MESSAGES = {
     "kind_project_check": Text("project check", "sprawdzenie projektu"),
     "kind_project_repin": Text("project re-pin", "przepięcie zestawu projektu"),
     "kind_project_restore": Text("project restore", "przywrócenie projektu"),
+    "kind_project_export": Text("project export", "eksport projektu"),
     "project_check_failed": Text(
         "None of the {count} pins could be checked at the source.",
         "Żadnej z {count} przypiętych wersji nie udało się sprawdzić u źródła.",
+    ),
+    "many_questions": Text(
+        "The set '{group}' would ask the source {count} times, one version after"
+        " another, which may take hours; confirm it to go on",
+        "Zestaw „{group}” zapytałby źródło {count} razy, po jednej wersji, co może"
+        " potrwać godziny; potwierdź, aby zacząć",
     ),
     "project_restore_failed": Text(
         "None of the {count} missing pins was restored.",

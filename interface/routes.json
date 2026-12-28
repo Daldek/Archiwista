@@ -709,6 +709,14 @@
         {
           "kind": "http",
           "methods": [
+            "GET"
+          ],
+          "name": "list_group_pins",
+          "path": "/api/v1/projects/{project}/groups/{group}/pins"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "POST"
           ],
           "name": "add_group_pins",

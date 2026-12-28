@@ -34,6 +34,7 @@ module without the supervisor.
 """
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from archiwista.auth import Principal, ProjectVisibility
@@ -58,13 +59,14 @@ if TYPE_CHECKING:
 # files in the store, ``check`` compares the pins with the source, ``repin``
 # pins one group anew to the source's newer versions and ``restore``
 # downloads the missing pinned versions again (A-ADR-049 decision 11).
-type ProjectJobKind = Literal["verify", "check", "repin", "restore"]
+type ProjectJobKind = Literal["verify", "check", "repin", "restore", "export"]
 # The job kind of each.
 JOB_KIND: Mapping[ProjectJobKind, "JobKind"] = {
     "verify": "project_verify",
     "check": "project_check",
     "repin": "project_repin",
     "restore": "project_restore",
+    "export": "project_export",
 }
 # The kinds that write the store and need ``project.write``.
 _WRITING: frozenset[str] = frozenset({"project_repin", "project_restore"})
@@ -72,6 +74,14 @@ _WRITING: frozenset[str] = frozenset({"project_repin", "project_restore"})
 _CALLING: frozenset[str] = frozenset(
     {"project_check", "project_repin", "project_restore"}
 )
+
+
+@dataclass(frozen=True, slots=True)
+class ExportOrder:
+    """The export a ``project_export`` job writes: its name, also as a ZIP."""
+
+    name: str
+    with_zip: bool
 
 
 def start(
@@ -87,6 +97,8 @@ def start(
     actor: Principal,
     visible: ProjectVisibility,
     plan_job: str | None = None,
+    export: ExportOrder | None = None,
+    many_questions: bool = False,
 ) -> "JobRecord":
     """Check a request for a job of a project's groups, then start the job.
 
@@ -119,6 +131,12 @@ def start(
         person confirmed. It must have ended with its plan (``succeeded`` or
         ``partial``) of this project and of every chosen group, each group's
         pins (producer, version and SHA-256) still those it checked.
+    export : ExportOrder or None, optional
+        An export only, and required by it: its name and ZIP.
+    many_questions : bool, optional
+        A check, a re-pin or a restore: the person confirmed that it asks the source
+        more than ``MAX_QUESTIONS`` times (``jobs.project_jobs``); without it such a
+        job ends at once, refused (``many_questions``).
 
     Returns
     -------
@@ -173,6 +191,8 @@ def start(
         raise ValueError(f"a re-pin takes one group, got {groups!r}")
     if plan_job is not None and job_kind not in _WRITING:
         raise ValueError(f"a {kind} job confirms no plan")
+    if (export is not None) != (kind == "export"):
+        raise ValueError(f"a {kind} job with the export {export!r}")
     chosen = chosen_groups(record, groups)
     if kind == "repin":
         require_open_sets(record, [group.name for group in chosen])
@@ -198,6 +218,10 @@ def start(
     params: dict[str, object] = {"project": project.key, "groups": names}
     if job_kind in _WRITING:
         params["plan_job"] = plan_job
+    if export is not None:
+        params.update(name=export.name, zip=export.with_zip)
+    if many_questions and job_kind in _CALLING:
+        params["many_questions"] = True
     return jobs.submit(job_kind, params=params, actor=actor)
 
 
@@ -304,7 +328,8 @@ def require(
     """Refuse a job of a project its kind does not allow ``actor``.
 
     A re-pin and a restore write the store (and a re-pin the project file):
-    they need ``project.write`` of the project, then ``store.write``. A
+    they need ``project.write`` of the project, then ``store.write``. An export
+    writes only the project's directory: ``project.write``. A
     verification and a check need only that ``actor`` sees the project, which
     the caller has made sure of.
 
@@ -313,8 +338,9 @@ def require(
     PermissionDeniedError
         The first of the two permissions ``actor`` lacks.
     """
-    if kind in _WRITING:
+    if kind in _WRITING or kind == "project_export":
         authorizer.require(actor, "project.write", project.access_key)
+    if kind in _WRITING:
         authorizer.require(actor, "store.write", target=project.access_key)
 
 

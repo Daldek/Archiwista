@@ -323,6 +323,7 @@ def test_the_answers_hold_the_set_and_nothing_of_its_owner(
         f"/api/v1/local-layers?{layers}",
         "/api/v1/projects",
         f"/api/v1/projects/{PROJECT}",
+        f"/api/v1/projects/{PROJECT}/groups/{SET}/pins",
         f"/api/v1/areas/{area}",
     ]
     slots = demo.get("/api/v1/slots?versions=all").json()["items"]

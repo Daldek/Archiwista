@@ -3149,6 +3149,10 @@ MESSAGES = {
         "names of the project's groups; none: every group",
         "nazwy zestawów projektu; bez nich: wszystkie zestawy",
     ),
+    "project_many_questions_help": Text(
+        "ask the source more than 200 times, one version at a time (may take hours)",
+        "zapytaj źródło ponad 200 razy, po jednej wersji (może potrwać godziny)",
+    ),
     "project_repin_group_help": Text(
         "name of the group to pin anew",
         "nazwa zestawu do przypięcia na nowo",
@@ -3171,6 +3175,10 @@ MESSAGES = {
     "jobs_project_added": Text(
         "Positions of the calls without a pin: {added}.",
         "Pozycje wywołań bez przypięcia: {added}.",
+    ),
+    "jobs_project_export": Text(
+        "export {name}: {copied} versions copied, {left_out} pins left out",
+        "eksport {name}: skopiowanych wersji {copied}, pominiętych przypięć {left_out}",
     ),
     "jobs_project_repin": Text(
         "Group {group}: {status}; pins kept {kept}, new {new}, dropped {dropped}.",

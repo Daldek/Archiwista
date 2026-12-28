@@ -65,20 +65,19 @@ STORE = "pomiary"
 # Olga's project in the directory ``tajny``.
 PROJECT_NAME = "Zlewnia Raby"
 WAIT_S = 60.0
+DOWNLOADED_FILE = {
+    "call": 0,
+    "path": "nmt/pl_1992_1m_evrf2007/wycinek.tif",
+    "version_path": None,
+    "sha256": "ab" * 32,
+    "status": "new",
+    "size_bytes": 4096,
+}
 # What a run of ``--country auto`` leaves when the file of one country is missing.
 PARTIAL_DOWNLOAD = {
     "counts": {"new": 1},
     "failed": 1,
-    "files": [
-        {
-            "call": 0,
-            "path": "nmt/pl_1992_1m_evrf2007/wycinek.tif",
-            "version_path": None,
-            "sha256": "ab" * 32,
-            "status": "new",
-            "size_bytes": 4096,
-        }
-    ],
+    "files": [DOWNLOADED_FILE],
     "items": [
         {
             "call": 0,
@@ -98,6 +97,14 @@ DOWNLOAD_SUMMARY = """async (result) => {
   const place = Object.assign(document.createElement("div"), { id: "partial" });
   document.querySelector("main").append(place);
   render(downloadSummary({ result }), place);
+}"""
+# The notices of a job, drawn by the page's own module.
+NOTICES = """async (notices) => {
+  const { NoticeItems } = await import("/static/src/views/cards.js");
+  const { html, render } = await import("/static/src/ui.js");
+  const place = Object.assign(document.createElement("ul"), { id: "notices" });
+  document.querySelector("main").append(place);
+  render(html`<${NoticeItems} notices=${notices} />`, place);
 }"""
 FINISHED = ("succeeded", "partial", "failed", "interrupted", "cancelled")
 # Stations: Olga's and Igor's planned downloads share the first; the second is
@@ -606,4 +613,44 @@ def test_the_missing_country_of_a_partial_download_is_named(
         expect(summary).to_contain_text("nmt/pl_1992_1m_evrf2007/wycinek.tif")
         expect(summary.locator(".job-failed")).to_contain_text("Czechy")
         expect(summary.locator(".job-failed")).to_contain_text("CUZK 503")
+    tab.assert_clean()
+
+
+def test_a_large_download_folds_its_repeated_notices_and_its_files(
+    tab: Tab, tmp_path: Path, standin: ModuleType
+) -> None:
+    """780 sheets: three notices of the kind and the rest folded, the files folded."""
+    # Arrange
+    sheets = [f"M-33-{number}" for number in range(780)]
+    notices = [
+        {"level": "info", "code": "sheet_from_points", "message": f"{sheet}: ASC"}
+        for sheet in sheets
+    ]
+    other = {"level": "warning", "code": "some_nodata", "message": "Bez danych"}
+    download = PARTIAL_DOWNLOAD | {
+        "counts": {"new": 780, "unchanged": 0, "relabeled": 0},
+        "files": [DOWNLOADED_FILE | {"path": f"nmt/{sheet}.asc"} for sheet in sheets],
+    }
+    paths, _, _ = team_paths(tmp_path)
+    registry = load_registry(cache_dir=paths.cache_dir)
+    page = tab.page
+    with serving(paths, registry=registry) as (server, _):
+        served = Served(server, paths)
+        open_jobs(page, served, served.token_url())
+
+        # Act
+        page.evaluate(NOTICES, [*notices, other])
+        page.evaluate(DOWNLOAD_SUMMARY, download)
+
+        # Assert
+        shown = page.locator("#notices")
+        expect(shown.locator(":scope > li")).to_have_count(5)
+        expect(shown).to_contain_text("Bez danych")
+        shown.get_by_text("Jeszcze 777 komunikatów tego rodzaju").click()
+        expect(shown.locator("details li")).to_have_count(777)
+        expect(shown.locator("details li").last).to_contain_text("M-33-779: ASC")
+        summary = page.locator("#partial")
+        expect(summary.locator(".job-files")).to_have_count(0)
+        summary.locator("summary").first.click()
+        expect(summary.locator(".job-files li")).to_have_count(780)
     tab.assert_clean()

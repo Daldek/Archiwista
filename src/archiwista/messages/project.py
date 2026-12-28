@@ -214,7 +214,7 @@ MESSAGES = {
         "a JSON object; left out for file, required for catalog",
         "obiekt JSON; pominięty dla file, wymagany dla catalog",
     ),
-    "rule_pins": Text("at most 10,000 pins", "najwyżej 10 000 przypięć"),
+    "rule_pins": Text("at most 60,000 pins", "najwyżej 60 000 przypięć"),
     "rule_version": Text(
         "a path relative to the store, with / and without ..",
         "ścieżka względem magazynu, z / i bez ..",

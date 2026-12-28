@@ -41,9 +41,10 @@ Archiwista's own table (``former_names``): Kartograf forgets a name after a rele
 
 import functools
 import inspect
+import json
 import math
 import os
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -57,6 +58,7 @@ from kartograf import (
     KartografError,
     MetadataCache,
     PlanItem,
+    SheetParser,
     UpdatePlan,
     check_availability,
     check_command,
@@ -154,6 +156,15 @@ _AREA_COUNTRIES = ("PL", "CZ")
 # The CRS Kartograf measures each of those countries' part of an area in: the
 # box of an area (``area_box``) is in its first country's.
 _AREA_CRS = {"PL": "EPSG:2180", "CZ": "EPSG:5514"}
+# The sheets asked about together (``asked_together``): the grids of heights, whose
+# sheets are those of one scale of the PL-1992 grid.
+_GRID_COMMAND = "elevation download"
+_GRID_PRODUCTS = frozenset({"nmt", "nmpt"})
+_GRID_SCALE = "1:10000"
+_GRID_SYSTEM = "1992"
+_TOGETHER_OPTIONS = frozenset(
+    {"product", "sheet", "resolution", "vertical_crs", "year", "all_campaigns"}
+)
 _WGS84 = "EPSG:4326"
 # Longest edge of an area before it moves to a planar CRS (about 0.5 km): the
 # edges of a WGS84 polygon bend there.
@@ -538,6 +549,61 @@ def command_for_version(version: str, *, root: Path) -> CommandCall:
     except KartografError as error:
         raise call_error(error) from error
     return CommandCall(PRODUCER, call.command, call.options, call.run)
+
+
+def asked_together(call: CommandCall) -> str | None:
+    """Return what the calls that one question answers have in common.
+
+    Those of a Polish sheet of a grid (NMT, NMPT) that differ in nothing but the sheet:
+    Kartograf then asks the index of the sheets once for each square of 10 km. ``None``
+    for any other call: an archive of points and an orthophoto have their sheets from
+    the index, not from the grid of sheets.
+    """
+    options = call.options
+    if (
+        call.command != _GRID_COMMAND
+        or options.get("product") not in _GRID_PRODUCTS
+        or not set(options) <= _TOGETHER_OPTIONS
+    ):
+        return None
+    try:
+        sheet = SheetParser(str(options["sheet"]))
+    except (KartografError, KeyError):
+        return None
+    if sheet.scale != _GRID_SCALE or sheet.sheet_system != _GRID_SYSTEM:
+        return None
+    same = {name: value for name, value in options.items() if name != "sheet"}
+    return json.dumps(same, sort_keys=True)
+
+
+def together(calls: Sequence[CommandCall], area_file: Path) -> CommandCall:
+    """Return the call that asks about the sheets of ``calls`` at once.
+
+    ``calls`` have one ``asked_together``. Their sheets become an outline, the middle of
+    each sheet, written to ``area_file``: only to ask, as a file downloaded by the call
+    would keep that outline as its request.
+    """
+    middles = []
+    for call in calls:
+        frame = SheetParser(str(call.options["sheet"])).get_bbox(crs=_WGS84)
+        width, height = frame.max_x - frame.min_x, frame.max_y - frame.min_y
+        middles.append(
+            shapely.box(
+                frame.min_x + width / 4,
+                frame.min_y + height / 4,
+                frame.max_x - width / 4,
+                frame.max_y - height / 4,
+            )
+        )
+    area_file.write_text(shapely.to_geojson(shapely.MultiPolygon(middles)), "utf-8")
+    options = dict(calls[0].options)
+    del options["sheet"]
+    options |= {
+        _COUNTRY_OPTION: "pl",
+        "sheet_system": _GRID_SYSTEM,
+        _GEOMETRY_OPTION: str(area_file),
+    }
+    return CommandCall(PRODUCER, calls[0].command, options)
 
 
 def narrow(plan: ActionPlan, paths: Collection[str]) -> ActionPlan:

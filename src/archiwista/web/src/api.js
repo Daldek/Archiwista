@@ -107,9 +107,7 @@ import { T, t } from "./labels/index.js";
 /** @typedef {import("./types.js").ActionPlanInfo} ActionPlanInfo */
 /** @typedef {import("./types.js").ValidateRequest} ValidateRequest */
 /** @typedef {import("./types.js").ProjectRequest} ProjectRequest */
-/** @typedef {import("./types.js").ExportRequest} ExportRequest */
 /** @typedef {import("./types.js").ProjectJobRequest} ProjectJobRequest */
-/** @typedef {import("./types.js").ProjectExport} ProjectExport */
 /** @typedef {import("./types.js").ProjectExports} ProjectExports */
 /** @typedef {import("./types.js").PinsRequest} PinsRequest */
 /** @typedef {import("./types.js").GroupRequest} GroupRequest */
@@ -819,15 +817,36 @@ export function listProjects(filters = {}, { signal } = {}) {
   return request("GET", "/projects", { query: filters, signal });
 }
 
+/** First pins of each set on a project's card; `listGroupPins` gives the others. */
+export const CARD_PINS = 200;
+// A change answers with the card, which the page reads again itself: no pins.
+const NO_PINS = { pins: 0 };
+
 /**
  * A project with its stores, area, groups of pins and problems (`get_project`).
  *
  * @param {string} project - Project id.
- * @param {RequestOptions} [options]
+ * @param {RequestOptions & {pins?: number}} [options] - `pins`: at most so many first
+ *   pins of each group (none when left out); its `counts` tell of every pin.
  * @returns {Promise<ProjectCard>}
  */
-export function getProject(project, { signal } = {}) {
-  return request("GET", `/projects/${one(project)}`, { signal });
+export function getProject(project, { pins = 0, signal } = {}) {
+  return request("GET", `/projects/${one(project)}`, { query: { pins }, signal });
+}
+
+/**
+ * Some pins of a project's group, in the file's order (`list_group_pins`).
+ *
+ * @param {string} project - Project id.
+ * @param {string} group - The group's name.
+ * @param {{q?: string, limit?: number, offset?: number}} [query] - `q`: only pins
+ *   whose version path or label holds it; `limit` at most 1,000.
+ * @param {RequestOptions} [options]
+ * @returns {Promise<{total: number, items: ProjectPin[]}>}
+ * @throws {ApiError} `404 not_found` (unknown or hidden project, unknown group).
+ */
+export function listGroupPins(project, group, query = {}, { signal } = {}) {
+  return request("GET", `/projects/${one(project)}/groups/${one(group)}/pins`, { query, signal });
 }
 
 /**
@@ -857,7 +876,7 @@ export function createProject(body) {
  *   `invalid_project_file`, `unsupported_project_schema`), `422`, `500 io_error`.
  */
 export function updateProject(project, body) {
-  return request("PATCH", `/projects/${one(project)}`, { json: body });
+  return request("PATCH", `/projects/${one(project)}`, { query: NO_PINS, json: body });
 }
 
 /**
@@ -887,7 +906,7 @@ export function deleteProject(project) {
  *   set_closed` for another area or none while the project holds a closed set.
  */
 export function setProjectArea(project, areaId) {
-  return request("PUT", `/projects/${one(project)}/area`, { json: { area_id: areaId } });
+  return request("PUT", `/projects/${one(project)}/area`, { query: NO_PINS, json: { area_id: areaId } });
 }
 
 /**
@@ -901,7 +920,7 @@ export function setProjectArea(project, areaId) {
  *   for a store that is not configured.
  */
 export function setProjectStore(project, producer, store) {
-  return request("PUT", `/projects/${one(project)}/stores/${one(producer)}`, { json: { store } });
+  return request("PUT", `/projects/${one(project)}/stores/${one(producer)}`, { query: NO_PINS, json: { store } });
 }
 
 /**
@@ -919,7 +938,7 @@ export function setProjectStore(project, producer, store) {
  *   `project_locked`), `422`.
  */
 export function addProjectGroup(project, body) {
-  return request("POST", `/projects/${one(project)}/groups`, { json: body });
+  return request("POST", `/projects/${one(project)}/groups`, { query: NO_PINS, json: body });
 }
 
 /**
@@ -934,7 +953,7 @@ export function addProjectGroup(project, body) {
  *   unknown group and `409 set_closed` for a closed one.
  */
 export function addGroupPins(project, group, body) {
-  return request("POST", `/projects/${one(project)}/groups/${one(group)}/pins`, { json: body });
+  return request("POST", `/projects/${one(project)}/groups/${one(group)}/pins`, { query: NO_PINS, json: body });
 }
 
 /**
@@ -949,6 +968,7 @@ export function addGroupPins(project, group, body) {
  */
 export function unpinGroupPins(project, group, pins) {
   return request("POST", `/projects/${one(project)}/groups/${one(group)}/unpin`, {
+    query: NO_PINS,
     json: { pins },
   });
 }
@@ -964,7 +984,7 @@ export function unpinGroupPins(project, group, pins) {
  *   group), `409 project_locked`.
  */
 export function removeProjectGroup(project, group) {
-  return request("DELETE", `/projects/${one(project)}/groups/${one(group)}`);
+  return request("DELETE", `/projects/${one(project)}/groups/${one(group)}`, { query: NO_PINS });
 }
 
 /**
@@ -983,7 +1003,7 @@ export function removeProjectGroup(project, group) {
  */
 export function removeGroupCall(project, group, call) {
   const path = `/projects/${one(project)}/groups/${one(group)}/calls/${one(call)}`;
-  return request("DELETE", path);
+  return request("DELETE", path, { query: NO_PINS });
 }
 
 /**
@@ -999,7 +1019,7 @@ export function removeGroupCall(project, group, call) {
  *   state and the first pins in `details.pins`; `project_locked`).
  */
 export function closeGroup(project, group) {
-  return request("POST", `/projects/${one(project)}/groups/${one(group)}/close`);
+  return request("POST", `/projects/${one(project)}/groups/${one(group)}/close`, { query: NO_PINS });
 }
 
 /**
@@ -1012,24 +1032,7 @@ export function closeGroup(project, group) {
  *   `group_not_found`), `409` (`set_open`, `project_locked`).
  */
 export function reopenGroup(project, group) {
-  return request("POST", `/projects/${one(project)}/groups/${one(group)}/reopen`);
-}
-
-/**
- * Write a project's export `exports/<name>/` (`eksport/<name>/` in a project
- * in 0.5.0's names) from its pins (`export_project`): the pinned versions'
- * data copied into one folder per category (`NMT`, `BDOT`, `ORTO`…) and
- * `README.txt`; with `zip` also `<name>.zip` beside it.
- *
- * @param {string} project - Project id.
- * @param {ExportRequest} body - The export's name; `groups` left out: every group.
- * @returns {Promise<ProjectExport>} The export just written (`201`).
- * @throws {ApiError} `400` (a name breaking the rule), `403` (`permission_denied`),
- *   `404` (an unknown group), `409` (a project file Archiwista cannot read),
- *   `500` (`io_error`).
- */
-export function exportProject(project, body) {
-  return request("POST", `/projects/${one(project)}/exports`, { json: body });
+  return request("POST", `/projects/${one(project)}/groups/${one(group)}/reopen`, { query: NO_PINS });
 }
 
 /**
@@ -1228,10 +1231,11 @@ export function startLinkCheck(store, slot) {
  *
  * @param {JobFilters} [filters]
  * @param {RequestOptions} [options]
- * @returns {Promise<JobList>}
+ * @returns {Promise<JobList>} Without the rows of each pin in the results of
+ *   project jobs (`brief`): `getJob` gives them.
  */
 export function listJobs(filters = {}, { signal } = {}) {
-  return request("GET", "/jobs", { query: filters, signal });
+  return request("GET", "/jobs", { query: { ...filters, brief: true }, signal });
 }
 
 /**

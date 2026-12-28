@@ -103,11 +103,11 @@ def set_data_dir(
         breaks a folder rule or is not a readable directory; nothing
         changes.
     """
-    record = queries.project(project, visible=authorizer.visible_projects(principal))
-    if record is None:
+    found = queries.project_ref(project, visible=authorizer.visible_projects(principal))
+    if found is None:
         raise NotFoundError(message("project.not_found", project=project))
-    key = record.project.directory
-    authorizer.require(principal, "project.write", record.project.access_key)
+    key = found.directory
+    authorizer.require(principal, "project.write", found.access_key)
     current = settings.get()
     folders = dict(current.own_data_dirs)
     if path is None:
@@ -138,7 +138,7 @@ def set_data_dir(
             )
             raise SettingsValidationError([SettingsProblem(code, field, text)])
     settings.update(changed)
-    layout = record.project.layout
+    layout = found.layout
     before = current.own_data_dir(key, layout)
     after = changed.own_data_dir(key, layout)
     if before != after:

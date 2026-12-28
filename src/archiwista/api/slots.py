@@ -59,6 +59,7 @@ from archiwista.index import (
     BBox,
     IndexQueries,
     ProductSummary,
+    SlotQuery,
     StoreFreshness,
 )
 from archiwista.index.geometry import box_geometry, require_wgs84_bbox
@@ -83,6 +84,55 @@ _Store = Annotated[str, Path(description="Store id.", examples=["zespol"])]
 _EDGE_POINTS = 16
 # Only whether a version exists: no project's pins are needed.
 _NO_PROJECTS = ProjectVisibility()
+
+
+def slot_versions(
+    queries: IndexQueries,
+    settings: AppSettings,
+    registry: PluginRegistry,
+    filters: CatalogFilters,
+    *,
+    visible: ProjectVisibility,
+    limit: int,
+) -> list[tuple[str, str]]:
+    """Return the store and version of the rows ``search_slots`` lists, all at once.
+
+    At most ``limit`` rows of every page, in their order; the filters are refused
+    as ``search_slots`` refuses them.
+    """
+    checked_store(filters.store, settings, queries.freshness())
+    query = checked_query(queries, registry, filters, visible=visible)
+    return queries.query_versions(query, visible=visible, limit=limit)
+
+
+def checked_query(
+    queries: IndexQueries,
+    registry: PluginRegistry,
+    filters: CatalogFilters,
+    *,
+    visible: ProjectVisibility,
+) -> SlotQuery:
+    """Return the index query of the filters: their project seen, their area read.
+
+    Raises
+    ------
+    IndexQueryError, SourceStateError, NotFoundError
+        As ``search_slots``.
+    """
+    checked_project(queries, filters.project, visible)
+    area = None
+    if filters.area_id is not None and filters.bbox is not None:
+        raise IndexQueryError(message("api.area_and_bbox"))
+    if filters.area_id is not None:
+        record = queries.area(filters.area_id)
+        if record is None:
+            text = message("api.area_unknown", area=filters.area_id)
+            raise IndexQueryError(text)
+        area = AreaFilter(record.geometry, record.countries)
+    bbox = filters.bbox_values()
+    if bbox is not None:
+        area = bbox_area(registry, bbox, filters.bbox_crs)
+    return filters.slot_query(area)
 
 
 def search_slots(
@@ -121,20 +171,8 @@ def search_slots(
     """
     freshness = queries.freshness()
     stores = checked_store(filters.store, settings, freshness)
-    checked_project(queries, filters.project, visible)
-    area = None
-    if filters.area_id is not None and filters.bbox is not None:
-        raise IndexQueryError(message("api.area_and_bbox"))
-    if filters.area_id is not None:
-        record = queries.area(filters.area_id)
-        if record is None:
-            text = message("api.area_unknown", area=filters.area_id)
-            raise IndexQueryError(text)
-        area = AreaFilter(record.geometry, record.countries)
-    bbox = filters.bbox_values()
-    if bbox is not None:
-        area = bbox_area(registry, bbox, filters.bbox_crs)
-    page = queries.slots(filters.slot_query(area), visible=visible)
+    query = checked_query(queries, registry, filters, visible=visible)
+    page = queries.slots(query, visible=visible)
     origins = attribution.Origins(registry)
     # Each row's origin, and the G and Z its sidecar names (a station catalog's).
     lines = attribution.merge(
@@ -393,7 +431,7 @@ def checked_project(
         The project is unknown or not visible: both answer the same, so an
         invisible project's existence is not revealed.
     """
-    if project is not None and queries.project(project, visible=visible) is None:
+    if project is not None and queries.project_ref(project, visible=visible) is None:
         raise NotFoundError(message("project.not_found", project=project))
 
 

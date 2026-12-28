@@ -30,7 +30,7 @@ directory, refused when it or its file left the project directories.
 """
 
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePath, PurePosixPath
@@ -125,7 +125,11 @@ class ProjectDetail:
 
 
 def project_detail(
-    queries: IndexQueries, key: str, *, visible: ProjectVisibility
+    queries: IndexQueries,
+    key: str,
+    *,
+    visible: ProjectVisibility,
+    pins: int | None = None,
 ) -> ProjectDetail | None:
     """Return a project's detail from the index.
 
@@ -137,13 +141,16 @@ def project_detail(
         Project key (``ProjectRef.key``).
     visible : ProjectVisibility
         Projects the principal sees (``Authorizer.visible_projects``).
+    pins : int or None, optional
+        At most so many first pins of each group and so many of its problems
+        (``IndexQueries.project``); ``None``: all.
 
     Returns
     -------
     ProjectDetail or None
         ``None`` for an unknown project or one the principal does not see.
     """
-    record = queries.project(key, visible=visible)
+    record = queries.project(key, visible=visible, pins=pins)
     if record is None:
         return None
     return ProjectDetail(
@@ -158,8 +165,9 @@ def project_problems(record: ProjectRecord) -> tuple[Problem, ...]:
 
     The file's own (invalid, of a newer format), then each store that
     matches no configured store, the area file when it is not used, then the
-    pins whose version is missing or holds other content. The problem of an
-    invalid file is rendered in the language of the request.
+    pins whose version is missing or holds other content (the first of each
+    group when the record has only some pins). The problem of an invalid file
+    is rendered in the language of the request.
     """
     project = record.project
     problems: list[Problem] = []
@@ -204,7 +212,7 @@ def project_problems(record: ProjectRecord) -> tuple[Problem, ...]:
             )
         )
     for group in record.groups:
-        for pin in group.pins:
+        for pin in group.pins if group.counts is None else group.not_ok:
             if pin.state not in ("missing", "sha256_mismatch"):
                 continue
             code = "missing_pin" if pin.state == "missing" else "pin_sha256_mismatch"
@@ -671,12 +679,47 @@ def export_project(
     record = queries.project(key, visible=visible)
     if record is None:
         raise NotFoundError(message("project.not_found", project=key))
-    project = record.project
-    authorizer.require(actor, "project.write", project.access_key)
+    authorizer.require(actor, "project.write", record.project.access_key)
+    return write_project_export(
+        settings,
+        queries,
+        registry,
+        authorizer.state,
+        record.project,
+        chosen_groups(record, groups),
+        name=name,
+        with_zip=with_zip,
+        actor=actor,
+    )
+
+
+def write_project_export(
+    settings: AppSettings,
+    queries: IndexQueries,
+    registry: PluginRegistry,
+    state: StateStore,
+    project: ProjectRef,
+    groups: Sequence[PinGroupRef],
+    *,
+    name: str,
+    with_zip: bool,
+    actor: Principal,
+    on_file: Callable[[int, int], None] | None = None,
+) -> ProjectExportDone:
+    """Write and log the export of ``export_project``, its permission checked.
+
+    ``on_file`` is told the versions copied so far and all of them: a job's
+    progress.
+
+    Raises
+    ------
+    PathOutsideRootError, ProjectFileError, ProjectFileWriteError
+        As ``export_project``.
+    """
     directory = project_directory(project, settings)
     layout = read_project_file(directory).layout
-    chosen = chosen_groups(record, groups)
-    items, no_store, missing = _export_items(settings, queries, registry, chosen)
+    items, no_store, missing = _export_items(settings, queries, registry, groups)
+    total = len(items)
     export = write_export(
         directory,
         name,
@@ -684,8 +727,9 @@ def export_project(
         project=project.name,
         with_zip=with_zip,
         layout=layout,
+        on_file=None if on_file is None else lambda done: on_file(done, total),
     )
-    authorizer.state.record(
+    state.record(
         actor,
         "project.export",
         project.access_key,
@@ -827,10 +871,10 @@ def _seen_project(
     queries: IndexQueries, key: str, *, visible: ProjectVisibility
 ) -> ProjectRef:
     """Return a project the principal sees, else refuse it."""
-    record = queries.project(key, visible=visible)
-    if record is None:
+    project = queries.project_ref(key, visible=visible)
+    if project is None:
         raise NotFoundError(message("project.not_found", project=key))
-    return record.project
+    return project
 
 
 def _export_items(
@@ -1048,11 +1092,11 @@ def changed_project(
     visible: ProjectVisibility,
 ) -> ProjectRef:
     """Return a project ``actor`` sees and may change, else refuse it."""
-    record = queries.project(key, visible=visible)
-    if record is None:
+    project = queries.project_ref(key, visible=visible)
+    if project is None:
         raise NotFoundError(message("project.not_found", project=key))
-    authorizer.require(actor, "project.write", record.project.access_key)
-    return record.project
+    authorizer.require(actor, "project.write", project.access_key)
+    return project
 
 
 def _require_inside(

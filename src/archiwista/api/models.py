@@ -54,6 +54,7 @@ from archiwista.index import (
     DEFAULT_YEAR_TYPES,
     MAP_FOOTPRINT_LIMIT,
     MAX_GRID_COLUMNS,
+    MAX_GROUP_PINS_LIMIT,
     MAX_PAGE_LIMIT,
     AreaFilter,
     AreaRecord,
@@ -62,6 +63,7 @@ from archiwista.index import (
     FootprintPage,
     GridCell,
     GroupMember,
+    GroupPinPage,
     IndexStatus,
     JobRef,
     LocalCoverage,
@@ -72,6 +74,7 @@ from archiwista.index import (
     MapFootprint,
     MapQuery,
     PinCommand,
+    PinCounts,
     PinGroupRef,
     PinRef,
     PinState,
@@ -102,7 +105,15 @@ from archiwista.index import (
     YearTypes,
 )
 from archiwista.index.geometry import polygon_bounds
-from archiwista.jobs import JobKind, JobPage, JobRecord, JobState, LogTail, ScanHistory
+from archiwista.jobs import (
+    PROJECT_KINDS,
+    JobKind,
+    JobPage,
+    JobRecord,
+    JobState,
+    LogTail,
+    ScanHistory,
+)
 from archiwista.messages import current_language, message, with_detail
 from archiwista.previews.cache import CacheUsage
 from archiwista.product_names import product_name
@@ -320,12 +331,12 @@ _STORE_EXAMPLE = {
 _SOURCE_EXAMPLE = {
     "producer": "kartograf",
     "status": "available",
-    "package_version": "0.18.0",
-    "supported_versions": ">=0.18.0,<0.19",
+    "package_version": "0.19.0",
+    "supported_versions": ">=0.19.0,<0.20",
     "schemas": ["kartograf-meta/1", "kartograf-store/1"],
     "detail": None,
     "message": (
-        "Wtyczka kartograf: wersja 0.18.0 (wspierane >=0.18.0,<0.19;"
+        "Wtyczka kartograf: wersja 0.19.0 (wspierane >=0.19.0,<0.20;"
         " schematy: kartograf-meta/1, kartograf-store/1)"
     ),
     "fix": None,
@@ -541,6 +552,7 @@ _PIN_GROUP_EXAMPLE = {
         "selections": [],
     },
     "pins": [_PROJECT_PIN_EXAMPLE],
+    "counts": None,
 }
 _STORE_SETTINGS_EXAMPLE = {
     "id": _STORE,
@@ -2177,6 +2189,10 @@ class JobFailure(BaseModel):
     )
 
 
+# The members of a project job's result with a row for each pin or call.
+_PIN_ROWS = frozenset({"pins", "added", "calls"})
+
+
 class JobDetail(BaseModel):
     """A background job: what it does, who asked, how far it got, how it ended.
 
@@ -2338,8 +2354,11 @@ class JobDetail(BaseModel):
     )
 
     @classmethod
-    def of(cls, job: JobRecord) -> Self:
-        """Return the model of a job, its error in the language of the request."""
+    def of(cls, job: JobRecord, *, brief: bool = False) -> Self:
+        """Return the model of a job, its error in the language of the request.
+
+        ``brief`` leaves the rows of each pin out of a project job's result.
+        """
         error = None if job.error is None else job.error.localized(current_language())
         return cls(
             id=job.id,
@@ -2354,7 +2373,15 @@ class JobDetail(BaseModel):
             started_at=job.started_at,
             finished_at=job.finished_at,
             progress=job.progress,
-            result=job.result,
+            result=(
+                {
+                    name: value
+                    for name, value in job.result.items()
+                    if name not in _PIN_ROWS
+                }
+                if brief and job.result is not None and job.kind in PROJECT_KINDS
+                else job.result
+            ),
             error=None
             if error is None
             else JobFailure(
@@ -2380,10 +2407,10 @@ class JobList(BaseModel):
     )
 
     @classmethod
-    def of(cls, page: JobPage) -> Self:
-        """Return the model of a page of jobs."""
+    def of(cls, page: JobPage, *, brief: bool = False) -> Self:
+        """Return the model of a page of jobs; ``brief`` (``JobFilters``)."""
         return cls(
-            items=[JobDetail.of(job) for job in page.items],
+            items=[JobDetail.of(job, brief=brief) for job in page.items],
             next_cursor=page.next_cursor,
         )
 
@@ -2463,6 +2490,14 @@ class JobFilters(BaseModel):
     cursor: str | None = Field(
         default=None,
         description="`next_cursor` of the previous page of the same filters.",
+    )
+    brief: bool = Field(
+        default=False,
+        description=(
+            "Leave the rows of each pin (`pins`, `added`, `calls`) out of the"
+            " results of project jobs: a large set has tens of thousands; `GET"
+            " /jobs/{job_id}` gives them."
+        ),
     )
 
 
@@ -3102,6 +3137,79 @@ class GroupOrigin(BaseModel):
     )
 
 
+class GroupPinCounts(BaseModel):
+    """What the pins of a group say together, when the card lists only some."""
+
+    total: int = Field(description="Pins of the group.")
+    size_bytes: int = Field(description="Bytes of the pinned versions.")
+    states: dict[PinState, int] = Field(
+        description="Pins by their `state`, every state named."
+    )
+    producers: list[str] = Field(description="Producers of the pins, sorted.")
+    own_calls: int = Field(
+        description=(
+            "Pins checked and re-pinned by their own call: a local group's, and"
+            " those added by hand to a plan group (`calls` `[]`)."
+        )
+    )
+    own_not_rebuildable: int = Field(
+        description="Those of `own_calls` whose `command` is `not_rebuildable`."
+    )
+    only_call: list[int] | None = Field(
+        description=(
+            "For each call of `origin.calls` the pins only that call pinned, which"
+            " go with it; null for a local group and when a pin's `calls` is null."
+        )
+    )
+
+    @classmethod
+    def of(cls, counts: PinCounts) -> Self:
+        """Return the model of a group's counts."""
+        return cls(
+            total=counts.total,
+            size_bytes=counts.size_bytes,
+            states=dict(counts.states),
+            producers=list(counts.producers),
+            own_calls=counts.own_calls,
+            own_not_rebuildable=counts.own_not_rebuildable,
+            only_call=None if counts.only_call is None else list(counts.only_call),
+        )
+
+
+class GroupPins(BaseModel):
+    """Some pins of a group (`GET /projects/{project}/groups/{group}/pins`)."""
+
+    model_config = _examples({"total": 1, "items": [_PROJECT_PIN_EXAMPLE]})
+
+    total: int = Field(description="Pins of the group that match `q`.")
+    items: list[ProjectPin] = Field(description="At most `limit`, after `offset`.")
+
+    @classmethod
+    def of(cls, page: GroupPinPage) -> Self:
+        """Return the model of some pins of a group."""
+        return cls(total=page.total, items=[ProjectPin.of(pin) for pin in page.items])
+
+
+class GroupPinsQuery(BaseModel):
+    """Which pins of a group to list, in the file's order."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    q: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Only pins whose version path or label holds this text.",
+        examples=["N-34-130"],
+    )
+    limit: int = Field(
+        default=DEFAULT_PAGE_LIMIT,
+        ge=1,
+        le=MAX_GROUP_PINS_LIMIT,
+        description="How many pins.",
+    )
+    offset: int = Field(default=0, ge=0, description="How many first to skip.")
+
+
 class ProjectGroup(BaseModel):
     """A group of pinned versions, a set („zestaw”), in the file's order."""
 
@@ -3137,7 +3245,14 @@ class ProjectGroup(BaseModel):
         )
     )
     origin: GroupOrigin
-    pins: list[ProjectPin]
+    pins: list[ProjectPin] = Field(
+        description=(
+            "Its pins in the file's order; the first ones when `pins` limits them."
+        )
+    )
+    counts: GroupPinCounts | None = Field(
+        description="Every pin of the group counted, when `pins` limits the list."
+    )
 
     @classmethod
     def of(cls, group: PinGroupRef) -> Self:
@@ -3168,6 +3283,7 @@ class ProjectGroup(BaseModel):
                 selections=selections,
             ),
             pins=[ProjectPin.of(pin) for pin in group.pins],
+            counts=None if group.counts is None else GroupPinCounts.of(group.counts),
         )
 
 
@@ -3403,7 +3519,7 @@ class _VersionsChoice(BaseModel):
         default=None,
         description=(
             "The filters and area of `GET /slots`: the versions of its rows on"
-            " every page (`current` by default); more than 10,000 rows are"
+            " every page (`current` by default); more than 60,000 rows are"
             " refused (`too_many_pins`) before anything is written."
         ),
     )

@@ -1024,6 +1024,10 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   ("Zestaw „…” zmienił się po sprawdzeniu…": check it again). The job still asks the
   source again, so it fetches what the source has then. "Anuluj" closes the window and
   leaves the check running as the card's job.
+  A check asks GUGiK about up to 500 sheets of NMT or NMPT at once. Other data are asked about one version at a time:
+  above 200 the job stops, says how many questions it needs, and "Zapytaj mimo to" starts it.
+  Of a set of more than 200 versions the card shows the first 200, how many there are,
+  "Pokaż więcej" and "Szukaj wersji", which finds a sheet by its name or label.
   Below come the exports, the own data and the activity.
 - **The strip of sources** at the foot of the list: the lines the terms of the providers
   of the data the listed projects and the chosen one pin require ([A-ADR-055](decisions/0055-provider-attribution.md); for
@@ -1077,7 +1081,8 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   its problem and not changed.
 - **Exports** ("Eksport" on the project's card; the owner or an administrator writes
   one): "Eksportuj…" asks a name (letters, digits, `.`, `_` and `-`), the sets and
-  "Utwórz też plik ZIP", and writes `exports/<name>/` in the project directory, a flat
+  "Utwórz też plik ZIP", says how much it copies, and writes `exports/<name>/` in the
+  project directory in the background, as a job of the project; it is a flat
   folder to hand over: one folder per kind of data (`NMT`, `NMPT`, `LAZ`, `ORTO`,
   `BDOT`, `HSG`, `CORINE`, `SOILGRIDS`, `CONTOURS`, `IMGW`, …) holding a copy of each
   pinned version's data in its original format and under its original name, with the
@@ -1175,7 +1180,7 @@ with the default sharing and no history. An older Archiwista and Hydrograf read 
   project pin --project PROJEKT --group ZESTAW --version-id MAGAZYN:WERSJA` pins a version, an older one
   too, into a new set of the project, closed at once (`--open` leaves it in the
   making), and `--query '{"store": "zespol", "product": "nmt"}'` the versions of a
-  catalog query (every page; at most 10,000); `--add` pins into a set in the making.
+  catalog query (every page; at most 60,000); `--add` pins into a set in the making.
   Nothing is downloaded: the SHA-256, the size, the unit and the label come from the
   index, a version not in the store or without a SHA-256 is skipped with the reason,
   and the first pin of a producer names the project's store. `project unpin --project PROJEKT

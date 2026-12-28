@@ -39,7 +39,7 @@ import { int, plural } from "../format.js";
 import { useResource } from "../hooks.js";
 import { T, t } from "../labels/index.js";
 import { projectJobs as L } from "../labels/project-jobs.js";
-import { html, Icon, Tech } from "../ui.js";
+import { html, Icon, Tech, useEffect, useMemo, useRef } from "../ui.js";
 import { Badge, FINAL_STATES, seconds, SUMMARY_STATES, useJob } from "./cards.js";
 
 // The job kind of each action.
@@ -48,7 +48,9 @@ const KINDS = {
   check: "project_check",
   repin: "project_repin",
   restore: "project_restore",
+  export: "project_export",
 };
+const PROJECT_JOBS = new Set(Object.values(KINDS));
 // The actions that run the producer's calls, and those that write the store.
 const CALLING = new Set(["check", "repin", "restore"]);
 const WRITING = new Set(["repin", "restore"]);
@@ -122,13 +124,29 @@ export function useProjectJobs(project, onEnd) {
     active: active.data ?? [],
     busy,
   });
+  // A job started before the page was read again (an export copies for minutes).
+  const waiting = (active.data ?? []).find((item) => PROJECT_JOBS.has(item.kind));
+  useEffect(() => {
+    if (waiting && !job.running) job.follow(waiting.id, waiting.kind);
+  }, [waiting?.id]);
+  const marks = useMemo(() => pinMarks(job), [job.events?.state, job.events?.result]);
+  const last = useRef(null);
+  const send = (body) => {
+    last.current = body;
+    return job.run(() => startProjectJob(project, body), KINDS[body.kind]);
+  };
   const start = (kind, groups = null, planJob = null) => {
     const body = { kind };
     if (groups) body.groups = groups;
     if (planJob) body.plan_job = planJob;
-    return job.run(() => startProjectJob(project, body), KINDS[kind]);
+    return send(body);
   };
-  return { job, busy, contextOf, start, marks: pinMarks(job), reload: active.reload };
+  // „Zapytaj mimo to”: the job that ended because it would ask the source too often.
+  const refused = job.events?.error?.details?.reason === "many_questions";
+  const askMany = refused && last.current
+    ? () => send({ ...last.current, many_questions: true })
+    : null;
+  return { job, busy, contextOf, start, askMany, marks, reload: active.reload };
 }
 
 /**
@@ -146,6 +164,12 @@ async function activeJobs(project, signal) {
   return pages.flatMap((page) => page.items);
 }
 
+/** „Zapytaj mimo to” under a job refused for its many questions to the source. */
+export function AskMany({ onAsk }) {
+  return html`<button type="button" class="btn sm" title=${L.ask_many_title} onClick=${onAsk}>
+    <${Icon} name="search" size=${14} />${L.ask_many}</button>`;
+}
+
 /** A reason of the card's list (`L.why[key]`; `key` may carry `:<producer>`). */
 export function reason(key, values = {}) {
   const base = key.split(":")[0];
@@ -155,7 +179,7 @@ export function reason(key, values = {}) {
 /** The producers of a group: a plan group's own, a local group's of its pins. */
 function groupProducers(group) {
   if (group.origin.kind === "plan") return group.origin.producer ? [group.origin.producer] : [];
-  return [...new Set(group.pins.map((pin) => pin.producer))];
+  return group.counts.producers;
 }
 
 /**
@@ -167,10 +191,9 @@ function groupProducers(group) {
  */
 function notRebuildable(kind, group) {
   const local = group.origin.kind === "local";
-  const own = local ? group.pins : group.pins.filter((pin) => pin.calls?.length === 0);
-  if (!own.length) return false;
-  const refused = (pin) => pin.command === "not_rebuildable";
-  return kind === "repin" ? own.some(refused) : local && own.every(refused);
+  const { own_calls: own, own_not_rebuildable: refused } = group.counts;
+  if (!own) return false;
+  return kind === "repin" ? refused > 0 : local && refused === own;
 }
 
 /** The first reason of a group's own that keeps a calling job from it, or null. */
@@ -205,7 +228,7 @@ export function groupJobReason(kind, group, context) {
   if (context.offline) return reason("offline");
   if (kind === "repin" && group.state === "closed") return reason("set_closed");
   if (context.busy) return reason("running");
-  if (kind === "restore" && !group.pins.some((pin) => pin.state === "missing")) {
+  if (kind === "restore" && !group.counts.states.missing) {
     return reason("no_missing");
   }
   return null;
@@ -229,8 +252,8 @@ export function closeReasons(group, context) {
   const reasons = [...kinds].map((kind) =>
     reason(`set_job_active:${kind}`, { kind: T.common.job_kind[kind] ?? kind }),
   );
-  if (!group.pins.length) return [...reasons, reason("set_empty")];
-  const counts = NOT_OK.map((state) => group.pins.filter((pin) => pin.state === state).length);
+  if (!group.counts.total) return [...reasons, reason("set_empty")];
+  const counts = NOT_OK.map((state) => group.counts.states[state]);
   const total = counts.reduce((sum, value) => sum + value, 0);
   if (total) {
     const [missing, mismatch, unknown] = counts.map(int);
@@ -395,6 +418,11 @@ export function projectJobSummary(events, kind) {
       const text = result.status === "replaced" ? L.done.repin_replaced : L.done.repin_unchanged;
       lines.push(t(text, values));
     }
+  } else if (kind === "project_export") {
+    lines.push(t(L.done.export, { name: result.name, count: int(result.copied) }));
+    const { no_store: noStore, missing } = result.skipped;
+    if (noStore) lines.push(t(L.done.export_no_store, { count: int(noStore) }));
+    if (missing) lines.push(t(L.done.export_missing, { count: int(missing) }));
   } else if (Array.isArray(result.pins)) {
     const words = L.mark[kind] ?? {};
     const counts = Object.entries(result.counts ?? {})
