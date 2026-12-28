@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "archiwista"
-version = "0.15.0"
+version = "0.16.0"
 description = "Local web application for browsing the spatial-data stores that Kartograf writes: catalog, map, file previews, projects with snapshots. Web interface, HTTP API and CLI; never writes to a store."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -85,7 +85,7 @@ dependencies = [
 # `>=3.11.1,<4`: an Obserwator below 3.10.1 fails against IMGW-PIB's hydro-back and one
 # below 3.11.1 spends hours on FMI's refusals).
 obserwator = [
-    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@dab5825783a6fdc334f3de782ffaea7f7f7c7853",
+    "obserwator[store] @ git+https://github.com/Daldek/Obserwator@v3.19.0",
 ]
 
 [dependency-groups]
