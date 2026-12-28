@@ -5,7 +5,9 @@ Notable changes of Archiwista by release. The format follows
 numbers follow [SemVer](https://semver.org/). Before v1.0 the HTTP API and the
 command-line interface may change.
 
-## [Unreleased]
+## [0.16.1] - 2026-12-29
+
+Update public servers to this release.
 
 ### Fixed
 
