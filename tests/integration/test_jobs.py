@@ -38,7 +38,7 @@ from archiwista.errors import (
     OfflineModeError,
 )
 from archiwista.index import IndexQueries, own_file_id
-from archiwista.jobs import JobEvent, JobRecord, JobSupervisor, ScanScheduler
+from archiwista.jobs import JobEvent, JobRecord, JobSupervisor, ScanScheduler, worker
 from archiwista.jobs.foreground import run_foreground
 from archiwista.jobs.protocol import (
     INTERRUPTED_EXIT,
@@ -230,6 +230,27 @@ def test_worker_crash_fails_job(env: JobsEnv, monkeypatch: pytest.MonkeyPatch) -
     assert after == before
     assert env.state().status == "available"
     assert rescan.result is not None and rescan.result["missing"] == 0
+
+
+def test_unexpected_error_is_told_by_its_type_alone(
+    env: JobsEnv, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whoever may read jobs reads their errors; a path stays in the job's log."""
+    # Arrange
+    secret = "/srv/keys/api.key"
+    ended, _ = worker._failure(OSError(f"cannot open {secret}"))
+    monkeypatch.setattr(env.jobs, "_command", (secret,))
+
+    # Act
+    not_started = env.run("scan", mode="full")
+
+    # Assert
+    assert "OSError" in str(ended.detail) and secret not in str(ended)
+    assert not_started.error is not None
+    assert not_started.error.code == "internal_error"
+    assert not_started.error.reason == "worker_crashed"
+    assert "No such file or directory" in not_started.error.detail
+    assert secret not in str(not_started.error)
 
 
 def test_worker_logs_warnings_and_errors_as_app_records_and_deletes_nothing(

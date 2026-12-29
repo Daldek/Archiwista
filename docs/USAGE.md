@@ -1,4 +1,4 @@
-# User guide: Archiwista 0.16.0
+# User guide: Archiwista 0.16.1
 
 Archiwista shows a Kartograf store, and the files and stations of an Obserwator
 store, on a map, in a catalog and in file cards, with previews, the Fan, the
@@ -39,7 +39,7 @@ as the user who will run Archiwista.
 
 Requirements: Linux (checked on Debian 13), Git (`sudo apt install git` on Debian) and
 [uv](https://docs.astral.sh/uv/), which takes Python 3.12 or newer from the system or
-downloads it; no other system package is needed. For the 0.16.0 release,
+downloads it; no other system package is needed. For the 0.16.1 release,
 `uv sync --locked --all-extras` installs Kartograf `v0.19.0` (`>=0.19.0,<0.20`)
 and Obserwator `v3.19.0` (`>=3.19.0,<4`). Obserwator is included by the optional
 extra `obserwator`; without it, Archiwista still reads Kartograf stores.
@@ -79,6 +79,9 @@ scan: with a disconnected store, wait with the update or connect the store befor
 An addition within version 1 (0.4.0's, 0.7.0's, 0.14.0's) is made in place on the first start and
 keeps everything the index holds. After the update to 0.14.0 the next scan of each store reads all
 its files once, so it takes as long as a full scan.
+
+**Upgrading to 0.16.1.** Install the release with `uv sync --locked --all-extras`; nothing else changes after
+0.16.0. From 0.15.0 or older read the next paragraphs first.
 
 **Upgrading to 0.16.0.** Install the release with `uv sync --locked --all-extras`, which brings
 Kartograf 0.19.0 and Obserwator 3.19.0; older ones are reported incompatible. A project with a set above
@@ -2271,7 +2274,8 @@ Archiwista holds no data of its own besides the project files it writes on a per
 
 ## Releases
 
-Release **0.16.0** pins Kartograf `v0.19.0` and Obserwator `v3.19.0`, holds sets of up to 60,000 versions and exports a
+Release **0.16.1** pins Kartograf `v0.19.0` and Obserwator `v3.19.0` and keeps the text of an unexpected error in the
+job's log. Release **0.16.0** pinned the same, raised a set to 60,000 versions and exported a
 project in the background. Release **0.15.0** pinned Kartograf `v0.18.0` and Obserwator `v3.16.0`, had Polish names of options and data sets, and kept
 the buttons in place while a page loads. Release **0.14.0** pinned Kartograf `v0.17.0` and Obserwator `v3.15.0`, named the variables of the stations and
 took the old command names no more. Release **0.13.0** pinned Kartograf `v0.16.3` and Obserwator `v3.14.0`,
