@@ -1608,9 +1608,7 @@ class JobSupervisor:
                 self._start(waiting)
             except Exception as error:  # the job must not stay waiting
                 logger.exception("Starting job %s failed", waiting.job_id)
-                detail = message(
-                    "job.internal_error", detail=f"{type(error).__name__}: {error}"
-                )
+                detail = message("job.internal_error", detail=type(error).__name__)
                 self._end_waiting(
                     waiting, "failed", JobError(CODE_INTERNAL_ERROR, detail)
                 )
@@ -1760,9 +1758,11 @@ class JobSupervisor:
             )
         except OSError as error:
             log.close()
+            logger.exception("Starting the worker of job %s failed", waiting.job_id)
+            cause = error.strerror or type(error).__name__  # without the path
             failed = JobError(
                 CODE_INTERNAL_ERROR,
-                message("job.worker_not_started", detail=error),
+                message("job.worker_not_started", detail=cause),
                 {"reason": REASON_WORKER_CRASHED},
             )
             self._end_waiting(waiting, "failed", failed)
